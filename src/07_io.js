@@ -1,0 +1,159 @@
+/* ================= Endringer og autolagring ================= */
+const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
+function changed(dragging){pruneSel();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
+ if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
+ $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
+ clearTimeout(changed.t);changed.t=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}},400)}
+
+/* ================= DXF-import (underlag) ================= */
+function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,'')]);
+ let i=0,sec=null,cb=null,ins=0;const blocks={},ents=[];
+ const read=()=>{const type=P[i][1].trim();i++;const g={};while(i<P.length&&P[i][0]!==0){(g[P[i][0]]||(g[P[i][0]]=[])).push(P[i][1]);i++}return{type,g}};
+ while(i<P.length){const[c,v0]=P[i],v=v0.trim();
+  if(c===0&&v==='SECTION'){sec=(P[i+1]||[0,''])[1].trim();i+=2;continue}if(c===0&&v==='ENDSEC'){sec=null;i++;continue}
+  if(sec==='HEADER'&&c===9&&v==='$INSUNITS'){ins=parseInt(P[i+1][1]);i+=2;continue}
+  if(c===0&&(sec==='ENTITIES'||sec==='BLOCKS')){
+   if(v==='BLOCK'){const e=read();cb={name:(e.g[2]||[''])[0].trim(),base:{x:+(e.g[10]||[0])[0],y:+(e.g[20]||[0])[0]},ents:[]};blocks[cb.name]=cb;continue}
+   if(v==='ENDBLK'){read();cb=null;continue}
+   const e=read();if(e.type==='POLYLINE'){e.verts=[];while(i<P.length&&P[i][0]===0&&P[i][1].trim()==='VERTEX'){const vx=read();e.verts.push({x:+(vx.g[10]||[0])[0],y:+(vx.g[20]||[0])[0]})}if(i<P.length&&P[i][1].trim()==='SEQEND')read()}
+   (cb?cb.ents:ents).push(e);continue}
+  i++}
+ return{blocks,ents,ins}}
+function flatten(D,k){const layers={},texts=[],pts=[];const lay=n=>layers[n]||(layers[n]={segs:[],on:true});
+ const seg=(a,b,l,snapIt)=>{lay(l).segs.push(a.x,a.y,b.x,b.y);if(snapIt)pts.push(a.x,a.y,b.x,b.y)};
+ const walk=(list,TF,lo,depth)=>{for(const e of list){const g=e.g,n=(c,j=0)=>+((g[c]||[])[j]??0);let l=((g[8]||['0'])[0]).trim();if(l==='0'&&lo)l=lo;
+  switch(e.type){
+   case'LINE':seg(TF(n(10),n(20)),TF(n(11),n(21)),l,true);break;
+   case'LWPOLYLINE':case'POLYLINE':{const ps=e.type==='POLYLINE'?e.verts.map(p=>TF(p.x,p.y)):(g[10]||[]).map((x,j)=>TF(+x,+(g[20]||[])[j]));
+    for(let j=0;j+1<ps.length;j++)seg(ps[j],ps[j+1],l,true);if((n(70)&1)&&ps.length>2)seg(ps[ps.length-1],ps[0],l,true);break}
+   case'CIRCLE':case'ARC':{const cx=n(10),cy=n(20),r=n(40);let a0=e.type==='ARC'?n(50):0,a1=e.type==='ARC'?n(51):360;if(a1<=a0)a1+=360;
+    const N=Math.max(6,Math.ceil((a1-a0)/10));let prev=null;for(let j=0;j<=N;j++){const a=(a0+(a1-a0)*j/N)*D2R,p=TF(cx+r*Math.cos(a),cy+r*Math.sin(a));if(prev)seg(prev,p,l,false);prev=p}
+    if(e.type==='ARC'){const s=TF(cx+r*Math.cos(a0*D2R),cy+r*Math.sin(a0*D2R)),f=TF(cx+r*Math.cos(a1*D2R),cy+r*Math.sin(a1*D2R));pts.push(s.x,s.y,f.x,f.y)}break}
+   case'TEXT':case'MTEXT':{let s=(g[3]||[]).join('')+((g[1]||[''])[0]);s=s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').trim();if(!s)break;
+    const x=n(10),y=n(20),h=n(40)||100,r=n(50)*D2R,p=TF(x,y),q=TF(x+Math.cos(r),y+Math.sin(r)),hh=V.dist(p,TF(x-Math.sin(r)*h,y+Math.cos(r)*h));
+    texts.push({p,r:Math.atan2(q.y-p.y,q.x-p.x),h:hh,s,layer:l});lay(l);break}
+   case'INSERT':case'DIMENSION':{const b=D.blocks[((g[2]||[''])[0]).trim()];if(!b||depth>8)break;
+    if(e.type==='DIMENSION'){walk(b.ents,TF,l,depth+1);break}
+    const sx=g[41]?n(41):1,sy=g[42]?n(42):1,ro=n(50)*D2R,px=n(10),py=n(20),co=Math.cos(ro),si=Math.sin(ro);
+    walk(b.ents,(x,y)=>{x=(x-b.base.x)*sx;y=(y-b.base.y)*sy;return TF(x*co-y*si+px,x*si+y*co+py)},l,depth+1);break}}}};
+ walk(D.ents,(x,y)=>({x:x*k,y:y*k}),null,0);
+ for(const L of Object.values(layers)){const p=new Path2D();const s=L.segs;for(let j=0;j<s.length;j+=4){p.moveTo(s[j],s[j+1]);p.lineTo(s[j+2],s[j+3])}L.path=p}
+ return{layers,texts,pts:new Float64Array(pts)}}
+function guessK(D){if(D.ins===4)return 1;if(D.ins===5)return 10;if(D.ins===6)return 1000;if(D.ins===1)return 25.4;
+ const f=flatten(D,1),p=f.pts;let a=1e18,b=-1e18;for(let j=0;j<p.length;j+=2){a=Math.min(a,p[j]);b=Math.max(b,p[j])}return(b-a)<300?1000:1}
+function loadDXF(text,name){const D=parseDXF(text);const k=guessK(D);U={D,k,name,alpha:0.85,on:true,raw:text,...flatten(D,k)};renderLayers();changed();fit();
+ const n=Object.values(U.layers).reduce((s,l)=>s+l.segs.length/4,0);toast(`Underlag lastet: ${fmt(n)} linjer i ${Object.keys(U.layers).length} lag`)}
+function renderLayers(){const P=$('#layers');if(!U){P.hidden=true;return}P.hidden=false;
+ P.innerHTML=`<h2>Underlag: ${esc(U.name)}</h2>
+ <div class="row"><label>Enhet i filen</label><select id="uk">${[[1,'mm'],[10,'cm'],[1000,'m'],[25.4,'tommer']].map(([v,t])=>`<option value="${v}"${v==U.k?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="row"><label>Synlighet</label><input id="ua" type="range" min="0.15" max="1" step="0.05" value="${U.alpha}"></div>
+ <div class="lay"><input type="checkbox" id="uon"${U.on?' checked':''}> <label for="uon">Vis underlag</label></div>
+ <div style="max-height:180px;overflow:auto;margin-top:6px">${Object.keys(U.layers).sort().map(n=>`<div class="lay"><input type="checkbox" data-l="${esc(n)}"${U.layers[n].on?' checked':''}> ${esc(n)} <span class="muted">${fmt(U.layers[n].segs.length/4)}</span></div>`).join('')}</div>
+ <div class="btns"><button id="uDel" class="danger">Fjern underlag</button></div>`;
+ $('#uk').onchange=e=>{const on={};for(const[n,l]of Object.entries(U.layers))on[n]=l.on;Object.assign(U,flatten(U.D,+e.target.value));U.k=+e.target.value;for(const n in on)if(U.layers[n])U.layers[n].on=on[n];fit()};
+ $('#ua').oninput=e=>{U.alpha=+e.target.value;draw()};$('#uon').onchange=e=>{U.on=e.target.checked;draw()};
+ P.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{U.layers[c.dataset.l].on=c.checked;draw()});$('#uDel').onclick=()=>{U=null;renderLayers();draw()}}
+function fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)};
+ M.walls.forEach(w=>{add(w.a);add(w.b)});M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(add));M.posts.forEach(add);M.texts.forEach(add);M.dims.forEach(d=>{if(d.kind==='lin'){const g=linGeom(d);add(g.e1);add(g.e2)}});
+ if(U&&U.on)for(let j=0;j<U.pts.length;j+=2)add({x:U.pts[j],y:U.pts[j+1]});
+ if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
+ view.s=Math.min(CW/w,CH/h)*0.85;view.ox=CW/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
+
+/* ================= IFC4-eksport ================= */
+function ifcGuid(){const c='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$',b=crypto.getRandomValues(new Uint8Array(16));let n=0n;for(const x of b)n=(n<<8n)|BigInt(x);let s='';for(let i=0;i<22;i++){s=c[Number(n%64n)]+s;n/=64n}return s}
+function ifcStr(s){return"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"''").replace(/[^\x20-\x7e]/g,ch=>'\\X2\\'+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')+'\\X0\\')+"'"}
+function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return'#'+id};const f=n=>{let s=String(Math.round(n*1000)/1000);if(!/[.eE]/.test(s))s+='.';return s};
+ const G=()=>`'${ifcGuid()}'`;
+ const pt=(x,y,z)=>E(`IFCCARTESIANPOINT((${f(x)},${f(y)}${z==null?'':','+f(z)}))`),dir=(x,y,z)=>E(`IFCDIRECTION((${f(x)},${f(y)},${f(z)}))`);
+ const O0=pt(0,0,0),Z=dir(0,0,1),X=dir(1,0,0),A0=E(`IFCAXIS2PLACEMENT3D(${O0},${Z},${X})`);
+ const ctxM=E(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${A0},$)`),body=E(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctxM},$,.MODEL_VIEW.,$)`);
+ const units=E(`IFCUNITASSIGNMENT((${E('IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)')},${E('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)')},${E('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)')},${E('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)')}))`);
+ const proj=E(`IFCPROJECT(${G()},$,${ifcStr(M.name)},$,$,$,$,(${ctxM}),${units})`);
+ const plSite=E(`IFCLOCALPLACEMENT($,${A0})`),site=E(`IFCSITE(${G()},$,'Tomt',$,$,${plSite},$,$,.ELEMENT.,$,$,$,$,$)`);
+ const plBld=E(`IFCLOCALPLACEMENT(${plSite},${A0})`),bld=E(`IFCBUILDING(${G()},$,${ifcStr(M.name)},$,$,${plBld},$,$,.ELEMENT.,$,$,$)`);
+ const plSt=E(`IFCLOCALPLACEMENT(${plBld},${A0})`),st=E(`IFCBUILDINGSTOREY(${G()},$,'1. etasje',$,$,${plSt},$,$,.ELEMENT.,0.)`);
+ E(`IFCRELAGGREGATES(${G()},$,$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${site},(${bld}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${st}))`);
+ const shape=ex=>E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${ex}))`)}))`);
+ const extrude=(prof,h)=>E(`IFCEXTRUDEDAREASOLID(${prof},${E(`IFCAXIS2PLACEMENT3D(${O0},$,$)`)},${Z},${f(h)})`);
+ const rectProf=(px,py,w,d)=>E(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(px,py)},$)`)},${f(w)},${f(d)})`);
+ const polyProf=P=>{const ps=P.map(([a,b])=>pt(a,b));return E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${E(`IFCPOLYLINE((${ps.join(',')},${ps[0]}))`)})`)};
+ const place=(rel,o,ax,ref)=>E(`IFCLOCALPLACEMENT(${rel},${E(`IFCAXIS2PLACEMENT3D(${o},${ax},${ref})`)})`);
+ const pset=(els,name,props)=>{const ps=E(`IFCPROPERTYSET(${G()},$,${ifcStr(name)},$,(${props.map(([k,v])=>E(`IFCPROPERTYSINGLEVALUE(${ifcStr(k)},$,${v},$)`)).join(',')}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${els.join(',')}),${ps})`)};
+ const B=v=>`IFCBOOLEAN(${v?'.T.':'.F.'})`,LB=s=>`IFCLABEL(${ifcStr(s)})`,IN=n=>`IFCINTEGER(${Math.round(n)})`;
+ const contained=[],byType={};
+ for(const w of M.walls){const Lw=wlen(w);if(Lw<1)continue;const d=wdir(w),t=T(w).t,base=w.base||0,n0=V.perp(d);
+  const pl=place(plSt,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
+  const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
+  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);contained.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
+  pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
+  for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
+   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
+   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
+   if(o.kind==='door'){el=E(`IFCDOOR(${G()},$,${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.DOOR.,${o.hand==='R'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);
+    pset([el],'Pset_DoorCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')})`]])}
+   else{const wn=o.win||WIN_DEF,n=Math.round(wn.sashes||1),part=n===1?'.SINGLE_PANEL.':n===2?'.DOUBLE_PANEL_VERTICAL.':n===3?'.TRIPLE_PANEL_VERTICAL.':'.USERDEFINED.';
+    el=E(`IFCWINDOW(${G()},$,${ifcStr(WIN_OPS[wn.op]+' vindu')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.WINDOW.,${part},${n>3?ifcStr(n+' fag'):'$'})`);
+    pset([el],'Pset_WindowCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(WIN_OPS[wn.op])})`]]);
+    pset([el],'DNT_Vindu',[['Hengsling',LB(WIN_OPS[wn.op]+(wn.op==='side'&&n===1?(o.hand==='R'?', høyre':', venstre'):''))],['AntallFag',IN(n)],['SprosserLoddrett',IN(wn.mx||0)],['SprosserVannrett',IN(wn.my||0)],['Ramme',`IFCPOSITIVELENGTHMEASURE(${f(wn.frame||60)})`]])}
+   E(`IFCRELFILLSELEMENT(${G()},$,$,$,${op},${el})`);contained.push(el)}}
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0);
+  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${place(plSt,pt(P0.x,P0.y,0),ax,rf)},${shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2))},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);contained.push(roof);
+  pset([roof],'Pset_RoofCommon',[['IsExternal',B(true)],['Reference',`IFCIDENTIFIER(${ifcStr(ROOF_MATS[r.mat]?.name||'Tak')})`]]);
+  const gables=[];
+  if(S.gable)for(const end of[false,true]){const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(plSt,pt(Pg.x,Pg.y,0),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
+  if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(plSt,pt(Ph.x,Ph.y,0),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
+  if(gables.length){contained.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
+ for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(plSt,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));
+  if(p.kind==='pipe'){const prof=p.sq?rectProf(0,0,p.dia,p.dia):E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.dia/2)})`);
+   contained.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,'Pipe',$,'Pipe',${pl},${shape(extrude(prof,h))},$,$)`))}
+  else{const prof=p.round?E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.w/2)})`):rectProf(0,0,p.w,p.d);contained.push(E(`IFCCOLUMN(${G()},$,${p.round?"'Rund stolpe'":"'Stolpe'"},$,$,${pl},${shape(extrude(prof,h))},$,.COLUMN.)`))}}
+ const spaces=[],hmin=M.walls.length?Math.min(...M.walls.map(w=>w.height)):2400;
+ for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(plSt,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);
+  pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);
+  const q=E(`IFCELEMENTQUANTITY(${G()},$,'Qto_SpaceBaseQuantities',$,$,(${E(`IFCQUANTITYAREA('NetFloorArea',$,$,${f(g.area/1e6)},$)`)},${E(`IFCQUANTITYLENGTH('NetPerimeter',$,$,${f(g.perim)},$)`)}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${sp}),${q})`)}
+ if(spaces.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${spaces.join(',')}))`);
+ for(const[k,els]of Object.entries(byType))E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${els.join(',')}),${E(`IFCMATERIAL(${ifcStr(M.types[k].name)},$,$)`)})`);
+ if(contained.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${contained.join(',')}),${st})`);
+ const now=new Date().toISOString().slice(0,19);
+ return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
+
+/* ================= Filer: lagres lokalt på PC-en ================= */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2800)}
+function showText(title,text){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').style.display='flex'}
+$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
+function fileData(){const out=clone(M);if(U)out.underlay={name:U.name,k:U.k,alpha:U.alpha,dxf:U.raw||null};return JSON.stringify(out,null,1)}
+const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
+async function writeFile(name,data,mime,ext,useHandle,forcePick){
+ if(framed){showText('Lagring til disk virker ikke i forhåndsvisningen. Kopier innholdet og lagre det som '+name+', eller åpne index.html lokalt.',data);return false}
+ if(useHandle&&fileHandle&&!forcePick){try{const w=await fileHandle.createWritable();await w.write(data);await w.close();return true}catch(e){}}
+ if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(data);await w.close();if(useHandle)fileHandle=h;return true}catch(e){if(e.name==='AbortError')return false}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){}
+ showText('Lagring er sperret her. Kopier innholdet og lagre det som '+name,data);return false}
+async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
+function loadModel(d,handle){const ul=d.underlay;delete d.underlay;hist.push(clone(M));fut.length=0;M=migrate(d);syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
+ renderLayers();first3=true;setTool('select');changed();fit()}
+function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
+const closeMenu=()=>$('#fileMenu').open=false;
+$('#bSave').onclick=()=>{closeMenu();save(false)};$('#bSaveAs').onclick=()=>{closeMenu();save(true)};
+$('#bOpen').onclick=async()=>{closeMenu();if(window.showOpenFilePicker&&!framed){try{const[h]=await showOpenFilePicker({types:[{description:'DNT Tegn',accept:{'application/json':['.json']}}]});openModel(await(await h.getFile()).text(),h);return}catch(e){if(e.name==='AbortError')return}}$('#fOpen').click()};
+$('#fOpen').onchange=async e=>{const f=e.target.files[0];if(f)try{openModel(await f.text())}catch(er){toast(er.message)}e.target.value=''};
+$('#bDxf').onclick=()=>{closeMenu();$('#fDxf').click()};
+$('#fDxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadDXF(await f.text(),f.name)}catch(er){toast('Kunne ikke lese DXF: '+er.message)}e.target.value=''};
+$('#bIfc').onclick=async()=>{closeMenu();const s=toIFC();if(await writeFile(M.name+'.ifc',s,'application/x-step','.ifc',false))toast('IFC eksportert')};
+$('#bNew').onclick=()=>{closeMenu();loadModel(emptyModel());toast('Nytt blankt prosjekt. Angre (Ctrl+Z) henter tilbake det forrige.')};
+$('#bExample').onclick=()=>{closeMenu();if(!EXAMPLE){toast('Eksempelet mangler i denne versjonen');return}loadModel(clone(EXAMPLE));toast('Åpnet eksempel: '+EXAMPLE.name)};
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bFit').onclick=fit;
+$('#bRun').onclick=()=>{try{let c=JSON.parse($('#cmdIn').value);if(!Array.isArray(c))c=[c];c.forEach(x=>run(x.cmd,x.args||{}));toast(c.length+' kommando(er) kjørt');fit()}catch(e){toast(e.message)}};
+$('#bCopyLog').onclick=()=>showText('Kommandologg',JSON.stringify(LOG,null,1));
+document.addEventListener('pointerdown',e=>{if(!$('#fileMenu').contains(e.target))closeMenu()});
+
+/* ================= API for Claude og testing ================= */
+window.DNTTegn={run,commands:Object.keys(CMD),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
+ load:d=>loadModel(clone(d)),roomAt:(x,y)=>{const g=regionAt({x,y}),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+ _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
+
+/* ================= Oppstart ================= */
+{let loaded=false;try{const d=localStorage.getItem(DRAFT_KEY);if(d){const m=JSON.parse(d);if(m&&m.walls){M=migrate(m);loaded=true}}}catch(e){}
+ if(!loaded&&EXAMPLE)M=migrate(clone(EXAMPLE));
+ syncRooms();setTool('select');init3D();new ResizeObserver(resize).observe(cv);resize();changed(false);setTimeout(fit,40)}

@@ -1,0 +1,564 @@
+{
+ "name": "Slettningsbu sikringshytte",
+ "walls": [
+  {
+   "id": "v1cf9w3",
+   "a": {
+    "x": 50,
+    "y": 50
+   },
+   "b": {
+    "x": 7950,
+    "y": 50
+   },
+   "type": "yv96",
+   "height": 2100,
+   "base": -270
+  },
+  {
+   "id": "vw3c64s",
+   "a": {
+    "x": 7950,
+    "y": 50
+   },
+   "b": {
+    "x": 7950,
+    "y": 4950
+   },
+   "type": "yv96",
+   "height": 2100,
+   "base": -270
+  },
+  {
+   "id": "vxcnof3",
+   "a": {
+    "x": 7950,
+    "y": 4950
+   },
+   "b": {
+    "x": 50,
+    "y": 4950
+   },
+   "type": "yv96",
+   "height": 2100,
+   "base": -270
+  },
+  {
+   "id": "vhw1wjh",
+   "a": {
+    "x": 50,
+    "y": 4950
+   },
+   "b": {
+    "x": 50,
+    "y": 50
+   },
+   "type": "yv96",
+   "height": 2100,
+   "base": -270
+  },
+  {
+   "id": "v4pcmit",
+   "a": {
+    "x": 3150,
+    "y": 100
+   },
+   "b": {
+    "x": 3150,
+    "y": 2900
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "v6gir7e",
+   "a": {
+    "x": 3150,
+    "y": 2900
+   },
+   "b": {
+    "x": 4150,
+    "y": 2900
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "v3znxee",
+   "a": {
+    "x": 4150,
+    "y": 2900
+   },
+   "b": {
+    "x": 4150,
+    "y": 4900
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "vwz9cm9",
+   "a": {
+    "x": 5750,
+    "y": 2350
+   },
+   "b": {
+    "x": 7900,
+    "y": 2350
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "vlr7n6m",
+   "a": {
+    "x": 5750,
+    "y": 2350
+   },
+   "b": {
+    "x": 5750,
+    "y": 100
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "v4a0l3n",
+   "a": {
+    "x": 5800,
+    "y": 1350
+   },
+   "b": {
+    "x": 7900,
+    "y": 1350
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  },
+  {
+   "id": "vllyjtd",
+   "a": {
+    "x": 6850,
+    "y": 1300
+   },
+   "b": {
+    "x": 6850,
+    "y": 100
+   },
+   "type": "iv96",
+   "height": 2100,
+   "base": 0
+  }
+ ],
+ "types": {
+  "yv": {
+   "name": "Yttervegg 198 bindingsverk",
+   "t": 250,
+   "c": "#cdb894",
+   "ext": true
+  },
+  "lv": {
+   "name": "Laftevegg 6\"",
+   "t": 150,
+   "c": "#b88a57",
+   "ext": true
+  },
+  "iv": {
+   "name": "Innervegg 98",
+   "t": 120,
+   "c": "#e2d8c8",
+   "ext": false
+  },
+  "gm": {
+   "name": "Grunnmur betong 200",
+   "t": 200,
+   "c": "#b4b4b4",
+   "ext": true
+  },
+  "yv96": {
+   "name": "Yttervegg 100 (målt fra tegning 1996)",
+   "t": 100,
+   "c": "#cdb894",
+   "ext": true
+  },
+  "iv96": {
+   "name": "Innervegg 100 (målt fra tegning 1996)",
+   "t": 100,
+   "c": "#e2d8c8",
+   "ext": false
+  }
+ },
+ "schema": "dnt-tegn/0.2",
+ "openings": [
+  {
+   "id": "oh981vw",
+   "wall": "v1cf9w3",
+   "kind": "window",
+   "offset": 1450,
+   "width": 980,
+   "height": 980,
+   "sill": 860,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "o1bhslt",
+   "wall": "v1cf9w3",
+   "kind": "window",
+   "offset": 4900,
+   "width": 980,
+   "height": 980,
+   "sill": 860,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "o8zf1si",
+   "wall": "v1cf9w3",
+   "kind": "window",
+   "offset": 6250,
+   "width": 380,
+   "height": 480,
+   "sill": 1360,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 1,
+    "mx": 0,
+    "my": 0,
+    "frame": 50
+   }
+  },
+  {
+   "id": "odzkopn",
+   "wall": "v1cf9w3",
+   "kind": "window",
+   "offset": 7350,
+   "width": 380,
+   "height": 480,
+   "sill": 1360,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 1,
+    "mx": 0,
+    "my": 0,
+    "frame": 50
+   }
+  },
+  {
+   "id": "oij20dr",
+   "wall": "vxcnof3",
+   "kind": "window",
+   "offset": 5950,
+   "width": 980,
+   "height": 980,
+   "sill": 860,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "o2k4oj9",
+   "wall": "vxcnof3",
+   "kind": "window",
+   "offset": 3000,
+   "width": 980,
+   "height": 980,
+   "sill": 860,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "ow391ml",
+   "wall": "vw3c64s",
+   "kind": "door",
+   "offset": 2895,
+   "width": 900,
+   "height": 2000,
+   "sill": 0,
+   "hand": "R",
+   "swing": -1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "o9b8soj",
+   "wall": "vw3c64s",
+   "kind": "door",
+   "offset": 1795,
+   "width": 800,
+   "height": 2000,
+   "sill": 0,
+   "hand": "R",
+   "swing": -1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "ocm3dod",
+   "wall": "v4pcmit",
+   "kind": "door",
+   "offset": 2195,
+   "width": 800,
+   "height": 2000,
+   "sill": 0,
+   "hand": "R",
+   "swing": -1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "oteu0k6",
+   "wall": "v4a0l3n",
+   "kind": "door",
+   "offset": 495,
+   "width": 700,
+   "height": 2000,
+   "sill": 0,
+   "hand": "L",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "oywem9x",
+   "wall": "v4a0l3n",
+   "kind": "door",
+   "offset": 1605,
+   "width": 700,
+   "height": 2000,
+   "sill": 0,
+   "hand": "R",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  }
+ ],
+ "dims": [
+  {
+   "id": "mryk4hi",
+   "kind": "lin",
+   "mode": "a",
+   "p1": {
+    "x": 0,
+    "y": 0,
+    "ref": {
+     "wp": "v1cf9w3",
+     "i": 3
+    }
+   },
+   "p2": {
+    "x": 8000,
+    "y": 0,
+    "ref": {
+     "wp": "v1cf9w3",
+     "i": 2
+    }
+   },
+   "off": -1300
+  },
+  {
+   "id": "mvtgdem",
+   "kind": "lin",
+   "mode": "a",
+   "p1": {
+    "x": 0,
+    "y": 5000,
+    "ref": {
+     "wp": "vhw1wjh",
+     "i": 3
+    }
+   },
+   "p2": {
+    "x": 0,
+    "y": 0,
+    "ref": {
+     "wp": "vhw1wjh",
+     "i": 2
+    }
+   },
+   "off": -1000
+  }
+ ],
+ "roofs": [
+  {
+   "id": "ruqf8b3",
+   "kind": "gable",
+   "walls": [
+    "v1cf9w3",
+    "vw3c64s",
+    "vxcnof3",
+    "vhw1wjh"
+   ],
+   "ang": 0,
+   "pitch": 20,
+   "over": {
+    "eave": 400,
+    "g1": 300,
+    "g2": 650
+   },
+   "thick": 160,
+   "mat": "papp",
+   "hi": 1,
+   "autoH": true,
+   "rect": {
+    "o": {
+     "x": 0,
+     "y": 0
+    },
+    "L": 8000,
+    "W": 5000
+   },
+   "eaveH": 2100
+  }
+ ],
+ "posts": [
+  {
+   "id": "p1mxhlr",
+   "kind": "post",
+   "x": 8450,
+   "y": 50,
+   "w": 100,
+   "d": 100,
+   "dia": 150,
+   "z0": -270,
+   "z1": 2100,
+   "ang": 0,
+   "round": 1,
+   "sq": 0
+  },
+  {
+   "id": "pugefn8",
+   "kind": "post",
+   "x": 8450,
+   "y": 4950,
+   "w": 100,
+   "d": 100,
+   "dia": 150,
+   "z0": -270,
+   "z1": 2100,
+   "ang": 0,
+   "round": 1,
+   "sq": 0
+  },
+  {
+   "id": "pupna79",
+   "kind": "pipe",
+   "x": 2310,
+   "y": 1300,
+   "w": 98,
+   "d": 98,
+   "dia": 150,
+   "z0": 700,
+   "z1": 3700,
+   "ang": 0,
+   "round": 0,
+   "sq": 0
+  }
+ ],
+ "texts": [
+  {
+   "id": "tyrfno0",
+   "x": 6480,
+   "y": 3880,
+   "s": "Ved",
+   "h": 220,
+   "ang": 0
+  },
+  {
+   "id": "tgi37jf",
+   "x": 4400,
+   "y": 800,
+   "s": "Proviant",
+   "h": 200,
+   "ang": 0
+  }
+ ],
+ "rooms": [
+  {
+   "id": "qn8xzyv",
+   "x": 5550,
+   "y": 3700,
+   "nr": "100",
+   "name": "Gang",
+   "func": "Gang"
+  },
+  {
+   "id": "q16rek8",
+   "x": 1838.5,
+   "y": 2670,
+   "nr": "101",
+   "name": "Sov",
+   "func": "Soverom"
+  },
+  {
+   "id": "quy22xs",
+   "x": 6850,
+   "y": 1850,
+   "nr": "102",
+   "name": "Vindfang",
+   "func": "Vindfang"
+  },
+  {
+   "id": "qkdxou1",
+   "x": 6300,
+   "y": 700,
+   "nr": "103",
+   "name": "WC",
+   "func": "WC"
+  },
+  {
+   "id": "qpt4w2j",
+   "x": 7400,
+   "y": 700,
+   "nr": "104",
+   "name": "WC",
+   "func": "WC"
+  }
+ ],
+ "site": {
+  "ground": -650,
+  "autoRooms": true
+ }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNT Tegn prototype</title>
+<style>
+/*
+VOICE: et nøkternt arbeidsverktøy, som en arkitekts tegnebord: rolig, presist, ingen pynt.
+IDEA: et tegnebord med planark til venstre og modell, fasader og egenskaper ved siden av.
+PICTURE: selve planen er bildet, den fyller det meste av skjermen.
+COLOUR and TYPE: hvitt papir, grafittgrå strek, DNT-rød som eneste aksent. Systemfont.
+LAYOUT: verktøylinje øverst, plan til venstre, 3D/fasader, egenskaper og kommandoer i sidekolonne.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eceae6,#1b1c1e);--panel:light-dark(#fff,#242629);--paper:light-dark(#fff,#16181a);
+--ink:light-dark(#1d1f22,#e7e5e1);--mute:light-dark(#6b6e73,#9a9da2);--line:light-dark(#d9d6d0,#3a3d41);
+--red:#d82d20;--redsoft:light-dark(#fbe3e1,#4a2220);--grid:light-dark(#efede9,#202326);--under:light-dark(#8b9bb0,#6e7f95);
+--selw:light-dark(#2563c9,#6f9cf0);--selc:light-dark(#21894a,#5cc98a);--roof:light-dark(#7a5b3d,#c9a27b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.brand{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;margin-right:4px;white-space:nowrap}
+.brand i{width:14px;height:14px;background:var(--red);display:inline-block;border-radius:2px}
+#fname{color:var(--mute);font-weight:400;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.grp{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+.ico{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tools button .ico{margin-right:4px}
+button kbd{font:11px system-ui;opacity:.7;margin-left:4px}
+select,input{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:34px}
+.menu{position:relative}
+.menu>summary{list-style:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;min-height:34px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.menu>summary::-webkit-details-marker{display:none}
+.menu[open]>summary{border-color:var(--mute)}
+.menuList{position:absolute;top:calc(100% + 4px);left:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;gap:2px;min-width:290px;box-shadow:0 8px 24px #0003;z-index:20}
+.menuList button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px}
+.menuList button:hover{background:var(--bg)}
+.menuList hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:100%}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+#planWrap{position:relative;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
+#plan{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;max-width:calc(100% - 20px)}
+#hud b{color:var(--red)}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;min-height:0}
+#v3{position:relative;height:310px;background:light-dark(#dfe6ec,#121417);border-bottom:1px solid var(--line)}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#views{position:absolute;left:8px;top:8px;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px}
+#views button{min-height:28px;padding:3px 8px;border:0;font-size:12.5px}
+.vlab{position:absolute;left:10px;bottom:6px;font-size:12px;font-weight:600;color:#1d1f22}
+#v3 .tip{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--mute)}
+section.p{padding:12px 14px;border-bottom:1px solid var(--line)}
+h2{font-size:13px;margin:0 0 8px;font-weight:650}
+h3{font-size:12.5px;margin:14px 0 6px;font-weight:650;color:var(--mute)}
+.row{display:grid;grid-template-columns:128px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px}
+.row label{color:var(--mute);font-size:13px}
+.row input,.row select{width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.danger{color:var(--red);border-color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:3px 0;border-bottom:1px solid var(--line)}
+td.num{white-space:nowrap}
+.muted{color:var(--mute);font-size:12.5px}
+.winprev{display:block;margin:8px auto 2px;max-width:100%;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+textarea{width:100%;min-height:90px;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+#log{font:11.5px ui-monospace,Menlo,Consolas,monospace;max-height:160px;overflow:auto;margin:8px 0 0;padding-left:18px;color:var(--mute)}
+#log li{overflow-wrap:anywhere}
+details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
+.lay{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
+.chip{display:inline-block;width:10px;height:10px;border:1px solid var(--line);margin-right:6px;vertical-align:-1px}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+#toast.show{opacity:1}
+#dlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
+#dlg>div{background:var(--panel);padding:16px;border-radius:8px;width:min(640px,92vw)}
+@media(max-width:1560px){button kbd{display:none}}
+@media(max-width:1250px){#tools .lbl{display:none}#tools button .ico{margin-right:0}}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,60vh) auto}body{overflow:auto}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>DNT Tegn <span id="fname"></span></div>
+  <div class="grp">
+    <details class="menu" id="fileMenu"><summary>Fil <svg class="ico" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg></summary>
+      <div class="menuList">
+        <button id="bNew">Nytt blankt prosjekt</button>
+        <button id="bExample">Åpne eksempel: Slettningsbu sikringshytte</button>
+        <button id="bOpen">Åpne …</button>
+        <button id="bSave">Lagre <kbd>Ctrl+S</kbd></button>
+        <button id="bSaveAs">Lagre som …</button>
+        <hr>
+        <button id="bDxf">Importer DXF som underlag …</button>
+        <button id="bIfc">Eksporter IFC4 …</button>
+      </div>
+    </details>
+    <button id="bUndo" title="Angre (Ctrl+Z)"><svg class="ico" viewBox="0 0 22 22"><path d="M8 5L3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button id="bRedo" title="Gjør om (Ctrl+Y)"><svg class="ico" viewBox="0 0 22 22"><path d="M14 5l5 5-5 5"/><path d="M19 10H9a6 6 0 0 0 0 12h2"/></svg></button>
+  </div>
+  <div class="grp" id="tools">
+    <button data-t="select" title="Velg (Mellomrom)"><svg class="ico" viewBox="0 0 22 22"><path d="M5 3l12 7-5.5 1.5L9 17z"/></svg><span class="lbl">Velg</span><kbd>Space</kbd></button>
+    <button data-t="wall" title="Vegg (W)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="8" width="16" height="6"/><path d="M3 11h16" stroke-dasharray="2 2"/></svg><span class="lbl">Vegg</span><kbd>W</kbd></button>
+    <button data-t="door" title="Dør (D)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 18h3M15 18h3M7 18V6"/><path d="M7 6a12 12 0 0 1 11 12" stroke-dasharray="2 2"/></svg><span class="lbl">Dør</span><kbd>D</kbd></button>
+    <button data-t="window" title="Vindu (N)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="4" width="14" height="14"/><path d="M11 4v14M4 11h14"/></svg><span class="lbl">Vindu</span><kbd>N</kbd></button>
+    <button data-t="roof" title="Tak (R)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 12L11 4l9 8"/><path d="M5 10v8h12v-8"/></svg><span class="lbl">Tak</span><kbd>R</kbd></button>
+    <button data-t="post" title="Stolpe og pipe (P)"><svg class="ico" viewBox="0 0 22 22"><rect x="7" y="3" width="8" height="16"/><path d="M7 3l8 16M15 3L7 19"/></svg><span class="lbl">Stolpe/pipe</span><kbd>P</kbd></button>
+    <button data-t="room" title="Rom (O)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16"/><path d="M7 11h8M7 14h5"/></svg><span class="lbl">Rom</span><kbd>O</kbd></button>
+    <button data-t="text" title="Tekst og romnavn (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
+    <button data-t="move" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
+    <button data-t="rotate" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>
+    <button data-t="dim" title="Mål (T)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 6v10M19 6v10M3 11h16M5 9l-2 2 2 2M17 9l2 2-2 2"/></svg><span class="lbl">Mål</span><kbd>T</kbd></button>
+  </div>
+  <div class="grp">
+    <button id="bFit" title="Zoom til alt (F)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg></button>
+  </div>
+</header>
+<main>
+  <div id="planWrap"><canvas id="plan"></canvas><div id="hud"></div></div>
+  <aside>
+    <div id="v3"><canvas id="c3d"></canvas><div id="views"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div>
+    <section class="p" id="props"></section>
+    <section class="p" id="layers" hidden></section>
+    <section class="p">
+      <details id="cmdBox"><summary>Kommandoer (samme API som Claude skal bruke)</summary>
+        <p class="muted">Lim inn én kommando eller en liste i JSON og trykk Kjør. Alt du gjør med musa logges her som kommandoer.</p>
+        <textarea id="cmdIn" spellcheck="false">[{"cmd":"addWall","args":{"a":{"x":0,"y":-3000},"b":{"x":4000,"y":-3000},"type":"iv"}}]</textarea>
+        <div class="btns"><button id="bRun">Kjør</button><button id="bCopyLog">Kopier logg</button></div>
+        <ol id="log"></ol>
+      </details>
+    </section>
+  </aside>
+</main>
+<div id="toast"></div>
+<div id="dlg"><div><h2 id="dlgT"></h2><textarea id="dlgTx" readonly style="min-height:220px"></textarea><div class="btns"><button id="dlgCopy">Kopier</button><button id="dlgClose">Lukk</button></div></div></div>
+<input type="file" id="fOpen" accept=".json,application/json" hidden>
+<input type="file" id="fDxf" accept=".dxf" hidden>

@@ -1,0 +1,1 @@
+{"name":"dnt-tegn-tests","private":true,"description":"Lokale kopier av CDN-bibliotekene for testene","dependencies":{"three":"0.128.0","polygon-clipping":"0.15.7"}}

@@ -1,0 +1,115 @@
+/* ================= 3D og fasader ================= */
+let R=null,first3=true;
+const VIEW={N:{v:[0,0,-1],t:'Fasade mot nord'},S:{v:[0,0,1],t:'Fasade mot sør'},E:{v:[1,0,0],t:'Fasade mot øst'},W:{v:[-1,0,0],t:'Fasade mot vest'}};
+function init3D(){if(!window.THREE){$('#v3 .tip').textContent='3D-biblioteket lastet ikke (krever nett).';return}
+ const c=$('#c3d'),renderer=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,0.05,800);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(8,14,6);scene.add(sun);
+ const grp=new THREE.Group();scene.add(grp);const ocam=new THREE.OrthographicCamera(-5,5,5,-5,0.1,800);
+ R={renderer,scene,cam,ocam,mode:'3d',zoom:1,pan:{x:0,y:0},grp,orb:{th:-0.9,ph:1.0,r:16,t:new THREE.Vector3()},mats:{}};
+ new ResizeObserver(()=>{const r=c.getBoundingClientRect();renderer.setPixelRatio(devicePixelRatio);renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix();render3()}).observe(c);
+ let d3=null;c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);d3={x:e.clientX,y:e.clientY,b:e.button,moved:false,shift:e.shiftKey}});
+ c.addEventListener('pointermove',e=>{if(!d3)return;const dx=e.clientX-d3.x,dy=e.clientY-d3.y;if(Math.abs(dx)+Math.abs(dy)>2)d3.moved=true;d3.x=e.clientX;d3.y=e.clientY;
+  if(R.mode!=='3d'){const wpp=(R.ocam.right-R.ocam.left)/Math.max(1,c.clientWidth);R.pan.x-=dx*wpp;R.pan.y+=dy*wpp;render3();return}
+  const o=R.orb;if(d3.b===0){o.th-=dx*0.008;o.ph=Math.max(0.1,Math.min(1.55,o.ph-dy*0.008))}else{const k=o.r*0.0015,fw=new THREE.Vector3(Math.cos(o.th),0,Math.sin(o.th)),rt=new THREE.Vector3(-fw.z,0,fw.x);o.t.addScaledVector(rt,dx*k);o.t.y+=dy*k}render3()});
+ c.addEventListener('pointerup',e=>{if(d3&&!d3.moved&&d3.b===0)pick3(e,d3.shift);d3=null});
+ c.addEventListener('wheel',e=>{e.preventDefault();if(R.mode!=='3d'){R.zoom=Math.max(0.3,Math.min(30,R.zoom*Math.exp(-e.deltaY*0.0015)));render3();return}R.orb.r=Math.max(1,Math.min(300,R.orb.r*Math.exp(e.deltaY*0.0012)));render3()},{passive:false})}
+function setView(m){if(!R)return;R.mode=m;R.zoom=1;R.pan={x:0,y:0};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));$('#vlab').textContent=VIEW[m]?.t||'';$('#v3 .tip').hidden=m!=='3d';render3()}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function pick3(e,shiftKey){const c=$('#c3d'),r=c.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();
+ rc.setFromCamera(m,R.mode==='3d'?R.cam:R.ocam);const hit=rc.intersectObjects(R.grp.children,false).find(h=>h.object.isMesh&&h.object.userData.id);const id=hit?hit.object.userData.id:null;
+ if(shiftKey&&id)SEL=selHas(id)?SEL.filter(x=>x!==id):[...SEL,id];else SEL=id?[id]:[];if(tool!=='select')setTool('select');changed(false)}
+function mat(col,opts={}){const k=col+JSON.stringify(opts);return R.mats[k]||(R.mats[k]=new THREE.MeshLambertMaterial({color:col,...opts}))}
+const edgeMat=()=>R.edgeMat||(R.edgeMat=new THREE.LineBasicMaterial({color:0x1d1f22}));
+const dashMat=()=>R.dashMat||(R.dashMat=new THREE.LineDashedMaterial({color:0x1d1f22,dashSize:0.06,gapSize:0.04}));
+const M3=(p,z)=>new THREE.Vector3(p.x/1000,z/1000,-p.y/1000);
+function addMesh(geo,m,id,edges=true){const g=new THREE.Mesh(geo,m);g.userData.id=id;if(edges){const ed=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}R.grp.add(g);return g}
+function placeBasis(mesh,X,Y,Z,pos){mesh.matrixAutoUpdate=false;mesh.matrix.makeBasis(X,Y,Z);mesh.matrix.setPosition(pos);return mesh}
+// Boks langs en vegg: s langs veggen, z opp, n på tvers fra senterlinjen
+function wallBox(w,s0,s1,z0,z1,n0,n1,m,id){if(s1-s0<0.5||z1-z0<0.5||Math.abs(n1-n0)<0.5)return;const d=wdir(w),n=V.perp(d),c=V.add(V.add(w.a,V.mul(d,(s0+s1)/2)),V.mul(n,(n0+n1)/2));
+ const g=addMesh(new THREE.BoxGeometry((s1-s0)/1000,(z1-z0)/1000,Math.abs(n1-n0)/1000),m,id);g.position.copy(M3(c,(z0+z1)/2));g.rotation.y=Math.atan2(d.y,d.x);return g}
+function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.perp(d),pts=[];
+ for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
+ const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
+// Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
+function wallTop(w){const d=wdir(w);for(const r of M.roofs){if(!(r.walls||[]).includes(w.id))continue;const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+  const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
+  const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];return{z:s=>zv(v0+dv*s),brk}}return null}
+// Veggen som én form med hull for åpninger, gjæret i hjørnene og med gavl: gir rene linjer på fasadene
+function wallMesh(w,B,H,ops,m){const t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.dot(V.sub(p,w.a),d);
+ const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return;
+ const top=wallTop(w),zt=x=>top?Math.max(H,top.z(x)):H,flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
+ const bot=[],topN=[],holes=[];
+ for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,o.sill),z1=Math.min(Math.min(zt(a),zt(b)),o.sill+o.height);if(b-a<1||z1-z0<1)continue;
+  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zt(a)-2,zt(b)-2)])}
+ const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
+ const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].map(x=>({s:x,p:[[x,zt(x)]]}));
+ topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
+ tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
+ const sh=new THREE.Shape();Pts.forEach(([x,y],i)=>i?sh.lineTo(x/1000,y/1000):sh.moveTo(x/1000,y/1000));
+ for(const[a,b,z0,z1]of holes){if(z1-z0<1)continue;const hp=new THREE.Path();hp.moveTo(a/1000,z0/1000);hp.lineTo(b/1000,z0/1000);hp.lineTo(b/1000,z1/1000);hp.lineTo(a/1000,z1/1000);hp.lineTo(a/1000,z0/1000);sh.holes.push(hp)}
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:t/1000,bevelEnabled:false}),pos=geo.attributes.position,tt2=t/2000;
+ const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i)*1000,z=pos.getZ(i);pos.setX(i,(z<tt2?rmF(x):rmB(x))/1000)}
+ pos.needsUpdate=true;geo.computeVertexNormals();const n=V.perp(d);
+ // egne kantlinjer (EdgesGeometry gir falske linjer fra trianguleringen rundt hull)
+ const L=[],T1=t/1000,seg=(x0,y0,z0,x1,y1,z1)=>L.push(x0/1000,y0/1000,z0,x1/1000,y1/1000,z1);
+ for(const[rm,z]of[[rmF,0],[rmB,T1]]){for(let i=0;i<Pts.length;i++){const[a0,b0]=Pts[i],[a1,b1]=Pts[(i+1)%Pts.length];seg(rm(a0),b0,z,rm(a1),b1,z)}
+  for(const[a,b2,z0,z1]of holes)if(z1-z0>=1){seg(a,z0,z,b2,z0,z);seg(b2,z0,z,b2,z1,z);seg(b2,z1,z,a,z1,z);seg(a,z1,z,a,z0,z)}}
+ for(const[x,y]of Pts)seg(rmF(x),y,0,rmB(x),y,T1);
+ const mesh=addMesh(geo,m,w.id,false),eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
+ const ed=new THREE.LineSegments(eg,edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';mesh.add(ed);
+ placeBasis(mesh,new THREE.Vector3(d.x,0,-d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(d.y,0,d.x),M3(V.add(w.a,V.mul(n,t/2)),0))}
+function buildOpening(o,w,red){const t=T(w).t,os=outSign(w),on=selHas(o.id),fd=Math.max(40,Math.min(100,t-20)),nC=os*(t/2-fd/2-15);
+ const sOf=x=>o.offset-os*(x-o.width/2),z0=o.sill,Wd=o.width,Hd=o.height;
+ const frameM=mat(on?red:'#f4f1ea'),glassM=mat('#9cc7e0',{transparent:true,opacity:0.45});
+ const box=(x0,x1,y0,y1,n0,n1,m)=>{const a=sOf(x0),b=sOf(x1);wallBox(w,Math.min(a,b),Math.max(a,b),z0+y0,z0+y1,n0,n1,m,o.id)};
+ const n0=nC-fd/2,n1=nC+fd/2;
+ if(o.kind==='window'){const L=winLayout(o.win||WIN_DEF,Wd,Hd,o.hand),f=L.f;
+  box(0,f,0,Hd,n0,n1,frameM);box(Wd-f,Wd,0,Hd,n0,n1,frameM);box(f,Wd-f,0,f,n0,n1,frameM);box(f,Wd-f,Hd-f,Hd,n0,n1,frameM);
+  for(const m of L.mull)box(m.x0,m.x1,m.y0,m.y1,n0,n1,frameM);
+  for(const b of L.bars)box(b.x0,b.x1,b.y0,b.y1,nC-20,nC+20,frameM);
+  for(const s of L.S)box(s.x0,s.x1,s.y0,s.y1,nC-4,nC+4,glassM);
+  symLines(w,L.sym.map(([x0,y0,x1,y1])=>[sOf(x0),z0+y0,sOf(x1),z0+y1]),os*(t/2+3),o.id)}
+ else{const f=60,leafM=mat(on?red:'#8a6a48'),st=o.door?.style||'tett',lt=40;
+  box(0,f,0,Hd,n0,n1,frameM);box(Wd-f,Wd,0,Hd,n0,n1,frameM);box(f,Wd-f,Hd-f,Hd,n0,n1,frameM);
+  box(f,Wd-f,0,Hd-f,nC-lt/2,nC+lt/2,leafM);
+  if(st==='glass'&&Wd>400)box(f+120,Wd-f-120,Hd*0.5,Hd-f-150,nC-lt/2-3,nC+lt/2+3,glassM);
+  if(st==='snipp'&&Wd>400){const lock=o.hand==='R'?o.offset-Wd/2:o.offset+Wd/2,dir=o.hand==='R'?1:-1,a=lock+dir*(f+110),b=a+dir*150;wallBox(w,Math.min(a,b),Math.max(a,b),z0+350,z0+Hd-f-250,nC-lt/2-3,nC+lt/2+3,glassM,o.id)}
+  if(st==='fylling'&&Wd>400){box(f+110,Wd-f-110,180,Hd*0.45,nC-lt/2-3,nC+lt/2+3,leafM);box(f+110,Wd-f-110,Hd*0.52,Hd-f-160,nC-lt/2-3,nC+lt/2+3,leafM)}}}
+function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose());R.grp.clear();const red=css('--red');
+ let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
+ for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
+  const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,B,H,ops,m);ops.forEach(o=>buildOpening(o,w,red))}
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
+  roofOutline(F).forEach(add);
+  const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
+  const shp=pts=>new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a/1000,b/1000)));
+  placeBasis(addMesh(new THREE.ExtrudeGeometry(shp(S.sec),{depth:depth/1000,bevelEnabled:false}),m,r.id),X,Y,Z,M3(P2(F,-F.g1,0),0));
+  // gavltrekanter: bare når taket ikke har vegger under seg (ellers bygges de inn i veggene)
+  if(!(r.walls||[]).some(W)){const gm=mat(on?red:roofColorWall(r,F));
+   if(S.gable)for(const end of[false,true]){const tw=150;placeBasis(addMesh(new THREE.ExtrudeGeometry(shp(S.gable),{depth:tw/1000,bevelEnabled:false}),gm,r.id),X,Y,Z,M3(P2(F,end?F.L-tw:0,0),0))}}}
+ for(const p of M.posts){const on=selHas(p.id),h=p.z1-p.z0;if(h<1)continue;add(p);
+  if(p.kind==='pipe'&&p.sq){const g=addMesh(new THREE.BoxGeometry(p.dia/1000,h/1000,p.dia/1000),mat(on?red:'#3b3d40'),p.id);g.position.copy(M3(p,(p.z0+p.z1)/2));g.rotation.y=p.ang*D2R}
+  else if(p.kind==='pipe'||p.round){const r=(p.kind==='pipe'?p.dia:p.w)/2000,g=addMesh(new THREE.CylinderGeometry(r,r,h/1000,24),mat(on?red:p.kind==='pipe'?'#3b3d40':'#9a7650'),p.id,false);g.position.copy(M3(p,(p.z0+p.z1)/2));
+   const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*r,h/1000,2*r)),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}
+  else{const g=addMesh(new THREE.BoxGeometry(p.w/1000,h/1000,p.d/1000),mat(on?red:'#9a7650'),p.id);g.position.copy(M3(p,(p.z0+p.z1)/2));g.rotation.y=p.ang*D2R}}
+ if(mx.x>mn.x){const ext=M.walls.filter(w=>T(w).ext),pts=(ext.length?ext:M.walls).flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
+  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),mat('#cfcac2'),null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000)}
+  const gw=(mx.x-mn.x)/1000+16,gd=(mx.y-mn.y)/1000+16,gp=new THREE.PlaneGeometry(gw,gd),gr=new THREE.Mesh(gp,mat('#c9cfb6',{side:THREE.DoubleSide}));
+  gr.rotation.x=-Math.PI/2;gr.position.set((mn.x+mx.x)/2000,M.site.ground/1000,-(mn.y+mx.y)/2000);gr.userData.ground=true;
+  const ge=new THREE.LineSegments(new THREE.EdgesGeometry(gp),edgeMat());ge.userData.edge=true;ge.visible=R.mode!=='3d';gr.add(ge);R.grp.add(gr);
+  if(first3){R.orb.t.set((mn.x+mx.x)/2000,1.2,-(mn.y+mx.y)/2000);R.orb.r=Math.max(8,Math.hypot(mx.x-mn.x,mx.y-mn.y)/1000*1.5);first3=false}}
+ render3()}
+let whiteMat=null;
+function render3(){if(!R)return;R.grp.traverse(o=>{if(o.userData.edge)o.visible=R.mode!=='3d'});
+ if(R.mode!=='3d'){const bb=new THREE.Box3();R.grp.children.forEach(o=>{if(!o.userData.ground&&!o.userData.sym)bb.expandByObject(o)});
+  R.renderer.setClearColor(0xffffff,1);if(bb.isEmpty()){R.renderer.clear();R.renderer.setClearColor(0x000000,0);return}
+  const c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),V3=VIEW[R.mode].v,el=R.renderer.domElement,asp=el.clientWidth/Math.max(1,el.clientHeight);
+  const gy=M.site.ground/1000,ymin=Math.min(bb.min.y,gy),ymax=bb.max.y,cy=(ymin+ymax)/2,hgt=ymax-ymin+0.8,wdt=(V3[0]?sz.z:sz.x)+1.2,half=Math.max(wdt/2,hgt/2*asp)/R.zoom;
+  Object.assign(R.ocam,{left:-half,right:half,top:half/asp,bottom:-half/asp});R.ocam.updateProjectionMatrix();
+  const f=new THREE.Vector3(-V3[0],0,-V3[2]),rt=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)),tgt=new THREE.Vector3(c.x,cy,c.z).addScaledVector(rt,R.pan.x);tgt.y+=R.pan.y;
+  R.ocam.position.copy(tgt).addScaledVector(new THREE.Vector3(V3[0],0,V3[2]),100);R.ocam.up.set(0,1,0);R.ocam.lookAt(tgt);
+  whiteMat=whiteMat||new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const sw=[];R.grp.traverse(o=>{if(o.isMesh){sw.push([o,o.material]);o.material=whiteMat}});R.renderer.render(R.scene,R.ocam);sw.forEach(([o,m])=>o.material=m);R.renderer.setClearColor(0x000000,0);return}
+ const o=R.orb;R.cam.position.set(o.t.x+o.r*Math.sin(o.ph)*Math.cos(o.th),o.t.y+o.r*Math.cos(o.ph),o.t.z+o.r*Math.sin(o.ph)*Math.sin(o.th));R.cam.lookAt(o.t);R.renderer.render(R.scene,R.cam)}

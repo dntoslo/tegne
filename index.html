@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNT Tegn prototype</title>
+<style>
+/*
+VOICE: et nøkternt arbeidsverktøy, som en arkitekts tegnebord: rolig, presist, ingen pynt.
+IDEA: et tegnebord med planark til venstre og modell, fasader og egenskaper ved siden av.
+PICTURE: selve planen er bildet, den fyller det meste av skjermen.
+COLOUR and TYPE: hvitt papir, grafittgrå strek, DNT-rød som eneste aksent. Systemfont.
+LAYOUT: verktøylinje øverst, plan til venstre, 3D/fasader, egenskaper og kommandoer i sidekolonne.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eceae6,#1b1c1e);--panel:light-dark(#fff,#242629);--paper:light-dark(#fff,#16181a);
+--ink:light-dark(#1d1f22,#e7e5e1);--mute:light-dark(#6b6e73,#9a9da2);--line:light-dark(#d9d6d0,#3a3d41);
+--red:#d82d20;--redsoft:light-dark(#fbe3e1,#4a2220);--grid:light-dark(#efede9,#202326);--under:light-dark(#8b9bb0,#6e7f95);
+--selw:light-dark(#2563c9,#6f9cf0);--selc:light-dark(#21894a,#5cc98a);--roof:light-dark(#7a5b3d,#c9a27b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.brand{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;margin-right:4px;white-space:nowrap}
+.brand i{width:14px;height:14px;background:var(--red);display:inline-block;border-radius:2px}
+#fname{color:var(--mute);font-weight:400;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.grp{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+.ico{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tools button .ico{margin-right:4px}
+button kbd{font:11px system-ui;opacity:.7;margin-left:4px}
+select,input{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:34px}
+.menu{position:relative}
+.menu>summary{list-style:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px;min-height:34px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+.menu>summary::-webkit-details-marker{display:none}
+.menu[open]>summary{border-color:var(--mute)}
+.menuList{position:absolute;top:calc(100% + 4px);left:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;gap:2px;min-width:290px;box-shadow:0 8px 24px #0003;z-index:20}
+.menuList button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px}
+.menuList button:hover{background:var(--bg)}
+.menuList hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:100%}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+#planWrap{position:relative;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
+#plan{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;max-width:calc(100% - 20px)}
+#hud b{color:var(--red)}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;min-height:0}
+#v3{position:relative;height:310px;background:light-dark(#dfe6ec,#121417);border-bottom:1px solid var(--line)}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#views{position:absolute;left:8px;top:8px;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px}
+#views button{min-height:28px;padding:3px 8px;border:0;font-size:12.5px}
+.vlab{position:absolute;left:10px;bottom:6px;font-size:12px;font-weight:600;color:#1d1f22}
+#v3 .tip{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--mute)}
+section.p{padding:12px 14px;border-bottom:1px solid var(--line)}
+h2{font-size:13px;margin:0 0 8px;font-weight:650}
+h3{font-size:12.5px;margin:14px 0 6px;font-weight:650;color:var(--mute)}
+.row{display:grid;grid-template-columns:128px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px}
+.row label{color:var(--mute);font-size:13px}
+.row input,.row select{width:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.danger{color:var(--red);border-color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:3px 0;border-bottom:1px solid var(--line)}
+td.num{white-space:nowrap}
+.muted{color:var(--mute);font-size:12.5px}
+.winprev{display:block;margin:8px auto 2px;max-width:100%;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+textarea{width:100%;min-height:90px;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+#log{font:11.5px ui-monospace,Menlo,Consolas,monospace;max-height:160px;overflow:auto;margin:8px 0 0;padding-left:18px;color:var(--mute)}
+#log li{overflow-wrap:anywhere}
+details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
+.lay{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
+.chip{display:inline-block;width:10px;height:10px;border:1px solid var(--line);margin-right:6px;vertical-align:-1px}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+#toast.show{opacity:1}
+#dlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
+#dlg>div{background:var(--panel);padding:16px;border-radius:8px;width:min(640px,92vw)}
+@media(max-width:1560px){button kbd{display:none}}
+@media(max-width:1250px){#tools .lbl{display:none}#tools button .ico{margin-right:0}}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,60vh) auto}body{overflow:auto}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>DNT Tegn <span id="fname"></span></div>
+  <div class="grp">
+    <details class="menu" id="fileMenu"><summary>Fil <svg class="ico" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg></summary>
+      <div class="menuList">
+        <button id="bNew">Nytt blankt prosjekt</button>
+        <button id="bExample">Åpne eksempel: Slettningsbu sikringshytte</button>
+        <button id="bOpen">Åpne …</button>
+        <button id="bSave">Lagre <kbd>Ctrl+S</kbd></button>
+        <button id="bSaveAs">Lagre som …</button>
+        <hr>
+        <button id="bDxf">Importer DXF som underlag …</button>
+        <button id="bIfc">Eksporter IFC4 …</button>
+      </div>
+    </details>
+    <button id="bUndo" title="Angre (Ctrl+Z)"><svg class="ico" viewBox="0 0 22 22"><path d="M8 5L3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button id="bRedo" title="Gjør om (Ctrl+Y)"><svg class="ico" viewBox="0 0 22 22"><path d="M14 5l5 5-5 5"/><path d="M19 10H9a6 6 0 0 0 0 12h2"/></svg></button>
+  </div>
+  <div class="grp" id="tools">
+    <button data-t="select" title="Velg (Mellomrom)"><svg class="ico" viewBox="0 0 22 22"><path d="M5 3l12 7-5.5 1.5L9 17z"/></svg><span class="lbl">Velg</span><kbd>Space</kbd></button>
+    <button data-t="wall" title="Vegg (W)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="8" width="16" height="6"/><path d="M3 11h16" stroke-dasharray="2 2"/></svg><span class="lbl">Vegg</span><kbd>W</kbd></button>
+    <button data-t="door" title="Dør (D)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 18h3M15 18h3M7 18V6"/><path d="M7 6a12 12 0 0 1 11 12" stroke-dasharray="2 2"/></svg><span class="lbl">Dør</span><kbd>D</kbd></button>
+    <button data-t="window" title="Vindu (N)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="4" width="14" height="14"/><path d="M11 4v14M4 11h14"/></svg><span class="lbl">Vindu</span><kbd>N</kbd></button>
+    <button data-t="roof" title="Tak (R)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 12L11 4l9 8"/><path d="M5 10v8h12v-8"/></svg><span class="lbl">Tak</span><kbd>R</kbd></button>
+    <button data-t="post" title="Stolpe og pipe (P)"><svg class="ico" viewBox="0 0 22 22"><rect x="7" y="3" width="8" height="16"/><path d="M7 3l8 16M15 3L7 19"/></svg><span class="lbl">Stolpe/pipe</span><kbd>P</kbd></button>
+    <button data-t="room" title="Rom (O)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16"/><path d="M7 11h8M7 14h5"/></svg><span class="lbl">Rom</span><kbd>O</kbd></button>
+    <button data-t="text" title="Tekst og romnavn (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
+    <button data-t="move" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
+    <button data-t="rotate" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>
+    <button data-t="dim" title="Mål (T)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 6v10M19 6v10M3 11h16M5 9l-2 2 2 2M17 9l2 2-2 2"/></svg><span class="lbl">Mål</span><kbd>T</kbd></button>
+  </div>
+  <div class="grp">
+    <button id="bFit" title="Zoom til alt (F)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg></button>
+  </div>
+</header>
+<main>
+  <div id="planWrap"><canvas id="plan"></canvas><div id="hud"></div></div>
+  <aside>
+    <div id="v3"><canvas id="c3d"></canvas><div id="views"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div>
+    <section class="p" id="props"></section>
+    <section class="p" id="layers" hidden></section>
+    <section class="p">
+      <details id="cmdBox"><summary>Kommandoer (samme API som Claude skal bruke)</summary>
+        <p class="muted">Lim inn én kommando eller en liste i JSON og trykk Kjør. Alt du gjør med musa logges her som kommandoer.</p>
+        <textarea id="cmdIn" spellcheck="false">[{"cmd":"addWall","args":{"a":{"x":0,"y":-3000},"b":{"x":4000,"y":-3000},"type":"iv"}}]</textarea>
+        <div class="btns"><button id="bRun">Kjør</button><button id="bCopyLog">Kopier logg</button></div>
+        <ol id="log"></ol>
+      </details>
+    </section>
+  </aside>
+</main>
+<div id="toast"></div>
+<div id="dlg"><div><h2 id="dlgT"></h2><textarea id="dlgTx" readonly style="min-height:220px"></textarea><div class="btns"><button id="dlgCopy">Kopier</button><button id="dlgClose">Lukk</button></div></div></div>
+<input type="file" id="fOpen" accept=".json,application/json" hidden>
+<input type="file" id="fDxf" accept=".dxf" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
+<script>
+{
+/* ================= Rom: finnes automatisk som lukkede områder mellom veggene ================= */
+const ROOM_FUNCS=['','Soverom','Stue','Kjøkken','Spiserom','Bad','WC','Dusj','Gang','Vindfang','Bod','Vedbod','Proviantrom','Teknisk rom','Tørkerom','Annet'];
+let roomCache={key:'',list:[]};
+function ringArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j].x+r[i].x)*(r[j].y-r[i].y);return Math.abs(a/2)}
+function ringPerim(r){let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=V.dist(r[i],r[j]);return s}
+function edgeDist(p,ring){let m=1e18;for(let i=0,j=ring.length-1;i<ring.length;j=i++)m=Math.min(m,segDist(p,ring[j],ring[i]).d);return m}
+function labelPoint(ring,isl){let a=0,cx=0,cy=0;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const f=ring[j].x*ring[i].y-ring[i].x*ring[j].y;a+=f;cx+=(ring[j].x+ring[i].x)*f;cy+=(ring[j].y+ring[i].y)*f}
+ const inside=p=>inPoly(p,ring)&&!isl.some(o=>inPoly(p,o));let best=a?{x:cx/(3*a),y:cy/(3*a)}:ring[0],bd=inside(best)?edgeDist(best,ring):-1;
+ const xs=ring.map(p=>p.x),ys=ring.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ if(bd<Math.min(x1-x0,y1-y0)*0.3)for(let i=1;i<24;i++)for(let j=1;j<24;j++){const p={x:x0+(x1-x0)*i/24,y:y0+(y1-y0)*j/24};if(!inside(p))continue;const d=edgeDist(p,ring);if(d>bd){bd=d;best=p}}
+ return rp(best)}
+// Alle lukkede områder: hullene i unionen av alle vegger
+function roomRegions(){if(!window.polygonClipping||!M.walls.length)return[];
+ const key=JSON.stringify(M.walls.map(w=>[w.a,w.b,w.type]))+JSON.stringify(M.types);if(roomCache.key===key)return roomCache.list;
+ const polys=M.walls.filter(w=>wlen(w)>1).map(w=>{const d=V.mul(wdir(w),1),P=wallPoly(w),Q=[V.sub(P[0],d),V.add(P[1],d),V.add(P[2],d),V.sub(P[3],d)];return[[...Q.map(p=>[p.x,p.y]),[Q[0].x,Q[0].y]]]});
+ let Un=[];try{Un=polygonClipping.union(...polys)}catch(e){return[]}
+ const toPts=r=>r.slice(0,-1).map(([x,y])=>({x,y})),outers=Un.map(p=>toPts(p[0])),list=[];
+ Un.forEach(p=>p.slice(1).forEach(h=>{const ring=toPts(h),isl=outers.filter(o=>inPoly(o[0],ring)),area=ringArea(ring)-isl.reduce((s,o)=>s+ringArea(o),0);
+  if(area>1e5)list.push({ring,isl,area,perim:ringPerim(ring),label:labelPoint(ring,isl)})}));
+ roomCache={key,list};return list}
+const regionAt=p=>roomRegions().find(g=>inPoly(p,g.ring)&&!g.isl.some(o=>inPoly(p,o)));
+const roomRegion=r=>regionAt(r);
+function nextRoomNr(){const n=M.rooms.map(r=>parseInt(r.nr)).filter(x=>isFinite(x));return String(n.length?Math.max(...n)+1:101)}
+// Holder romobjektene i takt med veggene. Kalles i samme transaksjon som endringen, så angre virker.
+function syncRooms(){if(!window.polygonClipping)return;const regs=roomRegions(),used=new Set();
+ for(const r of [...M.rooms]){const i=regs.findIndex(g=>inPoly(r,g.ring)&&!g.isl.some(o=>inPoly(r,o)));
+  if(i<0||used.has(i)){M.rooms=M.rooms.filter(x=>x!==r);continue}used.add(i);r.x=regs[i].label.x;r.y=regs[i].label.y}
+ if(M.site.autoRooms!==false)regs.map((g,i)=>[g,i]).filter(([g,i])=>!used.has(i)).sort((a,b)=>(b[0].label.y-a[0].label.y)||(a[0].label.x-b[0].label.x))
+  .forEach(([g])=>M.rooms.push({id:uid('q'),x:g.label.x,y:g.label.y,nr:nextRoomNr(),name:'',func:''}))}
+const roomTitle=r=>[r.nr,r.name||r.func].filter(Boolean).join(' ');
+
+/* ================= Grunnleggende verktøy ================= */
+const $=s=>document.querySelector(s);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const V={add:(a,b)=>({x:a.x+b.x,y:a.y+b.y}),sub:(a,b)=>({x:a.x-b.x,y:a.y-b.y}),mul:(a,k)=>({x:a.x*k,y:a.y*k}),
+ len:a=>Math.hypot(a.x,a.y),dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),norm:a=>{const l=Math.hypot(a.x,a.y)||1;return{x:a.x/l,y:a.y/l}},
+ perp:a=>({x:-a.y,y:a.x}),dot:(a,b)=>a.x*b.x+a.y*b.y};
+const D2R=Math.PI/180;
+const fmt=n=>Math.round(n).toLocaleString('nb-NO');
+const dec=(n,d=1)=>(Math.round(n*10**d)/10**d).toLocaleString('nb-NO');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r1=n=>Math.round(n*10)/10,rp=p=>({x:r1(p.x),y:r1(p.y)});
+function inter(p,d,q,e){const c=d.x*e.y-d.y*e.x;if(Math.abs(c)<1e-9)return null;const s=((q.x-p.x)*e.y-(q.y-p.y)*e.x)/c;return{x:p.x+s*d.x,y:p.y+s*d.y}}
+function compass(v){const a=(Math.atan2(v.y,v.x)/D2R+360)%360,n=['øst','nordøst','nord','nordvest','vest','sørvest','sør','sørøst'];return n[Math.round(a/45)%8]}
+
+/* ================= Konstanter ================= */
+const TYPES={
+ yv:{name:'Yttervegg 198 bindingsverk',t:250,c:'#cdb894',ext:true},
+ lv:{name:'Laftevegg 6"',t:150,c:'#b88a57',ext:true},
+ iv:{name:'Innervegg 98',t:120,c:'#e2d8c8',ext:false},
+ gm:{name:'Grunnmur betong 200',t:200,c:'#b4b4b4',ext:true}};
+const ROOF_KINDS={gable:'Saltak',shed:'Pulttak',flat:'Flatt tak'};
+const ROOF_MATS={papp:{name:'Takpapp',c:'#45474b'},torv:{name:'Torvtak',c:'#6e7a3c'},stal:{name:'Stålplater',c:'#5d6269'},skifer:{name:'Skifer',c:'#555b63'},stein:{name:'Takstein',c:'#9a4b31'}};
+const WIN_OPS={side:'Sidehengslet',top:'Topphengslet',bottom:'Bunnhengslet',pivot:'Toppsving',slide:'Skyvevindu',fixed:'Fast vindu'};
+const WIN_DEF={op:'side',sashes:1,mx:0,my:0,frame:60};
+const WIN_PRESETS=[
+ {name:'Sidehengslet, 1 fag',win:{op:'side',sashes:1,mx:0,my:0}},
+ {name:'Sidehengslet, 2 fag',win:{op:'side',sashes:2,mx:0,my:0}},
+ {name:'Sidehengslet, 2 fag med sprosse (4 ruter)',win:{op:'side',sashes:2,mx:0,my:1}},
+ {name:'Sidehengslet, 1 fag med sprosser (6 ruter)',win:{op:'side',sashes:1,mx:1,my:2}},
+ {name:'Topphengslet',win:{op:'top',sashes:1,mx:0,my:0}},
+ {name:'Toppsving',win:{op:'pivot',sashes:1,mx:0,my:0}},
+ {name:'Bunnhengslet lufteluke',win:{op:'bottom',sashes:1,mx:0,my:0}},
+ {name:'Skyvevindu, 2 fag',win:{op:'slide',sashes:2,mx:0,my:0}},
+ {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
+const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør'};
+
+/* ================= Datamodell ================= */
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom'};
+function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
+ m.types=m.types||clone(TYPES);m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
+ for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
+ for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
+ for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
+ for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
+ delete m.demo;return m}
+const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
+let M=emptyModel(),U=null,fileHandle=null,SEL=[];
+const hist=[],fut=[],LOG=[];
+const ROOM=id=>M.rooms.find(r=>r.id===id),W=id=>M.walls.find(w=>w.id===id),O=id=>M.openings.find(o=>o.id===id),DIM=id=>M.dims.find(d=>d.id===id),
+ ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id);
+function findEl(id){for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
+const T=w=>M.types[w.type]||{t:150,c:'#cccccc',name:String(w.type),ext:false};
+const wlen=w=>V.dist(w.a,w.b),wdir=w=>V.norm(V.sub(w.b,w.a));
+
+/* ================= Veggeometri ================= */
+function endsAt(p,except){const r=[];for(const w of M.walls){if(w.id===except)continue;if(V.dist(w.a,p)<1)r.push({w,e:'a'});if(V.dist(w.b,p)<1)r.push({w,e:'b'})}return r}
+// Vegg som et endepunkt står midt inne i (T mot senterlinjen)
+function tHost(P,self){for(const h of M.walls){if(h.id===self)continue;const L=wlen(h);if(L<1)continue;const d=wdir(h),v=V.sub(P,h.a),s=V.dot(v,d);if(s>1&&s<L-1&&Math.abs(V.dot(v,V.perp(d)))<1)return h}return null}
+// Veggens omriss i plan: gjæret i hjørner, kuttet ved flaten i T-forbindelser
+function wallPoly(w){const t=T(w).t/2,d=wdir(w);
+ const side=(P,away)=>{const na=V.perp(away),j=endsAt(P,w.id);
+  if(!j.length){const h=tHost(P,w.id);if(h){const dh=wdir(h),nh=V.perp(dh),sg=V.dot(away,nh)>=0?1:-1,fp=V.add(h.a,V.mul(nh,sg*T(h).t/2));
+   const p1=inter(V.add(P,V.mul(na,t)),away,fp,dh),p2=inter(V.sub(P,V.mul(na,t)),away,fp,dh);if(p1&&p2&&V.dist(p1,P)<4*T(h).t&&V.dist(p2,P)<4*T(h).t)return[p1,p2]}}
+  if(j.length===1){const o=j[0].w,e=V.norm(j[0].e==='a'?V.sub(o.b,o.a):V.sub(o.a,o.b)),to=T(o).t/2,ne=V.perp(e);
+   const p1=inter(V.add(P,V.mul(na,t)),away,V.sub(P,V.mul(ne,to)),e),p2=inter(V.sub(P,V.mul(na,t)),away,V.add(P,V.mul(ne,to)),e),lim=4*Math.max(t,to);
+   if(p1&&p2&&V.dist(p1,P)<lim&&V.dist(p2,P)<lim)return[p1,p2]}
+  return[V.add(P,V.mul(na,t)),V.sub(P,V.mul(na,t))]};
+ const A=side(w.a,d),B=side(w.b,V.mul(d,-1));return[A[0],B[1],B[0],A[1]]}
+// Vegger som står med enden mot en vertsvegg (senterlinje eller flate). k = relativ plass langs verten.
+function tJoins(w){const d=wdir(w),n=V.perp(d),L=wlen(w),t=T(w).t/2,r=[];if(L<1)return{host:w,list:r};
+ for(const o of M.walls){if(o.id===w.id)continue;for(const e of['a','b']){const v=V.sub(o[e],w.a),s=V.dot(v,d),hs=V.dot(v,n),h=Math.abs(hs);
+  if(s>1&&s<L-1&&(h<1||Math.abs(h-t)<1)){if(wlen(o)<1)continue;r.push({w:o,e,h:h<1?0:Math.sign(hs)*t,k:s/L})}}}return{host:w,list:r}}
+function applyT(tj){if(!tj||wlen(tj.host)<1)return;const w=tj.host,d=wdir(w),n=V.perp(d),L=wlen(w);
+ for(const j of tj.list){j.w[j.e]=rp(V.add(V.add(w.a,V.mul(d,j.k*L)),V.mul(n,j.h)))}}
+const tjEx=tjs=>tjs.flatMap(tj=>tj.list.map(q=>q.w.id+q.e));
+function clampOpenings(w){const L=wlen(w);for(const o of M.openings)if(o.wall===w.id){o.width=Math.min(o.width,L);o.offset=r1(Math.max(o.width/2,Math.min(L-o.width/2,o.offset)))}}
+function moveEnd(w,e,to,join=true){const old={...w[e]},js=join?endsAt(old,w.id):[],tjs=join?[w,...js.map(j=>j.w)].map(tJoins):[];
+ js.forEach(j=>j.w[j.e]=rp(to));w[e]=rp(to);tjs.forEach(applyT);M.walls.forEach(clampOpenings)}
+const openCenter=o=>{const w=W(o.wall);return V.add(w.a,V.mul(wdir(w),o.offset))};
+function openRect(o,pad=0){const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+pad,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2;
+ return[V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]}
+function segDist(p,a,b){const ab=V.sub(b,a),L2=V.dot(ab,ab)||1;let t=V.dot(V.sub(p,a),ab)/L2;t=Math.max(0,Math.min(1,t));return{d:V.dist(p,V.add(a,V.mul(ab,t))),t}}
+function inPoly(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i].y>p.y)!==(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c}return c}
+// Plasser en åpning på nærmeste vegg innen maxd (kan bytte vegg)
+function placeOpening(o,c,maxd=800){let best=null,bd=Infinity;for(const w of M.walls){if(wlen(w)<o.width)continue;const r=segDist(c,w.a,w.b);if(r.d<bd){bd=r.d;best={w,t:r.t}}}
+ if(best&&bd<=maxd){o.wall=best.w.id;o.offset=Math.round(best.t*wlen(best.w)/10)*10;clampOpenings(best.w)}}
+// Vegger som henger sammen i hjørner med w0
+function connected(w0){const seen=new Set([w0.id]),q=[w0];while(q.length){const w=q.pop();for(const e of['a','b'])for(const j of endsAt(w[e],w.id))if(!seen.has(j.w.id)){seen.add(j.w.id);q.push(j.w)}}return M.walls.filter(w=>seen.has(w.id))}
+// Hvilken side av veggen som er ute (+1: normalen peker ut)
+function outSign(w){const ws=connected(w);let cx=0,cy=0,n=0;for(const x of ws){cx+=x.a.x+x.b.x;cy+=x.a.y+x.b.y;n+=2}if(ws.length<3)return 1;
+ const c={x:cx/n,y:cy/n},m=V.mul(V.add(w.a,w.b),.5);return V.dot(V.sub(m,c),V.perp(wdir(w)))>=0?1:-1}
+
+/* ================= Tak ================= */
+// Takets ramme: o = hjørne i ytterkant av vegg, u = mønets retning, v på tvers. Følger veggene automatisk.
+function roofFrame(r){const u={x:Math.cos(r.ang),y:Math.sin(r.ang)},v=V.perp(u),ws=(r.walls||[]).map(W).filter(Boolean);
+ if(ws.length){let a=1e18,b=-1e18,c=1e18,d=-1e18;for(const w of ws)for(const p of wallPoly(w)){const pu=V.dot(p,u),pv=V.dot(p,v);if(pu<a)a=pu;if(pu>b)b=pu;if(pv<c)c=pv;if(pv>d)d=pv}
+  r.rect={o:rp(V.add(V.mul(u,a),V.mul(v,c))),L:r1(b-a),W:r1(d-c)};if(r.autoH!==false)r.eaveH=Math.max(...ws.map(w=>w.height))}
+ const R0=r.rect||{o:{x:0,y:0},L:4000,W:4000};
+ let F={o:R0.o,u,v,L:R0.L,W:R0.W,H:r.eaveH||2400,g1:+r.over.g1,g2:+r.over.g2,eo:+r.over.eave};
+ if(r.kind==='shed'&&!r.hi)F={...F,o:V.add(V.add(F.o,V.mul(u,F.L)),V.mul(v,F.W)),u:V.mul(u,-1),v:V.mul(v,-1),g1:F.g2,g2:F.g1};
+ return F}
+const P2=(F,uu,vv)=>V.add(V.add(F.o,V.mul(F.u,uu)),V.mul(F.v,vv));
+const roofOutline=F=>[P2(F,-F.g1,-F.eo),P2(F,F.L+F.g2,-F.eo),P2(F,F.L+F.g2,F.W+F.eo),P2(F,-F.g1,F.W+F.eo)];
+// Tverrsnitt (v, z) som ekstruderes langs u, pluss gavltrekanter
+function roofSection(r,F){const a=(r.kind==='flat'?0:r.pitch)*D2R,t=Math.tan(a),th=r.thick/Math.cos(a),H=F.H,Wd=F.W,eo=F.eo;
+ if(r.kind==='gable'){const zr=H+t*Wd/2;return{sec:[[-eo,H-t*eo],[Wd/2,zr],[Wd+eo,H-t*eo],[Wd+eo,H-t*eo+th],[Wd/2,zr+th],[-eo,H-t*eo+th]],gable:[[0,H],[Wd/2,zr],[Wd,H]],top:zr+th,ridge:Wd/2}}
+ if(r.kind==='shed'){const zh=H+t*Wd;return{sec:[[-eo,H-t*eo],[Wd+eo,H+t*(Wd+eo)],[Wd+eo,H+t*(Wd+eo)+th],[-eo,H-t*eo+th]],gable:[[0,H],[Wd,zh],[Wd,H]],high:[[0,H],[F.L,H],[F.L,zh],[0,zh]],top:H+t*(Wd+eo)+th}}
+ return{sec:[[-eo,H],[Wd+eo,H],[Wd+eo,H+r.thick],[-eo,H+r.thick]],top:H+r.thick}}
+// Tykkelsen på veggen som gavltrekanten står på (u = 0 eller L), eller høy vegg for pulttak (v = W)
+function roofWallT(r,F,where){const ws=(r.walls||[]).map(W).filter(Boolean);let t=0;
+ for(const w of ws){const d=wdir(w),P=wallPoly(w);
+  if(where==='high'){if(Math.abs(V.dot(d,F.v))>0.2)continue;if(P.some(p=>Math.abs(V.dot(V.sub(p,F.o),F.v)-F.W)<2))t=Math.max(t,T(w).t)}
+  else{if(Math.abs(V.dot(d,F.u))>0.2)continue;const uu=where==='end'?F.L:0;if(P.some(p=>Math.abs(V.dot(V.sub(p,F.o),F.u)-uu)<2))t=Math.max(t,T(w).t)}}
+ return t||150}
+function roofColorWall(r,F){const ws=(r.walls||[]).map(W).filter(Boolean);return ws.length?T(ws[0]).c:'#cdb894'}
+function roofTopZ(){let z=0;for(const r of M.roofs){const F=roofFrame(r);z=Math.max(z,roofSection(r,F).top)}return z}
+
+/* ================= Mål ================= */
+function RP(p){const r=p.ref;if(r){if(r.w&&W(r.w))return{...W(r.w)[r.e]};if(r.wp&&W(r.wp))return wallPoly(W(r.wp))[r.i];
+ if(r.o&&O(r.o)&&W(O(r.o).wall)){const o=O(r.o),w=W(o.wall),d=wdir(w),n=V.perp(d),c=V.add(w.a,V.mul(d,o.offset));return V.add(V.add(c,V.mul(d,(r.j===1?-1:1)*o.width/2)),V.mul(n,r.side*T(w).t/2))}}return{x:p.x,y:p.y}}
+function linGeom(m){const p1=RP(m.p1),p2=RP(m.p2);let d=m.mode==='h'?{x:1,y:0}:m.mode==='v'?{x:0,y:1}:V.norm(V.sub(p2,p1));if(V.dist(p1,p2)<1e-6&&m.mode==='a')d={x:1,y:0};
+ const n=V.perp(d),e1=V.add(p1,V.mul(n,m.off)),e2=V.add(e1,V.mul(d,V.dot(V.sub(p2,p1),d)));return{p1,p2,e1,e2,d,n,val:Math.abs(V.dot(V.sub(p2,p1),d))}}
+function angGeom(m){const c=RP(m.c),p1=RP(m.p1),p2=RP(m.p2);let a1=Math.atan2(p1.y-c.y,p1.x-c.x),a2=Math.atan2(p2.y-c.y,p2.x-c.x),sw=((a2-a1)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ let swap=false;if(sw>Math.PI){[a1,a2]=[a2,a1];sw=2*Math.PI-sw;swap=true}return{c,a1,sw,swap,r:m.r,val:sw/D2R}}
+// Flytt det et mål er festet til. Står punktet i et vegghjørne, flyttes veggen som står på tvers av målet.
+function dimMovePt(r,v){if(r.o&&O(r.o)){const o=O(r.o),w=W(o.wall);o.offset+=V.dot(v,wdir(w));clampOpenings(w);return true}
+ const w=W(r.w)||W(r.wp);if(!w)return false;const e=r.w?r.e:(r.i===1||r.i===2?'b':'a'),P={...w[e]},u=V.norm(v);
+ const at=[w,...endsAt(P,w.id).map(j=>j.w)],perp=at.find(x=>Math.abs(V.dot(wdir(x),u))<0.1);
+ if(perp)groupMove([perp.id],v);else moveEnd(w,e,V.add(P,v));return true}
+
+/* ================= Flytt og roter flere objekter ================= */
+function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),wset=new Set(walls.map(w=>w.id));
+ const moving=p=>walls.some(s=>V.dist(s.a,p)<1||V.dist(s.b,p)<1),ends=[];
+ for(const w of M.walls)for(const e of['a','b'])if(wset.has(w.id)||moving(w[e]))ends.push({w,e,p0:{...w[e]}});
+ const ek=new Set(ends.map(q=>q.w.id+q.e)),hosts=new Set([...walls,...ends.map(q=>q.w)]);
+ const tjs=[...hosts].map(tJoins).map(tj=>({host:tj.host,list:tj.list.filter(j=>!ek.has(j.w.id+j.e))}));
+ const ops=ids.map(O).filter(o=>o&&W(o.wall)&&!wset.has(o.wall)).map(o=>({o,c0:openCenter(o)}));
+ const pts=[],rfs=[];
+ for(const id of ids){const f=findEl(id);if(!f)continue;
+  if(f.k==='post'||f.k==='text')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
+  if(f.k==='dim')for(const key of['p1','p2','c'])if(f.e[key]&&!f.e[key].ref)pts.push({o:f.e[key],p0:{x:f.e[key].x,y:f.e[key].y}})}
+ for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
+  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length})}}
+ return{ids:[...ids],ends,tjs,ops,pts,rfs,ex:[...ek,...ids]}}
+function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
+ G.tjs.forEach(applyT);
+ for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
+ for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
+ for(const f of G.rfs){f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
+ M.walls.forEach(clampOpenings)}
+const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
+const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
+function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
+function delElement(id){const f=findEl(id);if(!f)return;
+ if(f.k==='wall'){M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}}
+ else M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id);SEL=SEL.filter(x=>x!==id)}
+
+/* ================= Kommandolaget: mus, panel og Claude går alle hit ================= */
+const need=(x,msg)=>{if(!x)throw new Error(msg);return x};
+const num=(v,d)=>v==null||v===''?d:+v;
+function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]]=x[k[i]]||{};x[k[k.length-1]]=val}
+const CMD={
+ addWall({a,b,type,height,base}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
+  const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base)};M.walls.push(w);return w.id},
+ updateWall({id,type,height,base,length,a,b,join=true}){const w=need(W(id),'Fant ikke vegg '+id);
+  if(type){need(M.types[type],'Ukjent veggtype');w.type=type}if(height!=null)w.height=+height;if(base!=null)w.base=+base;
+  if(a)moveEnd(w,'a',a,join);if(b)moveEnd(w,'b',b,join);if(length)moveEnd(w,'b',V.add(w.a,V.mul(wdir(w),+length)),join);clampOpenings(w)},
+ moveEndpoint({id,end,to,join=true}){moveEnd(need(W(id),'Fant ikke vegg '+id),end,to,join)},
+ moveWall({id,dx=0,dy=0,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(join)groupMove([id],{x:+dx,y:+dy});else{w.a=rp(V.add(w.a,{x:+dx,y:+dy}));w.b=rp(V.add(w.b,{x:+dx,y:+dy}))}},
+ rotateWall({id,angle,pivot='a'}){const w=need(W(id),'Fant ikke vegg '+id),P=pivot==='a'?{...w.a}:pivot==='b'?{...w.b}:pivot==='mid'?V.mul(V.add(w.a,w.b),.5):pivot;
+  const tj=tJoins(w),f=rotT(P,(+angle)*D2R);w.a=rp(f(w.a));w.b=rp(f(w.b));applyT(tj);clampOpenings(w)},
+ moveSelection({ids,dx=0,dy=0}){need(ids&&ids.length,'Ingen objekter valgt');groupMove(ids,{x:+dx,y:+dy})},
+ rotateSelection({ids,angle,pivot}){need(ids&&ids.length,'Ingen objekter valgt');need(pivot,'Mangler dreiepunkt');applyGroup(prepGroup(ids),rotT(pivot,(+angle)*D2R),(+angle)*D2R)},
+ addOpening({wall,kind='window',offset,width,height,sill,hand='L',swing=1,win,door}){const w=need(W(wall),'Fant ikke vegg '+wall);
+  const d=kind==='door'?{width:900,height:2100,sill:0}:{width:1000,height:1000,sill:900};
+  const o={id:uid('o'),wall,kind,offset:num(offset,wlen(w)/2),width:num(width,d.width),height:num(height,d.height),sill:num(sill,d.sill),hand,swing:+swing};
+  if(kind==='window')o.win=Object.assign({},WIN_DEF,win||{});else o.door=Object.assign({style:'tett'},door||{});
+  M.openings.push(o);clampOpenings(w);return o.id},
+ updateOpening({id,...p}){const o=need(O(id),'Fant ikke åpning '+id);
+  if(p.wall){need(W(p.wall),'Fant ikke vegg '+p.wall);o.wall=p.wall}
+  for(const k of['offset','width','height','sill','swing'])if(p[k]!=null)o[k]=+p[k];
+  if(p.hand)o.hand=p.hand;if(p.kind){o.kind=p.kind;migrate({openings:[o]})}
+  if(p.win){o.win=Object.assign({},WIN_DEF,o.win||{},p.win);for(const k of['sashes','mx','my','frame'])o.win[k]=Math.max(0,+o.win[k]);o.win.sashes=Math.max(1,Math.min(6,Math.round(o.win.sashes)))}
+  if(p.door)o.door=Object.assign({style:'tett'},o.door||{},p.door);clampOpenings(W(o.wall))},
+ addDim(m){const d={id:uid('m'),...clone(m)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
+ updateDim({id,off,mode,r}){const d=need(DIM(id),'Fant ikke mål '+id);if(off!=null)d.off=+off;if(mode)d.mode=mode;if(r!=null)d.r=+r},
+ setDimValue({id,value}){const m=need(DIM(id),'Fant ikke mål '+id);value=+value;need(isFinite(value)&&value>0,'Ugyldig målverdi');
+  if(m.kind==='lin'){const g=linGeom(m),sg=V.dot(V.sub(g.p2,g.p1),g.d)>=0?1:-1,v=V.mul(g.d,sg*(value-g.val)),r1_=m.p1.ref,r2_=m.p2.ref;
+   if(Math.abs(value-g.val)<0.05)return;
+   if(r1_&&r2_&&r1_.o&&r1_.o===r2_.o){const o=O(r1_.o);o.width=value;clampOpenings(W(o.wall));return}
+   if(r2_&&dimMovePt(r2_,v))return;if(r1_&&dimMovePt(r1_,V.mul(v,-1)))return;m.p2={x:m.p2.x+v.x,y:m.p2.y+v.y};return}
+  const g=angGeom(m),dl=value-g.val;if(Math.abs(dl)<0.01)return;
+  for(const[p,sgn]of[[m.p2,g.swap?-1:1],[m.p1,g.swap?1:-1]]){const r=p.ref,w=r&&(W(r.w)||W(r.wp));if(w){CMD.rotateWall({id:w.id,angle:sgn*dl,pivot:RP(m.c)});return}}
+  throw new Error('Vinkelmålet er ikke festet til en vegg')},
+ addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1}){
+  const ws=walls?walls.map(W).filter(Boolean):wall?connected(need(W(wall),'Fant ikke vegg '+wall)):M.walls.filter(w=>T(w).ext);
+  need(ws.length,'Fant ingen vegger å legge tak på');need(ROOF_KINDS[kind],'Ukjent taktype '+kind);
+  const r={id:uid('r'),kind,walls:ws.map(w=>w.id),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
+  if(eaveH!=null)r.eaveH=+eaveH;
+  if(ang!=null)r.ang=(+ang)*D2R;else{const b=(wall&&W(wall))||ws.reduce((a,w)=>wlen(w)>wlen(a)?w:a),d=wdir(b);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((ridge==='long'&&F.W>F.L)||(ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2}
+  r.ang=Math.atan2(Math.sin(r.ang),Math.cos(r.ang));if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI;if(r.ang<=-Math.PI/2+1e-6)r.ang+=Math.PI;
+  roofFrame(r);M.roofs.push(r);return r.id},
+ updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn}){const r=need(ROOF(id),'Fant ikke tak '+id);
+  if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind}if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
+  if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=+over[k];if(mat&&ROOF_MATS[mat])r.mat=mat;if(hi!=null)r.hi=+hi?1:0;
+  if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r)},
+ addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0};
+  M.posts.push(p);return p.id},
+ updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null)q[k]=+p[k];if(p.round!=null)q.round=+p.round?1:0;if(p.sq!=null)q.sq=+p.sq?1:0;if(p.kind)q.kind=p.kind==='pipe'?'pipe':'post'},
+ addText({x,y,s,h,ang=0}){const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang};M.texts.push(t);return t.id},
+ updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null)t[k]=+p[k]},
+ delete({id,ids}){(ids||[id]).forEach(delElement)},
+ setName({name}){M.name=String(name)},
+ setType({key,name,t,c,ext}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false});if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
+ setSite({ground,autoRooms}){if(ground!=null)M.site.ground=+ground;if(autoRooms!=null)M.site.autoRooms=!!autoRooms},
+ addRoom({x,y,nr,name,func}){const g=need(regionAt({x:+x,y:+y}),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>regionAt(r)===g),'Området har allerede et rom');
+  const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr()),name:String(name??''),func:String(func??'')};M.rooms.push(r);return r.id},
+ updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
+ findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
+};
+function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li');li.textContent=JSON.stringify({cmd,args});$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
+function run(cmd,args={},opt={}){if(!CMD[cmd])throw new Error('Ukjent kommando: '+cmd);const snap=clone(M);
+ try{const r=CMD[cmd](args);syncRooms();hist.push(snap);fut.length=0;logCmd(cmd,args);if(!opt.keepLast)lastOp=null;changed();return r}catch(e){M=snap;toast(e.message);throw e}}
+let txSnap=null;
+const beginTx=()=>{txSnap=clone(M)};
+function endTx(cmd,args){if(!txSnap)return;syncRooms();hist.push(txSnap);fut.length=0;txSnap=null;logCmd(cmd,args);changed()}
+function cancelTx(){if(txSnap){M=txSnap;txSnap=null}}
+function undo(){if(act)cancelAct();if(!hist.length)return;fut.push(clone(M));M=hist.pop();lastOp=null;changed()}
+function redo(){if(!fut.length)return;hist.push(clone(M));M=fut.pop();lastOp=null;changed()}
+
+/* ================= Plan: visning og tegning ================= */
+const cv=$('#plan'),ctx=cv.getContext('2d');let view={s:0.08,ox:200,oy:600},dpr=1,CW=0,CH=0;
+const toS=p=>({x:p.x*view.s+view.ox,y:-p.y*view.s+view.oy}),toM=p=>({x:(p.x-view.ox)/view.s,y:-(p.y-view.oy)/view.s});
+function resize(){const r=cv.getBoundingClientRect();dpr=devicePixelRatio||1;CW=r.width;CH=r.height;cv.width=Math.max(1,CW*dpr);cv.height=Math.max(1,CH*dpr);draw()}
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+function path(pts){ctx.beginPath();pts.forEach((p,i)=>{const s=toS(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}
+function line(a,b){const p=toS(a),q=toS(b);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
+let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawNow()})};
+let C={};
+function drawNow(){
+ C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
+ drawGrid();drawUnderlay();drawRooms();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ for(const m of M.dims)drawDim(m,selHas(m.id));
+ drawOverlays();hud()}
+function drawGrid(){const step=view.s*1000>=18?1000:view.s*10000>=18?10000:0;if(!step)return;
+ ctx.strokeStyle=C.grid;ctx.lineWidth=1;const a=toM({x:0,y:CH}),b=toM({x:CW,y:0});ctx.beginPath();
+ for(let x=Math.floor(a.x/step)*step;x<=b.x;x+=step){const s=toS({x,y:0}).x;ctx.moveTo(s,0);ctx.lineTo(s,CH)}
+ for(let y=Math.floor(a.y/step)*step;y<=b.y;y+=step){const s=toS({x:0,y}).y;ctx.moveTo(0,s);ctx.lineTo(CW,s)}ctx.stroke()}
+function drawUnderlay(){if(!U||!U.on)return;
+ ctx.save();ctx.setTransform(dpr*view.s,0,0,-dpr*view.s,dpr*view.ox,dpr*view.oy);ctx.lineWidth=1/view.s;ctx.strokeStyle=C.under;ctx.globalAlpha=U.alpha;
+ for(const L of Object.values(U.layers))if(L.on&&L.path)ctx.stroke(L.path);ctx.restore();
+ ctx.save();ctx.fillStyle=C.under;ctx.globalAlpha=U.alpha;for(const t of U.texts){const px=t.h*view.s;if(px<5||!U.layers[t.layer]?.on)continue;const p=toS(t.p);
+  ctx.translate(p.x,p.y);ctx.rotate(-t.r);ctx.font=px+'px system-ui';ctx.fillText(t.s,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)}ctx.restore()}
+function drawRooms(){for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;ctx.beginPath();for(const ring of[g.ring,...g.isl]){ring.forEach((q,i)=>{const s=toS(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}
+ ctx.fillStyle=selHas(r.id)?C.soft:C.grid;ctx.globalAlpha=selHas(r.id)?1:0.55;ctx.fill('evenodd');ctx.globalAlpha=1}}
+function drawRoomLabels(){for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const s=toS(g.label),px=Math.max(10,Math.min(18,220*view.s)),on=selHas(r.id),t=roomTitle(r)||'Rom';
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?C.red:C.ink;ctx.font=`650 ${px}px system-ui`;ctx.fillText(t,s.x,s.y-px*0.55);
+ ctx.font=`${px*0.8}px system-ui`;ctx.fillStyle=on?C.red:C.mute;ctx.fillText(dec(g.area/1e6,1)+' m²',s.x,s.y+px*0.6);ctx.textAlign='start';ctx.textBaseline='alphabetic'}}
+function drawWalls(){const polys=M.walls.map(w=>[w,wallPoly(w)]).sort((p,q)=>T(p[0]).t-T(q[0]).t);
+ // strek først, så fyll oppå: gir sammenhengende omriss uten skjøter
+ ctx.lineJoin='round';ctx.strokeStyle=C.ink;ctx.lineWidth=3;polys.forEach(([w,p])=>{path(p);ctx.stroke()});
+ // fyll vegger av samme type i én bane, så det ikke blir skjøter mellom dem
+ const groups=new Map();polys.forEach(([w,p])=>{const c=selHas(w.id)?C.soft:T(w).c;if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p)});
+ for(const[c,ps]of groups){ctx.beginPath();for(const p of ps){p.forEach((q,i)=>{const s=toS(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}ctx.fillStyle=c;ctx.fill()}}
+function drawOpenings(){
+ for(const o of M.openings){const w=W(o.wall);if(!w)continue;const d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2;
+  path(openRect(o,2/view.s));ctx.fillStyle=C.paper;ctx.fill();
+  const on=selHas(o.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.2;
+  const j1=V.add(c,V.mul(d,-h)),j2=V.add(c,V.mul(d,h));
+  line(V.add(j1,V.mul(n,t)),V.add(j1,V.mul(n,-t)));line(V.add(j2,V.mul(n,t)),V.add(j2,V.mul(n,-t)));
+  if(o.kind==='window'){line(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));line(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));
+   const g=Math.min(t*0.35,30);line(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)));line(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)));
+   const ns=o.win?.sashes||1;for(let i=1;i<ns;i++){const p=V.add(j1,V.mul(d,o.width*i/ns));line(V.add(p,V.mul(n,g)),V.add(p,V.mul(n,-g)))}}
+  else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t));
+   const leafEnd=V.add(hf,V.mul(n,sg*o.width));line(hf,leafEnd);ctx.setLineDash([4,3]);ctx.beginPath();
+   const v0=V.sub(leafEnd,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+   for(let i=0;i<=20;i++){const a=a0+da*i/20,s=toS({x:hf.x+Math.cos(a)*o.width,y:hf.y+Math.sin(a)*o.width});i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)}ctx.stroke();ctx.setLineDash([])}}}
+function postPoly(p){const c=Math.cos(p.ang*D2R),s=Math.sin(p.ang*D2R),hw=p.w/2,hd=p.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>({x:p.x+x*c-y*s,y:p.y+x*s+y*c}))}
+function drawPosts(){for(const p of M.posts){const on=selHas(p.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.3;ctx.fillStyle=on?C.soft:C.paper;
+ if(p.kind==='pipe'&&p.sq){const P=postPoly({...p,w:p.dia,d:p.dia}),Q=postPoly({...p,w:p.dia*0.6,d:p.dia*0.6});path(P);ctx.fill();ctx.stroke();path(Q);ctx.stroke()}
+ else if(p.kind==='pipe'){const s=toS(p),R=Math.max(2,p.dia/2*view.s);ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(s.x,s.y,R*0.55,0,7);ctx.stroke()}
+ else if(p.round){const s=toS(p),R=Math.max(2,p.w/2*view.s);ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fill();ctx.stroke();const k=R*0.7;ctx.beginPath();ctx.moveTo(s.x-k,s.y-k);ctx.lineTo(s.x+k,s.y+k);ctx.moveTo(s.x+k,s.y-k);ctx.lineTo(s.x-k,s.y+k);ctx.stroke()}
+ else{const P=postPoly(p);path(P);ctx.fill();ctx.stroke();line(P[0],P[2]);line(P[1],P[3])}}}
+function drawRoofs(){for(const r of M.roofs){const F=roofFrame(r),on=selHas(r.id),col=on?C.red:C.roof;ctx.strokeStyle=col;ctx.lineWidth=on?2:1.3;
+ ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
+ if(r.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}
+ ctx.setLineDash([]);
+ if(r.kind==='shed'){const a=P2(F,F.L/2,F.W*0.8),b=P2(F,F.L/2,F.W*0.2),sa=toS(a),sb=toS(b),u=V.norm(V.sub(sb,sa));line(a,b);ctx.beginPath();ctx.moveTo(sb.x,sb.y);ctx.lineTo(sb.x-u.x*10-u.y*5,sb.y-u.y*10+u.x*5);ctx.lineTo(sb.x-u.x*10+u.y*5,sb.y-u.y*10-u.x*5);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+ const m=toS(P2(F,F.L/2,r.kind==='gable'?F.W/2:F.W/2)),lab=`${ROOF_KINDS[r.kind]}${r.kind==='flat'?'':' '+dec(r.pitch)+'°'}`;
+ ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';const tw=ctx.measureText(lab).width;ctx.fillStyle=C.paper;ctx.globalAlpha=.8;ctx.fillRect(m.x-tw/2-3,m.y-18,tw+6,15);ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fillText(lab,m.x,m.y-4);ctx.textAlign='start';ctx.textBaseline='alphabetic'}}
+function textBox(t){const w=Math.max(1,t.s.length)*t.h*0.6,h=t.h*1.25,c=Math.cos(t.ang*D2R),s=Math.sin(t.ang*D2R);return[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y])=>({x:t.x+x*c-y*s,y:t.y+x*s+y*c}))}
+function drawTexts(){for(const t of M.texts){const px=t.h*view.s;if(px<3)continue;const on=selHas(t.id),s=toS(t);
+ ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-t.ang*D2R);ctx.font=`600 ${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?C.red:C.ink;ctx.fillText(t.s,0,0);ctx.restore();
+ if(on){ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([3,3]);path(textBox(t));ctx.stroke();ctx.setLineDash([])}}}
+function drawDim(m,on){ctx.save();ctx.strokeStyle=ctx.fillStyle=on?C.red:C.ink;ctx.lineWidth=1;ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
+ if(m.kind==='lin'){const g=linGeom(m),k=1/view.s;
+  for(const[p,e]of[[g.p1,g.e1],[g.p2,g.e2]]){const v=V.sub(e,p),L=V.len(v);if(L*view.s>5){const u=V.norm(v);line(V.add(p,V.mul(u,4*k)),V.add(e,V.mul(u,6*k)))}}
+  line(V.add(g.e1,V.mul(g.d,-6*k)),V.add(g.e2,V.mul(g.d,6*k)));
+  const tick=V.mul(V.norm(V.add(g.d,g.n)),5*k);ctx.lineWidth=2;for(const e of[g.e1,g.e2])line(V.sub(e,tick),V.add(e,tick));
+  const sm=toS(V.mul(V.add(g.e1,g.e2),.5));let ang=-Math.atan2(g.d.y,g.d.x);if(ang>Math.PI/2+1e-6)ang-=Math.PI;if(ang<-Math.PI/2-1e-6)ang+=Math.PI;
+  ctx.translate(sm.x,sm.y);ctx.rotate(ang);ctx.fillText(fmt(g.val),0,-3)}
+ else{const g=angGeom(m),sc=toS(g.c),R=g.r*view.s;ctx.beginPath();ctx.arc(sc.x,sc.y,R,-g.a1,-g.a1-g.sw,true);ctx.stroke();
+  for(const a of[g.a1,g.a1+g.sw])line(g.c,V.add(g.c,{x:Math.cos(a)*g.r*1.08,y:Math.sin(a)*g.r*1.08}));
+  const am=g.a1+g.sw/2;ctx.textBaseline='middle';ctx.fillText(dec(g.val)+'°',sc.x+Math.cos(am)*(R+18),sc.y-Math.sin(am)*(R+14))}
+ ctx.restore()}
+function dimLabel(a,b,off){const d=V.norm(V.sub(b,a)),n=V.perp(d),m=V.add(V.mul(V.add(a,b),.5),V.mul(n,off)),s=toS(m);
+ let ang=-Math.atan2(d.y,d.x);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
+ ctx.save();ctx.translate(s.x,s.y);ctx.rotate(ang);ctx.font='600 12px system-ui';const tx=fmt(V.dist(a,b));const tw=ctx.measureText(tx).width;
+ ctx.fillStyle=C.paper;ctx.fillRect(-tw/2-4,-9,tw+8,18);ctx.fillStyle=C.red;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(tx,0,0);ctx.restore()}
+function drawOverlays(){
+ if(lockDir&&lockFrom){ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([2,4]);line(V.add(lockFrom,V.mul(lockDir,-1e5)),V.add(lockFrom,V.mul(lockDir,1e5)));ctx.setLineDash([])}
+ if(act&&(act.type==='move'||act.type==='moveEnd')&&act.dl){ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([6,4]);line(act.base,V.add(act.base,act.dl));ctx.setLineDash([])}
+ if(act&&(act.type==='rot'||act.type==='rotPick')){const p=toS(act.pivot);ctx.strokeStyle=C.red;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.stroke();
+  if(act.type==='rot'){ctx.beginPath();ctx.arc(p.x,p.y,40,-act.ang0,-act.ang0-(act.ang||0),(act.ang||0)>0);ctx.stroke();ctx.setLineDash([4,3]);
+   line(act.pivot,V.add(act.pivot,V.mul({x:Math.cos(act.ang0),y:Math.sin(act.ang0)},60/view.s)));ctx.setLineDash([])}
+  else{ctx.setLineDash([4,3]);line(act.pivot,hover?hover.p:mouseM);ctx.setLineDash([])}}
+ const one=selOne();
+ if(one&&one.k==='wall'&&tool==='select'){const w=one.e;ctx.fillStyle=C.paper;ctx.strokeStyle=C.red;ctx.lineWidth=2;
+  for(const p of[w.a,w.b]){const s=toS(p);ctx.beginPath();ctx.arc(s.x,s.y,6,0,7);ctx.fill();ctx.stroke()}dimLabel(w.a,w.b,T(w).t/2+250)}
+ if(tool==='wall'&&chain&&hover){const ty=M.types[TS.wall.type]||TYPES.yv,sg=TS.wall.just==='L'?-1:TS.wall.just==='R'?1:0,o=V.mul(V.perp(V.norm(V.sub(hover.p,chain.from))),sg*ty.t/2);
+  const fake={id:'_',a:V.add(chain.from,o),b:V.add(hover.p,o),type:TS.wall.type};
+  if(V.dist(fake.a,fake.b)>1){ctx.globalAlpha=.55;path(wallPoly(fake));ctx.fillStyle=ty.c;ctx.fill();ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;dimLabel(fake.a,fake.b,ty.t/2+250)}}
+ if((tool==='door'||tool==='window')&&hover&&hover.wall&&W(hover.wall)){const w=W(hover.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+60,c=V.add(w.a,V.mul(d,hover.off)),h=TS[tool].width/2;
+  ctx.strokeStyle=C.red;ctx.lineWidth=2;path([V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]);ctx.stroke()}
+ if(tool==='roof'&&hover&&hover.roof){const F=roofFrame(hover.roof);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
+  if(hover.roof.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}ctx.setLineDash([])}
+ if(tool==='post'&&hover&&hover.p){const s=toS(hover.p),R=Math.max(3,(TS.post.kind==='pipe'?TS.post.dia/2:Math.max(TS.post.w,TS.post.d)/2)*view.s);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.beginPath();
+  if(TS.post.kind==='pipe')ctx.arc(s.x,s.y,R,0,7);else ctx.rect(s.x-R,s.y-R,2*R,2*R);ctx.stroke()}
+ if(tool==='dim'){const pv=dimPreview(mouseM);if(pv)drawDim(pv,true);else if(dimSt){const a=toS(RP(dimSt.c||dimSt.p1)),b=toS(hover?hover.p:mouseM);ctx.strokeStyle=C.red;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([])}}
+ if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
+  ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
+  ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
+ const showSnap=hover&&hover.kind&&hover.p&&(lockDir||['wall','dim','move','rotate','post','text'].includes(tool)||(drag&&(drag.type==='end'||drag.type==='group')));
+ if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
+  for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
+  ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
+   case'vegg':case'kryss':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
+   default:ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x+7,s.y);ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x,s.y+7)}ctx.stroke();
+  if(KIND[hover.kind]){ctx.font='600 12px system-ui';ctx.fillStyle=C.red;ctx.fillText(KIND[hover.kind],s.x+10,s.y-10)}}}
+
+/* ================= Treff og markering ================= */
+function hitWall(pm,extra=4){let best=null,bd=1e18;for(const w of M.walls){const r=segDist(pm,w.a,w.b);if(r.d<T(w).t/2+extra/view.s&&r.d<bd){bd=r.d;best={w,t:r.t}}}return best}
+function hitOpening(pm){return M.openings.find(o=>W(o.wall)&&inPoly(pm,openRect(o,4/view.s)))}
+function hitDoorSwing(pm){const tol=5/view.s;return M.openings.find(o=>{if(o.kind!=='door'||!W(o.wall))return false;const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,sg=o.swing>=0?1:-1;
+ const hinge=V.add(c,V.mul(d,o.hand==='R'?h:-h)),other=V.add(c,V.mul(d,o.hand==='R'?-h:h)),hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
+ if(segDist(pm,hf,le).d<tol)return true;if(Math.abs(V.dist(pm,hf)-o.width)>tol)return false;const v=V.sub(pm,hf);return V.dot(v,V.sub(le,hf))>=-tol&&V.dot(v,V.sub(of,hf))>=-tol})}
+function hitPost(pm){const tol=4/view.s;return M.posts.find(p=>p.kind==='pipe'?V.dist(pm,p)<p.dia/2+tol:inPoly(pm,postPoly({...p,w:p.w+2*tol,d:p.d+2*tol})))}
+function hitText(pm){return M.texts.find(t=>inPoly(pm,textBox(t)))}
+function hitDim(s){const pm=toM(s),tol=6/view.s;return M.dims.find(m=>{if(m.kind==='lin'){const g=linGeom(m);return segDist(pm,g.e1,g.e2).d<tol}
+ const g=angGeom(m),a=Math.atan2(pm.y-g.c.y,pm.x-g.c.x),da=((a-g.a1)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);return Math.abs(V.dist(pm,g.c)-g.r)<tol&&da<=g.sw})}
+function hitRoof(s){const pm=toM(s),tol=6/view.s;return M.roofs.find(r=>{const F=roofFrame(r),P=roofOutline(F);for(let i=0;i<4;i++)if(segDist(pm,P[i],P[(i+1)%4]).d<tol)return true;
+ return r.kind==='gable'&&segDist(pm,P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2)).d<tol})}
+function hitAny(s){const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
+ const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&M.rooms.find(x=>roomRegion(x)===g);return q?q.id:null}
+const selHas=id=>SEL.includes(id);
+function selOne(){return SEL.length===1?findEl(SEL[0]):null}
+function pruneSel(){SEL=SEL.filter(id=>findEl(id))}
+function shapesOf(k,e){
+ if(k==='wall')return[{pts:wallPoly(e),closed:true,area:true}];
+ if(k==='open')return W(e.wall)?[{pts:openRect(e),closed:true,area:true}]:[];
+ if(k==='dim'){if(e.kind==='lin'){const g=linGeom(e);return[{pts:[g.e1,g.e2]}]}const g=angGeom(e),pts=[];for(let i=0;i<=12;i++){const a=g.a1+g.sw*i/12;pts.push(V.add(g.c,{x:Math.cos(a)*g.r,y:Math.sin(a)*g.r}))}return[{pts}]}
+ if(k==='roof')return[{pts:roofOutline(roofFrame(e)),closed:true}];
+ if(k==='post')return[{pts:e.kind==='pipe'?postPoly({...e,w:e.dia,d:e.dia,ang:e.sq?e.ang:0}):postPoly(e),closed:true,area:true}];
+ if(k==='text')return[{pts:textBox(e),closed:true,area:true}];
+ if(k==='room'){const g=roomRegion(e);return g?[{pts:g.ring,closed:true}]:[]}
+ return[]}
+function segRect(a,b,R){let t0=0,t1=1;const dx=b.x-a.x,dy=b.y-a.y;
+ for(const[p,q]of[[-dx,a.x-R.x0],[dx,R.x1-a.x],[-dy,a.y-R.y0],[dy,R.y1-a.y]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true}
+const inRect=(p,R)=>p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1;
+// Venstre→høyre: alt som er helt omsluttet. Høyre→venstre: alt som berøres.
+function bandSelect(R,crossing){const out=[];
+ for(const[k,l]of Object.entries(LISTS))for(const e of M[l]){if(crossing&&k==='room')continue;const sh=shapesOf(k,e);if(!sh.length)continue;const pts=sh.flatMap(s=>s.pts);
+  if(!crossing){if(pts.every(p=>inRect(p,R)))out.push(e.id);continue}
+  let hit=pts.some(p=>inRect(p,R));
+  for(const s of sh){if(hit)break;const n=s.pts.length;for(let i=0;i<(s.closed?n:n-1);i++)if(segRect(s.pts[i],s.pts[(i+1)%n],R)){hit=true;break}
+   if(!hit&&s.area&&inPoly({x:(R.x0+R.x1)/2,y:(R.y0+R.y1)/2},s.pts))hit=true}
+  if(hit)out.push(e.id)}
+ return out}
+
+/* ================= Verktøy og tilstand ================= */
+const TS={wall:{type:'yv',height:2400,base:0,just:'C',len:3000,ang:0},
+ door:{width:900,height:2100,sill:0,hand:'L',swing:1,door:{style:'tett'}},
+ window:{width:1000,height:1000,sill:900,hand:'L',swing:1,win:{op:'side',sashes:2,mx:0,my:0,frame:60}},
+ roof:{kind:'gable',pitch:27,ridge:'long',over:{eave:500,g1:400,g2:400},thick:250,mat:'papp',hi:1},
+ post:{kind:'post',round:0,sq:0,w:98,d:98,dia:150,z0:0,z1:2400,ang:0,pipeTop:600},
+ text:{s:'Rom',h:250},
+ room:{},move:{dx:0,dy:0},rotate:{ang:90,pivot:'a'},dim:{kind:'lin',mode:'a'}};
+let tool='select',hover=null,chain=null,drag=null,act=null,typed='',shift=false,lockDir=null,lockFrom=null,lastOp=null,dimSt=null;
+let mouseM={x:0,y:0},mouseS={x:0,y:0};
+const KIND={laas:'Låst retning',pkt:'Endepunkt',midt:'Midtpunkt',vegg:'På vegg',kryss:'Treffer vegg',linje:'På linje',orto:'',fri:''};
+
+/* ================= Snapping ================= */
+function wallLines(w){const d=wdir(w),n=V.perp(d),t=T(w).t/2,L=wlen(w);return[0,t,-t].map(o=>({p:V.add(w.a,V.mul(n,o)),d,L,ext:t}))}
+const rnd=p=>({x:Math.round(p.x/10)*10,y:Math.round(p.y/10)*10});
+function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
+ if(from&&lockDir){const r=snap(sp,{exclude,skipWalls});let k=V.dot(V.sub(r.p,from),lockDir);if(r.kind==='fri')k=Math.round(k/10)*10;
+  return{p:rp(V.add(from,V.mul(lockDir,k))),kind:'laas',guide:r.kind!=='fri'?r.p:null}}
+ const pm=toM(sp),tol=10/view.s,ok=w=>!skipWalls.includes(w.id)&&wlen(w)>1;
+ const eps=[];for(const w of M.walls)for(const e of['a','b'])if(!exclude.includes(w.id+e))eps.push({x:w[e].x,y:w[e].y,ref:{w:w.id,e}});
+ for(const p of M.posts)if(!exclude.includes(p.id))eps.push({x:p.x,y:p.y});
+ let best=null,bd=tol;const cand=(p,kind,extra={})=>{const dd=V.dist(p,pm);if(dd<bd){bd=dd;best={p:rp(p),kind,...extra}}};
+ // 1. endepunkter i vegger, stolper og underlag, midtpunkter
+ eps.forEach(p=>cand(p,'pkt',p.ref?{ref:p.ref}:{}));
+ if(!best&&U&&U.on){const P=U.pts;for(let i=0;i<P.length;i+=2)if(Math.abs(P[i]-pm.x)<bd&&Math.abs(P[i+1]-pm.y)<bd)cand({x:P[i],y:P[i+1]},'pkt')}
+ if(!best)for(const w of M.walls)if(ok(w))cand(V.mul(V.add(w.a,w.b),.5),'midt');
+ if(best)return best;
+ // 2. rett vinkel fra forrige punkt: treff på vegg, eller på linje med et endepunkt
+ let ray=null;if(from){const v=V.sub(pm,from);if(V.len(v)>1){const a=Math.atan2(v.y,v.x),sa=Math.round(a/(Math.PI/4))*Math.PI/4;if(Math.abs(a-sa)<0.05)ray={x:Math.cos(sa),y:Math.sin(sa)}}}
+ if(ray){for(const w of M.walls)if(ok(w))for(const l of wallLines(w)){const I=inter(from,ray,l.p,l.d);if(!I)continue;const s=V.dot(V.sub(I,l.p),l.d);
+   if(s<-l.ext||s>l.L+l.ext||V.dot(V.sub(I,from),ray)<=1)continue;cand(I,'kryss')}
+  if(best)return best;
+  for(const E of eps){const s=V.dot(V.sub(E,from),ray);if(s<=1)continue;const P=V.add(from,V.mul(ray,s));if(V.dist(P,E)<1)continue;cand(P,'linje',{guide:{x:E.x,y:E.y}})}
+  if(best)return best}
+ // 3. på en vegg (senterlinje eller flate)
+ if(!ray)for(const w of M.walls)if(ok(w))for(const l of wallLines(w)){const s=V.dot(V.sub(pm,l.p),l.d);if(s<0||s>l.L)continue;cand(V.add(l.p,V.mul(l.d,Math.round(s/10)*10)),'vegg')}
+ if(best)return best;
+ if(ray){const L=Math.round(V.dot(V.sub(pm,from),ray)/10)*10;return{p:rp(V.add(from,V.mul(ray,L))),kind:'orto'}}
+ // 4. på linje med endepunkter i x og/eller y
+ let gx=null,gy=null,bx=tol,by=tol;for(const E of eps){const dx=Math.abs(E.x-pm.x),dy=Math.abs(E.y-pm.y);if(dx<bx){bx=dx;gx=E}if(dy<by){by=dy;gy=E}}
+ if(gx||gy){const r=rnd(pm);return{p:{x:gx?gx.x:r.x,y:gy?gy.y:r.y},kind:'linje',guide:gx&&{x:gx.x,y:gx.y},guide2:gy&&{x:gy.x,y:gy.y}}}
+ if(from){const v=V.sub(pm,from),L=Math.round(V.len(v)/10)*10;return{p:rp(V.add(from,V.mul(V.norm(v),L))),kind:'fri'}}
+ return{p:rnd(pm),kind:'fri'}}
+function endAt(s){let best=null,bd=9;for(const w of M.walls)for(const e of['a','b']){const d=V.dist(toS(w[e]),s);if(d<bd){bd=d;best={w,e}}}return best}
+
+/* ================= Gjenta siste operasjon med nytt tall ================= */
+function setLastOp(o){lastOp=Object.assign(o,{histLen:hist.length,s:{...mouseS}})}
+const lastValid=()=>!!lastOp&&hist.length>0&&hist.length===lastOp.histLen;
+function redoLast(val){if(!lastValid())return false;const op=lastOp;lastOp=null;M=hist.pop();fut.length=0;op.redo(val);return true}
+function opMove(ids,dir){return{kind:'move',what:'flyttingen',redo:L=>{run('moveSelection',{ids,dx:r1(dir.x*L),dy:r1(dir.y*L)},{keepLast:true});setLastOp(opMove(ids,dir))}}}
+function opMoveEnd(id,e,p0,dir){return{kind:'move',what:'flyttingen',redo:L=>{run('moveEndpoint',{id,end:e,to:rp(V.add(p0,V.mul(dir,L)))},{keepLast:true});setLastOp(opMoveEnd(id,e,p0,dir))}}}
+function opEndLen(id,e,other,dir){return{kind:'end',what:'lengden',redo:L=>{run('moveEndpoint',{id,end:e,to:rp(V.add(other,V.mul(dir,L)))},{keepLast:true});setLastOp(opEndLen(id,e,other,dir))}}}
+function opRot(ids,pivot){return{kind:'rot',what:'vinkelen',redo:a=>{run('rotateSelection',{ids,angle:a,pivot},{keepLast:true});setLastOp(opRot(ids,pivot))}}}
+
+/* ================= Vegg-kjede ================= */
+function chainAdd(p){const ty=TS.wall.type,t=(M.types[ty]||TYPES.yv).t,j=TS.wall.just,sg=j==='L'?-1:j==='R'?1:0,c0=clone(chain),d=V.norm(V.sub(p,chain.from));
+ const o=V.mul(V.perp(d),sg*t/2);let a=V.add(chain.from,o),b=V.add(p,o);const closing=V.dist(p,chain.start)<1&&chain.first;
+ beginTx();if(sg&&chain.prev){const pw=W(chain.prev.id),I=pw&&inter(pw.a,chain.prev.d,a,d);if(I){pw.b=rp(I);a=I;logCmd('moveEndpoint',{id:pw.id,end:'b',to:rp(I)})}}
+ const id=CMD.addWall({a,b,type:ty,height:TS.wall.height,base:TS.wall.base}),w=W(id);
+ if(closing&&sg){const fw=W(chain.first.id),I=fw&&inter(w.a,d,fw.a,chain.first.d);if(I){w.b=rp(I);fw.a=rp(I);logCmd('moveEndpoint',{id:fw.id,end:'a',to:rp(I)})}}
+ M.walls.forEach(clampOpenings);endTx('addWall',{a:w.a,b:w.b,type:ty,height:TS.wall.height,base:TS.wall.base});
+ if(!chain.first)chain.first={id,d};chain.prev={id,d};if(closing)chain=null;else chain.from=p;
+ setLastOp({kind:'wall',what:'veggen',redo:L=>{chain=clone(c0);chainAdd(rp(V.add(c0.from,V.mul(d,L))))}})}
+
+/* ================= Mål-verktøy ================= */
+const ptOf=r=>r.ref?{x:r.p.x,y:r.p.y,ref:r.ref}:{x:r.p.x,y:r.p.y};
+function dimOffFor(st,pm){const g=linGeom({...st,off:0});return Math.round(V.dot(V.sub(pm,g.e1),g.n)/10)*10}
+function dimClick(s,pm){const t=TS.dim;
+ if(t.kind==='lin'){
+  if(!dimSt){const r=snap(s);
+   if(r.kind!=='pkt'&&r.kind!=='midt'){const o=hitOpening(pm);if(o){const w=W(o.wall),n=V.perp(wdir(w)),sd=V.dot(V.sub(pm,openCenter(o)),n)>=0?1:-1;
+     const p1={...RP({ref:{o:o.id,j:1,side:sd}}),ref:{o:o.id,j:1,side:sd}},p2={...RP({ref:{o:o.id,j:2,side:sd}}),ref:{o:o.id,j:2,side:sd}};run('addDim',{kind:'lin',mode:'a',p1,p2,off:sd*400});return}
+    const h=hitWall(pm,0);if(h){const w=h.w,n=V.perp(wdir(w)),sd=V.dot(V.sub(pm,w.a),n)>=0?1:-1,i1=sd>0?0:3,i2=sd>0?1:2,P=wallPoly(w);
+     run('addDim',{kind:'lin',mode:'a',p1:{...rp(P[i1]),ref:{wp:w.id,i:i1}},p2:{...rp(P[i2]),ref:{wp:w.id,i:i2}},off:sd*600});return}}
+   dimSt={p1:ptOf(r),mode:t.mode};return}
+  if(!dimSt.p2){const r=snap(s,{from:dimSt.p1});if(V.dist(r.p,dimSt.p1)<1)return;dimSt.p2=ptOf(r);return}
+  run('addDim',{kind:'lin',mode:dimSt.mode,p1:dimSt.p1,p2:dimSt.p2,off:dimOffFor(dimSt,pm)});dimSt=null;return}
+ const r=snap(s);if(!dimSt){dimSt={c:ptOf(r)};return}if(!dimSt.p1){dimSt.p1=ptOf(r);return}if(!dimSt.p2){dimSt.p2=ptOf(r);return}
+ run('addDim',{kind:'ang',c:dimSt.c,p1:dimSt.p1,p2:dimSt.p2,r:Math.max(100,Math.round(V.dist(pm,RP(dimSt.c))/10)*10)});dimSt=null}
+function dimPreview(pm){if(!dimSt||!dimSt.p2)return null;if(TS.dim.kind==='lin')return{kind:'lin',mode:dimSt.mode,p1:dimSt.p1,p2:dimSt.p2,off:dimOffFor(dimSt,pm)};
+ return{kind:'ang',c:dimSt.c,p1:dimSt.p1,p2:dimSt.p2,r:Math.max(100,V.dist(pm,RP(dimSt.c)))}}
+
+/* ================= Tak-utkast for verktøyet ================= */
+function roofDraft(wid){const t=TS.roof,w0=W(wid),ws=connected(w0),r={id:'_',kind:t.kind,walls:ws.map(w=>w.id),ang:0,pitch:t.pitch,over:clone(t.over),thick:t.thick,mat:t.mat,hi:t.hi,autoH:true};
+ const d=wdir(w0);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((t.ridge==='long'&&F.W>F.L)||(t.ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2;roofFrame(r);return r}
+
+/* ================= Flytt (M) og Roter (Q), som i SketchUp ================= */
+function setEnd(o,p){o.w[o.e]=rp(p);o.joined.forEach(j=>j.w[j.e]=rp(p));o.tjs.forEach(applyT);M.walls.forEach(clampOpenings)}
+function startMove(ids,base){beginTx();const G=prepGroup(ids);act={type:'move',ids:[...ids],base,G,ex:G.ex,skip:ids.filter(id=>W(id))}}
+function startMoveEnd(w,e){beginTx();const j=endsAt(w[e],w.id),tjs=[w,...j.map(q=>q.w)].map(tJoins);
+ act={type:'moveEnd',id:w.id,e,base:{...w[e]},p0:{...w[e]},o:{w,e,joined:j,tjs},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)]}}
+function applyMove(target){const dl=V.sub(target,act.base);act.dl=dl;if(act.type==='moveEnd')setEnd(act.o,V.add(act.p0,dl));else applyGroup(act.G,tr(dl))}
+function startRot(ids,pivot,ang0){beginTx();act={type:'rot',ids:[...ids],pivot,ang0,ang:0,G:prepGroup(ids)}}
+function applyRot(a){act.ang=a;applyGroup(act.G,rotT(act.pivot,a),a)}
+function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;lockDir=null;lockFrom=null;
+ if(A.type==='move'){const dl=A.dl||{x:0,y:0};endTx('moveSelection',{ids:A.ids,dx:r1(dl.x),dy:r1(dl.y)});if(V.len(dl)>0.5)setLastOp(opMove(A.ids,V.norm(dl)))}
+ else if(A.type==='moveEnd'){const to=rp(V.add(A.p0,A.dl||{x:0,y:0}));endTx('moveEndpoint',{id:A.id,end:A.e,to});if(A.dl&&V.len(A.dl)>0.5)setLastOp(opMoveEnd(A.id,A.e,A.p0,V.norm(A.dl)))}
+ else if(A.type==='rot'){endTx('rotateSelection',{ids:A.ids,angle:Math.round(A.ang/D2R*100)/100,pivot:A.pivot});setLastOp(opRot(A.ids,A.pivot))}
+ changed(false)}
+function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;changed(false)}
+const SW=[['L',1],['R',1],['R',-1],['L',-1]];
+function rotDoor(o){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];run('updateOpening',{id:o.id,hand:h,swing:s})}
+function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id of ids){const f=findEl(id);if(!f)continue;for(const s of shapesOf(f.k,f.e))for(const p of s.pts){a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)}}
+ return rp({x:(a.x+b.x)/2,y:(a.y+b.y)/2})}
+
+/* ================= Mus ================= */
+const sp=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();const s=sp(e),pm=toM(s),mod=e.ctrlKey||e.metaKey;shift=e.shiftKey;mouseS=s;mouseM=pm;$('#fileMenu').open=false;
+ if(e.button===1||e.button===2){if(e.button===2&&act){cancelAct();return}if(e.button===2&&chain){chain=null;draw();return}if(e.button===2&&dimSt){dimSt=null;draw();return}drag={type:'pan',last:s};return}
+ lastOp=null;
+ if(tool==='select')return downSelect(e,s,pm,mod);
+ if(tool==='wall'){const r=snap(s,{from:chain?.from});if(!chain)chain={from:r.p,start:r.p};else if(V.dist(r.p,chain.from)>1)chainAdd(r.p);typed='';draw();return}
+ if(tool==='door'||tool==='window'){const h=hitWall(pm,12);if(h)run('addOpening',{wall:h.w.id,kind:tool,offset:Math.round(h.t*wlen(h.w)/10)*10,...clone(TS[tool])});else drag={type:'pan',last:s};return}
+ if(tool==='roof'){const h=hitWall(pm,8);if(h){const t=TS.roof,id=run('addRoof',{wall:h.w.id,kind:t.kind,pitch:t.pitch,ridge:t.ridge,over:clone(t.over),thick:t.thick,mat:t.mat,hi:t.hi});setTool('select');SEL=[id];changed(false)}else drag={type:'pan',last:s};return}
+ if(tool==='post'){const r=snap(s),t=TS.post,a={kind:t.kind,x:r.p.x,y:r.p.y,w:t.w,d:t.round?t.w:t.d,dia:t.dia,z0:t.z0,z1:t.z1,ang:t.ang,round:t.round,sq:t.sq};if(t.kind==='pipe')a.z1=Math.max(roofTopZ(),2400)+(+t.pipeTop);run('addPost',a);return}
+ if(tool==='text'){const r=snap(s);const id=run('addText',{x:r.p.x,y:r.p.y,s:TS.text.s,h:TS.text.h});return}
+ if(tool==='dim'){dimClick(s,pm);draw();return}
+ if(tool==='room'){const g=regionAt(pm);if(!g){toast('Klikk inne i et område som er lukket av vegger');return}const q=M.rooms.find(x=>roomRegion(x)===g);const id=q?q.id:run('addRoom',{x:pm.x,y:pm.y});setTool('select');SEL=[id];changed(false);setTimeout(()=>{const i=$('#props [data-f="name"]');if(i)i.focus()},0);return}
+ if(tool==='move')return downMove(e,s,pm);
+ if(tool==='rotate')return downRotate(e,s,pm)});
+function downSelect(e,s,pm,mod){const one=selOne();
+ if(one&&one.k==='wall'&&!e.shiftKey&&!mod){const w=one.e;for(const e2 of['a','b'])if(V.dist(toS(w[e2]),s)<9){const j=endsAt(w[e2],w.id),tjs=[w,...j.map(q=>q.w)].map(tJoins);
+  drag={type:'end',o:{w,e:e2,joined:j,tjs},w,e:e2,other:{...w[e2==='a'?'b':'a']},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)],s0:s,moved:false};return}}
+ const id=hitAny(s);
+ if(id){if(e.shiftKey&&mod)SEL=SEL.filter(x=>x!==id);else if(e.shiftKey)SEL=selHas(id)?SEL.filter(x=>x!==id):[...SEL,id];else if(mod){if(!selHas(id))SEL=[...SEL,id]}else if(!selHas(id))SEL=[id];
+  changed(false);
+  if(!e.shiftKey&&!mod&&selHas(id)){const f=findEl(id);
+   if(SEL.length===1&&f.k==='wall')drag={type:'wall',w:f.e,m0:pm,s0:s,moved:false};
+   else if(SEL.length===1&&f.k==='open')drag={type:'open',o:f.e,s0:s,moved:false};
+   else if(SEL.length===1&&f.k==='dim')drag={type:'dim',m:f.e,s0:s,moved:false};
+   else if(!(SEL.length===1&&(f.k==='roof'||f.k==='room')))drag={type:'group',ids:[...SEL],grab:snap(s).p,s0:s,moved:false}}
+  return}
+ drag={type:'band',s0:s,s1:s,mode:e.shiftKey?(mod?'sub':'toggle'):(mod?'add':'replace'),base:[...SEL],moved:false}}
+function downMove(e,s,pm){if(act){finishAct();return}
+ const ea=endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
+ if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
+ startMove(SEL,snap(s).p);changed(true)}
+function downRotate(e,s,pm){
+ if(act&&act.type==='rot'){finishAct();return}
+ if(act&&act.type==='rotPick'){const ref=snap(s).p;if(V.dist(ref,act.pivot)<1)return;const A=act;act=null;startRot(A.ids,A.pivot,Math.atan2(ref.y-A.pivot.y,ref.x-A.pivot.x));changed(true);return}
+ const o=hitOpening(pm)||hitDoorSwing(pm);if(o&&(SEL.length<2||selHas(o.id))){SEL=[o.id];if(o.kind==='door')rotDoor(o);else toast('Vinduer har ingen slagretning å snu');return}
+ if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
+ const pivot=snap(s).p,one=selOne();
+ if(one&&one.k==='wall'){const w=one.e,far=V.dist(w.a,pivot)>V.dist(w.b,pivot)?w.a:w.b;startRot(SEL,pivot,Math.atan2(far.y-pivot.y,far.x-pivot.x))}
+ else act={type:'rotPick',ids:[...SEL],pivot};
+ changed(true)}
+cv.addEventListener('pointermove',e=>{const s=sp(e),pm=toM(s);shift=e.shiftKey;mouseM=pm;mouseS=s;
+ if(lastOp&&lastOp.kind==='wall'&&V.dist(s,lastOp.s)>6)lastOp=null;
+ if(drag)return moveDrag(e,s,pm);
+ if(act)return moveAct(e,s,pm);
+ hoverFor(s,pm);draw()});
+function moveDrag(e,s,pm){
+ if(drag.type==='pan'){view.ox+=s.x-drag.last.x;view.oy+=s.y-drag.last.y;drag.last=s;draw();return}
+ if(drag.type==='band'){drag.s1=s;if(V.dist(s,drag.s0)>3)drag.moved=true;draw();return}
+ if(!drag.moved){if(V.dist(s,drag.s0)<3)return;drag.moved=true;beginTx();
+  if(drag.type==='wall'){drag.G=prepGroup([drag.w.id]);drag.n=V.perp(wdir(drag.w))}
+  if(drag.type==='group')drag.G=prepGroup(drag.ids)}
+ if(drag.type==='end'){const r=snap(s,{from:drag.other,exclude:drag.ex,skipWalls:drag.skip});hover=r;drag.to=r.p;setEnd(drag.o,r.p)}
+ if(drag.type==='wall'){let dl=V.sub(pm,drag.m0);if(!e.shiftKey)dl=V.mul(drag.n,V.dot(dl,drag.n));dl=rnd(dl);drag.dl=dl;applyGroup(drag.G,tr(dl))}
+ if(drag.type==='group'){const r=snap(s,{from:drag.grab,exclude:drag.G.ex,skipWalls:drag.ids});hover=r;drag.dl=V.sub(r.p,drag.grab);applyGroup(drag.G,tr(drag.dl))}
+ if(drag.type==='open')placeOpening(drag.o,pm,Math.max(T(W(drag.o.wall)).t/2+300,30/view.s));
+ if(drag.type==='dim'){if(drag.m.kind==='lin')drag.m.off=dimOffFor(drag.m,pm);else drag.m.r=Math.max(100,Math.round(V.dist(pm,RP(drag.m.c))/10)*10)}
+ changed(true)}
+function moveAct(e,s,pm){
+ if(act.type==='move'||act.type==='moveEnd'){const r=snap(s,{from:act.base,exclude:act.ex,skipWalls:act.skip});hover=r;applyMove(r.p)}
+ else if(act.type==='rot'){const a=Math.atan2(pm.y-act.pivot.y,pm.x-act.pivot.x),st=(e.shiftKey?1:15)*D2R;let da=a-act.ang0;da=Math.atan2(Math.sin(da),Math.cos(da));applyRot(Math.round(da/st)*st);hover={p:act.pivot,kind:'pkt'}}
+ else if(act.type==='rotPick')hover=snap(s);
+ changed(true)}
+function hoverFor(s,pm){
+ if(tool==='wall')hover=snap(s,{from:chain?.from});
+ else if(tool==='door'||tool==='window'){const h=hitWall(pm,12),hw=TS[tool].width/2;hover=h?{wall:h.w.id,off:Math.max(hw,Math.min(wlen(h.w)-hw,h.t*wlen(h.w)))}:null}
+ else if(tool==='roof'){const h=hitWall(pm,8);hover=h?{roof:roofDraft(h.w.id)}:null}
+ else if(['post','text','move','rotate'].includes(tool))hover=snap(s);
+ else if(tool==='dim')hover=dimSt&&dimSt.p2?null:snap(s,{from:dimSt&&TS.dim.kind==='lin'?dimSt.p1:null});
+ else hover=null}
+cv.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;
+ if(D.type==='band'){if(D.moved){const a=toM(D.s0),b=toM(D.s1),R={x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y)},ids=bandSelect(R,D.s1.x<D.s0.x);
+   if(D.mode==='replace')SEL=ids;else if(D.mode==='add')SEL=[...new Set([...D.base,...ids])];else if(D.mode==='sub')SEL=D.base.filter(x=>!ids.includes(x));
+   else{const s2=new Set(D.base);ids.forEach(x=>s2.has(x)?s2.delete(x):s2.add(x));SEL=[...s2]}}
+  else if(D.mode==='replace')SEL=[];changed(false);return}
+ if(D.moved){
+  if(D.type==='end'){endTx('moveEndpoint',{id:D.w.id,end:D.e,to:D.to});const v=V.sub(D.to,D.other);if(V.len(v)>1)setLastOp(opEndLen(D.w.id,D.e,D.other,V.norm(v)))}
+  if(D.type==='wall'){endTx('moveSelection',{ids:[D.w.id],dx:D.dl.x,dy:D.dl.y});if(V.len(D.dl)>0.5)setLastOp(opMove([D.w.id],V.norm(D.dl)))}
+  if(D.type==='group'){endTx('moveSelection',{ids:D.ids,dx:r1(D.dl.x),dy:r1(D.dl.y)});if(V.len(D.dl)>0.5)setLastOp(opMove(D.ids,V.norm(D.dl)))}
+  if(D.type==='open')endTx('updateOpening',{id:D.o.id,wall:D.o.wall,offset:D.o.offset});
+  if(D.type==='dim')endTx('updateDim',D.m.kind==='lin'?{id:D.m.id,off:D.m.off}:{id:D.m.id,r:D.m.r})}
+ if(tool==='select')hover=null;lockDir=null;lockFrom=null;draw()});
+cv.addEventListener('dblclick',e=>{if(tool==='wall'){chain=null;draw();return}const s=sp(e),dm=hitDim(s),tx=hitText(toM(s));
+ if(dm){SEL=[dm.id];changed(false);setTimeout(()=>{const i=$('#dimVal');if(i){i.focus();i.select()}},0)}
+ else if(tx){SEL=[tx.id];changed(false);setTimeout(()=>{const i=$('#props [data-f="s"]');if(i){i.focus();i.select()}},0)}});
+cv.addEventListener('wheel',e=>{e.preventDefault();const s=sp(e),k=Math.exp(-e.deltaY*0.0015),m=toM(s);view.s=Math.max(0.002,Math.min(3,view.s*k));view.ox=s.x-m.x*view.s;view.oy=s.y+m.y*view.s;draw()},{passive:false});
+function setTool(t){if(act)cancelAct();dimSt=null;tool=t;lockDir=null;lockFrom=null;chain=null;typed='';hover=null;lastOp=null;
+ document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ cv.style.cursor=t==='select'?'default':t==='move'?'move':'crosshair';renderProps();draw()}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>{setTool(b.dataset.t);b.blur()});
+
+/* ================= Tastatur ================= */
+function applyTyped(){const L=parseFloat(typed.replace(',','.'));typed='';if(!isFinite(L)){draw();return}
+ const dirTo=(from,tgt)=>{const v=V.sub(tgt,from);if(lockDir)return V.mul(lockDir,V.dot(v,lockDir)<0?-1:1);return V.len(v)<0.5?{x:0,y:0}:V.norm(v)};
+ if(act&&act.type==='rot'){applyRot(L*D2R);finishAct();return}
+ if(act&&(act.type==='move'||act.type==='moveEnd')){const d=dirTo(act.base,hover?hover.p:mouseM);if(V.len(d)<0.5){toast('Pek i retningen du vil flytte, og skriv avstanden');return}applyMove(V.add(act.base,V.mul(d,L)));finishAct();return}
+ if(act)return;
+ if(drag&&drag.type==='end'&&drag.moved){const d=dirTo(drag.other,drag.to||mouseM);if(V.len(d)<0.5)return;const p=rp(V.add(drag.other,V.mul(d,L)));setEnd(drag.o,p);const D=drag;drag=null;
+  endTx('moveEndpoint',{id:D.w.id,end:D.e,to:p});setLastOp(opEndLen(D.w.id,D.e,D.other,d));lockDir=null;lockFrom=null;changed(false);return}
+ if(tool==='wall'&&chain){if(lastValid()&&lastOp.kind==='wall'){redoLast(L);draw();return}
+  const d=dirTo(chain.from,hover?hover.p:mouseM);if(L>0&&V.len(d)>0.5)chainAdd(rp(V.add(chain.from,V.mul(d,L))));draw();return}
+ if(lastValid()){redoLast(L);return}
+ draw()}
+addEventListener('keydown',e=>{const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName),mod=e.ctrlKey||e.metaKey;
+ if(e.key==='Shift'&&!e.repeat&&!lockDir){let from=null,to=null;
+  if(tool==='wall'&&chain&&hover&&hover.p){from=chain.from;to=hover.p}
+  else if(act&&(act.type==='move'||act.type==='moveEnd')&&act.dl){from=act.base;to=V.add(act.base,act.dl)}
+  else if(drag&&drag.type==='end'&&drag.to){from=drag.other;to=drag.to}
+  else if(drag&&drag.type==='group'&&drag.dl){from=drag.grab;to=V.add(drag.grab,drag.dl)}
+  if(from&&to&&V.dist(from,to)>1){lockDir=V.norm(V.sub(to,from));lockFrom=from;draw()}}
+ if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();return}
+ if(inField)return;
+ if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+ if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();setTool('select');SEL=Object.values(LISTS).flatMap(l=>M[l].map(x=>x.id));changed(false);return}
+ const typing=(tool==='wall'&&chain)||act||(drag&&drag.type==='end'&&drag.moved)||lastValid();
+ const DG={Period:'.',Comma:',',NumpadDecimal:'.',Minus:'-',NumpadSubtract:'-'},ch=/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):DG[e.code]||(/^[0-9.,-]$/.test(e.key)?e.key:null);
+ if(typing&&ch&&!mod){e.preventDefault();typed+=ch;draw();return}
+ if(typing&&e.key==='Backspace'&&typed){e.preventDefault();typed=typed.slice(0,-1);draw();return}
+ if(e.key==='Enter'&&typed){e.preventDefault();applyTyped();return}
+ if(e.key===' '){e.preventDefault();if(act)cancelAct();setTool('select');return}
+ if(e.key==='Escape'){lastOp=null;typed='';if(act){cancelAct();return}if(dimSt){dimSt=null;draw();return}if(chain){chain=null;draw();return}
+  if(drag&&drag.type!=='pan'&&drag.type!=='band'){cancelTx();drag=null;changed(false);return}
+  if(tool!=='select'){setTool('select');return}SEL=[];changed(false);return}
+ if((e.key==='Delete'||e.key==='Backspace')&&SEL.length&&!act&&!chain){e.preventDefault();run('delete',{ids:[...SEL]});return}
+ if(mod||e.altKey)return;
+ const k=e.key.toLowerCase(),map={v:'select',w:'wall',l:'wall',d:'door',n:'window',r:'roof',p:'post',x:'text',o:'room',m:'move',q:'rotate',t:'dim'};
+ if(map[k]){setTool(map[k]);return}if(k==='f')fit()});
+let lastClient={x:0,y:0};cv.addEventListener('pointermove',e=>{lastClient={x:e.clientX,y:e.clientY}},true);
+addEventListener('keyup',e=>{shift=e.shiftKey;if(e.key==='Shift'&&lockDir){lockDir=null;lockFrom=null;cv.dispatchEvent(new PointerEvent('pointermove',{clientX:lastClient.x,clientY:lastClient.y}))}});
+
+/* ================= Statuslinje ================= */
+function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=lastValid()&&!act&&!drag?` · skriv et nytt tall og trykk Enter for å endre ${lastOp.what||'forrige'}`:'';let h='';
+ switch(tool){
+  case'select':h=SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length?'Dra for å flytte. Shift-klikk legger til eller fjerner. Ctrl+A velger alt. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere.';break;
+  case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift låser retningen · Esc avslutter`:'Klikk startpunkt. Fester seg til endepunkter, midtpunkter, vegger og linjer.';break;
+  case'door':case'window':h=`Klikk på en vegg for å sette inn ${tool==='door'?'dør':'vindu'} med innstillingene til høyre.`;break;
+  case'roof':h='Klikk på en yttervegg for å legge tak over bygget den hører til. Taket følger veggene når du endrer dem.';break;
+  case'post':h=`Klikk for å sette ${TS.post.kind==='pipe'?'en pipe':'en stolpe'}. Fester seg til endepunkter og linjer.`;break;
+  case'text':h='Klikk der teksten skal stå. Dobbeltklikk på en tekst for å endre den.';break;
+  case'room':h=M.site.autoRooms!==false?'Rom lages automatisk når vegger lukker et område. Klikk i et rom for å gi det nummer og navn.':'Klikk inne i et lukket område for å lage et rom.';break;
+  case'dim':h=TS.dim.kind==='lin'?(!dimSt?'Klikk første punkt, eller klikk inne i en vegg, dør eller et vindu for automatisk mål.':!dimSt.p2?'Klikk andre punkt.':'Flytt for å plassere mållinjen, klikk for å sette.'):(!dimSt?'Klikk toppunktet for vinkelen.':!dimSt.p1?'Klikk et punkt på første ben.':!dimSt.p2?'Klikk et punkt på andre ben.':'Flytt for radius, klikk for å sette.');break;
+  case'move':h=act?`Flytter <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift låser retningen · klikk for å plassere, Esc avbryter`:(SEL.length?`Klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}.`:'Klikk på et objekt eller et vegghjørne for å ta tak i det.');break;
+  case'rotate':h=act?(act.type==='rotPick'?'Klikk et referansepunkt som gir startretningen.':`Vinkel <b>${dec((act.ang||0)/D2R)}°</b> (15°-trinn, Shift gir 1°)${ty||' · skriv grader og trykk Enter'} · klikk for å plassere`):'Klikk en dør for å snu den 90°. Klikk et dreiepunkt for det som er valgt.';break}
+ $('#hud').innerHTML=h+(act||chain||drag?'':ty)+re}
+
+/* ================= Egenskapspanel og verktøymenyer ================= */
+const getPath=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+const opts=(obj,cur)=>Object.entries(obj).map(([k,n])=>`<option value="${esc(k)}"${String(k)===String(cur)?' selected':''}>${esc(typeof n==='string'?n:n.name)}</option>`).join('');
+function typeOpts(cur){return Object.entries(M.types).map(([k,t])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(t.name)} (${t.t})</option>`).join('')}
+const rowN=(lbl,f,step=10,extra='')=>`<div class="row"><label>${lbl}</label><input class="num" type="number" step="${step}" data-f="${f}"${extra}></div>`;
+const rowS=(lbl,f,options)=>`<div class="row"><label>${lbl}</label><select data-f="${f}">${options}</select></div>`;
+// Kobler felt med data-f="sti" til et objekt; onSet(sti, verdi) kalles ved endring
+function bindForm(P,obj,onSet){P.querySelectorAll('[data-f]').forEach(i=>{const path=i.dataset.f,val=getPath(obj,path);
+ if(i.type==='checkbox')i.checked=!!val;else if(val!=null)i.value=String(typeof val==='number'?Math.round(val*100)/100:val);
+ if(i.tagName==='INPUT')i.onkeydown=e=>{if(e.key==='Enter'){i.blur()}else if(e.key==='Escape'){i.value=String(val??'');i.blur()}};
+ i.onchange=()=>{let v=i.type==='checkbox'?i.checked:i.value;if(i.type==='number'||i.dataset.num!=null){v=+String(v).replace(',','.');if(!isFinite(v))return}onSet(path,v)}})}
+const argsFor=(path,v)=>{const a={};setPath(a,path,v);return a};
+function runBatch(list){if(!list.length)return;const snap=clone(M);try{for(const[c,a]of list)CMD[c](a);syncRooms();hist.push(snap);fut.length=0;list.forEach(([c,a])=>logCmd(c,a));lastOp=null;changed()}catch(e){M=snap;toast(e.message)}}
+
+function renderProps(){const P=$('#props');if(P.contains(document.activeElement))return;
+ if(tool!=='select'&&renderTool(P))return;
+ const one=selOne();
+ if(SEL.length>1)return panelMulti(P);
+ if(one)return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText})[one.k](P,one.e);
+ panelModel(P)}
+
+/* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
+function winLayout(win,Wd,Hd,hand){const f=Math.max(10,Math.min(win.frame||60,Wd/4,Hd/4)),n=Math.max(1,Math.round(win.sashes||1)),bw=Math.min(28,f*0.6),sw=(Wd-2*f-(n-1)*f)/n;
+ const S=[],mull=[],bars=[],sym=[];
+ for(let i=0;i<n;i++){const x0=f+i*(sw+f),x1=x0+sw,y0=f,y1=Hd-f,ym=(y0+y1)/2,xm=(x0+x1)/2;
+  const h=win.op==='side'?(n===1?(hand==='R'?'R':'L'):(i<n/2?'L':'R')):({top:'T',bottom:'B',pivot:'P',slide:'S'})[win.op]||null;
+  if(i<n-1)mull.push({x0:x1,x1:x1+f,y0,y1});
+  for(let k=1;k<=(win.mx|0);k++){const x=x0+(x1-x0)*k/((win.mx|0)+1);bars.push({x0:x-bw/2,x1:x+bw/2,y0,y1})}
+  for(let k=1;k<=(win.my|0);k++){const y=y0+(y1-y0)*k/((win.my|0)+1);bars.push({x0,x1,y0:y-bw/2,y1:y+bw/2})}
+  if(h==='L')sym.push([x1,y1,x0,ym],[x1,y0,x0,ym]);
+  if(h==='R')sym.push([x0,y1,x1,ym],[x0,y0,x1,ym]);
+  if(h==='T')sym.push([x0,y0,xm,y1],[x1,y0,xm,y1]);
+  if(h==='B')sym.push([x0,y1,xm,y0],[x1,y1,xm,y0]);
+  if(h==='P')sym.push([x1,y1,x0,ym],[x1,y0,x0,ym],[x0,y1,x1,ym],[x0,y0,x1,ym]);
+  if(h==='S'){const dir=i%2?-1:1,a=x0+(x1-x0)*.2,b=x1-(x1-x0)*.2,[s0,e0]=dir>0?[a,b]:[b,a],k=Math.min(60,(x1-x0)*.12);sym.push([s0,ym,e0,ym],[e0,ym,e0-dir*k,ym+k*.6],[e0,ym,e0-dir*k,ym-k*.6])}
+  S.push({x0,x1,y0,y1,h})}
+ return{f,S,mull,bars,sym}}
+function winSVG(win,Wd,Hd,hand){const L=winLayout(win,Wd,Hd,hand),sc=Math.min(170/Wd,130/Hd),w=Wd*sc,h=Hd*sc,X=x=>(x*sc+6).toFixed(1),Y=y=>((Hd-y)*sc+6).toFixed(1);
+ const rect=(r,fill)=>`<rect x="${X(r.x0)}" y="${Y(r.y1)}" width="${((r.x1-r.x0)*sc).toFixed(1)}" height="${((r.y1-r.y0)*sc).toFixed(1)}" fill="${fill}"/>`;
+ return`<svg class="winprev" width="${(w+12).toFixed(0)}" height="${(h+12).toFixed(0)}" viewBox="0 0 ${(w+12).toFixed(0)} ${(h+12).toFixed(0)}" aria-label="Vindu sett utenfra"><g stroke="currentColor" stroke-width="1">
+ <rect x="6" y="6" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none"/>${L.S.map(s=>rect(s,'rgba(120,170,210,.18)')).join('')}${L.mull.map(m=>rect(m,'none')).join('')}${L.bars.map(b=>rect(b,'currentColor')).join('')}
+ ${L.sym.map(s=>`<line x1="${X(s[0])}" y1="${Y(s[1])}" x2="${X(s[2])}" y2="${Y(s[3])}" stroke-dasharray="4 3"/>`).join('')}</g></svg>`}
+function winForm(o){const w=o.win||WIN_DEF;
+ return`<h3>Vindustype</h3>
+ <div class="row"><label>Ferdig type</label><select data-a="preset"><option value="">Velg …</option>${WIN_PRESETS.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></div>
+ ${rowS('Hengsling','win.op',opts(WIN_OPS,w.op))}
+ ${rowN('Antall fag','win.sashes',1,' min="1" max="6"')}
+ ${w.op==='side'&&Math.round(w.sashes)===1?rowS('Hengsler','hand','<option value="L">Venstre, sett utenfra</option><option value="R">Høyre, sett utenfra</option>'):''}
+ ${rowN('Sprosser loddrett','win.mx',1,' min="0" max="6"')}${rowN('Sprosser vannrett','win.my',1,' min="0" max="6"')}
+ ${rowN('Ramme (mm)','win.frame',5,' min="20" max="200"')}
+ ${winSVG(w,o.width,o.height,o.hand)}
+ <p class="muted">Sprosser gjelder hvert fag. Åpningssymbolet er som på fasadetegninger: spissen peker mot hengslene.</p>`}
+function bindPreset(P,apply){const s=P.querySelector('[data-a=preset]');if(s)s.onchange=()=>{const p=WIN_PRESETS[+s.value];if(p)apply(clone(p.win))}}
+function roofForm(r,F,isTool){const u={x:Math.cos(r.ang||0),y:Math.sin(r.ang||0)},v=V.perp(u),named=!isTool;
+ return`${rowS('Taktype','kind',opts(ROOF_KINDS,r.kind))}
+ ${r.kind!=='flat'?rowN('Takvinkel (°)','pitch',0.5):''}
+ ${isTool?rowS('Mønet går','ridge','<option value="long">Langs lengste side</option><option value="short">Langs korteste side</option>'):''}
+ ${r.kind==='shed'?rowS('Høy side','hi',named?`<option value="1">Mot ${compass(v)}</option><option value="0">Mot ${compass(V.mul(v,-1))}</option>`:'<option value="1">Side 1</option><option value="0">Side 2</option>'):''}
+ ${rowN('Utstikk takfot (mm)','over.eave',10)}
+ ${rowN(named?`Utstikk gavl ${compass(V.mul(u,-1))}`:'Utstikk gavl 1','over.g1',10)}${rowN(named?`Utstikk gavl ${compass(u)}`:'Utstikk gavl 2','over.g2',10)}
+ ${rowN('Tykkelse (mm)','thick',10)}
+ ${rowS('Tekking','mat',opts(ROOF_MATS,r.mat))}`}
+function roofStats(r){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,Lx=(F.L+F.g1+F.g2)/1000;
+ const area=r.kind==='gable'?2*Lx*((F.W/2+F.eo)/1000)/Math.cos(a):r.kind==='shed'?Lx*((F.W+2*F.eo)/1000)/Math.cos(a):Lx*(F.W+2*F.eo)/1000;
+ return`<table><tbody><tr><td>Raftehøyde (fra veggene)</td><td class="num">${fmt(F.H)} mm</td></tr><tr><td>Høyeste punkt</td><td class="num">${fmt(S.top)} mm</td></tr>
+ <tr><td>Fotavtrykk under tak</td><td class="num">${dec(F.L/1000,2)} × ${dec(F.W/1000,2)} m</td></tr><tr><td>Takflate</td><td class="num">${dec(area,1)} m²</td></tr></tbody></table>`}
+
+/* ---------- Verktøymenyer ---------- */
+const TNAME={room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
+function renderTool(P){const t=TS[tool];if(!t)return false;let h=`<h2>${TNAME[tool]}: innstillinger</h2>`;
+ const setT=(path,v)=>{setPath(t,path,v);renderProps();draw()};
+ if(tool==='wall')h+=`${rowS('Veggtype','type',typeOpts(t.type))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
+  ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
+  <h3>Neste vegg med tall</h3>${rowN('Lengde (mm)','len')}${rowN('Retning (°)','ang',1)}
+  <div class="btns"><button data-a="add">Legg til fra siste punkt</button></div><p class="muted">Klikk et startpunkt i planen først. 0° er mot høyre (øst), 90° opp (nord). Underkant under 0 gir kledning ned forbi gulvet.</p>`;
+ if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}<p class="muted">Klikk på en vegg for å sette inn. Snu døren med Q etterpå.</p>`;
+ if(tool==='window')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Brystning (mm)','sill')}${winForm(t)}`;
+ if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over alle yttervegger</button></div><p class="muted">Klikk på en yttervegg for å legge tak over bygget den hører til.</p>`;
+ if(tool==='post')h+=`${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
+  ${t.kind==='pipe'?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>${rowN(t.sq?'Side (mm)':'Diameter (mm)','dia')}${rowN('Starter i høyde (mm)','z0')}${rowN('Over høyeste tak (mm)','pipeTop')}`:`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>${t.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1)}${rowN('Underkant (mm)','z0')}${rowN('Overkant (mm)','z1')}`}`;
+ if(tool==='text')h+=`<div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}<p class="muted">Klikk der teksten skal stå, for eksempel romnavn.</p>`;
+ if(tool==='room'){const regs=roomRegions(),tot=M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0);
+  h+=`<div class="lay"><input type="checkbox" id="rAutoRooms"${M.site.autoRooms!==false?' checked':''}><label for="rAutoRooms">Lag rom automatisk når vegger lukker et område</label></div>
+  <div class="btns"><button data-a="findrooms">Finn alle rom nå</button></div>
+  <table style="margin-top:10px"><tbody>${M.rooms.map(r=>`<tr data-room="${esc(r.id)}" style="cursor:pointer"><td>${esc(roomTitle(r)||'Rom')}</td><td class="num">${dec((roomRegion(r)?.area||0)/1e6,1)} m²</td></tr>`).join('')||'<tr><td class="muted">Ingen rom ennå</td></tr>'}
+  <tr><td><b>Sum nettoareal</b></td><td class="num"><b>${dec(tot/1e6,1)} m²</b></td></tr></tbody></table>
+  <p class="muted">${regs.length} lukkede områder. Nettoareal er målt innvendig mellom veggflatene. ${window.polygonClipping?'':'Biblioteket for romberegning lastet ikke (krever nett).'}</p>`}
+ if(tool==='move'){const ids=SEL.filter(id=>findEl(id));
+  h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">Flytt ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:'<p class="muted">Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.</p>';
+  h+='<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
+ if(tool==='rotate'){const one=selOne();
+  h+=SEL.length?`${rowN('Vinkel (°)','ang',1)}${one&&one.k==='wall'?rowS('Dreiepunkt','pivot','<option value="a">Startpunkt</option><option value="mid">Midtpunkt</option><option value="b">Sluttpunkt</option>'):''}<div class="btns"><button data-a="rot">Roter ${SEL.length>1?SEL.length+' valgte':'valgt objekt'}</button></div><p class="muted">Positiv vinkel er mot klokka.${one&&one.k==='wall'?'':' Dreier rundt midten av det valgte.'}</p>`
+   :'<p class="muted">Klikk en dør for å snu den 90°. Velg noe først for å rotere det, eller klikk et objekt for å velge dreiepunkt.</p>'}
+ if(tool==='dim')h+=`${rowS('Type','kind','<option value="lin">Lengde</option><option value="ang">Vinkel</option>')}${t.kind==='lin'?rowS('Retning','mode','<option value="a">Langs punktene</option><option value="h">Horisontal</option><option value="v">Vertikal</option>'):''}<p class="muted">Mål festet til vegghjørner, dører og vinduer følger med når modellen endres. Dobbeltklikk et mål for å skrive inn ny verdi.</p>`;
+ P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;setT(path,v)});
+ bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
+ $('#rAutoRooms')?.addEventListener('change',e=>run('setSite',{autoRooms:e.target.checked}));
+ P.querySelector('[data-a=findrooms]')?.addEventListener('click',()=>run('findRooms',{}));
+ P.querySelectorAll('[data-room]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.room];setTool('select');changed(false)});
+ P.querySelector('[data-a=add]')?.addEventListener('click',()=>{if(!chain){toast('Klikk et startpunkt i planen først');return}const r=t.ang*D2R;chainAdd(rp({x:chain.from.x+Math.cos(r)*t.len,y:chain.from.y+Math.sin(r)*t.len}));draw()});
+ P.querySelector('[data-a=allroof]')?.addEventListener('click',()=>{try{const id=run('addRoof',{kind:t.kind,pitch:t.pitch,ridge:t.ridge,over:clone(t.over),thick:t.thick,mat:t.mat,hi:t.hi});setTool('select');SEL=[id];changed(false)}catch(e){}});
+ P.querySelector('[data-a=mv]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='open')run('updateOpening',{id:one.e.id,offset:one.e.offset+t.dx});else run('moveSelection',{ids:[...SEL],dx:t.dx,dy:t.dy})});
+ P.querySelector('[data-a=rot]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='wall')run('rotateWall',{id:one.e.id,angle:t.ang,pivot:t.pivot});else run('rotateSelection',{ids:[...SEL],angle:t.ang,pivot:selCenter(SEL)})});
+ return true}
+
+/* ---------- Valgte objekter ---------- */
+function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
+ P.innerHTML=`<h2>Vegg</h2>${rowS('Type','type',typeOpts(w.type))}
+  <div class="row"><label>Lengde (mm)</label><input class="num" type="number" step="10" data-f="length" value="${Math.round(wlen(w))}"></div>
+  ${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
+  <div class="row"><label>Retning</label><span class="num">${dec(ang)}°</span></div>
+  <div class="row"><label>Start x / y</label><span class="num">${fmt(w.a.x)} / ${fmt(w.a.y)}</span></div>
+  <div class="btns"><button data-a="door">Sett inn dør midt på</button><button data-a="window">Sett inn vindu midt på</button><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Lengden endres fra startpunktet. Vegger som henger i enden, eller står mot veggen, følger med.</p>`;
+ bindForm(P,{...w,length:Math.round(wlen(w))},(path,v)=>run('updateWall',{id:w.id,[path]:v}));
+ P.querySelector('[data-a=door]').onclick=()=>run('addOpening',{wall:w.id,kind:'door',...clone(TS.door)});
+ P.querySelector('[data-a=window]').onclick=()=>run('addOpening',{wall:w.id,kind:'window',...clone(TS.window)});
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:w.id})}
+function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door';
+ P.innerHTML=`<h2>${isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
+  <div class="row"><label>Fra veggstart (mm)</label><input class="num" type="number" step="10" data-f="edge"></div>
+  ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>':winForm(o)}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.</p>`;
+ bindForm(P,{...o,edge:Math.round(o.offset-o.width/2)},(path,v)=>run('updateOpening',path==='edge'?{id:o.id,offset:v+o.width/2}:{id:o.id,...argsFor(path,v)}));
+ bindPreset(P,win=>run('updateOpening',{id:o.id,win}));
+ P.querySelector('[data-a=hand]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,hand:o.hand==='L'?'R':'L'}));
+ P.querySelector('[data-a=swing]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,swing:-o.swing}));
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:o.id})}
+function panelDim(P,m){const g=m.kind==='lin'?linGeom(m):angGeom(m);
+ P.innerHTML=`<h2>${m.kind==='lin'?'Lengdemål':'Vinkelmål'}</h2><div class="row"><label>${m.kind==='lin'?'Mål (mm)':'Vinkel (°)'}</label><input class="num" id="dimVal" type="number" step="${m.kind==='lin'?10:0.5}" value="${m.kind==='lin'?Math.round(g.val):Math.round(g.val*10)/10}"></div>
+  <p class="muted">Skriv ny verdi og trykk Enter. Modellen flyttes etter målet.</p>`+
+  (m.kind==='lin'?`${rowN('Avstand (mm)','off',50)}${rowS('Retning','mode','<option value="a">Langs punktene</option><option value="h">Horisontal</option><option value="v">Vertikal</option>')}`:rowN('Radius (mm)','r',50))+`<div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,m,(path,v)=>run('updateDim',{id:m.id,[path]:v}));
+ const dv=$('#dimVal');dv.onchange=()=>{try{run('setDimValue',{id:m.id,value:+String(dv.value).replace(',','.')})}catch(e){}dv.blur();renderProps()};
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:m.id})}
+function panelRoof(P,r){const F=roofFrame(r);
+ P.innerHTML=`<h2>Tak</h2>${roofForm(r,F,false)}
+  <div class="row"><label>Raftehøyde (mm)</label><input class="num" type="number" step="10" data-f="eaveH"></div>
+  <div class="lay"><input type="checkbox" id="rAuto"${r.autoH!==false?' checked':''}><label for="rAuto">Raftehøyde følger veggene</label></div>
+  ${roofStats(r)}
+  <div class="btns"><button data-a="turn">Drei mønet 90°</button><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Taket følger ytterveggene: flytter du en vegg, endres taket. Gavltrekantene lages automatisk.</p>`;
+ bindForm(P,{...r,eaveH:Math.round(F.H)},(path,v)=>run('updateRoof',{id:r.id,...argsFor(path,v)}));
+ $('#rAuto').onchange=e=>run('updateRoof',{id:r.id,autoH:e.target.checked});
+ P.querySelector('[data-a=turn]').onclick=()=>run('updateRoof',{id:r.id,turn:true});
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+function panelPost(P,p){const pipe=p.kind==='pipe';
+ P.innerHTML=`<h2>${pipe?'Pipe':'Stolpe'}</h2>${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
+  ${pipe?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>`+rowN(p.sq?'Side (mm)':'Diameter (mm)','dia')+(p.sq?rowN('Vinkel (°)','ang',1):''):`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>`+(p.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1))}
+  ${rowN('Underkant (mm)','z0')}${rowN('Overkant (mm)','z1')}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,p,(path,v)=>run('updatePost',{id:p.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:p.id})}
+function panelRoom(P,r){const g=roomRegion(r);
+ P.innerHTML=`<h2>Rom</h2><div class="row"><label>Romnummer</label><input data-f="nr"></div><div class="row"><label>Navn</label><input data-f="name"></div>
+  ${rowS('Funksjon','func',ROOM_FUNCS.map(f=>`<option value="${esc(f)}">${esc(f||'Ikke valgt')}</option>`).join(''))}
+  <table><tbody><tr><td>Nettoareal</td><td class="num">${g?dec(g.area/1e6,2):'–'} m²</td></tr><tr><td>Omkrets innvendig</td><td class="num">${g?dec(g.perim/1000,2):'–'} m</td></tr></tbody></table>
+  <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''}</p>
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+function panelText(P,t){P.innerHTML=`<h2>Tekst</h2><div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}${rowN('Vinkel (°)','ang',1)}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,t,(path,v)=>run('updateText',{id:t.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:t.id})}
+function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forEach(f=>{const k=f.k==='open'?(f.e.kind==='door'?'dør':'vindu'):KNAME[f.k];cnt[k]=(cnt[k]||0)+1});
+ const walls=els.filter(f=>f.k==='wall').map(f=>f.e),wins=els.filter(f=>f.k==='open'&&f.e.kind==='window').map(f=>f.e);
+ P.innerHTML=`<h2>${els.length} objekter valgt</h2><table><tbody>${Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>
+  ${walls.length?`<h3>Endre ${walls.length} vegger</h3>${rowS('Type','type','<option value="">Uendret</option>'+typeOpts(''))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}`:''}
+  ${wins.length?`<h3>Endre ${wins.length} vinduer</h3><div class="row"><label>Vindustype</label><select data-a="preset"><option value="">Velg …</option>${WIN_PRESETS.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></div>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','wh')}${rowN('Brystning (mm)','sill')}`:''}
+  <div class="btns"><button data-a="mv">Flytt (M)</button><button data-a="rot">Roter (Q)</button><button class="danger" data-a="del">Slett alle</button></div>`;
+ bindForm(P,{},(path,v)=>{if(path==='type'&&!v)return;if(['type','height','base'].includes(path)&&walls.length)return runBatch(walls.map(w=>['updateWall',{id:w.id,[path]:v}]));
+  const k=path==='wh'?'height':path;runBatch(wins.map(o=>['updateOpening',{id:o.id,[k]:v}]))});
+ bindPreset(P,win=>runBatch(wins.map(o=>['updateOpening',{id:o.id,win}])));
+ P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
+function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
+ const nd=M.openings.filter(o=>o.kind==='door').length,nw=M.openings.length-nd;
+ P.innerHTML=`<h2>Prosjekt</h2><div class="row"><label>Navn</label><input data-f="name"></div>
+ <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
+ <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr><tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
+ <h3>Veggtyper</h3>
+ <table><tbody>${Object.entries(M.types).map(([k,t])=>`<tr><td><span class="chip" style="background:${esc(t.c)}"></span>${esc(t.name)}</td><td class="num"><input class="num" style="width:76px;min-height:28px" data-ty="${esc(k)}" type="number" step="1" value="${t.t}"> mm</td></tr>`).join('')}</tbody></table>
+ <h3>Tomt</h3>${rowN('Terreng (mm)','ground',10)}
+ <p class="muted">Terreng er høyden på bakken i forhold til gulvet, og vises som bakkelinje på fasadene.</p>`;
+ bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
+ P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>run('setType',{key:i.dataset.ty,t:+i.value}))}
+
+/* ================= Eksempel: Slettningsbu sikringshytte (tegnet opp fra tegning 1996 via kommando-API-et) ================= */
+const EXAMPLE={"name":"Slettningsbu sikringshytte","walls":[{"id":"v1cf9w3","a":{"x":50,"y":50},"b":{"x":7950,"y":50},"type":"yv96","height":2100,"base":-270},{"id":"vw3c64s","a":{"x":7950,"y":50},"b":{"x":7950,"y":4950},"type":"yv96","height":2100,"base":-270},{"id":"vxcnof3","a":{"x":7950,"y":4950},"b":{"x":50,"y":4950},"type":"yv96","height":2100,"base":-270},{"id":"vhw1wjh","a":{"x":50,"y":4950},"b":{"x":50,"y":50},"type":"yv96","height":2100,"base":-270},{"id":"v4pcmit","a":{"x":3150,"y":100},"b":{"x":3150,"y":2900},"type":"iv96","height":2100,"base":0},{"id":"v6gir7e","a":{"x":3150,"y":2900},"b":{"x":4150,"y":2900},"type":"iv96","height":2100,"base":0},{"id":"v3znxee","a":{"x":4150,"y":2900},"b":{"x":4150,"y":4900},"type":"iv96","height":2100,"base":0},{"id":"vwz9cm9","a":{"x":5750,"y":2350},"b":{"x":7900,"y":2350},"type":"iv96","height":2100,"base":0},{"id":"vlr7n6m","a":{"x":5750,"y":2350},"b":{"x":5750,"y":100},"type":"iv96","height":2100,"base":0},{"id":"v4a0l3n","a":{"x":5800,"y":1350},"b":{"x":7900,"y":1350},"type":"iv96","height":2100,"base":0},{"id":"vllyjtd","a":{"x":6850,"y":1300},"b":{"x":6850,"y":100},"type":"iv96","height":2100,"base":0}],"types":{"yv":{"name":"Yttervegg 198 bindingsverk","t":250,"c":"#cdb894","ext":true},"lv":{"name":"Laftevegg 6\"","t":150,"c":"#b88a57","ext":true},"iv":{"name":"Innervegg 98","t":120,"c":"#e2d8c8","ext":false},"gm":{"name":"Grunnmur betong 200","t":200,"c":"#b4b4b4","ext":true},"yv96":{"name":"Yttervegg 100 (målt fra tegning 1996)","t":100,"c":"#cdb894","ext":true},"iv96":{"name":"Innervegg 100 (målt fra tegning 1996)","t":100,"c":"#e2d8c8","ext":false}},"schema":"dnt-tegn/0.2","openings":[{"id":"oh981vw","wall":"v1cf9w3","kind":"window","offset":1450,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o1bhslt","wall":"v1cf9w3","kind":"window","offset":4900,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o8zf1si","wall":"v1cf9w3","kind":"window","offset":6250,"width":380,"height":480,"sill":1360,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":50}},{"id":"odzkopn","wall":"v1cf9w3","kind":"window","offset":7350,"width":380,"height":480,"sill":1360,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":50}},{"id":"oij20dr","wall":"vxcnof3","kind":"window","offset":5950,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o2k4oj9","wall":"vxcnof3","kind":"window","offset":3000,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"ow391ml","wall":"vw3c64s","kind":"door","offset":2895,"width":900,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"o9b8soj","wall":"vw3c64s","kind":"door","offset":1795,"width":800,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"ocm3dod","wall":"v4pcmit","kind":"door","offset":2195,"width":800,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"oteu0k6","wall":"v4a0l3n","kind":"door","offset":495,"width":700,"height":2000,"sill":0,"hand":"L","swing":1,"door":{"style":"tett"}},{"id":"oywem9x","wall":"v4a0l3n","kind":"door","offset":1605,"width":700,"height":2000,"sill":0,"hand":"R","swing":1,"door":{"style":"tett"}}],"dims":[{"id":"mryk4hi","kind":"lin","mode":"a","p1":{"x":0,"y":0,"ref":{"wp":"v1cf9w3","i":3}},"p2":{"x":8000,"y":0,"ref":{"wp":"v1cf9w3","i":2}},"off":-1300},{"id":"mvtgdem","kind":"lin","mode":"a","p1":{"x":0,"y":5000,"ref":{"wp":"vhw1wjh","i":3}},"p2":{"x":0,"y":0,"ref":{"wp":"vhw1wjh","i":2}},"off":-1000}],"roofs":[{"id":"ruqf8b3","kind":"gable","walls":["v1cf9w3","vw3c64s","vxcnof3","vhw1wjh"],"ang":0,"pitch":20,"over":{"eave":400,"g1":300,"g2":650},"thick":160,"mat":"papp","hi":1,"autoH":true,"rect":{"o":{"x":0,"y":0},"L":8000,"W":5000},"eaveH":2100}],"posts":[{"id":"p1mxhlr","kind":"post","x":8450,"y":50,"w":100,"d":100,"dia":150,"z0":-270,"z1":2100,"ang":0,"round":1,"sq":0},{"id":"pugefn8","kind":"post","x":8450,"y":4950,"w":100,"d":100,"dia":150,"z0":-270,"z1":2100,"ang":0,"round":1,"sq":0},{"id":"pupna79","kind":"pipe","x":2310,"y":1300,"w":98,"d":98,"dia":150,"z0":700,"z1":3700,"ang":0,"round":0,"sq":0}],"texts":[{"id":"tyrfno0","x":6480,"y":3880,"s":"Ved","h":220,"ang":0},{"id":"tgi37jf","x":4400,"y":800,"s":"Proviant","h":200,"ang":0}],"rooms":[{"id":"qn8xzyv","x":5550,"y":3700,"nr":"100","name":"Gang","func":"Gang"},{"id":"q16rek8","x":1838.5,"y":2670,"nr":"101","name":"Sov","func":"Soverom"},{"id":"quy22xs","x":6850,"y":1850,"nr":"102","name":"Vindfang","func":"Vindfang"},{"id":"qkdxou1","x":6300,"y":700,"nr":"103","name":"WC","func":"WC"},{"id":"qpt4w2j","x":7400,"y":700,"nr":"104","name":"WC","func":"WC"}],"site":{"ground":-650,"autoRooms":true}};
+
+/* ================= 3D og fasader ================= */
+let R=null,first3=true;
+const VIEW={N:{v:[0,0,-1],t:'Fasade mot nord'},S:{v:[0,0,1],t:'Fasade mot sør'},E:{v:[1,0,0],t:'Fasade mot øst'},W:{v:[-1,0,0],t:'Fasade mot vest'}};
+function init3D(){if(!window.THREE){$('#v3 .tip').textContent='3D-biblioteket lastet ikke (krever nett).';return}
+ const c=$('#c3d'),renderer=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,0.05,800);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(8,14,6);scene.add(sun);
+ const grp=new THREE.Group();scene.add(grp);const ocam=new THREE.OrthographicCamera(-5,5,5,-5,0.1,800);
+ R={renderer,scene,cam,ocam,mode:'3d',zoom:1,pan:{x:0,y:0},grp,orb:{th:-0.9,ph:1.0,r:16,t:new THREE.Vector3()},mats:{}};
+ new ResizeObserver(()=>{const r=c.getBoundingClientRect();renderer.setPixelRatio(devicePixelRatio);renderer.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix();render3()}).observe(c);
+ let d3=null;c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);d3={x:e.clientX,y:e.clientY,b:e.button,moved:false,shift:e.shiftKey}});
+ c.addEventListener('pointermove',e=>{if(!d3)return;const dx=e.clientX-d3.x,dy=e.clientY-d3.y;if(Math.abs(dx)+Math.abs(dy)>2)d3.moved=true;d3.x=e.clientX;d3.y=e.clientY;
+  if(R.mode!=='3d'){const wpp=(R.ocam.right-R.ocam.left)/Math.max(1,c.clientWidth);R.pan.x-=dx*wpp;R.pan.y+=dy*wpp;render3();return}
+  const o=R.orb;if(d3.b===0){o.th-=dx*0.008;o.ph=Math.max(0.1,Math.min(1.55,o.ph-dy*0.008))}else{const k=o.r*0.0015,fw=new THREE.Vector3(Math.cos(o.th),0,Math.sin(o.th)),rt=new THREE.Vector3(-fw.z,0,fw.x);o.t.addScaledVector(rt,dx*k);o.t.y+=dy*k}render3()});
+ c.addEventListener('pointerup',e=>{if(d3&&!d3.moved&&d3.b===0)pick3(e,d3.shift);d3=null});
+ c.addEventListener('wheel',e=>{e.preventDefault();if(R.mode!=='3d'){R.zoom=Math.max(0.3,Math.min(30,R.zoom*Math.exp(-e.deltaY*0.0015)));render3();return}R.orb.r=Math.max(1,Math.min(300,R.orb.r*Math.exp(e.deltaY*0.0012)));render3()},{passive:false})}
+function setView(m){if(!R)return;R.mode=m;R.zoom=1;R.pan={x:0,y:0};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));$('#vlab').textContent=VIEW[m]?.t||'';$('#v3 .tip').hidden=m!=='3d';render3()}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function pick3(e,shiftKey){const c=$('#c3d'),r=c.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();
+ rc.setFromCamera(m,R.mode==='3d'?R.cam:R.ocam);const hit=rc.intersectObjects(R.grp.children,false).find(h=>h.object.isMesh&&h.object.userData.id);const id=hit?hit.object.userData.id:null;
+ if(shiftKey&&id)SEL=selHas(id)?SEL.filter(x=>x!==id):[...SEL,id];else SEL=id?[id]:[];if(tool!=='select')setTool('select');changed(false)}
+function mat(col,opts={}){const k=col+JSON.stringify(opts);return R.mats[k]||(R.mats[k]=new THREE.MeshLambertMaterial({color:col,...opts}))}
+const edgeMat=()=>R.edgeMat||(R.edgeMat=new THREE.LineBasicMaterial({color:0x1d1f22}));
+const dashMat=()=>R.dashMat||(R.dashMat=new THREE.LineDashedMaterial({color:0x1d1f22,dashSize:0.06,gapSize:0.04}));
+const M3=(p,z)=>new THREE.Vector3(p.x/1000,z/1000,-p.y/1000);
+function addMesh(geo,m,id,edges=true){const g=new THREE.Mesh(geo,m);g.userData.id=id;if(edges){const ed=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}R.grp.add(g);return g}
+function placeBasis(mesh,X,Y,Z,pos){mesh.matrixAutoUpdate=false;mesh.matrix.makeBasis(X,Y,Z);mesh.matrix.setPosition(pos);return mesh}
+// Boks langs en vegg: s langs veggen, z opp, n på tvers fra senterlinjen
+function wallBox(w,s0,s1,z0,z1,n0,n1,m,id){if(s1-s0<0.5||z1-z0<0.5||Math.abs(n1-n0)<0.5)return;const d=wdir(w),n=V.perp(d),c=V.add(V.add(w.a,V.mul(d,(s0+s1)/2)),V.mul(n,(n0+n1)/2));
+ const g=addMesh(new THREE.BoxGeometry((s1-s0)/1000,(z1-z0)/1000,Math.abs(n1-n0)/1000),m,id);g.position.copy(M3(c,(z0+z1)/2));g.rotation.y=Math.atan2(d.y,d.x);return g}
+function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.perp(d),pts=[];
+ for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
+ const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
+// Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
+function wallTop(w){const d=wdir(w);for(const r of M.roofs){if(!(r.walls||[]).includes(w.id))continue;const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+  const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
+  const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];return{z:s=>zv(v0+dv*s),brk}}return null}
+// Veggen som én form med hull for åpninger, gjæret i hjørnene og med gavl: gir rene linjer på fasadene
+function wallMesh(w,B,H,ops,m){const t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.dot(V.sub(p,w.a),d);
+ const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return;
+ const top=wallTop(w),zt=x=>top?Math.max(H,top.z(x)):H,flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
+ const bot=[],topN=[],holes=[];
+ for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,o.sill),z1=Math.min(Math.min(zt(a),zt(b)),o.sill+o.height);if(b-a<1||z1-z0<1)continue;
+  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zt(a)-2,zt(b)-2)])}
+ const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
+ const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].map(x=>({s:x,p:[[x,zt(x)]]}));
+ topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
+ tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
+ const sh=new THREE.Shape();Pts.forEach(([x,y],i)=>i?sh.lineTo(x/1000,y/1000):sh.moveTo(x/1000,y/1000));
+ for(const[a,b,z0,z1]of holes){if(z1-z0<1)continue;const hp=new THREE.Path();hp.moveTo(a/1000,z0/1000);hp.lineTo(b/1000,z0/1000);hp.lineTo(b/1000,z1/1000);hp.lineTo(a/1000,z1/1000);hp.lineTo(a/1000,z0/1000);sh.holes.push(hp)}
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:t/1000,bevelEnabled:false}),pos=geo.attributes.position,tt2=t/2000;
+ const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i)*1000,z=pos.getZ(i);pos.setX(i,(z<tt2?rmF(x):rmB(x))/1000)}
+ pos.needsUpdate=true;geo.computeVertexNormals();const n=V.perp(d);
+ // egne kantlinjer (EdgesGeometry gir falske linjer fra trianguleringen rundt hull)
+ const L=[],T1=t/1000,seg=(x0,y0,z0,x1,y1,z1)=>L.push(x0/1000,y0/1000,z0,x1/1000,y1/1000,z1);
+ for(const[rm,z]of[[rmF,0],[rmB,T1]]){for(let i=0;i<Pts.length;i++){const[a0,b0]=Pts[i],[a1,b1]=Pts[(i+1)%Pts.length];seg(rm(a0),b0,z,rm(a1),b1,z)}
+  for(const[a,b2,z0,z1]of holes)if(z1-z0>=1){seg(a,z0,z,b2,z0,z);seg(b2,z0,z,b2,z1,z);seg(b2,z1,z,a,z1,z);seg(a,z1,z,a,z0,z)}}
+ for(const[x,y]of Pts)seg(rmF(x),y,0,rmB(x),y,T1);
+ const mesh=addMesh(geo,m,w.id,false),eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
+ const ed=new THREE.LineSegments(eg,edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';mesh.add(ed);
+ placeBasis(mesh,new THREE.Vector3(d.x,0,-d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(d.y,0,d.x),M3(V.add(w.a,V.mul(n,t/2)),0))}
+function buildOpening(o,w,red){const t=T(w).t,os=outSign(w),on=selHas(o.id),fd=Math.max(40,Math.min(100,t-20)),nC=os*(t/2-fd/2-15);
+ const sOf=x=>o.offset-os*(x-o.width/2),z0=o.sill,Wd=o.width,Hd=o.height;
+ const frameM=mat(on?red:'#f4f1ea'),glassM=mat('#9cc7e0',{transparent:true,opacity:0.45});
+ const box=(x0,x1,y0,y1,n0,n1,m)=>{const a=sOf(x0),b=sOf(x1);wallBox(w,Math.min(a,b),Math.max(a,b),z0+y0,z0+y1,n0,n1,m,o.id)};
+ const n0=nC-fd/2,n1=nC+fd/2;
+ if(o.kind==='window'){const L=winLayout(o.win||WIN_DEF,Wd,Hd,o.hand),f=L.f;
+  box(0,f,0,Hd,n0,n1,frameM);box(Wd-f,Wd,0,Hd,n0,n1,frameM);box(f,Wd-f,0,f,n0,n1,frameM);box(f,Wd-f,Hd-f,Hd,n0,n1,frameM);
+  for(const m of L.mull)box(m.x0,m.x1,m.y0,m.y1,n0,n1,frameM);
+  for(const b of L.bars)box(b.x0,b.x1,b.y0,b.y1,nC-20,nC+20,frameM);
+  for(const s of L.S)box(s.x0,s.x1,s.y0,s.y1,nC-4,nC+4,glassM);
+  symLines(w,L.sym.map(([x0,y0,x1,y1])=>[sOf(x0),z0+y0,sOf(x1),z0+y1]),os*(t/2+3),o.id)}
+ else{const f=60,leafM=mat(on?red:'#8a6a48'),st=o.door?.style||'tett',lt=40;
+  box(0,f,0,Hd,n0,n1,frameM);box(Wd-f,Wd,0,Hd,n0,n1,frameM);box(f,Wd-f,Hd-f,Hd,n0,n1,frameM);
+  box(f,Wd-f,0,Hd-f,nC-lt/2,nC+lt/2,leafM);
+  if(st==='glass'&&Wd>400)box(f+120,Wd-f-120,Hd*0.5,Hd-f-150,nC-lt/2-3,nC+lt/2+3,glassM);
+  if(st==='snipp'&&Wd>400){const lock=o.hand==='R'?o.offset-Wd/2:o.offset+Wd/2,dir=o.hand==='R'?1:-1,a=lock+dir*(f+110),b=a+dir*150;wallBox(w,Math.min(a,b),Math.max(a,b),z0+350,z0+Hd-f-250,nC-lt/2-3,nC+lt/2+3,glassM,o.id)}
+  if(st==='fylling'&&Wd>400){box(f+110,Wd-f-110,180,Hd*0.45,nC-lt/2-3,nC+lt/2+3,leafM);box(f+110,Wd-f-110,Hd*0.52,Hd-f-160,nC-lt/2-3,nC+lt/2+3,leafM)}}}
+function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose());R.grp.clear();const red=css('--red');
+ let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
+ for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
+  const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,B,H,ops,m);ops.forEach(o=>buildOpening(o,w,red))}
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
+  roofOutline(F).forEach(add);
+  const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
+  const shp=pts=>new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a/1000,b/1000)));
+  placeBasis(addMesh(new THREE.ExtrudeGeometry(shp(S.sec),{depth:depth/1000,bevelEnabled:false}),m,r.id),X,Y,Z,M3(P2(F,-F.g1,0),0));
+  // gavltrekanter: bare når taket ikke har vegger under seg (ellers bygges de inn i veggene)
+  if(!(r.walls||[]).some(W)){const gm=mat(on?red:roofColorWall(r,F));
+   if(S.gable)for(const end of[false,true]){const tw=150;placeBasis(addMesh(new THREE.ExtrudeGeometry(shp(S.gable),{depth:tw/1000,bevelEnabled:false}),gm,r.id),X,Y,Z,M3(P2(F,end?F.L-tw:0,0),0))}}}
+ for(const p of M.posts){const on=selHas(p.id),h=p.z1-p.z0;if(h<1)continue;add(p);
+  if(p.kind==='pipe'&&p.sq){const g=addMesh(new THREE.BoxGeometry(p.dia/1000,h/1000,p.dia/1000),mat(on?red:'#3b3d40'),p.id);g.position.copy(M3(p,(p.z0+p.z1)/2));g.rotation.y=p.ang*D2R}
+  else if(p.kind==='pipe'||p.round){const r=(p.kind==='pipe'?p.dia:p.w)/2000,g=addMesh(new THREE.CylinderGeometry(r,r,h/1000,24),mat(on?red:p.kind==='pipe'?'#3b3d40':'#9a7650'),p.id,false);g.position.copy(M3(p,(p.z0+p.z1)/2));
+   const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*r,h/1000,2*r)),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}
+  else{const g=addMesh(new THREE.BoxGeometry(p.w/1000,h/1000,p.d/1000),mat(on?red:'#9a7650'),p.id);g.position.copy(M3(p,(p.z0+p.z1)/2));g.rotation.y=p.ang*D2R}}
+ if(mx.x>mn.x){const ext=M.walls.filter(w=>T(w).ext),pts=(ext.length?ext:M.walls).flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
+  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),mat('#cfcac2'),null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000)}
+  const gw=(mx.x-mn.x)/1000+16,gd=(mx.y-mn.y)/1000+16,gp=new THREE.PlaneGeometry(gw,gd),gr=new THREE.Mesh(gp,mat('#c9cfb6',{side:THREE.DoubleSide}));
+  gr.rotation.x=-Math.PI/2;gr.position.set((mn.x+mx.x)/2000,M.site.ground/1000,-(mn.y+mx.y)/2000);gr.userData.ground=true;
+  const ge=new THREE.LineSegments(new THREE.EdgesGeometry(gp),edgeMat());ge.userData.edge=true;ge.visible=R.mode!=='3d';gr.add(ge);R.grp.add(gr);
+  if(first3){R.orb.t.set((mn.x+mx.x)/2000,1.2,-(mn.y+mx.y)/2000);R.orb.r=Math.max(8,Math.hypot(mx.x-mn.x,mx.y-mn.y)/1000*1.5);first3=false}}
+ render3()}
+let whiteMat=null;
+function render3(){if(!R)return;R.grp.traverse(o=>{if(o.userData.edge)o.visible=R.mode!=='3d'});
+ if(R.mode!=='3d'){const bb=new THREE.Box3();R.grp.children.forEach(o=>{if(!o.userData.ground&&!o.userData.sym)bb.expandByObject(o)});
+  R.renderer.setClearColor(0xffffff,1);if(bb.isEmpty()){R.renderer.clear();R.renderer.setClearColor(0x000000,0);return}
+  const c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),V3=VIEW[R.mode].v,el=R.renderer.domElement,asp=el.clientWidth/Math.max(1,el.clientHeight);
+  const gy=M.site.ground/1000,ymin=Math.min(bb.min.y,gy),ymax=bb.max.y,cy=(ymin+ymax)/2,hgt=ymax-ymin+0.8,wdt=(V3[0]?sz.z:sz.x)+1.2,half=Math.max(wdt/2,hgt/2*asp)/R.zoom;
+  Object.assign(R.ocam,{left:-half,right:half,top:half/asp,bottom:-half/asp});R.ocam.updateProjectionMatrix();
+  const f=new THREE.Vector3(-V3[0],0,-V3[2]),rt=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)),tgt=new THREE.Vector3(c.x,cy,c.z).addScaledVector(rt,R.pan.x);tgt.y+=R.pan.y;
+  R.ocam.position.copy(tgt).addScaledVector(new THREE.Vector3(V3[0],0,V3[2]),100);R.ocam.up.set(0,1,0);R.ocam.lookAt(tgt);
+  whiteMat=whiteMat||new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const sw=[];R.grp.traverse(o=>{if(o.isMesh){sw.push([o,o.material]);o.material=whiteMat}});R.renderer.render(R.scene,R.ocam);sw.forEach(([o,m])=>o.material=m);R.renderer.setClearColor(0x000000,0);return}
+ const o=R.orb;R.cam.position.set(o.t.x+o.r*Math.sin(o.ph)*Math.cos(o.th),o.t.y+o.r*Math.cos(o.ph),o.t.z+o.r*Math.sin(o.ph)*Math.sin(o.th));R.cam.lookAt(o.t);R.renderer.render(R.scene,R.cam)}
+
+/* ================= Endringer og autolagring ================= */
+const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
+function changed(dragging){pruneSel();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
+ if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
+ $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
+ clearTimeout(changed.t);changed.t=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}},400)}
+
+/* ================= DXF-import (underlag) ================= */
+function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,'')]);
+ let i=0,sec=null,cb=null,ins=0;const blocks={},ents=[];
+ const read=()=>{const type=P[i][1].trim();i++;const g={};while(i<P.length&&P[i][0]!==0){(g[P[i][0]]||(g[P[i][0]]=[])).push(P[i][1]);i++}return{type,g}};
+ while(i<P.length){const[c,v0]=P[i],v=v0.trim();
+  if(c===0&&v==='SECTION'){sec=(P[i+1]||[0,''])[1].trim();i+=2;continue}if(c===0&&v==='ENDSEC'){sec=null;i++;continue}
+  if(sec==='HEADER'&&c===9&&v==='$INSUNITS'){ins=parseInt(P[i+1][1]);i+=2;continue}
+  if(c===0&&(sec==='ENTITIES'||sec==='BLOCKS')){
+   if(v==='BLOCK'){const e=read();cb={name:(e.g[2]||[''])[0].trim(),base:{x:+(e.g[10]||[0])[0],y:+(e.g[20]||[0])[0]},ents:[]};blocks[cb.name]=cb;continue}
+   if(v==='ENDBLK'){read();cb=null;continue}
+   const e=read();if(e.type==='POLYLINE'){e.verts=[];while(i<P.length&&P[i][0]===0&&P[i][1].trim()==='VERTEX'){const vx=read();e.verts.push({x:+(vx.g[10]||[0])[0],y:+(vx.g[20]||[0])[0]})}if(i<P.length&&P[i][1].trim()==='SEQEND')read()}
+   (cb?cb.ents:ents).push(e);continue}
+  i++}
+ return{blocks,ents,ins}}
+function flatten(D,k){const layers={},texts=[],pts=[];const lay=n=>layers[n]||(layers[n]={segs:[],on:true});
+ const seg=(a,b,l,snapIt)=>{lay(l).segs.push(a.x,a.y,b.x,b.y);if(snapIt)pts.push(a.x,a.y,b.x,b.y)};
+ const walk=(list,TF,lo,depth)=>{for(const e of list){const g=e.g,n=(c,j=0)=>+((g[c]||[])[j]??0);let l=((g[8]||['0'])[0]).trim();if(l==='0'&&lo)l=lo;
+  switch(e.type){
+   case'LINE':seg(TF(n(10),n(20)),TF(n(11),n(21)),l,true);break;
+   case'LWPOLYLINE':case'POLYLINE':{const ps=e.type==='POLYLINE'?e.verts.map(p=>TF(p.x,p.y)):(g[10]||[]).map((x,j)=>TF(+x,+(g[20]||[])[j]));
+    for(let j=0;j+1<ps.length;j++)seg(ps[j],ps[j+1],l,true);if((n(70)&1)&&ps.length>2)seg(ps[ps.length-1],ps[0],l,true);break}
+   case'CIRCLE':case'ARC':{const cx=n(10),cy=n(20),r=n(40);let a0=e.type==='ARC'?n(50):0,a1=e.type==='ARC'?n(51):360;if(a1<=a0)a1+=360;
+    const N=Math.max(6,Math.ceil((a1-a0)/10));let prev=null;for(let j=0;j<=N;j++){const a=(a0+(a1-a0)*j/N)*D2R,p=TF(cx+r*Math.cos(a),cy+r*Math.sin(a));if(prev)seg(prev,p,l,false);prev=p}
+    if(e.type==='ARC'){const s=TF(cx+r*Math.cos(a0*D2R),cy+r*Math.sin(a0*D2R)),f=TF(cx+r*Math.cos(a1*D2R),cy+r*Math.sin(a1*D2R));pts.push(s.x,s.y,f.x,f.y)}break}
+   case'TEXT':case'MTEXT':{let s=(g[3]||[]).join('')+((g[1]||[''])[0]);s=s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').trim();if(!s)break;
+    const x=n(10),y=n(20),h=n(40)||100,r=n(50)*D2R,p=TF(x,y),q=TF(x+Math.cos(r),y+Math.sin(r)),hh=V.dist(p,TF(x-Math.sin(r)*h,y+Math.cos(r)*h));
+    texts.push({p,r:Math.atan2(q.y-p.y,q.x-p.x),h:hh,s,layer:l});lay(l);break}
+   case'INSERT':case'DIMENSION':{const b=D.blocks[((g[2]||[''])[0]).trim()];if(!b||depth>8)break;
+    if(e.type==='DIMENSION'){walk(b.ents,TF,l,depth+1);break}
+    const sx=g[41]?n(41):1,sy=g[42]?n(42):1,ro=n(50)*D2R,px=n(10),py=n(20),co=Math.cos(ro),si=Math.sin(ro);
+    walk(b.ents,(x,y)=>{x=(x-b.base.x)*sx;y=(y-b.base.y)*sy;return TF(x*co-y*si+px,x*si+y*co+py)},l,depth+1);break}}}};
+ walk(D.ents,(x,y)=>({x:x*k,y:y*k}),null,0);
+ for(const L of Object.values(layers)){const p=new Path2D();const s=L.segs;for(let j=0;j<s.length;j+=4){p.moveTo(s[j],s[j+1]);p.lineTo(s[j+2],s[j+3])}L.path=p}
+ return{layers,texts,pts:new Float64Array(pts)}}
+function guessK(D){if(D.ins===4)return 1;if(D.ins===5)return 10;if(D.ins===6)return 1000;if(D.ins===1)return 25.4;
+ const f=flatten(D,1),p=f.pts;let a=1e18,b=-1e18;for(let j=0;j<p.length;j+=2){a=Math.min(a,p[j]);b=Math.max(b,p[j])}return(b-a)<300?1000:1}
+function loadDXF(text,name){const D=parseDXF(text);const k=guessK(D);U={D,k,name,alpha:0.85,on:true,raw:text,...flatten(D,k)};renderLayers();changed();fit();
+ const n=Object.values(U.layers).reduce((s,l)=>s+l.segs.length/4,0);toast(`Underlag lastet: ${fmt(n)} linjer i ${Object.keys(U.layers).length} lag`)}
+function renderLayers(){const P=$('#layers');if(!U){P.hidden=true;return}P.hidden=false;
+ P.innerHTML=`<h2>Underlag: ${esc(U.name)}</h2>
+ <div class="row"><label>Enhet i filen</label><select id="uk">${[[1,'mm'],[10,'cm'],[1000,'m'],[25.4,'tommer']].map(([v,t])=>`<option value="${v}"${v==U.k?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="row"><label>Synlighet</label><input id="ua" type="range" min="0.15" max="1" step="0.05" value="${U.alpha}"></div>
+ <div class="lay"><input type="checkbox" id="uon"${U.on?' checked':''}> <label for="uon">Vis underlag</label></div>
+ <div style="max-height:180px;overflow:auto;margin-top:6px">${Object.keys(U.layers).sort().map(n=>`<div class="lay"><input type="checkbox" data-l="${esc(n)}"${U.layers[n].on?' checked':''}> ${esc(n)} <span class="muted">${fmt(U.layers[n].segs.length/4)}</span></div>`).join('')}</div>
+ <div class="btns"><button id="uDel" class="danger">Fjern underlag</button></div>`;
+ $('#uk').onchange=e=>{const on={};for(const[n,l]of Object.entries(U.layers))on[n]=l.on;Object.assign(U,flatten(U.D,+e.target.value));U.k=+e.target.value;for(const n in on)if(U.layers[n])U.layers[n].on=on[n];fit()};
+ $('#ua').oninput=e=>{U.alpha=+e.target.value;draw()};$('#uon').onchange=e=>{U.on=e.target.checked;draw()};
+ P.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{U.layers[c.dataset.l].on=c.checked;draw()});$('#uDel').onclick=()=>{U=null;renderLayers();draw()}}
+function fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)};
+ M.walls.forEach(w=>{add(w.a);add(w.b)});M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(add));M.posts.forEach(add);M.texts.forEach(add);M.dims.forEach(d=>{if(d.kind==='lin'){const g=linGeom(d);add(g.e1);add(g.e2)}});
+ if(U&&U.on)for(let j=0;j<U.pts.length;j+=2)add({x:U.pts[j],y:U.pts[j+1]});
+ if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
+ view.s=Math.min(CW/w,CH/h)*0.85;view.ox=CW/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
+
+/* ================= IFC4-eksport ================= */
+function ifcGuid(){const c='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$',b=crypto.getRandomValues(new Uint8Array(16));let n=0n;for(const x of b)n=(n<<8n)|BigInt(x);let s='';for(let i=0;i<22;i++){s=c[Number(n%64n)]+s;n/=64n}return s}
+function ifcStr(s){return"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"''").replace(/[^\x20-\x7e]/g,ch=>'\\X2\\'+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')+'\\X0\\')+"'"}
+function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return'#'+id};const f=n=>{let s=String(Math.round(n*1000)/1000);if(!/[.eE]/.test(s))s+='.';return s};
+ const G=()=>`'${ifcGuid()}'`;
+ const pt=(x,y,z)=>E(`IFCCARTESIANPOINT((${f(x)},${f(y)}${z==null?'':','+f(z)}))`),dir=(x,y,z)=>E(`IFCDIRECTION((${f(x)},${f(y)},${f(z)}))`);
+ const O0=pt(0,0,0),Z=dir(0,0,1),X=dir(1,0,0),A0=E(`IFCAXIS2PLACEMENT3D(${O0},${Z},${X})`);
+ const ctxM=E(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${A0},$)`),body=E(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctxM},$,.MODEL_VIEW.,$)`);
+ const units=E(`IFCUNITASSIGNMENT((${E('IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)')},${E('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)')},${E('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)')},${E('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)')}))`);
+ const proj=E(`IFCPROJECT(${G()},$,${ifcStr(M.name)},$,$,$,$,(${ctxM}),${units})`);
+ const plSite=E(`IFCLOCALPLACEMENT($,${A0})`),site=E(`IFCSITE(${G()},$,'Tomt',$,$,${plSite},$,$,.ELEMENT.,$,$,$,$,$)`);
+ const plBld=E(`IFCLOCALPLACEMENT(${plSite},${A0})`),bld=E(`IFCBUILDING(${G()},$,${ifcStr(M.name)},$,$,${plBld},$,$,.ELEMENT.,$,$,$)`);
+ const plSt=E(`IFCLOCALPLACEMENT(${plBld},${A0})`),st=E(`IFCBUILDINGSTOREY(${G()},$,'1. etasje',$,$,${plSt},$,$,.ELEMENT.,0.)`);
+ E(`IFCRELAGGREGATES(${G()},$,$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${site},(${bld}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${st}))`);
+ const shape=ex=>E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${ex}))`)}))`);
+ const extrude=(prof,h)=>E(`IFCEXTRUDEDAREASOLID(${prof},${E(`IFCAXIS2PLACEMENT3D(${O0},$,$)`)},${Z},${f(h)})`);
+ const rectProf=(px,py,w,d)=>E(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(px,py)},$)`)},${f(w)},${f(d)})`);
+ const polyProf=P=>{const ps=P.map(([a,b])=>pt(a,b));return E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${E(`IFCPOLYLINE((${ps.join(',')},${ps[0]}))`)})`)};
+ const place=(rel,o,ax,ref)=>E(`IFCLOCALPLACEMENT(${rel},${E(`IFCAXIS2PLACEMENT3D(${o},${ax},${ref})`)})`);
+ const pset=(els,name,props)=>{const ps=E(`IFCPROPERTYSET(${G()},$,${ifcStr(name)},$,(${props.map(([k,v])=>E(`IFCPROPERTYSINGLEVALUE(${ifcStr(k)},$,${v},$)`)).join(',')}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${els.join(',')}),${ps})`)};
+ const B=v=>`IFCBOOLEAN(${v?'.T.':'.F.'})`,LB=s=>`IFCLABEL(${ifcStr(s)})`,IN=n=>`IFCINTEGER(${Math.round(n)})`;
+ const contained=[],byType={};
+ for(const w of M.walls){const Lw=wlen(w);if(Lw<1)continue;const d=wdir(w),t=T(w).t,base=w.base||0,n0=V.perp(d);
+  const pl=place(plSt,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
+  const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
+  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);contained.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
+  pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
+  for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
+   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
+   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
+   if(o.kind==='door'){el=E(`IFCDOOR(${G()},$,${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.DOOR.,${o.hand==='R'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);
+    pset([el],'Pset_DoorCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')})`]])}
+   else{const wn=o.win||WIN_DEF,n=Math.round(wn.sashes||1),part=n===1?'.SINGLE_PANEL.':n===2?'.DOUBLE_PANEL_VERTICAL.':n===3?'.TRIPLE_PANEL_VERTICAL.':'.USERDEFINED.';
+    el=E(`IFCWINDOW(${G()},$,${ifcStr(WIN_OPS[wn.op]+' vindu')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.WINDOW.,${part},${n>3?ifcStr(n+' fag'):'$'})`);
+    pset([el],'Pset_WindowCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(WIN_OPS[wn.op])})`]]);
+    pset([el],'DNT_Vindu',[['Hengsling',LB(WIN_OPS[wn.op]+(wn.op==='side'&&n===1?(o.hand==='R'?', høyre':', venstre'):''))],['AntallFag',IN(n)],['SprosserLoddrett',IN(wn.mx||0)],['SprosserVannrett',IN(wn.my||0)],['Ramme',`IFCPOSITIVELENGTHMEASURE(${f(wn.frame||60)})`]])}
+   E(`IFCRELFILLSELEMENT(${G()},$,$,$,${op},${el})`);contained.push(el)}}
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0);
+  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${place(plSt,pt(P0.x,P0.y,0),ax,rf)},${shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2))},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);contained.push(roof);
+  pset([roof],'Pset_RoofCommon',[['IsExternal',B(true)],['Reference',`IFCIDENTIFIER(${ifcStr(ROOF_MATS[r.mat]?.name||'Tak')})`]]);
+  const gables=[];
+  if(S.gable)for(const end of[false,true]){const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(plSt,pt(Pg.x,Pg.y,0),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
+  if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(plSt,pt(Ph.x,Ph.y,0),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
+  if(gables.length){contained.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
+ for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(plSt,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));
+  if(p.kind==='pipe'){const prof=p.sq?rectProf(0,0,p.dia,p.dia):E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.dia/2)})`);
+   contained.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,'Pipe',$,'Pipe',${pl},${shape(extrude(prof,h))},$,$)`))}
+  else{const prof=p.round?E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.w/2)})`):rectProf(0,0,p.w,p.d);contained.push(E(`IFCCOLUMN(${G()},$,${p.round?"'Rund stolpe'":"'Stolpe'"},$,$,${pl},${shape(extrude(prof,h))},$,.COLUMN.)`))}}
+ const spaces=[],hmin=M.walls.length?Math.min(...M.walls.map(w=>w.height)):2400;
+ for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(plSt,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);
+  pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);
+  const q=E(`IFCELEMENTQUANTITY(${G()},$,'Qto_SpaceBaseQuantities',$,$,(${E(`IFCQUANTITYAREA('NetFloorArea',$,$,${f(g.area/1e6)},$)`)},${E(`IFCQUANTITYLENGTH('NetPerimeter',$,$,${f(g.perim)},$)`)}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${sp}),${q})`)}
+ if(spaces.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${spaces.join(',')}))`);
+ for(const[k,els]of Object.entries(byType))E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${els.join(',')}),${E(`IFCMATERIAL(${ifcStr(M.types[k].name)},$,$)`)})`);
+ if(contained.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${contained.join(',')}),${st})`);
+ const now=new Date().toISOString().slice(0,19);
+ return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
+
+/* ================= Filer: lagres lokalt på PC-en ================= */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2800)}
+function showText(title,text){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').style.display='flex'}
+$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
+function fileData(){const out=clone(M);if(U)out.underlay={name:U.name,k:U.k,alpha:U.alpha,dxf:U.raw||null};return JSON.stringify(out,null,1)}
+const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
+async function writeFile(name,data,mime,ext,useHandle,forcePick){
+ if(framed){showText('Lagring til disk virker ikke i forhåndsvisningen. Kopier innholdet og lagre det som '+name+', eller åpne index.html lokalt.',data);return false}
+ if(useHandle&&fileHandle&&!forcePick){try{const w=await fileHandle.createWritable();await w.write(data);await w.close();return true}catch(e){}}
+ if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(data);await w.close();if(useHandle)fileHandle=h;return true}catch(e){if(e.name==='AbortError')return false}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){}
+ showText('Lagring er sperret her. Kopier innholdet og lagre det som '+name,data);return false}
+async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
+function loadModel(d,handle){const ul=d.underlay;delete d.underlay;hist.push(clone(M));fut.length=0;M=migrate(d);syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
+ renderLayers();first3=true;setTool('select');changed();fit()}
+function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
+const closeMenu=()=>$('#fileMenu').open=false;
+$('#bSave').onclick=()=>{closeMenu();save(false)};$('#bSaveAs').onclick=()=>{closeMenu();save(true)};
+$('#bOpen').onclick=async()=>{closeMenu();if(window.showOpenFilePicker&&!framed){try{const[h]=await showOpenFilePicker({types:[{description:'DNT Tegn',accept:{'application/json':['.json']}}]});openModel(await(await h.getFile()).text(),h);return}catch(e){if(e.name==='AbortError')return}}$('#fOpen').click()};
+$('#fOpen').onchange=async e=>{const f=e.target.files[0];if(f)try{openModel(await f.text())}catch(er){toast(er.message)}e.target.value=''};
+$('#bDxf').onclick=()=>{closeMenu();$('#fDxf').click()};
+$('#fDxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadDXF(await f.text(),f.name)}catch(er){toast('Kunne ikke lese DXF: '+er.message)}e.target.value=''};
+$('#bIfc').onclick=async()=>{closeMenu();const s=toIFC();if(await writeFile(M.name+'.ifc',s,'application/x-step','.ifc',false))toast('IFC eksportert')};
+$('#bNew').onclick=()=>{closeMenu();loadModel(emptyModel());toast('Nytt blankt prosjekt. Angre (Ctrl+Z) henter tilbake det forrige.')};
+$('#bExample').onclick=()=>{closeMenu();if(!EXAMPLE){toast('Eksempelet mangler i denne versjonen');return}loadModel(clone(EXAMPLE));toast('Åpnet eksempel: '+EXAMPLE.name)};
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bFit').onclick=fit;
+$('#bRun').onclick=()=>{try{let c=JSON.parse($('#cmdIn').value);if(!Array.isArray(c))c=[c];c.forEach(x=>run(x.cmd,x.args||{}));toast(c.length+' kommando(er) kjørt');fit()}catch(e){toast(e.message)}};
+$('#bCopyLog').onclick=()=>showText('Kommandologg',JSON.stringify(LOG,null,1));
+document.addEventListener('pointerdown',e=>{if(!$('#fileMenu').contains(e.target))closeMenu()});
+
+/* ================= API for Claude og testing ================= */
+window.DNTTegn={run,commands:Object.keys(CMD),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
+ load:d=>loadModel(clone(d)),roomAt:(x,y)=>{const g=regionAt({x,y}),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+ _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
+
+/* ================= Oppstart ================= */
+{let loaded=false;try{const d=localStorage.getItem(DRAFT_KEY);if(d){const m=JSON.parse(d);if(m&&m.walls){M=migrate(m);loaded=true}}}catch(e){}
+ if(!loaded&&EXAMPLE)M=migrate(clone(EXAMPLE));
+ syncRooms();setTool('select');init3D();new ResizeObserver(resize).observe(cv);resize();changed(false);setTimeout(fit,40)}
+
+}
+</script>
+</body>
+</html>
