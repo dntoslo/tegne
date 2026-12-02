@@ -1,6 +1,6 @@
 # Slettningsbu sikringshytte – mål tatt fra skissene
 
-Kilde: skjermbilder fra AutoCAD av tegningen fra 1996 (`referanse/`). DWG-filene er ikke lest direkte.
+Kilde: skjermbilder fra AutoCAD av tegningen fra 1996 (`referanse/`). Originalfilene (DWG) ligger ikke i repoet. En forenklet plan laget av programmet ligger i `eksempler/Slettningsbu sikringshytte plan.dxf`.
 
 ## Målestokk
 

@@ -116,6 +116,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
         <button id="bSheetM">Vis tegningsark (plan, snitt, fasader)</button>
         <button id="bPdf">Eksporter tegningsark som PDF …</button>
         <button id="bDxfOut">Eksporter tegningsark som DXF …</button>
+        <button id="bPlanDxf">Eksporter plan som DXF (mm, 1:1) …</button>
       </div>
     </details>
     <button id="bUndo" title="Angre (Ctrl+Z)"><svg class="ico" viewBox="0 0 22 22"><path d="M8 5L3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
@@ -1748,7 +1749,8 @@ function autoDimMode(a,b,c){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=M
  const ox=c.x<x0?x0-c.x:c.x>x1?c.x-x1:0,oy=c.y<y0?y0-c.y:c.y>y1?c.y-y1:0;if(!ox&&!oy)return'a';return oy>=ox?'h':'v'}
 
 /* ---------- Visninger ---------- */
-function viewPlan(k){const D=mkDraw(),pieces=[];
+// simple: bare bygningsdelene og romtekstene (uten mål, snittmarkering, nordpil og påtegning), til plan-DXF i 1:1
+function viewPlan(k,simple){const D=mkDraw(),pieces=[];
  for(const w of M.walls){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=M.openings.filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
   let cur=-1e9;const iv=[];for(const[a,b]of ops){iv.push([cur,a]);cur=Math.max(cur,b)}iv.push([cur,1e9]);
   for(const[a,b]of iv){if(b-a<1)continue;const q=clipHalf(clipHalf(P,p=>sv(p)-a),p=>b-sv(p));if(q.length>=3)pieces.push(q.map(pt))}}
@@ -1771,6 +1773,7 @@ function viewPlan(k){const D=mkDraw(),pieces=[];
  for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
   if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c'})}
  for(const t of M.texts)D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang});
+ if(simple)return D.L;
  const S=M.sheet,ax=mainAxis(),E=bldExtents(ax);
  if(E&&S.autoDims)planDims(D,k,ax,E);
  if(S.userDims)for(const m of M.dims)if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
@@ -1906,7 +1909,9 @@ function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[]
  while(idx.length>3&&guard++<5000){let cut=false;for(let i=0;i<idx.length;i++){const a=P[idx[(i+idx.length-1)%idx.length]],b=P[idx[i]],c=P[idx[(i+1)%idx.length]];
   if(cross(a,b,c)<=1e-9)continue;if(idx.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&inT(p,a,b,c)}))continue;tri.push([a,b,c]);idx.splice(i,1);cut=true;break}if(!cut)break}
  if(idx.length===3)tri.push(idx.map(i=>P[i]));return tri}
-function toDXF(){const sheets=buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
+// Forenklet plan som DXF i modellmål (mm, 1:1, x øst, y nord), til rådgivere eller som underlag. Tekst i 1:100-størrelse.
+function planDXF(){const L=viewPlan(100,true),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
+function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
  g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,1);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
  g(0,'TABLE');g(2,'LTYPE');g(70,3);
@@ -2093,8 +2098,9 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
 async function exportPDF(){closeMenu();if(await writeFile(M.name+' tegninger.pdf',toPDF(),'application/pdf','.pdf',false))toast('PDF eksportert')}
 async function exportDXF(){closeMenu();if(await writeFile(M.name+' tegninger.dxf',toDXF(),'application/dxf','.dxf',false))toast('DXF eksportert')}
 $('#bSheetM').onclick=()=>{closeMenu();showSheets(true)};$('#bPdf').onclick=exportPDF;$('#bDxfOut').onclick=exportDXF;
+$('#bPlanDxf').onclick=async()=>{closeMenu();if(await writeFile(M.name+' plan.dxf',planDXF(),'application/dxf','.dxf',false))toast('Plan eksportert som DXF (mm, 1:1)')};
 // sheets(): place viser hvilke visninger (view) som finnes og hvilket koordinatområde de har, til addAnnot
-Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF,showSheets,example:()=>clone(EXAMPLE),
+Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF:()=>toDXF(),planDXF,showSheets,example:()=>clone(EXAMPLE),
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde) på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
   return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},

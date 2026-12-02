@@ -3,3 +3,6 @@ tests/ut/
 tests/package-lock.json
 __pycache__/
 *.pyc
+
+*.dwg
+*.DWG

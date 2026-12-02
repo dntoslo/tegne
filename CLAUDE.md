@@ -84,7 +84,8 @@ Kjente begrensninger: én etasje, ingen dekker/trapper/terreng utover bakkelinje
 
 ## Testcase: Slettningsbu sikringshytte
 
-Se `docs/slettningsbu-maal.md` og `referanse/`. DWG-filene kan ikke leses i sandkassen (R13 og 2018). Konverter til DXF (AutoCAD, DWG TrueView eller ODA File Converter) og bruk Fil → Importer DXF.
+Se `docs/slettningsbu-maal.md` og `referanse/`. Originaltegningene (DWG fra 1996) ligger ikke i repoet, som er offentlig. I stedet ligger en forenklet plan i mm, 1:1, i `eksempler/Slettningsbu sikringshytte plan.dxf`, laget av programmet (`DNTTegn.planDXF()`, Fil → Eksporter plan som DXF). Den lages på nytt av `tests/test_tegningsark.py`.
+Repoet er offentlig og publiseres med GitHub Pages fra `main` (rotmappa). Ikke legg inn personopplysninger, e-postadresser eller interne tegninger. Commit med GitHubs noreply-adresse (satt i repoets lokale git-config).
 
 ## Repo
 

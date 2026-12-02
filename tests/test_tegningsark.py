@@ -35,6 +35,11 @@ async def main():
         n50 = len(await pg.evaluate('DNTTegn.sheets()'))
         ok(n50>1, f'1:50 på A3 deles på flere ark: {n50}')
         await pg.evaluate("DNTTegn.run('setSheet',{scale:100,kote:'',gnr:'',kommune:'',drawn:'',cut:{pos:''}})")
+        # forenklet plan i 1:1: brukes også som eksempelfil i eksempler/ (python tests/test_tegningsark.py lager den på nytt)
+        pdxf = await pg.evaluate('DNTTegn.planDXF()')
+        open(os.path.join(ROOT,'eksempler','Slettningsbu sikringshytte plan.dxf'),'w',newline='').write(pdxf)
+        n0 = await pg.evaluate("t=>{DNTTegn.loadDXF(t,'plan.dxf');return 1}", pdxf)
+        ok('LINE' in pdxf and 'KONTUR' in pdxf and '101 Sov' in pdxf and 'MAAL' not in pdxf.split('ENTITIES')[1], 'forenklet plan-DXF uten mål, med vegger og romtekster')
         pdf = await pg.evaluate('DNTTegn.toPDF()')
         dxf = await pg.evaluate('DNTTegn.toDXF()')
         open(os.path.join(OUT,'tegningsark.pdf'),'wb').write(pdf.encode('latin-1'))
@@ -58,7 +63,7 @@ async def main():
         m = await pg.evaluate('DNTTegn.model()'); ok(m['sheet']['addr']=='', 'angre virker på tegningshodet')
         print('ERR',errs); await b.close()
     try:
-        import ezdxf
+        import ezdxf, ezdxf.bbox
         doc = ezdxf.readfile(os.path.join(OUT,'tegningsark.dxf')); msp=doc.modelspace()
         c = {}
         for e in msp: c[e.dxftype()] = c.get(e.dxftype(),0)+1
@@ -66,6 +71,8 @@ async def main():
         txt = ' '.join(e.dxf.text for e in msp.query('TEXT'))
         ok('\\U+00D8' in txt or 'Ø' in txt, 'DXF-tekst med æøå')
         aud = doc.audit(); ok(len(aud.errors)==0, f'ezdxf audit: {len(aud.errors)} feil')
+        pd = ezdxf.readfile(os.path.join(ROOT,'eksempler','Slettningsbu sikringshytte plan.dxf')); ext = ezdxf.bbox.extents(pd.modelspace())
+        ok(pd.audit().has_errors is False and abs(ext.extmin.x-0)<600 and abs(ext.extmax.x-8000)<1200, f'plan-DXF i mm 1:1: x {round(ext.extmin.x)}..{round(ext.extmax.x)}, y {round(ext.extmin.y)}..{round(ext.extmax.y)}')
     except ImportError: print('SKIP ezdxf ikke installert')
     try:
         import fitz
