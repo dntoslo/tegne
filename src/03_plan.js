@@ -11,9 +11,13 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
- drawGrid();drawUnderlay();drawRooms();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ drawGrid();drawUnderlay();drawRooms();drawFound();drawFurn();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of M.dims)drawDim(m,selHas(m.id));
+ // Fundamentvisning: resten av planen gråtones, fundamentene tegnes fylt og kan velges
+ if(tool==='found'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
+  for(const f of M.found){const on=selHas(f.id)||(hover&&hover.foundId===f.id);ctx.globalAlpha=0.9;drawFoundSolid(f,on?C.red:C.ink,on?C.soft:'#a4a7a9');ctx.globalAlpha=1}}
  drawOverlays();hud()}
+function drawFoundSolid(f,col,fill){ctx.strokeStyle=col;ctx.lineWidth=1.6;for(const sol of foundSolids(f)){foundPath(sol);ctx.fillStyle=fill;ctx.fill('evenodd');ctx.stroke()}}
 function drawGrid(){const step=view.s*1000>=18?1000:view.s*10000>=18?10000:0;if(!step)return;
  ctx.strokeStyle=C.grid;ctx.lineWidth=1;const a=toM({x:0,y:CH}),b=toM({x:CW,y:0});ctx.beginPath();
  for(let x=Math.floor(a.x/step)*step;x<=b.x;x+=step){const s=toS({x,y:0}).x;ctx.moveTo(s,0);ctx.lineTo(s,CH)}
@@ -47,6 +51,13 @@ function drawOpenings(){
    const leafEnd=V.add(hf,V.mul(n,sg*o.width));line(hf,leafEnd);ctx.setLineDash([4,3]);ctx.beginPath();
    const v0=V.sub(leafEnd,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    for(let i=0;i<=20;i++){const a=a0+da*i/20,s=toS({x:hf.x+Math.cos(a)*o.width,y:hf.y+Math.sin(a)*o.width});i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)}ctx.stroke();ctx.setLineDash([])}}}
+// Fundament ligger under gulvet: stiplet omriss, rødt og fylt når valgt
+function foundPath(sol){ctx.beginPath();for(const ring of[sol.outer,...sol.holes]){ring.forEach((q,i)=>{const s=toS(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}}
+function drawFoundOne(f,col,fill){ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.setLineDash([6,4]);for(const sol of foundSolids(f)){foundPath(sol);if(fill){ctx.fillStyle=fill;ctx.fill('evenodd')}ctx.stroke()}ctx.setLineDash([])}
+function drawFound(){if(tool==='found')return;for(const f of M.found){const on=selHas(f.id);drawFoundOne(f,on?C.red:C.mute,on?C.soft:null)}}
+const hitFound=pm=>[...M.found].reverse().find(f=>foundSolids(f).some(s=>inPoly(pm,s.outer)&&!s.holes.some(h=>inPoly(pm,h))));
+function strokeFurn(f,col,lw){ctx.strokeStyle=col;ctx.lineWidth=lw;for(const q of furnPolys(f)){ctx.setLineDash(q.dash?[4,3]:[]);ctx.beginPath();q.pts.forEach((p,i)=>{const s=toS(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(q.closed)ctx.closePath();ctx.stroke()}ctx.setLineDash([])}
+function drawFurn(){for(const f of M.furn){const on=selHas(f.id);if(on){path(furnRect(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1)}}
 function postPoly(p){const c=Math.cos(p.ang*D2R),s=Math.sin(p.ang*D2R),hw=p.w/2,hd=p.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>({x:p.x+x*c-y*s,y:p.y+x*s+y*c}))}
 function drawPosts(){for(const p of M.posts){const on=selHas(p.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.3;ctx.fillStyle=on?C.soft:C.paper;
  if(p.kind==='pipe'&&p.sq){const P=postPoly({...p,w:p.dia,d:p.dia}),Q=postPoly({...p,w:p.dia*0.6,d:p.dia*0.6});path(P);ctx.fill();ctx.stroke();path(Q);ctx.stroke()}
@@ -89,6 +100,7 @@ function drawOverlays(){
  const one=selOne();
  if(one&&one.k==='wall'&&tool==='select'){const w=one.e;ctx.fillStyle=C.paper;ctx.strokeStyle=C.red;ctx.lineWidth=2;
   for(const p of[w.a,w.b]){const s=toS(p);ctx.beginPath();ctx.arc(s.x,s.y,6,0,7);ctx.fill();ctx.stroke()}dimLabel(w.a,w.b,T(w).t/2+250)}
+ if(one&&one.k==='furn'&&tool==='select'){const R=furnRect(one.e);dimLabel(R[0],R[1],-180);dimLabel(R[1],R[2],-180)}
  if(tool==='wall'&&chain&&hover){const ty=M.types[TS.wall.type]||TYPES.yv,sg=TS.wall.just==='L'?-1:TS.wall.just==='R'?1:0,o=V.mul(V.perp(V.norm(V.sub(hover.p,chain.from))),sg*ty.t/2);
   const fake={id:'_',a:V.add(chain.from,o),b:V.add(hover.p,o),type:TS.wall.type};
   if(V.dist(fake.a,fake.b)>1){ctx.globalAlpha=.55;path(wallPoly(fake));ctx.fillStyle=ty.c;ctx.fill();ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;dimLabel(fake.a,fake.b,ty.t/2+250)}}
@@ -96,13 +108,21 @@ function drawOverlays(){
   ctx.strokeStyle=C.red;ctx.lineWidth=2;path([V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]);ctx.stroke()}
  if(tool==='roof'&&hover&&hover.roof){const F=roofFrame(hover.roof);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
   if(hover.roof.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}ctx.setLineDash([])}
+ if(tool==='found'&&hover&&hover.found){drawFoundOne(hover.found,C.red,null)}
+ // frihåndsfundament under tegning: punktene, strek til musa og fundamentet slik det blir
+ if(tool==='found'&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
+  if(pts.length>=(k==='stripe'?2:3))drawFoundOne({...foundArgs(),walls:[],paths:[pts]},C.red,C.soft);
+  ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.setLineDash([]);ctx.beginPath();pts.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.stroke();
+  for(const p of fdraw.pts){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-3,q.y-3,6,6)}
+  if(hover&&hover.p)dimLabel(fdraw.pts[fdraw.pts.length-1],hover.p,250)}
+ if(tool==='furn'&&hover&&hover.furn){ctx.globalAlpha=.8;strokeFurn(hover.furn,C.red,1.5);ctx.globalAlpha=1}
  if(tool==='post'&&hover&&hover.p){const s=toS(hover.p),R=Math.max(3,(TS.post.kind==='pipe'?TS.post.dia/2:Math.max(TS.post.w,TS.post.d)/2)*view.s);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.beginPath();
   if(TS.post.kind==='pipe')ctx.arc(s.x,s.y,R,0,7);else ctx.rect(s.x-R,s.y-R,2*R,2*R);ctx.stroke()}
  if(tool==='dim'){const pv=dimPreview(mouseM);if(pv)drawDim(pv,true);else if(dimSt){const a=toS(RP(dimSt.c||dimSt.p1)),b=toS(hover?hover.p:mouseM);ctx.strokeStyle=C.red;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([])}}
  if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
   ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
   ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
- const showSnap=hover&&hover.kind&&hover.p&&(lockDir||['wall','dim','move','rotate','post','text'].includes(tool)||(drag&&(drag.type==='end'||drag.type==='group')));
+ const showSnap=hover&&hover.kind&&hover.p&&(lockDir||['wall','dim','move','rotate','post','text','found'].includes(tool)||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
   ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
@@ -123,7 +143,9 @@ function hitDim(s){const pm=toM(s),tol=6/view.s;return M.dims.find(m=>{if(m.kind
 function hitRoof(s){const pm=toM(s),tol=6/view.s;return M.roofs.find(r=>{const F=roofFrame(r),P=roofOutline(F);for(let i=0;i<4;i++)if(segDist(pm,P[i],P[(i+1)%4]).d<tol)return true;
  return r.kind==='gable'&&segDist(pm,P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2)).d<tol})}
 function hitAny(s){const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
- const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&M.rooms.find(x=>roomRegion(x)===g);return q?q.id:null}
+ const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w&&w.w&&segDist(pm,w.w.a,w.w.b).d<T(w.w).t/2)return w.w.id;
+ const fu=[...M.furn].reverse().find(f=>inPoly(pm,furnRect(f)));if(fu)return fu.id;
+ if(!w){const fo=hitFound(pm);if(fo&&(fo.kind!=='slab'||!regionAt(pm)))return fo.id}if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&M.rooms.find(x=>roomRegion(x)===g);return q?q.id:null}
 const selHas=id=>SEL.includes(id);
 function selOne(){return SEL.length===1?findEl(SEL[0]):null}
 function pruneSel(){SEL=SEL.filter(id=>findEl(id))}
@@ -135,6 +157,8 @@ function shapesOf(k,e){
  if(k==='post')return[{pts:e.kind==='pipe'?postPoly({...e,w:e.dia,d:e.dia,ang:e.sq?e.ang:0}):postPoly(e),closed:true,area:true}];
  if(k==='text')return[{pts:textBox(e),closed:true,area:true}];
  if(k==='room'){const g=roomRegion(e);return g?[{pts:g.ring,closed:true}]:[]}
+ if(k==='furn')return[{pts:furnRect(e),closed:true,area:true}];
+ if(k==='found')return foundSolids(e).map(s=>({pts:s.outer,closed:true}));
  return[]}
 function segRect(a,b,R){let t0=0,t1=1;const dx=b.x-a.x,dy=b.y-a.y;
  for(const[p,q]of[[-dx,a.x-R.x0],[dx,R.x1-a.x],[-dy,a.y-R.y0],[dy,R.y1-a.y]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true}

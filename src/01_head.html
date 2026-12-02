@@ -79,6 +79,17 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 .chip{display:inline-block;width:10px;height:10px;border:1px solid var(--line);margin-right:6px;vertical-align:-1px}
 #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.show{opacity:1}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.gal button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;font-size:11.5px;line-height:1.2;white-space:normal;text-align:center;min-height:0}
+.gal svg{margin:0;border:0;background:transparent;max-width:100%}
+#sheetWrap{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px;z-index:3}
+#sheetWrap[hidden]{display:none}
+#sheetWrap{user-select:none;-webkit-user-select:none;touch-action:none}
+#sheetWrap svg text{user-select:none;-webkit-user-select:none}
+.sheet{margin:0 auto 20px;max-width:1500px}
+.sheet figcaption{font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.sheet svg{display:block;width:100%;height:auto;box-shadow:0 1px 6px #0003;color-scheme:light}
+.sheetErr{color:var(--red)}
 #dlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
 #dlg>div{background:var(--panel);padding:16px;border-radius:8px;width:min(640px,92vw)}
 @media(max-width:1560px){button kbd{display:none}}
@@ -101,6 +112,10 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
         <hr>
         <button id="bDxf">Importer DXF som underlag …</button>
         <button id="bIfc">Eksporter IFC4 …</button>
+        <hr>
+        <button id="bSheetM">Vis tegningsark (plan, snitt, fasader)</button>
+        <button id="bPdf">Eksporter tegningsark som PDF …</button>
+        <button id="bDxfOut">Eksporter tegningsark som DXF …</button>
       </div>
     </details>
     <button id="bUndo" title="Angre (Ctrl+Z)"><svg class="ico" viewBox="0 0 22 22"><path d="M8 5L3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
@@ -114,6 +129,8 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button data-t="roof" title="Tak (R)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 12L11 4l9 8"/><path d="M5 10v8h12v-8"/></svg><span class="lbl">Tak</span><kbd>R</kbd></button>
     <button data-t="post" title="Stolpe og pipe (P)"><svg class="ico" viewBox="0 0 22 22"><rect x="7" y="3" width="8" height="16"/><path d="M7 3l8 16M15 3L7 19"/></svg><span class="lbl">Stolpe/pipe</span><kbd>P</kbd></button>
     <button data-t="room" title="Rom (O)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16"/><path d="M7 11h8M7 14h5"/></svg><span class="lbl">Rom</span><kbd>O</kbd></button>
+    <button data-t="found" title="Fundament: ringmur, stripemur, såle, peler (G)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 9h16M5 9V5h12v4"/><path d="M3 9v8h4v-5h8v5h4V9" stroke-dasharray="2 1.5"/></svg><span class="lbl">Fundament</span><kbd>G</kbd></button>
+    <button data-t="furn"title="Inventar: møbler og sanitær (I)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="3" width="9" height="16"/><rect x="5.5" y="4.5" width="6" height="3"/><path d="M4 10h9M15 8h4v7h-4z"/></svg><span class="lbl">Inventar</span><kbd>I</kbd></button>
     <button data-t="text" title="Tekst og romnavn (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
     <button data-t="move" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
     <button data-t="rotate" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>
@@ -121,10 +138,11 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
   </div>
   <div class="grp">
     <button id="bFit" title="Zoom til alt (F)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg></button>
+    <button id="bSheet" title="Tegningsark for byggesøknad: plan, snitt og fasader"><svg class="ico" viewBox="0 0 22 22"><rect x="2" y="4" width="18" height="14"/><path d="M12 14h8M12 14v4M5 13V8h4v5"/></svg><span class="lbl">Tegningsark</span></button>
   </div>
 </header>
 <main>
-  <div id="planWrap"><canvas id="plan"></canvas><div id="hud"></div></div>
+  <div id="planWrap"><canvas id="plan"></canvas><div id="hud"></div><div id="sheetWrap" hidden></div></div>
   <aside>
     <div id="v3"><canvas id="c3d"></canvas><div id="views"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div>
     <section class="p" id="props"></section>

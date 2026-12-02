@@ -34,22 +34,29 @@ const WIN_PRESETS=[
  {name:'Skyvevindu, 2 fag',win:{op:'slide',sashes:2,mx:0,my:0}},
  {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
 const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør'};
+// Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
+const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
+const SHEET_SCALES=[50,100,200];
+const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
-const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms'};
-const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom'};
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',annot:'annots'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',annot:'påtegning'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
  m.types=m.types||clone(TYPES);m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
  for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
+ m.found=m.found.filter(f=>FOUND_KINDS[f.kind]).map(f=>Object.assign({},FOUND_DEF,f,{walls:f.walls||[]}));
+ m.furn=m.furn.filter(f=>FURN[f.type]);for(const f of m.furn){const L=FURN[f.type];f.ang=+f.ang||0;for(const k of['w','d','h'])f[k]=+f[k]||L[k]}
+ m.sheet=Object.assign(clone(SHEET_DEF),m.sheet||{});m.sheet.cut=Object.assign(clone(SHEET_DEF.cut),m.sheet.cut||{});
  delete m.demo;return m}
 const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
 let M=emptyModel(),U=null,fileHandle=null,SEL=[];
 const hist=[],fut=[],LOG=[];
 const ROOM=id=>M.rooms.find(r=>r.id===id),W=id=>M.walls.find(w=>w.id===id),O=id=>M.openings.find(o=>o.id===id),DIM=id=>M.dims.find(d=>d.id===id),
- ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id);
+ ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id),FU=id=>M.furn.find(f=>f.id===id),FO=id=>M.found.find(f=>f.id===id),ANNOT=id=>M.annots.find(a=>a.id===id);
 function findEl(id){for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
 const T=w=>M.types[w.type]||{t:150,c:'#cccccc',name:String(w.type),ext:false};
 const wlen=w=>V.dist(w.a,w.b),wdir=w=>V.norm(V.sub(w.b,w.a));
@@ -71,13 +78,24 @@ function wallPoly(w){const t=T(w).t/2,d=wdir(w);
 // Vegger som står med enden mot en vertsvegg (senterlinje eller flate). k = relativ plass langs verten.
 function tJoins(w){const d=wdir(w),n=V.perp(d),L=wlen(w),t=T(w).t/2,r=[];if(L<1)return{host:w,list:r};
  for(const o of M.walls){if(o.id===w.id)continue;for(const e of['a','b']){const v=V.sub(o[e],w.a),s=V.dot(v,d),hs=V.dot(v,n),h=Math.abs(hs);
-  if(s>1&&s<L-1&&(h<1||Math.abs(h-t)<1)){if(wlen(o)<1)continue;r.push({w:o,e,h:h<1?0:Math.sign(hs)*t,k:s/L})}}}return{host:w,list:r}}
+  if(s>1&&s<L-1&&(h<1||Math.abs(h-t)<1)){if(wlen(o)<1)continue;r.push({w:o,e,h:h<1?0:Math.sign(hs)*t,k:s/L,s,L})}}}return{host:w,list:r}}
+// me = enden av verten som flyttes alene: da står T-veggene i ro (avstanden fra den faste enden holdes),
+// ellers (hele verten flyttes eller roteres) følger de med forholdsmessig
 function applyT(tj){if(!tj||wlen(tj.host)<1)return;const w=tj.host,d=wdir(w),n=V.perp(d),L=wlen(w);
- for(const j of tj.list){j.w[j.e]=rp(V.add(V.add(w.a,V.mul(d,j.k*L)),V.mul(n,j.h)))}}
+ for(const j of tj.list){const s=tj.me==='a'?L-(j.L-j.s):tj.me==='b'?j.s:j.k*L;j.w[j.e]=rp(V.add(V.add(w.a,V.mul(d,s)),V.mul(n,j.h)))}}
+// T-forbindelser for vegger der én ende flyttes: [{w,e}]
+const tJoinsEnd=list=>list.map(({w,e})=>({...tJoins(w),me:e}));
 const tjEx=tjs=>tjs.flatMap(tj=>tj.list.map(q=>q.w.id+q.e));
 function clampOpenings(w){const L=wlen(w);for(const o of M.openings)if(o.wall===w.id){o.width=Math.min(o.width,L);o.offset=r1(Math.max(o.width/2,Math.min(L-o.width/2,o.offset)))}}
-function moveEnd(w,e,to,join=true){const old={...w[e]},js=join?endsAt(old,w.id):[],tjs=join?[w,...js.map(j=>j.w)].map(tJoins):[];
- js.forEach(j=>j.w[j.e]=rp(to));w[e]=rp(to);tjs.forEach(applyT);M.walls.forEach(clampOpenings)}
+// Når et veggendepunkt flyttes, blir dører og vinduer stående: avstanden fra den andre enden holdes fast,
+// så det er veggstykket mellom noden og nærmeste åpning som strekkes eller krympes.
+// Kalles før flyttingen med endene som flyttes ({w,e}), og gir en funksjon som retter opp offset etterpå.
+function keepOpenings(ends){const n={};for(const{w,e}of ends)(n[w.id]||(n[w.id]=new Set())).add(e);
+ const snap=M.openings.filter(o=>n[o.wall]&&n[o.wall].size===1&&n[o.wall].has('a')).map(o=>{const w=W(o.wall);return{o,w,d:wlen(w)-o.offset}});
+ return()=>{for(const s of snap)s.o.offset=r1(wlen(s.w)-s.d)}}
+function moveEnd(w,e,to,join=true){const old={...w[e]},js=join?endsAt(old,w.id):[],tjs=join?tJoinsEnd([{w,e},...js]):[];
+ const keep=keepOpenings([{w,e},...js,...tjs.flatMap(tj=>tj.list)]);
+ js.forEach(j=>j.w[j.e]=rp(to));w[e]=rp(to);tjs.forEach(applyT);keep();M.walls.forEach(clampOpenings)}
 const openCenter=o=>{const w=W(o.wall);return V.add(w.a,V.mul(wdir(w),o.offset))};
 function openRect(o,pad=0){const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+pad,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2;
  return[V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]}
@@ -135,17 +153,21 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
  const moving=p=>walls.some(s=>V.dist(s.a,p)<1||V.dist(s.b,p)<1),ends=[];
  for(const w of M.walls)for(const e of['a','b'])if(wset.has(w.id)||moving(w[e]))ends.push({w,e,p0:{...w[e]}});
  const ek=new Set(ends.map(q=>q.w.id+q.e)),hosts=new Set([...walls,...ends.map(q=>q.w)]);
- const tjs=[...hosts].map(tJoins).map(tj=>({host:tj.host,list:tj.list.filter(j=>!ek.has(j.w.id+j.e))}));
+ // verter der bare én ende flyttes (naboer som strekkes): T-veggene på dem skal stå i ro
+ const tjs=[...hosts].map(tJoins).map(tj=>{const h=tj.host,ea=ek.has(h.id+'a'),eb=ek.has(h.id+'b');return{host:h,list:tj.list.filter(j=>!ek.has(j.w.id+j.e)),me:wset.has(h.id)?undefined:ea&&!eb?'a':eb&&!ea?'b':undefined}});
  const ops=ids.map(O).filter(o=>o&&W(o.wall)&&!wset.has(o.wall)).map(o=>({o,c0:openCenter(o)}));
  const pts=[],rfs=[];
  for(const id of ids){const f=findEl(id);if(!f)continue;
-  if(f.k==='post'||f.k==='text')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
-  if(f.k==='dim')for(const key of['p1','p2','c'])if(f.e[key]&&!f.e[key].ref)pts.push({o:f.e[key],p0:{x:f.e[key].x,y:f.e[key].y}})}
+  if(f.k==='post'||f.k==='text'||f.k==='furn')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
+  if(f.k==='dim')for(const key of['p1','p2','c'])if(f.e[key]&&!f.e[key].ref)pts.push({o:f.e[key],p0:{x:f.e[key].x,y:f.e[key].y}});
+  // fundament som flyttes alene løsrives fra veggene og flyttes som frihånd. Flyttes alle veggene med, følger det dem.
+  if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
   if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length})}}
- return{ids:[...ids],ends,tjs,ops,pts,rfs,ex:[...ek,...ids]}}
+ const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
+ return{ids:[...ids],ends,tjs,ops,pts,rfs,keep,ex:[...ek,...ids]}}
 function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
- G.tjs.forEach(applyT);
+ G.tjs.forEach(applyT);G.keep();
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
  for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
  for(const f of G.rfs){f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
@@ -154,7 +176,8 @@ const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
 function delElement(id){const f=findEl(id);if(!f)return;
- if(f.k==='wall'){M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}}
+ if(f.k==='wall'){M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
+  for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f))}
  else M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id);SEL=SEL.filter(x=>x!==id)}
 
 /* ================= Kommandolaget: mus, panel og Claude går alle hit ================= */
@@ -211,15 +234,45 @@ const CMD={
  updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null)q[k]=+p[k];if(p.round!=null)q.round=+p.round?1:0;if(p.sq!=null)q.sq=+p.sq?1:0;if(p.kind)q.kind=p.kind==='pipe'?'pipe':'post'},
  addText({x,y,s,h,ang=0}){const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang};M.texts.push(t);return t.id},
  updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null)t[k]=+p[k]},
+ addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));
+  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0');M.furn.push(f);return f.id},
+ updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type);f.type=type;f.w=L.w;f.d=L.d;f.h=L.h}
+  for(const k of['x','y','ang','w','d','h'])if(p[k]!=null){const v=+p[k];need(isFinite(v)&&(['x','y','ang'].includes(k)||v>0),'Ugyldig verdi for '+k);f[k]=r1(v)}},
+ addFound({kind='ring',wall,walls,pts,paths,...p}){need(FOUND_KINDS[kind],'Ukjent fundament '+kind+'. Kjente: '+Object.keys(FOUND_KINDS).join(', '));
+  const f={id:uid('g'),kind,walls:[],...clone(FOUND_DEF)};
+  if(pts||paths)f.paths=checkPaths(paths||[pts],kind);
+  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),kind):M.walls.filter(w=>T(w).ext);need(ws.length,'Fant ingen vegger å legge fundament under');f.walls=ws.map(w=>w.id)}
+  CMD.updateFound({id:null,_f:f,...p});M.found.push(f);return f.id},
+ updateFound({id,_f,...p}){const f=_f||need(FO(id),'Fant ikke fundament '+id);if(p.kind){need(FOUND_KINDS[p.kind],'Ukjent fundament');f.kind=p.kind}
+  for(const k of['w','depth','thick','size','cc','inset']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&(k==='depth'||k==='inset'?v>=0:v>0),'Ugyldig verdi for '+k);f[k]=v}
+  if(p.top!=null){const v=String(p.top).trim().replace(',','.');need(v===''||isFinite(+v),'Overkant må være et tall i mm eller tom');f.top=v===''?'':+v}
+  if(p.round!=null)f.round=+p.round?1:0;if(p.walls){f.walls=p.walls.filter(x=>W(x));delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
+ addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),'kind må være text, note eller dim');need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+  const P=v=>v&&{x:r1(+v.x),y:r1(+v.y)},n={id:uid('a'),view:String(view),kind,h:num(h,2.5)};
+  if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=num(off,800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
+  M.annots.push(n);return n.id},
+ updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k])n[k]={x:r1(+u[k].x),y:r1(+u[k].y)};
+  if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null)n.off=+u.off;if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){(ids||[id]).forEach(delElement)},
  setName({name}){M.name=String(name)},
  setType({key,name,t,c,ext}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false});if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
+ setSheet({cut,...p}){const S=M.sheet;
+  for(const k of['owner','addr','gnr','kommune','drawn','date','rev','nr','kote'])if(p[k]!=null)S[k]=String(p[k]).trim();
+  if(S.kote!==''&&!isFinite(+S.kote.replace(',','.')))throw new Error('Kote for gulv må være et tall (meter over havet) eller tom');
+  if(p.format!=null){need(SHEET_FORMATS[p.format],'Ukjent arkformat '+p.format);S.format=p.format}
+  if(p.scale!=null){need(SHEET_SCALES.includes(+p.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));S.scale=+p.scale}
+  for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
+  if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
+   if(cut.pos!=null){const v=String(cut.pos).trim().replace(',','.');need(v===''||isFinite(+v),'Snittets plassering må være et tall i mm eller tom');S.cut.pos=v===''?'':+v}if(cut.flip!=null)S.cut.flip=+cut.flip&&cut.flip!=='0'?1:0}},
  setSite({ground,autoRooms}){if(ground!=null)M.site.ground=+ground;if(autoRooms!=null)M.site.autoRooms=!!autoRooms},
  addRoom({x,y,nr,name,func}){const g=need(regionAt({x:+x,y:+y}),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>regionAt(r)===g),'Området har allerede et rom');
   const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr()),name:String(name??''),func:String(func??'')};M.rooms.push(r);return r.id},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
 };
+// Frihåndsfundament: lister med punkter. Ringmur, såle og peler trenger minst 3 punkter (lukket), stripemur minst 2.
+function checkPaths(paths,kind){need(Array.isArray(paths)&&paths.length,'Mangler punkter');const min=kind==='stripe'?2:3;
+ const out=paths.map(p=>(p||[]).map(q=>({x:r1(+q.x),y:r1(+q.y)})).filter(q=>isFinite(q.x)&&isFinite(q.y)));need(out.every(p=>p.length>=min),`${FOUND_KINDS[kind]} trenger minst ${min} punkter`);return kind==='stripe'?out:[out[0]]}
 function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li');li.textContent=JSON.stringify({cmd,args});$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
 function run(cmd,args={},opt={}){if(!CMD[cmd])throw new Error('Ukjent kommando: '+cmd);const snap=clone(M);
  try{const r=CMD[cmd](args);syncRooms();hist.push(snap);fut.length=0;logCmd(cmd,args);if(!opt.keepLast)lastOp=null;changed();return r}catch(e){M=snap;toast(e.message);throw e}}

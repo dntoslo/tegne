@@ -35,9 +35,10 @@ function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.per
 function wallTop(w){const d=wdir(w);for(const r of M.roofs){if(!(r.walls||[]).includes(w.id))continue;const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
   const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
   const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];return{z:s=>zv(v0+dv*s),brk}}return null}
-// Veggen som én form med hull for åpninger, gjæret i hjørnene og med gavl: gir rene linjer på fasadene
-function wallMesh(w,B,H,ops,m){const t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.dot(V.sub(p,w.a),d);
- const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return;
+// Veggens profil sett fra +n-siden: omriss (s,z) med hakk for dører, hull for vinduer, gavl fra taket.
+// rmF/rmB gir gjæret s-verdi i endene på forsiden (+n) og baksiden (-n). Brukes av 3D og tegningsarkene.
+function wallProfile(w){const B=w.base||0,H=w.height,ops=M.openings.filter(o=>o.wall===w.id),t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.dot(V.sub(p,w.a),d);
+ const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return null;
  const top=wallTop(w),zt=x=>top?Math.max(H,top.z(x)):H,flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
  const bot=[],topN=[],holes=[];
  for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,o.sill),z1=Math.min(Math.min(zt(a),zt(b)),o.sill+o.height);if(b-a<1||z1-z0<1)continue;
@@ -46,10 +47,13 @@ function wallMesh(w,B,H,ops,m){const t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.do
  const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].map(x=>({s:x,p:[[x,zt(x)]]}));
  topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
  tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
+ const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
+ return{B,H,t,d,n:V.perp(d),Pts,holes:holes.filter(h=>h[3]-h[2]>=1),s0,s1,rmF,rmB,zt}}
+// Veggen som én form med hull for åpninger, gjæret i hjørnene og med gavl: gir rene linjer på fasadene
+function wallMesh(w,m){const pr=wallProfile(w);if(!pr)return;const{t,d,Pts,holes,rmF,rmB}=pr;
  const sh=new THREE.Shape();Pts.forEach(([x,y],i)=>i?sh.lineTo(x/1000,y/1000):sh.moveTo(x/1000,y/1000));
  for(const[a,b,z0,z1]of holes){if(z1-z0<1)continue;const hp=new THREE.Path();hp.moveTo(a/1000,z0/1000);hp.lineTo(b/1000,z0/1000);hp.lineTo(b/1000,z1/1000);hp.lineTo(a/1000,z1/1000);hp.lineTo(a/1000,z0/1000);sh.holes.push(hp)}
  const geo=new THREE.ExtrudeGeometry(sh,{depth:t/1000,bevelEnabled:false}),pos=geo.attributes.position,tt2=t/2000;
- const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
  for(let i=0;i<pos.count;i++){const x=pos.getX(i)*1000,z=pos.getZ(i);pos.setX(i,(z<tt2?rmF(x):rmB(x))/1000)}
  pos.needsUpdate=true;geo.computeVertexNormals();const n=V.perp(d);
  // egne kantlinjer (EdgesGeometry gir falske linjer fra trianguleringen rundt hull)
@@ -60,8 +64,9 @@ function wallMesh(w,B,H,ops,m){const t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.do
  const mesh=addMesh(geo,m,w.id,false),eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
  const ed=new THREE.LineSegments(eg,edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';mesh.add(ed);
  placeBasis(mesh,new THREE.Vector3(d.x,0,-d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(d.y,0,d.x),M3(V.add(w.a,V.mul(n,t/2)),0))}
-function buildOpening(o,w,red){const t=T(w).t,os=outSign(w),on=selHas(o.id),fd=Math.max(40,Math.min(100,t-20)),nC=os*(t/2-fd/2-15);
- const sOf=x=>o.offset-os*(x-o.width/2),z0=o.sill,Wd=o.width,Hd=o.height;
+// Karmens plassering i veggen: os = utside, nC = karmens midtplan fra senterlinjen, sOf: x fra venstre sett utenfra -> s langs veggen
+function openGeom(o,w){const t=T(w).t,os=outSign(w),fd=Math.max(40,Math.min(100,t-20));return{t,os,fd,nC:os*(t/2-fd/2-15),sOf:x=>o.offset-os*(x-o.width/2)}}
+function buildOpening(o,w,red){const{t,os,fd,nC,sOf}=openGeom(o,w),on=selHas(o.id),z0=o.sill,Wd=o.width,Hd=o.height;
  const frameM=mat(on?red:'#f4f1ea'),glassM=mat('#9cc7e0',{transparent:true,opacity:0.45});
  const box=(x0,x1,y0,y1,n0,n1,m)=>{const a=sOf(x0),b=sOf(x1);wallBox(w,Math.min(a,b),Math.max(a,b),z0+y0,z0+y1,n0,n1,m,o.id)};
  const n0=nC-fd/2,n1=nC+fd/2;
@@ -80,7 +85,7 @@ function buildOpening(o,w,red){const t=T(w).t,os=outSign(w),on=selHas(o.id),fd=M
 function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose());R.grp.clear();const red=css('--red');
  let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
  for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
-  const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,B,H,ops,m);ops.forEach(o=>buildOpening(o,w,red))}
+  const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,m);ops.forEach(o=>buildOpening(o,w,red))}
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
   roofOutline(F).forEach(add);
   const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
@@ -94,6 +99,13 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
   else if(p.kind==='pipe'||p.round){const r=(p.kind==='pipe'?p.dia:p.w)/2000,g=addMesh(new THREE.CylinderGeometry(r,r,h/1000,24),mat(on?red:p.kind==='pipe'?'#3b3d40':'#9a7650'),p.id,false);g.position.copy(M3(p,(p.z0+p.z1)/2));
    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*r,h/1000,2*r)),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}
   else{const g=addMesh(new THREE.BoxGeometry(p.w/1000,h/1000,p.d/1000),mat(on?red:'#9a7650'),p.id);g.position.copy(M3(p,(p.z0+p.z1)/2));g.rotation.y=p.ang*D2R}}
+ for(const f of M.furn){const L=FURN[f.type];if(!L)continue;const m=mat(selHas(f.id)?red:L.cat==='Sanitær'?'#ecebe6':'#b48c5c'),tf=furnTf(f);
+  for(const[x0,y0,z0,x1,y1,z1]of L.box(f.w,f.d,f.h)){if(x1-x0<1||y1-y0<1||z1-z0<1)continue;const c=tf([(x0+x1)/2,(y0+y1)/2]);
+   const g=addMesh(new THREE.BoxGeometry((x1-x0)/1000,(z1-z0)/1000,(y1-y0)/1000),m,f.id);g.position.copy(M3(c,(z0+z1)/2));g.rotation.y=f.ang*D2R}}
+ for(const f of M.found){const m=mat(selHas(f.id)?red:'#a4a7a9');
+  for(const s of foundSolids(f)){const sh=new THREE.Shape(s.outer.map(p=>new THREE.Vector2(p.x/1000,p.y/1000)));
+   for(const h of s.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));
+   placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:(s.z1-s.z0)/1000,bevelEnabled:false}),m,f.id),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,s.z0/1000,0))}}
  if(mx.x>mn.x){const ext=M.walls.filter(w=>T(w).ext),pts=(ext.length?ext:M.walls).flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
   if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),mat('#cfcac2'),null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000)}
   const gw=(mx.x-mn.x)/1000+16,gd=(mx.y-mn.y)/1000+16,gp=new THREE.PlaneGeometry(gw,gd),gr=new THREE.Mesh(gp,mat('#c9cfb6',{side:THREE.DoubleSide}));

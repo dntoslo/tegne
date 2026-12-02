@@ -18,6 +18,9 @@ Første gang programmet åpnes vises eksempelet *Slettningsbu sikringshytte*, te
 - Mål som styrer modellen: endre et mål, så flyttes veggen, døren eller vinduet.
 - Fasader mot nord, øst, sør og vest som oppdateres mens du tegner, med åpningssymboler på vinduene.
 - Import av DXF som underlag, eksport til IFC4 (vegger, åpninger, dører, vinduer, tak, gavler, stolper, pipe, egenskapssett).
+- Fundament (tasten G): ringmur, stripemur, såle eller peler. Verktøyet åpner en fundamentvisning der resten av planen er gråtonet. Klikk på en yttervegg (eller veggen for stripemur) for nytt fundament, eller tegn det på frihånd. Klikk på et fundament for å endre det, og flytt det med M eller ved å dra. Fundamentet følger veggene og vises i 3D, snitt, fasader (over terreng) og IFC.
+- Inventar (tasten I), med galleri: køyer, senger, bord, benker, stoler, vedovn Jøtul F 602, generell vedovn, vedkasse, kjøkkenbenk, gassbluss, skap og hyller, og sanitær (WC, tørrklosett, servant, dusj). Klikker du nær en vegg, legges møbelet inntil veggen.
+- Tegningsark for byggesøknad (knappen Tegningsark): plan med målkjeder, romtekster og snittmarkering, snitt A-A og fasader mot alle fire himmelretninger, med kotehøyder, tegningshode og målestokk. Velg A3, A2 eller A1 og 1:50, 1:100 eller 1:200. Legg til egne mål, merknader med pil og tekst direkte på arket. Eksporteres som PDF og DXF.
 
 ## Hurtigtaster (som i SketchUp)
 
@@ -33,6 +36,9 @@ Første gang programmet åpnes vises eksempelet *Slettningsbu sikringshytte*, te
 | M | Flytt (klikk et hjørne for å flytte bare hjørnet) |
 | Q | Roter (klikk en dør for å snu den 90°) |
 | T | Mål |
+| I | Inventar (møbler og sanitær). Q dreier valgte møbler 90° |
+| G | Fundament |
+| X / P / T / M i arkvisningen | Tekst / merknad med pil / mål / flytt på arket. Musehjul zoomer, F tilpasser |
 | F | Zoom til alt |
 | Shift | Lås retningen mens du tegner eller flytter |
 | Ctrl+A, Delete | Velg alt, slett valgte |
@@ -61,12 +67,13 @@ python3 build.py    # lager index.html
 | `src/06_3d.js` | 3D og fasader (three.js) |
 | `src/065_example.js` | Eksempelmodellen |
 | `src/07_io.js` | DXF, IFC, filer og oppstart |
+| `src/08_sheet.js` | Tegningsark: fasader og snitt med skjulte linjer, plan, tegningshode, PDF og DXF |
 
 ## Kommando-API
 
 Alt som gjøres med musa går gjennom de samme kommandoene, som også er tilgjengelige som `window.DNTTegn.run(kommando, argumenter)`. Det er dette API-et MCP-serveren for Claude skal bruke.
 
-`addWall`, `updateWall`, `moveEndpoint`, `moveWall`, `rotateWall`, `moveSelection`, `rotateSelection`, `addOpening`, `updateOpening`, `addDim`, `updateDim`, `setDimValue`, `addRoof`, `updateRoof`, `addPost`, `updatePost`, `addText`, `updateText`, `addRoom`, `updateRoom`, `findRooms`, `delete`, `setName`, `setType`, `setSite`.
+`addWall`, `updateWall`, `moveEndpoint`, `moveWall`, `rotateWall`, `moveSelection`, `rotateSelection`, `addOpening`, `updateOpening`, `addDim`, `updateDim`, `setDimValue`, `addRoof`, `updateRoof`, `addPost`, `updatePost`, `addText`, `updateText`, `addRoom`, `updateRoom`, `findRooms`, `delete`, `setName`, `setType`, `setSite`, `setSheet`.
 
 Mål er i millimeter. x mot øst, y mot nord, z opp fra gulv.
 
@@ -84,5 +91,4 @@ Se `CLAUDE.md` for hvordan testene kjøres.
 ## Videre
 
 1. MCP-server, slik at Claude kan lese markeringen og kjøre kommandoer i det åpne programmet.
-2. Tegningsark for søknad: plan, snitt og fasader i 1:100 med tegningshode, målestokk og kotehøyder, eksport til PDF og DXF.
-3. Flere etasjer, dekker, trapper og terreng.
+2. Flere etasjer, dekker, trapper og terreng.

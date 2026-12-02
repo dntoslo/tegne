@@ -1,7 +1,7 @@
 /* ================= Endringer og autolagring ================= */
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 function changed(dragging){pruneSel();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
- if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
+ if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
  clearTimeout(changed.t);changed.t=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}},400)}
 
@@ -107,6 +107,13 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   if(p.kind==='pipe'){const prof=p.sq?rectProf(0,0,p.dia,p.dia):E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.dia/2)})`);
    contained.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,'Pipe',$,'Pipe',${pl},${shape(extrude(prof,h))},$,$)`))}
   else{const prof=p.round?E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.w/2)})`):rectProf(0,0,p.w,p.d);contained.push(E(`IFCCOLUMN(${G()},$,${p.round?"'Rund stolpe'":"'Stolpe'"},$,$,${pl},${shape(extrude(prof,h))},$,.COLUMN.)`))}}
+ for(const fu of M.furn){const L=FURN[fu.type];if(!L)continue;const a=fu.ang*D2R,pl=place(plSt,pt(fu.x,fu.y,0),Z,dir(Math.cos(a),Math.sin(a),0)),[cls,pre]=L.ifc,shp=shape(extrude(rectProf(0,0,fu.w,fu.d),fu.h));
+  contained.push(E(`${cls.toUpperCase()}(${G()},$,${ifcStr(L.name)},$,${pre==='USERDEFINED'?ifcStr(L.name):'$'},${pl},${shp},$,.${pre}.)`))}
+ // fundament: ringmur og stripemur som IfcFooting (STRIP_FOOTING), såle som IfcSlab (BASESLAB), peler som IfcPile
+ const polyline=r=>{const ps=r.map(p=>pt(p.x,p.y));return E(`IFCPOLYLINE((${ps.join(',')},${ps[0]}))`)};
+ for(const f of M.found)for(const s of foundSolids(f)){const prof=s.holes.length?E(`IFCARBITRARYPROFILEDEFWITHVOIDS(.AREA.,$,${polyline(s.outer)},(${s.holes.map(polyline).join(',')}))`):E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${polyline(s.outer)})`);
+  const pl=place(plSt,pt(0,0,s.z0),Z,X),shp=shape(extrude(prof,s.z1-s.z0)),nm=ifcStr(FOUND_KINDS[f.kind]);
+  contained.push(f.kind==='slab'?E(`IFCSLAB(${G()},$,${nm},$,$,${pl},${shp},$,.BASESLAB.)`):f.kind==='piles'?E(`IFCPILE(${G()},$,'Pel',$,$,${pl},${shp},$,.NOTDEFINED.,$)`):E(`IFCFOOTING(${G()},$,${nm},$,$,${pl},${shp},$,.STRIP_FOOTING.)`))}
  const spaces=[],hmin=M.walls.length?Math.min(...M.walls.map(w=>w.height)):2400;
  for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(plSt,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);
   pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);
