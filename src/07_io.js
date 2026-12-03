@@ -150,6 +150,7 @@ $('#fDxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadDXF
 $('#bIfc').onclick=async()=>{closeMenu();const s=toIFC();if(await writeFile(M.name+'.ifc',s,'application/x-step','.ifc',false))toast('IFC eksportert')};
 $('#bNew').onclick=()=>{closeMenu();loadModel(emptyModel());toast('Nytt blankt prosjekt. Angre (Ctrl+Z) henter tilbake det forrige.')};
 $('#bExample').onclick=()=>{closeMenu();if(!EXAMPLE){toast('Eksempelet mangler i denne versjonen');return}loadModel(clone(EXAMPLE));toast('Åpnet eksempel: '+EXAMPLE.name)};
+$('#bExample2').onclick=()=>{closeMenu();loadModel(clone(EXAMPLE_UTEBOD));toast('Åpnet eksempel: Utebod')};
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bFit').onclick=fit;
 $('#bRun').onclick=()=>{try{let c=JSON.parse($('#cmdIn').value);if(!Array.isArray(c))c=[c];c.forEach(x=>run(x.cmd,x.args||{}));toast(c.length+' kommando(er) kjørt');fit()}catch(e){toast(e.message)}};
 $('#bCopyLog').onclick=()=>showText('Kommandologg',JSON.stringify(LOG,null,1));

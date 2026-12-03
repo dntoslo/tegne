@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bruksanvisning for DNT Tegn · DNT Tegn</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181a);--ink:light-dark(#1d1f22,#e7e5e1);--mute:light-dark(#6b6e73,#9a9da2);--line:light-dark(#d9d6d0,#3a3d41);--soft:light-dark(#f4f2ee,#202326);--red:#d82d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+header b{display:flex;gap:8px;align-items:center}header b i{width:14px;height:14px;background:var(--red);border-radius:2px;display:inline-block}
+header a{color:var(--ink);text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}header a.on{border-color:var(--red)}
+header a.app{margin-left:auto;background:var(--red);color:#fff;border-radius:6px;padding:5px 12px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;line-height:1.25;margin:18px 0 10px}h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+a{color:var(--red)}img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block;margin:10px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0;display:block;overflow-x:auto}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650}code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em}
+li{margin:3px 0}
+</style></head><body>
+<header><b><i></i>DNT Tegn</b><a href="index.html" class=on>Bruksanvisning</a><a href="tutorial-utebod.html">Tutorial: utebod</a><a class="app" href="../">Åpne programmet</a></header>
+<main>
+<h1>Bruksanvisning for DNT Tegn</h1>
+<p>DNT Tegn er et enkelt tegneprogram for bygningselementer, laget for DNT Oslo og Omegn. Du tegner vegger, dører, vinduer, tak, fundament og inventar i plan, ser bygget i 3D og fasader, og lager tegningsark til byggesøknad. Tegningen kan eksporteres som PDF, DXF og IFC.</p>
+<p>Programmet kjører i nettleseren (Edge eller Chrome) på <a href="https://dntoslo.github.io/tegne/">https://dntoslo.github.io/tegne/</a>. Ingenting sendes til en server. Tegningene lagres som filer på din maskin.</p>
+<p>Ny i programmet? Start med <a href="tutorial-utebod.html">tutorialen: tegn en utebod</a>.</p>
+<h2>Skjermbildet</h2>
+<ul>
+<li><strong>Øverst:</strong> Fil-menyen, angre og gjør om, verktøyene, Zoom til alt og Tegningsark.</li>
+<li><strong>Til venstre:</strong> planen. Det er her du tegner.</li>
+<li><strong>Til høyre:</strong> 3D og fasader øverst, og under det panelet med innstillinger for verktøyet eller det du har valgt.</li>
+<li><strong>Nederst til venstre:</strong> statuslinjen forteller hva verktøyet venter på.</li>
+</ul>
+<p>Mål er alltid i millimeter. x går mot øst, y mot nord, og høyder regnes fra gulvet.</p>
+<h2>Filer og lagring</h2>
+<table>
+<thead>
+<tr>
+<th>I Fil-menyen</th>
+<th>Hva det gjør</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nytt blankt prosjekt</td>
+<td>Starter med en tom tegning. Angre henter tilbake den forrige.</td>
+</tr>
+<tr>
+<td>Åpne eksempel</td>
+<td>Slettningsbu sikringshytte eller uteboden fra tutorialen.</td>
+</tr>
+<tr>
+<td>Åpne, Lagre, Lagre som</td>
+<td>Tegningen lagres som én <code>.dnt.json</code>-fil. Legg den gjerne i OneDrive eller SharePoint for deling og versjonshistorikk.</td>
+</tr>
+<tr>
+<td>Importer DXF som underlag</td>
+<td>Legger en DXF-tegning under planen, som du kan tegne oppå og feste punkter til. Lagene kan slås av og på.</td>
+</tr>
+<tr>
+<td>Eksporter IFC4</td>
+<td>Bygningsmodell til rådgivere og FDV.</td>
+</tr>
+<tr>
+<td>Tegningsark som PDF eller DXF</td>
+<td>Plan, snitt og fasader i 1:100 med tegningshode.</td>
+</tr>
+<tr>
+<td>Plan som DXF (mm, 1:1)</td>
+<td>Forenklet plan i modellmål, uten mål og symboler.</td>
+</tr>
+</tbody>
+</table>
+<p>Programmet husker også siste tegning i nettleseren, men bare i den nettleseren på den maskinen. Lagre som fil når du er ferdig.</p>
+<h2>Verktøy og hurtigtaster</h2>
+<table>
+<thead>
+<tr>
+<th>Tast</th>
+<th>Verktøy</th>
+<th>Slik bruker du det</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mellomrom</td>
+<td>Velg</td>
+<td>Klikk for å velge. Dra mot høyre for alt som er helt innenfor, mot venstre for alt som berøres. Shift-klikk legger til eller fjerner.</td>
+</tr>
+<tr>
+<td>W</td>
+<td>Vegg</td>
+<td>Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc avslutter.</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Dør</td>
+<td>Klikk på en vegg.</td>
+</tr>
+<tr>
+<td>N</td>
+<td>Vindu</td>
+<td>Klikk på en vegg. Velg ferdig type, hengsling, antall fag og sprosser i panelet.</td>
+</tr>
+<tr>
+<td>R</td>
+<td>Tak</td>
+<td>Klikk på en yttervegg. Saltak, pulttak eller flatt tak.</td>
+</tr>
+<tr>
+<td>P</td>
+<td>Stolpe og pipe</td>
+<td>Klikk der den skal stå.</td>
+</tr>
+<tr>
+<td>O</td>
+<td>Rom</td>
+<td>Klikk i et rom for å gi det nummer og navn.</td>
+</tr>
+<tr>
+<td>G</td>
+<td>Fundament</td>
+<td>Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen.</td>
+</tr>
+<tr>
+<td>I</td>
+<td>Inventar</td>
+<td>Møbler og sanitær fra galleriet.</td>
+</tr>
+<tr>
+<td>X</td>
+<td>Tekst</td>
+<td>Klikk der teksten skal stå.</td>
+</tr>
+<tr>
+<td>M</td>
+<td>Flytt</td>
+<td>Klikk et basispunkt og så der det skal. Skriv avstand og trykk Enter. Klikk på et vegghjørne for å flytte bare hjørnet.</td>
+</tr>
+<tr>
+<td>Q</td>
+<td>Roter</td>
+<td>Velg noe, klikk dreiepunkt, retning og vinkel. Klikk på en dør for å snu den. Med møbler valgt dreier Q dem 90°.</td>
+</tr>
+<tr>
+<td>T</td>
+<td>Mål</td>
+<td>Klikk to punkter og så der mållinjen skal ligge. Klikk inne i en vegg, dør eller et vindu for automatisk mål.</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Zoom til alt</td>
+<td></td>
+</tr>
+<tr>
+<td>Ctrl+Z / Ctrl+Y</td>
+<td>Angre / gjør om</td>
+<td></td>
+</tr>
+<tr>
+<td>Ctrl+A, Delete</td>
+<td>Velg alt, slett valgte</td>
+<td></td>
+</tr>
+<tr>
+<td>Ctrl+S</td>
+<td>Lagre</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Rull med musehjulet for å zoome. Hold inne høyre museknapp og dra for å panorere.</p>
+<h2>Tegne presist</h2>
+<ul>
+<li><strong>Festepunkter:</strong> Musa fester seg til endepunkter, midtpunkter, vegger og linjer. Et symbol og en tekst ved musa viser hva den har festet seg til.</li>
+<li><strong>Skrevne tall:</strong> Mens du tegner, flytter eller roterer, kan du skrive et tall og trykke Enter. Retningen er der musa peker.</li>
+<li><strong>Endre forrige operasjon:</strong> Skriver du et nytt tall og trykker Enter uten å gjøre noe annet, endres den forrige operasjonen. Det gjelder lengden på forrige vegg, avstanden du flyttet og vinkelen du roterte.</li>
+<li><strong>Shift låser retningen</strong> mens du tegner eller flytter, så du kan feste til et punkt langt unna uten å miste retningen.</li>
+<li><strong>Klikklinje</strong> for vegger: tegn etter senterlinjen, venstre flate eller høyre flate. Tegner du rundt bygget mot klokka, er høyre flate utsiden.</li>
+</ul>
+<h2>Endre det du har tegnet</h2>
+<p>Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, veggtype, mål på dører og vinduer, takvinkel og utstikk, og så videre. Skriv ny verdi og trykk Enter.</p>
+<ul>
+<li><strong>Vegger:</strong> Dra en vegg for å flytte den på tvers. Velg en vegg og dra et av endepunktene (de runde håndtakene) for å flytte hjørnet. Vegger som henger sammen, følger med. Dører, vinduer og vegger som står inntil, blir stående. Det er veggstykket mellom hjørnet og nærmeste åpning som strekkes.</li>
+<li><strong>Dører og vinduer:</strong> Dra dem langs veggen, også over til en annen vegg.</li>
+<li><strong>Mål styrer modellen:</strong> Dobbeltklikk et mål og skriv ny verdi. Da flyttes veggen, døra eller vinduet.</li>
+<li><strong>Tak og fundament</strong> følger veggene de ligger på.</li>
+<li><strong>Rom</strong> finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.</li>
+</ul>
+<h2>Fundament</h2>
+<p>Trykk <strong>G</strong>. Resten av planen blir gråtonet, og fundamentene tegnes fylt.</p>
+<ul>
+<li><strong>Ringmur, såle og peler:</strong> Klikk på en yttervegg for å legge fundamentet under bygget, eller klikk <strong>Under alle yttervegger</strong>.</li>
+<li><strong>Stripemur:</strong> Klikk på veggen den skal ligge under.</li>
+<li><strong>Frihånd:</strong> Kryss av for <strong>Tegn på frihånd</strong> og klikk hjørnene. Klikk på første punkt eller trykk Enter for å avslutte. Skrevne lengder virker som for vegger.</li>
+<li><strong>Endre:</strong> Klikk på et fundament, eller velg det i lista i panelet. Bredde, dybde under terreng, overkant og pelavstand endres i panelet.</li>
+<li><strong>Flytte:</strong> Velg fundamentet, trykk <strong>M</strong>, klikk basispunkt og nytt punkt. Du kan også dra det. Et fundament som flyttes alene, løsner fra veggene.</li>
+</ul>
+<h2>Inventar</h2>
+<p>Trykk <strong>I</strong> og velg i galleriet: køyer, senger, bord, benker, stoler, vedovner (blant annet Jøtul F 602), vedkasse, kjøkkenbenk, gassbluss, skap, hyller, WC, tørrklosett, servant og dusj. Klikk nær en vegg, så legges møbelet inntil med baksiden mot veggen. Mål for neste møbel settes i panelet før du klikker. Q dreier valgte møbler 90°.</p>
+<p>Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.</p>
+<h2>3D og fasader</h2>
+<p>Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene <strong>Nord, Øst, Sør, Vest</strong> viser fasadene. Du kan klikke på ting i 3D for å velge dem.</p>
+<h2>Tegningsark</h2>
+<p>Klikk <strong>Tegningsark</strong> øverst. Programmet lager plan, snitt A-A og fire fasader med:</p>
+<ul>
+<li>automatiske målkjeder rundt bygget i planen</li>
+<li>romnavn og areal, snittmarkering og nordpil</li>
+<li>koter for gulv, gesims, møne og terreng</li>
+<li>tegningshode med DNT Oslo og Omegn-logo, og målestokkstrek</li>
+</ul>
+<p>I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, kommune, tegnet av, dato, tegningsnummer og revisjon). Der velger du også arkformat (A3, A2, A1), målestokk (1:50, 1:100, 1:200), kote for gulv og hvor snittet skal gå. Får ikke tegningene plass på ett ark, fordeles de på flere.</p>
+<p><strong>Påtegning på arket</strong> (ligger bare på arket, ikke i modellen):</p>
+<table>
+<thead>
+<tr>
+<th>Tast</th>
+<th>Påtegning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X</td>
+<td>Tekst</td>
+</tr>
+<tr>
+<td>P</td>
+<td>Merknad med pil: klikk der pilen skal peke, så der teksten skal stå</td>
+</tr>
+<tr>
+<td>T</td>
+<td>Mål: klikk to punkter og så mållinjen. Over eller under punktene blir målet vannrett, til siden blir det loddrett.</td>
+</tr>
+<tr>
+<td>M</td>
+<td>Flytt med basispunkt</td>
+</tr>
+<tr>
+<td>Mellomrom</td>
+<td>Tilbake til Velg</td>
+</tr>
+<tr>
+<td>F</td>
+<td>Tilpass arket til vinduet</td>
+</tr>
+</tbody>
+</table>
+<p>Du ser påtegningen under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen eller til et annet mål. Mållinjen legger seg på linje med andre mål når du er nær. Klikk på en påtegning for å endre den. Dra for å flytte den. På en merknad flytter du pilspissen, teksten eller hele merknaden etter hvor du tar tak. Musehjulet zoomer arket.</p>
+<p><strong>Eksport:</strong> Eksporter PDF (vektor, A3 eller større) eller DXF (i mm på papiret, med lag for kontur, mål, tekst og skravur).</p>
+<h2>Om programmet</h2>
+<ul>
+<li>Programmet er en prototype. Kjente begrensninger: én etasje, ingen dekker og trapper, terreng bare som bakkelinje, og gulvet vises bare som en strek i snittet.</li>
+<li>Kildekoden ligger på <a href="https://github.com/dntoslo/tegne">https://github.com/dntoslo/tegne</a>.</li>
+<li>Alt du gjør med musa, finnes også som kommandoer (se <strong>Kommandoer</strong> nederst i panelet til høyre). Claude bruker de samme kommandoene.</li>
+</ul>
+</main></body></html>

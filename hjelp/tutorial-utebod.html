@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tutorial: tegn en utebod · DNT Tegn</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181a);--ink:light-dark(#1d1f22,#e7e5e1);--mute:light-dark(#6b6e73,#9a9da2);--line:light-dark(#d9d6d0,#3a3d41);--soft:light-dark(#f4f2ee,#202326);--red:#d82d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+header b{display:flex;gap:8px;align-items:center}header b i{width:14px;height:14px;background:var(--red);border-radius:2px;display:inline-block}
+header a{color:var(--ink);text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}header a.on{border-color:var(--red)}
+header a.app{margin-left:auto;background:var(--red);color:#fff;border-radius:6px;padding:5px 12px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;line-height:1.25;margin:18px 0 10px}h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+a{color:var(--red)}img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block;margin:10px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0;display:block;overflow-x:auto}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650}code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em}
+li{margin:3px 0}
+</style></head><body>
+<header><b><i></i>DNT Tegn</b><a href="index.html">Bruksanvisning</a><a href="tutorial-utebod.html" class=on>Tutorial: utebod</a><a class="app" href="../">Åpne programmet</a></header>
+<main>
+<h1>Tutorial: tegn en utebod</h1>
+<p>I denne tutorialen tegner du en enkel utebod fra start til ferdig tegningsark. Det tar 10 til 15 minutter. Du lærer de viktigste verktøyene: vegger med skrevne mål, dør, vindu, tak, rom, fundament, inventar og tegningsark med merknad.</p>
+<p>Uteboden er 3,0 × 2,4 m utvendig, med 6" laftevegger, 2,2 m vegghøyde, pulttak på 10°, én dør mot sør, ett vindu mot øst, og står på peler.</p>
+<p>Den ferdige boden finnes også som eksempel i programmet: <strong>Fil → Åpne eksempel: Utebod</strong>. Du kan <a href="utebod-tegninger.pdf">laste ned tegningsarket som PDF</a>.</p>
+<p>Alle mål er i millimeter. Du skriver tall rett på tastaturet mens du tegner, og trykker Enter.</p>
+<h2>1. Start et nytt prosjekt</h2>
+<p>Åpne programmet på <a href="https://dntoslo.github.io/tegne/">https://dntoslo.github.io/tegne/</a>. Klikk <strong>Fil → Nytt blankt prosjekt</strong>. Skriv <strong>Utebod</strong> i feltet Navn til høyre og trykk Enter.</p>
+<p><img alt="Fil-menyen" src="bilder/01-fil-meny.jpg" /></p>
+<h2>2. Tegn veggene</h2>
+<p>Trykk <strong>W</strong> (eller klikk <strong>Vegg</strong>). Til høyre velger du:</p>
+<ul>
+<li><strong>Veggtype:</strong> Laftevegg 6"</li>
+<li><strong>Høyde:</strong> 2200</li>
+<li><strong>Klikklinje:</strong> Høyre flate</li>
+</ul>
+<p>Klikklinje bestemmer hvilken side av veggen du tegner etter. Når du tegner rundt bygget mot klokka (østover, nordover, vestover, sørover), er høyre flate utsiden. Da blir målene du skriver, utvendige mål.</p>
+<p><img alt="Veggverktøyet" src="bilder/02-veggverktoy.jpg" /></p>
+<ol>
+<li>Klikk et startpunkt i planen.</li>
+<li>Pek mot høyre (øst), skriv <strong>3000</strong> og trykk Enter.</li>
+<li>Pek opp (nord), skriv <strong>2400</strong> og trykk Enter.</li>
+<li>Pek mot venstre (vest), skriv <strong>3000</strong> og trykk Enter.</li>
+<li>Klikk på startpunktet for å lukke. Det røde kvadratet viser at du treffer punktet.</li>
+</ol>
+<p><img alt="Vegger under tegning" src="bilder/03-vegger-under-tegning.jpg" /></p>
+<p>Lengden vises ved musa mens du tegner. Hold <strong>Shift</strong> for å låse retningen. Skriver du feil tall, kan du skrive et nytt tall og trykke Enter med en gang. Da endres den forrige veggen.</p>
+<p>Når veggene lukker et område, lager programmet et rom med nettoareal automatisk. Trykk <strong>Esc</strong> for å avslutte veggverktøyet og <strong>F</strong> for å zoome til hele tegningen.</p>
+<p><img alt="Ferdige vegger" src="bilder/04-vegger-ferdig.jpg" /></p>
+<h2>3. Sett inn døra</h2>
+<p>Trykk <strong>D</strong> (Dør). Sett <strong>Bredde</strong> til 900 og <strong>Høyde</strong> til 2000. Klikk midt på sørveggen. Du ser døra i rødt der den havner før du klikker.</p>
+<p><img alt="Dørverktøyet" src="bilder/05-dor.jpg" /></p>
+<p>Døra kan snus etterpå: velg <strong>Roter (Q)</strong> og klikk på døra. Hvert klikk dreier hengsel og slagretning en kvart runde.</p>
+<h2>4. Sett inn vinduet</h2>
+<p>Trykk <strong>N</strong> (Vindu). Velg <strong>Ferdig type: Sidehengslet, 1 fag</strong>, og sett <strong>Bredde</strong> 600, <strong>Høyde</strong> 600 og <strong>Brystning</strong> 1200. Klikk på østveggen.</p>
+<p>Trykk <strong>mellomrom</strong> for å gå tilbake til Velg. Klikk på døra eller vinduet for å endre mål, type eller plassering i panelet til høyre. Du kan også dra dem langs veggen.</p>
+<p><img alt="Dør og vindu" src="bilder/06-dor-og-vindu.jpg" /></p>
+<h2>5. Legg på taket</h2>
+<p>Trykk <strong>R</strong> (Tak). Velg <strong>Taktype: Pulttak</strong>, <strong>Takvinkel</strong> 10 og 300 mm utstikk på takfot og begge gavler. Klikk på en av ytterveggene. Taket legges over hele bygget og følger veggene hvis du endrer dem senere.</p>
+<p><img alt="Takverktøyet" src="bilder/07-takverktoy.jpg" /></p>
+<p>Taket blir valgt, og panelet viser innstillingene. Under <strong>Høy side</strong> velger du hvilken side som skal være høyest. Se resultatet i 3D øverst til høyre. Dra for å rotere, bruk hjulet for zoom, og klikk <strong>Nord, Øst, Sør, Vest</strong> for fasadene.</p>
+<p><img alt="Taket i 3D" src="bilder/08-tak-3d.jpg" /></p>
+<h2>6. Gi rommet navn</h2>
+<p>Trykk <strong>O</strong> (Rom) og klikk inne i boden. Skriv <strong>Utebod</strong> og trykk Enter. Navnet og arealet vises i planen og på tegningsarket.</p>
+<p><img alt="Rommet" src="bilder/09-rom.jpg" /></p>
+<h2>7. Legg inn fundament</h2>
+<p>Trykk <strong>G</strong> (Fundament). Planen blir gråtonet, så du ser fundamentet tydelig. Velg <strong>Type: Peler</strong>, sett <strong>Største c/c</strong> til 1500 og <strong>Fra ytterkant til senter</strong> til 300, og klikk <strong>Under alle yttervegger</strong>. Boden får ni peler.</p>
+<p><img alt="Fundamentvisningen" src="bilder/10-fundament.jpg" /></p>
+<p>Klikk på et fundament for å endre det. Du kan også krysse av for <strong>Tegn på frihånd</strong> og klikke hjørnene selv. Trykk <strong>Esc</strong> for å gå tilbake til planen.</p>
+<h2>8. Sett inn en hylle</h2>
+<p>Trykk <strong>I</strong> (Inventar) og klikk <strong>Hylle/reol</strong> i galleriet. Pek nær nordveggen inne i boden. Hylla legger seg inntil veggen med baksiden mot veggen. Klikk for å sette den inn.</p>
+<p><img alt="Inventar" src="bilder/11-inventar.jpg" /></p>
+<p>Velg et møbel og trykk <strong>Q</strong> for å dreie det 90°. Mål og vinkel endres i panelet.</p>
+<h2>9. Lag tegningsarket</h2>
+<p>Klikk <strong>Tegningsark</strong> øverst. Programmet lager plan, snitt og fasader i 1:100 på et A3-ark, med mål, koter og tegningshode. Fyll inn tegningshodet i panelet til høyre, for eksempel <strong>Adresse</strong>.</p>
+<p>Legg til en merknad: trykk <strong>P</strong> (Merknad med pil), skriv teksten i feltet <strong>Tekst</strong>, klikk der pilen skal peke, og klikk der teksten skal stå. Du ser merknaden under musa før du klikker.</p>
+<p><img alt="Merknad på arket" src="bilder/12-merknad.jpg" /></p>
+<p>Trykk <strong>mellomrom</strong> for å gå tilbake til Velg. Klikk på en påtegning for å endre teksten, og dra den for å flytte den.</p>
+<p><img alt="Ferdig tegningsark" src="bilder/13-tegningsark.jpg" /></p>
+<p>Klikk <strong>Eksporter PDF</strong> eller <strong>Eksporter DXF</strong> i panelet for å lagre tegningene.</p>
+<h2>10. Lagre</h2>
+<p>Trykk <strong>Ctrl+S</strong> (eller <strong>Fil → Lagre</strong>) og lagre som <code>Utebod.dnt.json</code>, gjerne i en OneDrive- eller SharePoint-mappe. Programmet husker også siste tegning i nettleseren, men det er bare i den nettleseren på den maskinen.</p>
+<h2>Prøv selv</h2>
+<ul>
+<li>Gjør boden lengre: trykk <strong>M</strong> (Flytt), klikk på østveggen, pek østover, skriv <strong>500</strong> og trykk Enter. Sør- og nordveggen strekkes, taket, rommet og fundamentet følger med, og døra blir stående.</li>
+<li>Bytt til saltak i panelet for taket.</li>
+<li>Bytt pelene til ringmur.</li>
+<li>Legg til et mål på arket med <strong>T</strong>: klikk to punkter og så der mållinjen skal ligge.</li>
+</ul>
+<p>Se <a href="index.html">bruksanvisningen</a> for alle verktøy og hurtigtaster.</p>
+</main></body></html>

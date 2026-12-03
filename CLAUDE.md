@@ -29,6 +29,11 @@ Uten npm (JLos PC): last ned de to filene fra CDN-adressene i `build.py` til `te
 `build.py` leser og skriver UTF-8 eksplisitt (Windows bruker ellers cp1252).
 - `test_*.py`: automatiske sjekker (skriver OK/FAIL). Kjør alle etter endringer.
 - `visuell_*.py`: skjermbilder av fasader/3D til `tests/ut/` for øyekontroll.
+- `tutorial_utebod.py`: følger tutorialen i `hjelp/tutorial-utebod.md` med mus og tastatur, sjekker hvert steg, og lager skjermbildene i `hjelp/bilder/`, `hjelp/utebod-tegninger.pdf`, `eksempler/Utebod.dnt.json` og `src/066_utebod.js` (eksempelet i Fil-menyen). Etterpå: `python build.py` og `python tools/lag_hjelp.py`.
+
+## Hjelp
+
+Bruksanvisning og tutorial skrives i Markdown i `hjelp/` (`bruksanvisning.md`, `tutorial-utebod.md`) og gjøres om til `hjelp/index.html` og `hjelp/tutorial-utebod.html` av `python tools/lag_hjelp.py` (krever `pip install markdown`). Hjelp-knappen i programmet åpner `hjelp/`. Oppdater hjelpen når verktøy eller hurtigtaster endres, og kjør `tutorial_utebod.py` på nytt hvis skjermbildene blir utdaterte.
 - `lag_slettningsbu.py` + `navngi_rom_slettningsbu.py`: bygger eksempelet via API-et. Lim resultatet (`tests/ut/slettningsbu.dnt.json`) inn som `const EXAMPLE=` i `src/065_example.js`.
 - IFC kontrolleres med IfcOpenShell (`pip install ifcopenshell`): `ifcopenshell.validate` skal gi 0 feil og alle produkter skal ha geometri.
 

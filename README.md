@@ -4,7 +4,9 @@ Lisensfritt tegneprogram for bygningselementer i DNT Oslo og Omegn, laget for å
 
 ## Kom i gang
 
-Bruk programmet på https://dntoslo.github.io/tegne/ eller åpne `index.html` i Edge eller Chrome. Modellen lagres som én `.dnt.json`-fil på PC-en (Fil → Lagre). Legg filene i en OneDrive- eller SharePoint-synket mappe for deling og versjonshistorikk. Programmet trenger nett for 3D-biblioteket (three.js) og rombiblioteket (polygon-clipping) fra CDN.
+Bruk programmet på https://dntoslo.github.io/tegne/ eller åpne `index.html` i Edge eller Chrome.
+
+Ny i programmet? Les [bruksanvisningen](hjelp/bruksanvisning.md) og følg [tutorialen der du tegner en utebod](hjelp/tutorial-utebod.md). Begge finnes også under Hjelp-knappen i programmet. Modellen lagres som én `.dnt.json`-fil på PC-en (Fil → Lagre). Legg filene i en OneDrive- eller SharePoint-synket mappe for deling og versjonshistorikk. Programmet trenger nett for 3D-biblioteket (three.js) og rombiblioteket (polygon-clipping) fra CDN.
 
 Første gang programmet åpnes vises eksempelet *Slettningsbu sikringshytte*, tegnet opp fra tegningen fra 1996. Fil → Nytt blankt prosjekt gir en tom tegning.
 

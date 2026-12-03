@@ -13,7 +13,8 @@ const argsFor=(path,v)=>{const a={};setPath(a,path,v);return a};
 function runBatch(list){if(!list.length)return;const snap=clone(M);try{for(const[c,a]of list)CMD[c](a);syncRooms();hist.push(snap);fut.length=0;list.forEach(([c,a])=>logCmd(c,a));lastOp=null;changed()}catch(e){M=snap;toast(e.message)}}
 
 let sheetOn=false;
-function renderProps(){const P=$('#props');if(P.contains(document.activeElement))return;
+// Panelet tegnes ikke på nytt mens man skriver i et felt i det (ellers mister man det man skriver). Knapper og avkrysningsbokser hindrer ikke.
+function renderProps(){const P=$('#props');if(P.contains(document.activeElement)&&typingInField())return;
  if(sheetOn)return panelSheet(P);
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();

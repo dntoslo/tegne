@@ -1,0 +1,240 @@
+{
+ "name": "Utebod",
+ "types": {
+  "yv": {
+   "name": "Yttervegg 198 bindingsverk",
+   "t": 250,
+   "c": "#cdb894",
+   "ext": true
+  },
+  "lv": {
+   "name": "Laftevegg 6\"",
+   "t": 150,
+   "c": "#b88a57",
+   "ext": true
+  },
+  "iv": {
+   "name": "Innervegg 98",
+   "t": 120,
+   "c": "#e2d8c8",
+   "ext": false
+  },
+  "gm": {
+   "name": "Grunnmur betong 200",
+   "t": 200,
+   "c": "#b4b4b4",
+   "ext": true
+  }
+ },
+ "schema": "dnt-tegn/0.2",
+ "walls": [
+  {
+   "id": "vbxtc1c",
+   "a": {
+    "x": 75,
+    "y": 75
+   },
+   "b": {
+    "x": 2925,
+    "y": 75
+   },
+   "type": "lv",
+   "height": 2200,
+   "base": 0
+  },
+  {
+   "id": "vlep1f4",
+   "a": {
+    "x": 2925,
+    "y": 75
+   },
+   "b": {
+    "x": 2925,
+    "y": 2325
+   },
+   "type": "lv",
+   "height": 2200,
+   "base": 0
+  },
+  {
+   "id": "v86h6kc",
+   "a": {
+    "x": 2925,
+    "y": 2325
+   },
+   "b": {
+    "x": 75,
+    "y": 2325
+   },
+   "type": "lv",
+   "height": 2200,
+   "base": 0
+  },
+  {
+   "id": "v4wvrfn",
+   "a": {
+    "x": 75,
+    "y": 2325
+   },
+   "b": {
+    "x": 75,
+    "y": 75
+   },
+   "type": "lv",
+   "height": 2200,
+   "base": 0
+  }
+ ],
+ "openings": [
+  {
+   "id": "osbfzzj",
+   "wall": "vbxtc1c",
+   "kind": "door",
+   "offset": 1430,
+   "width": 900,
+   "height": 2000,
+   "sill": 0,
+   "hand": "L",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "oq0x5fz",
+   "wall": "vlep1f4",
+   "kind": "window",
+   "offset": 1120,
+   "width": 600,
+   "height": 600,
+   "sill": 1200,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 1,
+    "mx": 0,
+    "my": 0,
+    "frame": 60
+   }
+  }
+ ],
+ "dims": [],
+ "roofs": [
+  {
+   "id": "rnth0ma",
+   "kind": "shed",
+   "walls": [
+    "vbxtc1c",
+    "vlep1f4",
+    "v86h6kc",
+    "v4wvrfn"
+   ],
+   "ang": 0,
+   "pitch": 10,
+   "over": {
+    "eave": 300,
+    "g1": 300,
+    "g2": 300
+   },
+   "thick": 250,
+   "mat": "papp",
+   "hi": 1,
+   "autoH": true,
+   "rect": {
+    "o": {
+     "x": 0,
+     "y": 0
+    },
+    "L": 3000,
+    "W": 2400
+   },
+   "eaveH": 2200
+  }
+ ],
+ "posts": [],
+ "texts": [],
+ "rooms": [
+  {
+   "id": "qf5fbtu",
+   "x": 1500,
+   "y": 1200,
+   "nr": "101",
+   "name": "Utebod",
+   "func": ""
+  }
+ ],
+ "furn": [
+  {
+   "id": "fgogdz4",
+   "type": "hylle",
+   "x": 1500,
+   "y": 2100,
+   "ang": 0,
+   "w": 1000,
+   "d": 300,
+   "h": 1800
+  }
+ ],
+ "found": [
+  {
+   "id": "ge1ntos",
+   "kind": "piles",
+   "walls": [
+    "vbxtc1c",
+    "vlep1f4",
+    "v86h6kc",
+    "v4wvrfn"
+   ],
+   "w": 200,
+   "depth": 400,
+   "thick": 250,
+   "size": 200,
+   "round": 0,
+   "cc": 1500,
+   "inset": 300,
+   "top": ""
+  }
+ ],
+ "annots": [
+  {
+   "id": "aqefs87",
+   "view": "fasade-sør",
+   "kind": "note",
+   "h": 2.5,
+   "p": {
+    "x": 400,
+    "y": -600
+   },
+   "s": "Peler til fjell, boltes",
+   "q": {
+    "x": -1200,
+    "y": 1200
+   }
+  }
+ ],
+ "site": {
+  "ground": -600,
+  "autoRooms": true
+ },
+ "sheet": {
+  "owner": "DNT Oslo og Omegn",
+  "addr": "Ved hovedhytta",
+  "gnr": "",
+  "kommune": "",
+  "drawn": "",
+  "date": "",
+  "rev": "",
+  "nr": "",
+  "format": "A3",
+  "scale": 100,
+  "kote": "",
+  "autoDims": 1,
+  "userDims": 0,
+  "cut": {
+   "dir": "across",
+   "pos": "",
+   "flip": 0
+  }
+ }
+}
