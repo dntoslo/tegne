@@ -41,6 +41,8 @@ Programmet husker også siste tegning i nettleseren, men bare i den nettleseren 
 | P | Stolpe og pipe | Klikk der den skal stå. |
 | O | Rom | Klikk i et rom for å gi det nummer og navn. |
 | G | Fundament | Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen. |
+| B | Dekke | Bjelkelag og etasjeskiller. Åpner dekkevisningen. |
+| PgUp / PgDn | Etasje | Bytt til etasjen over eller under. |
 | I | Inventar | Møbler og sanitær fra galleriet. |
 | X | Tekst | Klikk der teksten skal stå. |
 | M | Flytt | Klikk et basispunkt og så der det skal. Skriv avstand og trykk Enter. Klikk på et vegghjørne for å flytte bare hjørnet. |
@@ -70,6 +72,28 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 - **Mål styrer modellen:** Dobbeltklikk et mål og skriv ny verdi. Da flyttes veggen, døra eller vinduet.
 - **Tak og fundament** følger veggene de ligger på.
 - **Rom** finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.
+
+## Etasjer
+
+Lista øverst til venstre (ved Fil) viser etasjen du ser og tegner i. **PgUp** og **PgDn** bytter etasje.
+
+- **Ny etasje:** velg **+ Ny etasje over** i lista (eller **Ny etasje over** under Prosjekt). Den nye etasjen legges over den øverste, får en etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene i etasjen under. Gulvhøyden blir toppen av veggene under pluss etasjeskilleren.
+- **Etasjen under** vises som grå, stiplet skisse, og hjørnene i den kan festes til. Da er det enkelt å sette nye vegger rett over de gamle.
+- **Høyder** på vegger, dører, vinduer, stolper og møbler er fra gulvet i sin etasje. Rom nummereres per etasje: 101, 102 i 1. etasje og 201, 202 i 2. etasje.
+- **Endre etasjer** under **Prosjekt → Etasjer** (klikk på tomt område i planen): navn og gulvhøyde (over gulvet i 1. etasje). Der kan du også slette etasjen som vises, med alt i den. Angre henter den tilbake.
+- **Taket** legges på etasjen du står i. Har du lagt til en etasje over, slett taket i etasjen under og legg et nytt i den øverste.
+- På **tegningsarket** får hver etasje sin egen plan, og kotene viser gulvet i hver etasje. I **IFC** blir hver etasje en egen IfcBuildingStorey.
+
+## Dekker: bjelkelag og etasjeskiller
+
+Trykk **B** (Dekke). Planen blir gråtonet, og dekkene i etasjen tegnes med bjelkene.
+
+- **Klikk på en yttervegg** for å legge et dekke under bygget, eller klikk **Under alle yttervegger i etasjen**. Du kan også krysse av for **Tegn på frihånd** og klikke hjørnene.
+- **Kant:** i 1. etasje legges dekket mellom ytterveggene (gulvbjelkelag), i etasjene over legges det under veggene (etasjeskiller som hviler på veggene under). Det kan endres i panelet.
+- **Bjelkelag (tre):** bjelkehøyde, bjelkebredde, senteravstand (c/c), bjelkeretning og gulvplate. Bjelkene legges over korteste spenn hvis du ikke oppgir retning. **Betongdekke** har bare tykkelse.
+- **Overkant** er fra gulvet i etasjen (normalt 0), og tykkelsen går nedover.
+- I **snittet** vises bjelkene skåret der snittet går på tvers av dem. Går snittet langs bjelkene, vises bjelkesonen som et lyst felt. Når 1. etasje har eget dekke, tegnes det i stedet for gulvstreken.
+- Klikk på et dekke for å endre det, eller velg det i lista. **M** flytter, Delete sletter, Esc går tilbake. I IFC blir dekker IfcSlab (FLOOR).
 
 ## Fundament
 
@@ -129,6 +153,6 @@ Du ser påtegningen under musa før du klikker. En rød firkant betyr at punktet
 
 ## Om programmet
 
-- Programmet er en prototype. Kjente begrensninger: én etasje, ingen dekker og trapper, terreng bare som bakkelinje, og gulvet vises bare som en strek i snittet.
+- Programmet er en prototype. Kjente begrensninger: ingen trapper eller åpninger i dekker, terreng bare som bakkelinje, og tak legges i én etasje om gangen.
 - Kildekoden ligger på <https://github.com/dntoslo/tegne>.
 - Alt du gjør med musa, finnes også som kommandoer (se **Kommandoer** nederst i panelet til høyre). Claude bruker de samme kommandoene.

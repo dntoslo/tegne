@@ -19,7 +19,7 @@ function renderProps(){const P=$('#props');if(P.contains(document.activeElement)
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound})[one.k](P,one.e);
+ if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab})[one.k](P,one.e);
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -95,11 +95,13 @@ function panelFound(P,f){const n=foundSolids(f).length;
  bindForm(P,f,(path,v)=>run('updateFound',{id:f.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Velg møbel i galleriet: standardmålene fra biblioteket blir målene for neste møbel
 function pickFurn(k){const L=FURN[k];if(!L)return;Object.assign(TS.furn,{type:k,w:L.w,d:L.d,h:L.h});renderProps();draw()}
-const TNAME={found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
+const TNAME={slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
 // Liste over fundamentene i modellen (fundamentvisningen)
 function foundList(){return M.found.length?`<h3>Fundament i modellen</h3><table><tbody>${M.found.map(f=>`<tr data-fo="${esc(f.id)}" style="cursor:pointer${selHas(f.id)?';color:var(--red);font-weight:650':''}"><td>${esc(FOUND_KINDS[f.kind])}</td><td class="num">${f.kind==='piles'?foundSolids(f).length+' peler':f.kind==='slab'?f.thick+' mm':f.w+' mm'}, ${isFree(f)?'frihånd':'under '+f.walls.length+' vegg'+(f.walls.length===1?'':'er')}</td></tr>`).join('')}</tbody></table>`:''}
 function bindFoundList(P){P.querySelectorAll('[data-fo]').forEach(tr=>tr.onclick=()=>{document.activeElement?.blur?.();SEL=[tr.dataset.fo];changed(false)})}
 function renderTool(P){const t=TS[tool];if(!t)return false;
+ if(tool==='slab'){const one=selOne();if(one&&one.k==='slab'){panelSlab(P,one.e);P.insertAdjacentHTML('beforeend',`<div class="btns"><button data-a="newslab">Nytt dekke</button></div>${slabList()}`);
+  P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});P.querySelector('[data-a=newslab]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
  if(tool==='found'){const one=selOne();if(one&&one.k==='found'){panelFound(P,one.e);P.insertAdjacentHTML('beforeend',`<div class="btns"><button data-a="newfound">Nytt fundament</button></div>${foundList()}`);
   bindFoundList(P);P.querySelector('[data-a=newfound]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
  let h=`<h2>${TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
@@ -113,6 +115,10 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over alle yttervegger</button></div><p class="muted">Klikk på en yttervegg for å legge tak over bygget den hører til.</p>`;
  if(tool==='post')h+=`${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
   ${t.kind==='pipe'?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>${rowN(t.sq?'Side (mm)':'Diameter (mm)','dia')}${rowN('Starter i høyde (mm)','z0')}${rowN('Over høyeste tak (mm)','pipeTop')}`:`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>${t.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1)}${rowN('Underkant (mm)','z0')}${rowN('Overkant (mm)','z1')}`}`;
+ if(tool==='slab')h+=`<p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(curLvl).name)}</b></p>${slabFields(t)}
+  <div class="lay"><input type="checkbox" id="sFree"${t.free?' checked':''}><label for="sFree">Tegn på frihånd</label></div>
+  <div class="btns">${t.free?'':'<button data-a="allslab">Under alle yttervegger i etasjen</button>'}</div>
+  <p class="muted">${t.free?'Klikk hjørnene. Klikk på første punkt eller trykk Enter for å lukke.':'Klikk på en yttervegg for å legge dekket under bygget den hører til.'} Velg et dekke og trykk M for å flytte det. Esc går tilbake.</p>${slabList()}`;
  if(tool==='found')h+=`${rowS('Type','kind',opts(FOUND_KINDS,t.kind))}
   <div class="lay"><input type="checkbox" id="fFree"${t.free?' checked':''}><label for="fFree">Tegn på frihånd</label></div>${foundFields(t)}
   <div class="btns">${t.kind!=='stripe'&&!t.free?'<button data-a="allfound">Under alle yttervegger</button>':''}</div>
@@ -124,10 +130,10 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   ${t.wall?'':rowN('Vinkel (°)','ang',90)}
   <p class="muted">Klikk i planen for å sette inn. Velg et møbel og trykk Q for å dreie det 90° (Shift+Q motsatt vei). Målene kan også endres etterpå.</p>`}
  if(tool==='text')h+=`<div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}<p class="muted">Klikk der teksten skal stå, for eksempel romnavn.</p>`;
- if(tool==='room'){const regs=roomRegions(),tot=M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0);
+ if(tool==='room'){const regs=roomRegions(),tot=here('rooms').reduce((s,r)=>s+(roomRegion(r)?.area||0),0);
   h+=`<div class="lay"><input type="checkbox" id="rAutoRooms"${M.site.autoRooms!==false?' checked':''}><label for="rAutoRooms">Lag rom automatisk når vegger lukker et område</label></div>
   <div class="btns"><button data-a="findrooms">Finn alle rom nå</button></div>
-  <table style="margin-top:10px"><tbody>${M.rooms.map(r=>`<tr data-room="${esc(r.id)}" style="cursor:pointer"><td>${esc(roomTitle(r)||'Rom')}</td><td class="num">${dec((roomRegion(r)?.area||0)/1e6,1)} m²</td></tr>`).join('')||'<tr><td class="muted">Ingen rom ennå</td></tr>'}
+  <table style="margin-top:10px"><tbody>${here('rooms').map(r=>`<tr data-room="${esc(r.id)}" style="cursor:pointer"><td>${esc(roomTitle(r)||'Rom')}</td><td class="num">${dec((roomRegion(r)?.area||0)/1e6,1)} m²</td></tr>`).join('')||'<tr><td class="muted">Ingen rom ennå</td></tr>'}
   <tr><td><b>Sum nettoareal</b></td><td class="num"><b>${dec(tot/1e6,1)} m²</b></td></tr></tbody></table>
   <p class="muted">${regs.length} lukkede områder. Nettoareal er målt innvendig mellom veggflatene. ${window.polygonClipping?'':'Biblioteket for romberegning lastet ikke (krever nett).'}</p>`}
  if(tool==='move'){const ids=SEL.filter(id=>findEl(id));
@@ -142,6 +148,9 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
  P.querySelector('[data-a=allfound]')?.addEventListener('click',()=>{try{const id=run('addFound',foundArgs());SEL=[id];changed(false)}catch(e){}});
  if(tool==='found')bindFoundList(P);
+ if(tool==='slab'){P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});
+  $('#sFree')?.addEventListener('change',e=>{t.free=e.target.checked?1:0;fdraw=null;renderProps();draw()});
+  P.querySelector('[data-a=allslab]')?.addEventListener('click',e=>{e.currentTarget.blur();try{const id=run('addSlab',slabArgs());SEL=[id];changed(false)}catch(er){}})}
  $('#fFree')?.addEventListener('change',e=>{t.free=e.target.checked?1:0;fdraw=null;renderProps();draw()});
  $('#fWall')?.addEventListener('change',e=>{t.wall=e.target.checked?1:0;renderProps()});
  $('#rAutoRooms')?.addEventListener('change',e=>run('setSite',{autoRooms:e.target.checked}));
@@ -224,9 +233,14 @@ function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forE
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
 function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
  const nd=M.openings.filter(o=>o.kind==='door').length,nw=M.openings.length-nd;
+ // (tallene under gjelder hele bygget, alle etasjer)
  P.innerHTML=`<h2>Prosjekt</h2><div class="row"><label>Navn</label><input data-f="name"></div>
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
  <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr><tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
+ <h3>Etasjer</h3>
+ <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
+ <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
+ <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje. Ny etasje legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
  <h3>Veggtyper</h3>
  <table><tbody>${Object.entries(M.types).map(([k,t])=>`<tr><td><span class="chip" style="background:${esc(t.c)}"></span>${esc(t.name)}</td><td class="num"><input class="num" style="width:76px;min-height:28px" data-ty="${esc(k)}" type="number" step="1" value="${t.t}"> mm</td></tr>
   <tr><td colspan="2" style="padding-bottom:8px"><select style="min-height:28px;padding:2px 6px" data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${CLAD[t.clad]?.w?` <input class="num" style="width:66px;min-height:28px" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||CLAD[t.clad].w}" aria-label="Bordbredde"> mm ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}`:''}</td></tr>`).join('')}</tbody></table>
@@ -236,4 +250,25 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
  P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>run('setType',{key:i.dataset.ty,t:+i.value}));
  P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
- P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tw,cladW:+i.value})}catch(e){}})}
+ P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tw,cladW:+i.value})}catch(e){}});
+ P.querySelectorAll('[data-ln]').forEach(i=>i.onchange=()=>run('updateLevel',{id:i.dataset.ln,name:i.value}));
+ P.querySelectorAll('[data-lz]').forEach(i=>i.onchange=()=>{try{run('updateLevel',{id:i.dataset.lz,z:+i.value})}catch(e){}});
+ P.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{b.blur();setLevel(b.dataset.lgo)});
+ P.querySelector('[data-a=newlvl]').onclick=e=>{e.currentTarget.blur();const id=run('addLevel',{});setLevel(id);toast('Ny etasje med etasjeskiller og ytterveggene fra etasjen under')};
+ P.querySelector('[data-a=dellvl]')?.addEventListener('click',e=>{e.currentTarget.blur();const l=LVL(curLvl);if(confirm(`Slette ${l.name} med alt som er tegnet i den? Angre (Ctrl+Z) henter den tilbake.`))run('deleteLevel',{id:l.id})})}
+// Bytt etasje som vises og tegnes i
+function setLevel(id){if(!M.levels.some(l=>l.id===id))return;curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
+function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=L0();
+ s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option>';s.hidden=false}
+$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'){const id=run('addLevel',{});setLevel(id);toast('Ny etasje med etasjeskiller og ytterveggene fra etasjen under');return}setLevel(v)};
+// Dekke: verktøy og valgt dekke
+function slabFields(s){return`${rowS('Type','kind',opts(SLAB_KINDS,s.kind))}${rowN('Tykkelse (mm)','thick')}${rowN('Overkant fra gulvet (mm)','top')}
+ ${rowS('Kant',  'edge',(s.edge==='auto'?'<option value="auto">Automatisk (mellom veggene i 1. etasje, under veggene ellers)</option>':'')+'<option value="inner">Mellom veggene (innside)</option><option value="outer">Under veggene (utside)</option>')}
+ ${s.kind==='bjelkelag'?`${rowN('Bjelkehøyde (mm)','jh')}${rowN('Bjelkebredde (mm)','jb')}${rowN('Senteravstand c/c (mm)','cc',50)}<div class="row"><label>Bjelkeretning (°)</label><input class="num" data-f="dir" placeholder="auto"></div>${rowN('Gulvplate (mm)','floor')}`:''}`}
+function slabList(){const L=here('slabs');return L.length?`<h3>Dekker i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>`<tr data-sl="${esc(s.id)}" style="cursor:pointer${selHas(s.id)?';color:var(--red);font-weight:650':''}"><td>${esc(SLAB_KINDS[s.kind])}</td><td class="num">${s.thick} mm${s.kind==='bjelkelag'?`, ${s.jb}×${s.jh} c/c ${s.cc}`:''}</td></tr>`).join('')}</tbody></table>`:''}
+function panelSlab(P,s){const sol=slabSolids(s)[0];
+ P.innerHTML=`<h2>${esc(SLAB_KINDS[s.kind])}</h2>${slabFields(s)}
+  <table><tbody><tr><td>Overkant / underkant</td><td class="num">${sol?fmt(sol.z1)+' / '+fmt(sol.z0):'–'} mm</td></tr>${s.kind==='bjelkelag'?`<tr><td>Antall bjelker</td><td class="num">${joistLines(s).length}</td></tr>`:''}<tr><td>Plassering</td><td class="num">${isFree(s)?'Frihånd':'Følger '+s.walls.length+' vegger'}</td></tr></tbody></table>
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Høydene er over gulvet i 1. etasje. Dekket følger veggene. Bjelkeretning tom = over korteste spenn.${tool!=='slab'?' Trykk B for dekkevisningen.':''}</p>`;
+ bindForm(P,{...s,dir:s.dir==='auto'?'':s.dir},(path,v)=>{try{run('updateSlab',{id:s.id,[path]:path==='dir'&&v===''?'auto':v})}catch(e){}});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:s.id})}

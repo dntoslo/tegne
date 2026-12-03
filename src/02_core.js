@@ -40,14 +40,18 @@ const SHEET_SCALES=[50,100,200];
 const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
-const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',annot:'annots'};
-const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',annot:'påtegning'};
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
  m.types=m.types||clone(TYPES);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
  for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
+ // etasjer: alt uten etasje hører til den første. Høyder på elementene er fra etasjens gulv.
+ if(!Array.isArray(m.levels)||!m.levels.length)m.levels=[{id:'L1',name:'1. etasje',z:0}];for(const l of m.levels){l.z=+l.z||0;l.name=l.name||'Etasje'}
+ const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
+ m.slabs=m.slabs.filter(s=>SLAB_KINDS[s.kind]).map(s=>Object.assign({},SLAB_DEF,s,{walls:s.walls||[]}));
  m.found=m.found.filter(f=>FOUND_KINDS[f.kind]).map(f=>Object.assign({},FOUND_DEF,f,{walls:f.walls||[]}));
  m.furn=m.furn.filter(f=>FURN[f.type]);for(const f of m.furn){const L=FURN[f.type];f.ang=+f.ang||0;for(const k of['w','d','h'])f[k]=+f[k]||L[k]}
  m.sheet=Object.assign(clone(SHEET_DEF),m.sheet||{});m.sheet.cut=Object.assign(clone(SHEET_DEF.cut),m.sheet.cut||{});
@@ -56,15 +60,23 @@ const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
 let M=emptyModel(),U=null,fileHandle=null,SEL=[];
 const hist=[],fut=[],LOG=[];
 const ROOM=id=>M.rooms.find(r=>r.id===id),W=id=>M.walls.find(w=>w.id===id),O=id=>M.openings.find(o=>o.id===id),DIM=id=>M.dims.find(d=>d.id===id),
- ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id),FU=id=>M.furn.find(f=>f.id===id),FO=id=>M.found.find(f=>f.id===id),ANNOT=id=>M.annots.find(a=>a.id===id);
+ ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id),FU=id=>M.furn.find(f=>f.id===id),FO=id=>M.found.find(f=>f.id===id),SL=id=>M.slabs.find(s=>s.id===id),ANNOT=id=>M.annots.find(a=>a.id===id);
 function findEl(id){for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
 const T=w=>M.types[w.type]||{t:150,c:'#cccccc',name:String(w.type),ext:false};
 const wlen=w=>V.dist(w.a,w.b),wdir=w=>V.norm(V.sub(w.b,w.a));
 
 /* ================= Veggeometri ================= */
-function endsAt(p,except){const r=[];for(const w of M.walls){if(w.id===except)continue;if(V.dist(w.a,p)<1)r.push({w,e:'a'});if(V.dist(w.b,p)<1)r.push({w,e:'b'})}return r}
+// Etasjer: curLvl er etasjen som vises og tegnes i (ikke del av modellen). lvlOf gir etasjen til et element.
+let curLvl='L1';
+const L0=()=>M.levels[0].id,LVL=id=>M.levels.find(l=>l.id===id)||M.levels[0];
+function lvlOf(e){if(!e)return L0();if(e.lvl)return e.lvl;if(e.wall)return lvlOf(W(e.wall));if(e.walls&&e.walls.length)return lvlOf(W(e.walls[0]));return L0()}
+const lvlZ=e=>LVL(typeof e==='string'?e:lvlOf(e)).z,onLvl=e=>lvlOf(e)===curLvl;
+const lvlIdx=id=>Math.max(0,M.levels.findIndex(l=>l.id===id));
+// Etasjen et nytt element får: oppgitt (finnes den) eller etasjen som vises
+const newLvl=l=>l&&M.levels.some(x=>x.id===l)?l:M.levels.some(x=>x.id===curLvl)?curLvl:L0();
+function endsAt(p,except){const ex=W(except),lv=ex?lvlOf(ex):curLvl,r=[];for(const w of M.walls){if(w.id===except||lvlOf(w)!==lv)continue;if(V.dist(w.a,p)<1)r.push({w,e:'a'});if(V.dist(w.b,p)<1)r.push({w,e:'b'})}return r}
 // Vegg som et endepunkt står midt inne i (T mot senterlinjen)
-function tHost(P,self){for(const h of M.walls){if(h.id===self)continue;const L=wlen(h);if(L<1)continue;const d=wdir(h),v=V.sub(P,h.a),s=V.dot(v,d);if(s>1&&s<L-1&&Math.abs(V.dot(v,V.perp(d)))<1)return h}return null}
+function tHost(P,self){const sw=W(self),lv=sw?lvlOf(sw):curLvl;for(const h of M.walls){if(h.id===self||lvlOf(h)!==lv)continue;const L=wlen(h);if(L<1)continue;const d=wdir(h),v=V.sub(P,h.a),s=V.dot(v,d);if(s>1&&s<L-1&&Math.abs(V.dot(v,V.perp(d)))<1)return h}return null}
 // Veggens omriss i plan: gjæret i hjørner, kuttet ved flaten i T-forbindelser
 function wallPoly(w){const t=T(w).t/2,d=wdir(w);
  const side=(P,away)=>{const na=V.perp(away),j=endsAt(P,w.id);
@@ -77,7 +89,7 @@ function wallPoly(w){const t=T(w).t/2,d=wdir(w);
  const A=side(w.a,d),B=side(w.b,V.mul(d,-1));return[A[0],B[1],B[0],A[1]]}
 // Vegger som står med enden mot en vertsvegg (senterlinje eller flate). k = relativ plass langs verten.
 function tJoins(w){const d=wdir(w),n=V.perp(d),L=wlen(w),t=T(w).t/2,r=[];if(L<1)return{host:w,list:r};
- for(const o of M.walls){if(o.id===w.id)continue;for(const e of['a','b']){const v=V.sub(o[e],w.a),s=V.dot(v,d),hs=V.dot(v,n),h=Math.abs(hs);
+ for(const o of M.walls){if(o.id===w.id||lvlOf(o)!==lvlOf(w))continue;for(const e of['a','b']){const v=V.sub(o[e],w.a),s=V.dot(v,d),hs=V.dot(v,n),h=Math.abs(hs);
   if(s>1&&s<L-1&&(h<1||Math.abs(h-t)<1)){if(wlen(o)<1)continue;r.push({w:o,e,h:h<1?0:Math.sign(hs)*t,k:s/L,s,L})}}}return{host:w,list:r}}
 // me = enden av verten som flyttes alene: da står T-veggene i ro (avstanden fra den faste enden holdes),
 // ellers (hele verten flyttes eller roteres) følger de med forholdsmessig
@@ -102,7 +114,7 @@ function openRect(o,pad=0){const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+pa
 function segDist(p,a,b){const ab=V.sub(b,a),L2=V.dot(ab,ab)||1;let t=V.dot(V.sub(p,a),ab)/L2;t=Math.max(0,Math.min(1,t));return{d:V.dist(p,V.add(a,V.mul(ab,t))),t}}
 function inPoly(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i].y>p.y)!==(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c}return c}
 // Plasser en åpning på nærmeste vegg innen maxd (kan bytte vegg)
-function placeOpening(o,c,maxd=800){let best=null,bd=Infinity;for(const w of M.walls){if(wlen(w)<o.width)continue;const r=segDist(c,w.a,w.b);if(r.d<bd){bd=r.d;best={w,t:r.t}}}
+function placeOpening(o,c,maxd=800){let best=null,bd=Infinity;const lv=lvlOf(W(o.wall));for(const w of M.walls){if(wlen(w)<o.width||lvlOf(w)!==lv)continue;const r=segDist(c,w.a,w.b);if(r.d<bd){bd=r.d;best={w,t:r.t}}}
  if(best&&bd<=maxd){o.wall=best.w.id;o.offset=Math.round(best.t*wlen(best.w)/10)*10;clampOpenings(best.w)}}
 // Vegger som henger sammen i hjørner med w0
 function connected(w0){const seen=new Set([w0.id]),q=[w0];while(q.length){const w=q.pop();for(const e of['a','b'])for(const j of endsAt(w[e],w.id))if(!seen.has(j.w.id)){seen.add(j.w.id);q.push(j.w)}}return M.walls.filter(w=>seen.has(w.id))}
@@ -116,7 +128,8 @@ function roofFrame(r){const u={x:Math.cos(r.ang),y:Math.sin(r.ang)},v=V.perp(u),
  if(ws.length){let a=1e18,b=-1e18,c=1e18,d=-1e18;for(const w of ws)for(const p of wallPoly(w)){const pu=V.dot(p,u),pv=V.dot(p,v);if(pu<a)a=pu;if(pu>b)b=pu;if(pv<c)c=pv;if(pv>d)d=pv}
   r.rect={o:rp(V.add(V.mul(u,a),V.mul(v,c))),L:r1(b-a),W:r1(d-c)};if(r.autoH!==false)r.eaveH=Math.max(...ws.map(w=>w.height))}
  const R0=r.rect||{o:{x:0,y:0},L:4000,W:4000};
- let F={o:R0.o,u,v,L:R0.L,W:R0.W,H:r.eaveH||2400,g1:+r.over.g1,g2:+r.over.g2,eo:+r.over.eave};
+ // F.H er høyden over 1. etasjes gulv: eaveH (fra takets egen etasje) pluss etasjens høyde
+ let F={o:R0.o,u,v,L:R0.L,W:R0.W,H:(r.eaveH||2400)+lvlZ(r),g1:+r.over.g1,g2:+r.over.g2,eo:+r.over.eave};
  if(r.kind==='shed'&&!r.hi)F={...F,o:V.add(V.add(F.o,V.mul(u,F.L)),V.mul(v,F.W)),u:V.mul(u,-1),v:V.mul(v,-1),g1:F.g2,g2:F.g1};
  return F}
 const P2=(F,uu,vv)=>V.add(V.add(F.o,V.mul(F.u,uu)),V.mul(F.v,vv));
@@ -150,8 +163,9 @@ function dimMovePt(r,v){if(r.o&&O(r.o)){const o=O(r.o),w=W(o.wall);o.offset+=V.d
 
 /* ================= Flytt og roter flere objekter ================= */
 function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),wset=new Set(walls.map(w=>w.id));
- const moving=p=>walls.some(s=>V.dist(s.a,p)<1||V.dist(s.b,p)<1),ends=[];
- for(const w of M.walls)for(const e of['a','b'])if(wset.has(w.id)||moving(w[e]))ends.push({w,e,p0:{...w[e]}});
+ // bare vegger i samme etasje henger sammen i hjørnene
+ const moving=(p,lv)=>walls.some(s=>lvlOf(s)===lv&&(V.dist(s.a,p)<1||V.dist(s.b,p)<1)),ends=[];
+ for(const w of M.walls)for(const e of['a','b'])if(wset.has(w.id)||moving(w[e],lvlOf(w)))ends.push({w,e,p0:{...w[e]}});
  const ek=new Set(ends.map(q=>q.w.id+q.e)),hosts=new Set([...walls,...ends.map(q=>q.w)]);
  // verter der bare én ende flyttes (naboer som strekkes): T-veggene på dem skal stå i ro
  const tjs=[...hosts].map(tJoins).map(tj=>{const h=tj.host,ea=ek.has(h.id+'a'),eb=ek.has(h.id+'b');return{host:h,list:tj.list.filter(j=>!ek.has(j.w.id+j.e)),me:wset.has(h.id)?undefined:ea&&!eb?'a':eb&&!ea?'b':undefined}});
@@ -161,7 +175,8 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='post'||f.k==='text'||f.k==='furn')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
   if(f.k==='dim')for(const key of['p1','p2','c'])if(f.e[key]&&!f.e[key].ref)pts.push({o:f.e[key],p0:{x:f.e[key].x,y:f.e[key].y}});
   // fundament som flyttes alene løsrives fra veggene og flyttes som frihånd. Flyttes alle veggene med, følger det dem.
-  if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}}
+  if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}
+  if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id))){const o=slabOutline(f.e);f.e.paths=o?[o.map(rp)]:[];f.e.walls=[]}if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
   if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length})}}
  const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
@@ -177,7 +192,8 @@ const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
 function delElement(id){const f=findEl(id);if(!f)return;
  if(f.k==='wall'){M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
-  for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f))}
+  for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f));
+  for(const s of M.slabs)s.walls=s.walls.filter(x=>x!==id);M.slabs=M.slabs.filter(s=>s.walls.length||isFree(s))}
  else M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id);SEL=SEL.filter(x=>x!==id)}
 
 /* ================= Kommandolaget: mus, panel og Claude går alle hit ================= */
@@ -185,8 +201,8 @@ const need=(x,msg)=>{if(!x)throw new Error(msg);return x};
 const num=(v,d)=>v==null||v===''?d:+v;
 function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]]=x[k[i]]||{};x[k[k.length-1]]=val}
 const CMD={
- addWall({a,b,type,height,base}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
-  const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base)};M.walls.push(w);return w.id},
+ addWall({a,b,type,height,base,lvl}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
+  const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base),lvl:newLvl(lvl)};M.walls.push(w);return w.id},
  updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(clad!=null){need(clad===''||CLAD[clad],'Ukjent kledning '+clad);if(clad==='')delete w.clad;else w.clad=clad}
   if(type){need(M.types[type],'Ukjent veggtype');w.type=type}if(height!=null)w.height=+height;if(base!=null)w.base=+base;
   if(a)moveEnd(w,'a',a,join);if(b)moveEnd(w,'b',b,join);if(length)moveEnd(w,'b',V.add(w.a,V.mul(wdir(w),+length)),join);clampOpenings(w)},
@@ -207,7 +223,7 @@ const CMD={
   if(p.hand)o.hand=p.hand;if(p.kind){o.kind=p.kind;migrate({openings:[o]})}
   if(p.win){o.win=Object.assign({},WIN_DEF,o.win||{},p.win);for(const k of['sashes','mx','my','frame'])o.win[k]=Math.max(0,+o.win[k]);o.win.sashes=Math.max(1,Math.min(6,Math.round(o.win.sashes)))}
   if(p.door)o.door=Object.assign({style:'tett'},o.door||{},p.door);clampOpenings(W(o.wall))},
- addDim(m){const d={id:uid('m'),...clone(m)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
+ addDim(m){const d={id:uid('m'),...clone(m),lvl:newLvl(m.lvl)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
  updateDim({id,off,mode,r}){const d=need(DIM(id),'Fant ikke mål '+id);if(off!=null)d.off=+off;if(mode)d.mode=mode;if(r!=null)d.r=+r},
  setDimValue({id,value}){const m=need(DIM(id),'Fant ikke mål '+id);value=+value;need(isFinite(value)&&value>0,'Ugyldig målverdi');
   if(m.kind==='lin'){const g=linGeom(m),sg=V.dot(V.sub(g.p2,g.p1),g.d)>=0?1:-1,v=V.mul(g.d,sg*(value-g.val)),r1_=m.p1.ref,r2_=m.p2.ref;
@@ -218,9 +234,9 @@ const CMD={
   for(const[p,sgn]of[[m.p2,g.swap?-1:1],[m.p1,g.swap?1:-1]]){const r=p.ref,w=r&&(W(r.w)||W(r.wp));if(w){CMD.rotateWall({id:w.id,angle:sgn*dl,pivot:RP(m.c)});return}}
   throw new Error('Vinkelmålet er ikke festet til en vegg')},
  addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1}){
-  const ws=walls?walls.map(W).filter(Boolean):wall?connected(need(W(wall),'Fant ikke vegg '+wall)):M.walls.filter(w=>T(w).ext);
+  const ws=walls?walls.map(W).filter(Boolean):wall?connected(need(W(wall),'Fant ikke vegg '+wall)):M.walls.filter(w=>T(w).ext&&onLvl(w));
   need(ws.length,'Fant ingen vegger å legge tak på');need(ROOF_KINDS[kind],'Ukjent taktype '+kind);
-  const r={id:uid('r'),kind,walls:ws.map(w=>w.id),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
+  const r={id:uid('r'),kind,walls:ws.map(w=>w.id),lvl:lvlOf(ws[0]),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
   if(eaveH!=null)r.eaveH=+eaveH;
   if(ang!=null)r.ang=(+ang)*D2R;else{const b=(wall&&W(wall))||ws.reduce((a,w)=>wlen(w)>wlen(a)?w:a),d=wdir(b);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((ridge==='long'&&F.W>F.L)||(ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2}
   r.ang=Math.atan2(Math.sin(r.ang),Math.cos(r.ang));if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI;if(r.ang<=-Math.PI/2+1e-6)r.ang+=Math.PI;
@@ -229,19 +245,19 @@ const CMD={
   if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind}if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
   if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=+over[k];if(mat&&ROOF_MATS[mat])r.mat=mat;if(hi!=null)r.hi=+hi?1:0;
   if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r)},
- addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0};
+ addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0,lvl:newLvl(arguments[0].lvl)};
   M.posts.push(p);return p.id},
  updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null)q[k]=+p[k];if(p.round!=null)q.round=+p.round?1:0;if(p.sq!=null)q.sq=+p.sq?1:0;if(p.kind)q.kind=p.kind==='pipe'?'pipe':'post'},
- addText({x,y,s,h,ang=0}){const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang};M.texts.push(t);return t.id},
+ addText({x,y,s,h,ang=0,lvl}){const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang,lvl:newLvl(lvl)};M.texts.push(t);return t.id},
  updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null)t[k]=+p[k]},
  addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));
-  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0');M.furn.push(f);return f.id},
+  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h),lvl:newLvl(arguments[0].lvl)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0');M.furn.push(f);return f.id},
  updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type);f.type=type;f.w=L.w;f.d=L.d;f.h=L.h}
   for(const k of['x','y','ang','w','d','h'])if(p[k]!=null){const v=+p[k];need(isFinite(v)&&(['x','y','ang'].includes(k)||v>0),'Ugyldig verdi for '+k);f[k]=r1(v)}},
  addFound({kind='ring',wall,walls,pts,paths,...p}){need(FOUND_KINDS[kind],'Ukjent fundament '+kind+'. Kjente: '+Object.keys(FOUND_KINDS).join(', '));
   const f={id:uid('g'),kind,walls:[],...clone(FOUND_DEF)};
   if(pts||paths)f.paths=checkPaths(paths||[pts],kind);
-  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),kind):M.walls.filter(w=>T(w).ext);need(ws.length,'Fant ingen vegger å legge fundament under');f.walls=ws.map(w=>w.id)}
+  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),kind):M.walls.filter(w=>T(w).ext&&lvlOf(w)===L0());need(ws.length,'Fant ingen vegger å legge fundament under');f.walls=ws.map(w=>w.id)}
   CMD.updateFound({id:null,_f:f,...p});M.found.push(f);return f.id},
  updateFound({id,_f,...p}){const f=_f||need(FO(id),'Fant ikke fundament '+id);if(p.kind){need(FOUND_KINDS[p.kind],'Ukjent fundament');f.kind=p.kind}
   for(const k of['w','depth','thick','size','cc','inset']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&(k==='depth'||k==='inset'?v>=0:v>0),'Ugyldig verdi for '+k);f[k]=v}
@@ -268,8 +284,35 @@ const CMD={
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
    if(cut.pos!=null){const v=String(cut.pos).trim().replace(',','.');need(v===''||isFinite(+v),'Snittets plassering må være et tall i mm eller tom');S.cut.pos=v===''?'':+v}if(cut.flip!=null)S.cut.flip=+cut.flip&&cut.flip!=='0'?1:0}},
  setSite({ground,autoRooms}){if(ground!=null)M.site.ground=+ground;if(autoRooms!=null)M.site.autoRooms=!!autoRooms},
- addRoom({x,y,nr,name,func}){const g=need(regionAt({x:+x,y:+y}),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>regionAt(r)===g),'Området har allerede et rom');
-  const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr()),name:String(name??''),func:String(func??'')};M.rooms.push(r);return r.id},
+ addRoom({x,y,nr,name,func,lvl}){const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
+  const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr(lv)),name:String(name??''),func:String(func??''),lvl:lv};M.rooms.push(r);return r.id},
+ // Etasjer. z = gulvhøyde over 1. etasjes gulv. Ny etasje over den øverste kan få etasjeskiller og kopi av ytterveggene under.
+ addLevel({name,z,copyWalls=1,slab=1,thick}){const top=M.levels[M.levels.length-1],below=M.walls.filter(w=>lvlOf(w)===top.id),th=num(thick,SLAB_DEF.thick);
+  const zz=z!=null?+z:top.z+(below.length?Math.max(...below.map(w=>w.height)):2400)+th;
+  const l={id:uid('L'),name:String(name||(M.levels.length+1)+'. etasje'),z:r1(zz)};M.levels.push(l);
+  const ext=below.filter(w=>T(w).ext);
+  if(+slab&&ext.length){const s={id:uid('s'),kind:'bjelkelag',lvl:l.id,...clone(SLAB_DEF),thick:th,edge:'outer',walls:ext.map(w=>w.id)};M.slabs.push(s)}
+  if(+copyWalls)for(const w of ext)M.walls.push({id:uid('v'),a:{...w.a},b:{...w.b},type:w.type,height:w.height,base:0,lvl:l.id,...(w.clad?{clad:w.clad}:{})});
+  return l.id},
+ updateLevel({id,name,z}){const l=need(M.levels.find(x=>x.id===id),'Fant ikke etasje '+id);if(name!=null)l.name=String(name);if(z!=null){need(isFinite(+z),'Ugyldig høyde');l.z=+z}
+  M.levels.sort((a,b)=>a.z-b.z)},
+ deleteLevel({id}){need(M.levels.length>1,'Den siste etasjen kan ikke slettes');need(M.levels.some(l=>l.id===id),'Fant ikke etasje '+id);
+  const ws=M.walls.filter(w=>lvlOf(w)===id).map(w=>w.id);ws.forEach(delElement);
+  for(const k of['posts','texts','rooms','furn','dims','slabs','roofs'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
+  M.levels=M.levels.filter(l=>l.id!==id);M.annots=M.annots.filter(n=>n.view!=='plan-'+id);if(curLvl===id)curLvl=L0()},
+ // Dekker: bjelkelag (tre) eller betongdekke. Under veggene i en bygning (edge inner: mellom veggene, outer: under veggene) eller på frihånd.
+ addSlab({kind='bjelkelag',wall,walls,pts,paths,lvl,...p}){need(SLAB_KINDS[kind],'Ukjent dekke '+kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));
+  const s={id:uid('s'),kind,lvl:newLvl(lvl),walls:[],...clone(SLAB_DEF)};
+  if(pts||paths)s.paths=checkPaths(paths||[pts],'ring');
+  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),'ring'):M.walls.filter(w=>T(w).ext&&lvlOf(w)===s.lvl);need(ws.length,'Fant ingen vegger å legge dekket under');s.walls=ws.map(w=>w.id)}
+  if(p.edge==null&&lvlIdx(s.lvl)>0&&!s.paths)s.edge='outer';
+  CMD.updateSlab({id:null,_s:s,...p});M.slabs.push(s);return s.id},
+ updateSlab({id,_s,...p}){const s=_s||need(SL(id),'Fant ikke dekke '+id);if(p.kind){need(SLAB_KINDS[p.kind],'Ukjent dekke');s.kind=p.kind}
+  for(const k of['thick','jh','jb','cc','floor']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&v>0,'Ugyldig verdi for '+k);s[k]=v}
+  if(p.top!=null){const v=+String(p.top).replace(',','.');need(isFinite(v),'Ugyldig overkant');s.top=v}
+  if(p.edge!=null){need(['inner','outer'].includes(p.edge),'edge må være inner eller outer');s.edge=p.edge}
+  if(p.dir!=null){const v=String(p.dir);need(v==='auto'||isFinite(+v),'Retning må være auto eller grader');s.dir=v==='auto'?'auto':+v}
+  if(p.paths||p.pts){s.paths=checkPaths(p.paths||[p.pts],'ring');s.walls=[]}},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
 };

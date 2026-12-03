@@ -120,6 +120,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
         <button id="bPlanDxf">Eksporter plan som DXF (mm, 1:1) …</button>
       </div>
     </details>
+    <select id="lvlSel" title="Etasjen du ser og tegner i (PgUp/PgDn bytter)" aria-label="Etasje"></select>
     <button id="bUndo" title="Angre (Ctrl+Z)"><svg class="ico" viewBox="0 0 22 22"><path d="M8 5L3 10l5 5"/><path d="M3 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
     <button id="bRedo" title="Gjør om (Ctrl+Y)"><svg class="ico" viewBox="0 0 22 22"><path d="M14 5l5 5-5 5"/><path d="M19 10H9a6 6 0 0 0 0 12h2"/></svg></button>
   </div>
@@ -132,7 +133,8 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button data-t="post" title="Stolpe og pipe (P)"><svg class="ico" viewBox="0 0 22 22"><rect x="7" y="3" width="8" height="16"/><path d="M7 3l8 16M15 3L7 19"/></svg><span class="lbl">Stolpe/pipe</span><kbd>P</kbd></button>
     <button data-t="room" title="Rom (O)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16"/><path d="M7 11h8M7 14h5"/></svg><span class="lbl">Rom</span><kbd>O</kbd></button>
     <button data-t="found" title="Fundament: ringmur, stripemur, såle, peler (G)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 9h16M5 9V5h12v4"/><path d="M3 9v8h4v-5h8v5h4V9" stroke-dasharray="2 1.5"/></svg><span class="lbl">Fundament</span><kbd>G</kbd></button>
-    <button data-t="furn"title="Inventar: møbler og sanitær (I)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="3" width="9" height="16"/><rect x="5.5" y="4.5" width="6" height="3"/><path d="M4 10h9M15 8h4v7h-4z"/></svg><span class="lbl">Inventar</span><kbd>I</kbd></button>
+    <button data-t="slab" title="Dekke: bjelkelag og etasjeskiller (B)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 8h18M2 13h18"/><path d="M5 8v5M9 8v5M13 8v5M17 8v5"/></svg><span class="lbl">Dekke</span><kbd>B</kbd></button>
+    <button data-t="furn" title="Inventar: møbler og sanitær (I)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="3" width="9" height="16"/><rect x="5.5" y="4.5" width="6" height="3"/><path d="M4 10h9M15 8h4v7h-4z"/></svg><span class="lbl">Inventar</span><kbd>I</kbd></button>
     <button data-t="text" title="Tekst og romnavn (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
     <button data-t="move" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
     <button data-t="rotate" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>

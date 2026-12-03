@@ -1,6 +1,6 @@
 /* ================= Endringer og autolagring ================= */
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
-function changed(dragging){pruneSel();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
+function changed(dragging){pruneSel();renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
  if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
  clearTimeout(changed.t);changed.t=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}},400)}
@@ -71,8 +71,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  const proj=E(`IFCPROJECT(${G()},$,${ifcStr(M.name)},$,$,$,$,(${ctxM}),${units})`);
  const plSite=E(`IFCLOCALPLACEMENT($,${A0})`),site=E(`IFCSITE(${G()},$,'Tomt',$,$,${plSite},$,$,.ELEMENT.,$,$,$,$,$)`);
  const plBld=E(`IFCLOCALPLACEMENT(${plSite},${A0})`),bld=E(`IFCBUILDING(${G()},$,${ifcStr(M.name)},$,$,${plBld},$,$,.ELEMENT.,$,$,$)`);
- const plSt=E(`IFCLOCALPLACEMENT(${plBld},${A0})`),st=E(`IFCBUILDINGSTOREY(${G()},$,'1. etasje',$,$,${plSt},$,$,.ELEMENT.,0.)`);
- E(`IFCRELAGGREGATES(${G()},$,$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${site},(${bld}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${st}))`);
+ // én IfcBuildingStorey per etasje, plassert i gulvhøyden. Elementene får høyder fra sin etasjes gulv.
+ const STO={};for(const l of M.levels){const p=E(`IFCLOCALPLACEMENT(${plBld},${E(`IFCAXIS2PLACEMENT3D(${pt(0,0,l.z)},$,$)`)})`);STO[l.id]={pl:p,z:l.z,st:E(`IFCBUILDINGSTOREY(${G()},$,${ifcStr(l.name)},$,$,${p},$,$,.ELEMENT.,${f(l.z)})`),c:[],sp:[]}}
+ const SO=e=>STO[lvlOf(e)]||STO[L0()],S0=STO[L0()];
+ E(`IFCRELAGGREGATES(${G()},$,$,$,${proj},(${site}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${site},(${bld}))`);E(`IFCRELAGGREGATES(${G()},$,$,$,${bld},(${Object.values(STO).map(s=>s.st).join(',')}))`);
  const shape=ex=>E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${ex}))`)}))`);
  const extrude=(prof,h)=>E(`IFCEXTRUDEDAREASOLID(${prof},${E(`IFCAXIS2PLACEMENT3D(${O0},$,$)`)},${Z},${f(h)})`);
  const rectProf=(px,py,w,d)=>E(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(px,py)},$)`)},${f(w)},${f(d)})`);
@@ -80,11 +82,11 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  const place=(rel,o,ax,ref)=>E(`IFCLOCALPLACEMENT(${rel},${E(`IFCAXIS2PLACEMENT3D(${o},${ax},${ref})`)})`);
  const pset=(els,name,props)=>{const ps=E(`IFCPROPERTYSET(${G()},$,${ifcStr(name)},$,(${props.map(([k,v])=>E(`IFCPROPERTYSINGLEVALUE(${ifcStr(k)},$,${v},$)`)).join(',')}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${els.join(',')}),${ps})`)};
  const B=v=>`IFCBOOLEAN(${v?'.T.':'.F.'})`,LB=s=>`IFCLABEL(${ifcStr(s)})`,IN=n=>`IFCINTEGER(${Math.round(n)})`;
- const contained=[],byType={};
+ const byType={};
  for(const w of M.walls){const Lw=wlen(w);if(Lw<1)continue;const d=wdir(w),t=T(w).t,base=w.base||0,n0=V.perp(d);
-  const pl=place(plSt,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
+  const pl=place(SO(w).pl,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
   const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
-  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);contained.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
+  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);SO(w).c.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
   pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
   for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
    const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
@@ -95,32 +97,37 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
     el=E(`IFCWINDOW(${G()},$,${ifcStr(WIN_OPS[wn.op]+' vindu')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.WINDOW.,${part},${n>3?ifcStr(n+' fag'):'$'})`);
     pset([el],'Pset_WindowCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(WIN_OPS[wn.op])})`]]);
     pset([el],'DNT_Vindu',[['Hengsling',LB(WIN_OPS[wn.op]+(wn.op==='side'&&n===1?(o.hand==='R'?', høyre':', venstre'):''))],['AntallFag',IN(n)],['SprosserLoddrett',IN(wn.mx||0)],['SprosserVannrett',IN(wn.my||0)],['Ramme',`IFCPOSITIVELENGTHMEASURE(${f(wn.frame||60)})`]])}
-   E(`IFCRELFILLSELEMENT(${G()},$,$,$,${op},${el})`);contained.push(el)}}
- for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0);
-  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${place(plSt,pt(P0.x,P0.y,0),ax,rf)},${shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2))},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);contained.push(roof);
+   E(`IFCRELFILLSELEMENT(${G()},$,$,$,${op},${el})`);SO(w).c.push(el)}}
+ // taket regnes i høyde over 1. etasje: plasseres i sin etasje med etasjehøyden trukket fra
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0),RS=SO(r),rz=-RS.z;
+  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${place(RS.pl,pt(P0.x,P0.y,rz),ax,rf)},${shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2))},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);RS.c.push(roof);
   pset([roof],'Pset_RoofCommon',[['IsExternal',B(true)],['Reference',`IFCIDENTIFIER(${ifcStr(ROOF_MATS[r.mat]?.name||'Tak')})`]]);
   const gables=[];
-  if(S.gable)for(const end of[false,true]){const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(plSt,pt(Pg.x,Pg.y,0),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
-  if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(plSt,pt(Ph.x,Ph.y,0),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
-  if(gables.length){contained.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
- for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(plSt,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));
+  if(S.gable)for(const end of[false,true]){const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(RS.pl,pt(Pg.x,Pg.y,rz),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
+  if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(RS.pl,pt(Ph.x,Ph.y,rz),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
+  if(gables.length){RS.c.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
+ for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(SO(p).pl,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));
   if(p.kind==='pipe'){const prof=p.sq?rectProf(0,0,p.dia,p.dia):E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.dia/2)})`);
-   contained.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,'Pipe',$,'Pipe',${pl},${shape(extrude(prof,h))},$,$)`))}
-  else{const prof=p.round?E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.w/2)})`):rectProf(0,0,p.w,p.d);contained.push(E(`IFCCOLUMN(${G()},$,${p.round?"'Rund stolpe'":"'Stolpe'"},$,$,${pl},${shape(extrude(prof,h))},$,.COLUMN.)`))}}
- for(const fu of M.furn){const L=FURN[fu.type];if(!L)continue;const a=fu.ang*D2R,pl=place(plSt,pt(fu.x,fu.y,0),Z,dir(Math.cos(a),Math.sin(a),0)),[cls,pre]=L.ifc,shp=shape(extrude(rectProf(0,0,fu.w,fu.d),fu.h));
-  contained.push(E(`${cls.toUpperCase()}(${G()},$,${ifcStr(L.name)},$,${pre==='USERDEFINED'?ifcStr(L.name):'$'},${pl},${shp},$,.${pre}.)`))}
+   SO(p).c.push(E(`IFCBUILDINGELEMENTPROXY(${G()},$,'Pipe',$,'Pipe',${pl},${shape(extrude(prof,h))},$,$)`))}
+  else{const prof=p.round?E(`IFCCIRCLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(0,0)},$)`)},${f(p.w/2)})`):rectProf(0,0,p.w,p.d);SO(p).c.push(E(`IFCCOLUMN(${G()},$,${p.round?"'Rund stolpe'":"'Stolpe'"},$,$,${pl},${shape(extrude(prof,h))},$,.COLUMN.)`))}}
+ for(const fu of M.furn){const L=FURN[fu.type];if(!L)continue;const a=fu.ang*D2R,pl=place(SO(fu).pl,pt(fu.x,fu.y,0),Z,dir(Math.cos(a),Math.sin(a),0)),[cls,pre]=L.ifc,shp=shape(extrude(rectProf(0,0,fu.w,fu.d),fu.h));
+  SO(fu).c.push(E(`${cls.toUpperCase()}(${G()},$,${ifcStr(L.name)},$,${pre==='USERDEFINED'?ifcStr(L.name):'$'},${pl},${shp},$,.${pre}.)`))}
  // fundament: ringmur og stripemur som IfcFooting (STRIP_FOOTING), såle som IfcSlab (BASESLAB), peler som IfcPile
  const polyline=r=>{const ps=r.map(p=>pt(p.x,p.y));return E(`IFCPOLYLINE((${ps.join(',')},${ps[0]}))`)};
  for(const f of M.found)for(const s of foundSolids(f)){const prof=s.holes.length?E(`IFCARBITRARYPROFILEDEFWITHVOIDS(.AREA.,$,${polyline(s.outer)},(${s.holes.map(polyline).join(',')}))`):E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${polyline(s.outer)})`);
-  const pl=place(plSt,pt(0,0,s.z0),Z,X),shp=shape(extrude(prof,s.z1-s.z0)),nm=ifcStr(FOUND_KINDS[f.kind]);
-  contained.push(f.kind==='slab'?E(`IFCSLAB(${G()},$,${nm},$,$,${pl},${shp},$,.BASESLAB.)`):f.kind==='piles'?E(`IFCPILE(${G()},$,'Pel',$,$,${pl},${shp},$,.NOTDEFINED.,$)`):E(`IFCFOOTING(${G()},$,${nm},$,$,${pl},${shp},$,.STRIP_FOOTING.)`))}
- const spaces=[],hmin=M.walls.length?Math.min(...M.walls.map(w=>w.height)):2400;
- for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(plSt,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);spaces.push(sp);
+  const pl=place(S0.pl,pt(0,0,s.z0-S0.z),Z,X),shp=shape(extrude(prof,s.z1-s.z0)),nm=ifcStr(FOUND_KINDS[f.kind]);
+  S0.c.push(f.kind==='slab'?E(`IFCSLAB(${G()},$,${nm},$,$,${pl},${shp},$,.BASESLAB.)`):f.kind==='piles'?E(`IFCPILE(${G()},$,'Pel',$,$,${pl},${shp},$,.NOTDEFINED.,$)`):E(`IFCFOOTING(${G()},$,${nm},$,$,${pl},${shp},$,.STRIP_FOOTING.)`))}
+ // dekker: IfcSlab FLOOR i sin etasje, overkant fra etasjens gulv
+ for(const s of M.slabs){const SS=STO[s.lvl]||S0;for(const o of slabSolids(s)){const pl=place(SS.pl,pt(0,0,o.z0-SS.z),Z,X),shp=shape(extrude(E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${polyline(o.outer)})`),o.z1-o.z0));
+  const nm=s.kind==='bjelkelag'?`Bjelkelag ${s.jb}x${s.jh} c/c ${s.cc}`:SLAB_KINDS[s.kind],el=E(`IFCSLAB(${G()},$,${ifcStr(nm)},$,$,${pl},${shp},$,.FLOOR.)`);SS.c.push(el);
+  pset([el],'Pset_SlabCommon',[['IsExternal',B(false)],['Reference',`IFCIDENTIFIER(${ifcStr(SLAB_KINDS[s.kind])})`]])}}
+ for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const lw=M.walls.filter(w=>lvlOf(w)===lvlOf(r)),hmin=lw.length?Math.min(...lw.map(w=>w.height)):2400;
+  const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(SO(r).pl,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);SO(r).sp.push(sp);
   pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);
   const q=E(`IFCELEMENTQUANTITY(${G()},$,'Qto_SpaceBaseQuantities',$,$,(${E(`IFCQUANTITYAREA('NetFloorArea',$,$,${f(g.area/1e6)},$)`)},${E(`IFCQUANTITYLENGTH('NetPerimeter',$,$,${f(g.perim)},$)`)}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${sp}),${q})`)}
- if(spaces.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${st},(${spaces.join(',')}))`);
+ for(const S of Object.values(STO))if(S.sp.length)E(`IFCRELAGGREGATES(${G()},$,$,$,${S.st},(${S.sp.join(',')}))`);
  for(const[k,els]of Object.entries(byType))E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${els.join(',')}),${E(`IFCMATERIAL(${ifcStr(M.types[k].name)},$,$)`)})`);
- if(contained.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${contained.join(',')}),${st})`);
+ for(const S of Object.values(STO))if(S.c.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${S.c.join(',')}),${S.st})`);
  const now=new Date().toISOString().slice(0,19);
  return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
 
@@ -137,7 +144,7 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){}
  showText('Lagring er sperret her. Kopier innholdet og lagre det som '+name,data);return false}
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
-function loadModel(d,handle){const ul=d.underlay;delete d.underlay;hist.push(clone(M));fut.length=0;M=migrate(d);syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+function loadModel(d,handle){const ul=d.underlay;delete d.underlay;hist.push(clone(M));fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}

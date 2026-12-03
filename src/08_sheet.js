@@ -34,15 +34,18 @@ function unionRings(list){if(!list.length)return[];if(!window.polygonClipping)re
 function mainAxis(){const r=M.roofs.find(r=>(r.walls||[]).some(W))||M.roofs[0];let a=0;
  if(r)a=r.ang;else{const ws=M.walls.filter(w=>T(w).ext&&wlen(w)>1),b=(ws.length?ws:M.walls).reduce((p,w)=>!p||wlen(w)>wlen(p)?w:p,null);if(b){const d=wdir(b);a=Math.atan2(d.y,d.x)}}
  const u={x:Math.cos(a),y:Math.sin(a)};return{u,v:V.perp(u)}}
-function bldExtents(ax){const ws=M.walls.filter(w=>T(w).ext&&wlen(w)>1),pts=(ws.length?ws:M.walls.filter(w=>wlen(w)>1)).flatMap(wallPoly);if(!pts.length)return null;
+// Ytterkanter for bygget, eventuelt bare én etasje (lv)
+function bldExtents(ax,lv){const inL=e=>!lv||lvlOf(e)===lv,ws=M.walls.filter(w=>inL(w)&&T(w).ext&&wlen(w)>1),pts=(ws.length?ws:M.walls.filter(w=>inL(w)&&wlen(w)>1)).flatMap(wallPoly);if(!pts.length)return null;
  const E={a0:1e18,a1:-1e18,b0:1e18,b1:-1e18};const add=(p,o)=>{const a=V.dot(p,ax.u),b=V.dot(p,ax.v);o.a0=Math.min(o.a0,a);o.a1=Math.max(o.a1,a);o.b0=Math.min(o.b0,b);o.b1=Math.max(o.b1,b)};
- pts.forEach(p=>add(p,E));const R={...E};M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(p=>add(p,R)));M.posts.forEach(p=>add(p,R));return{...E,R}}
+ pts.forEach(p=>add(p,E));const R={...E};M.roofs.filter(inL).forEach(r=>roofOutline(roofFrame(r)).forEach(p=>add(p,R)));M.posts.filter(inL).forEach(p=>add(p,R));return{...E,R}}
 
 /* ---------- Modellen som flater i 3D (for fasader og snitt) ---------- */
 // look: retningen man ser i (plan). Runde stolper og piper tegnes som bokser vendt mot betrakteren.
 function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],rt={x:look.y,y:-look.x};
  // fundament: prismer med hull. I fasadene vises bare det som er over terreng.
- for(const f of M.found)for(const s of foundSolids(f)){const z0=opt.above?Math.max(s.z0,M.site.ground):s.z0,z1=s.z1;if(z1-z0<1)continue;const o={id:f.id,grp:'found',solid:true},rs=[s.outer,...s.holes];
+ // dekker er også prismer: betong (slabC) skraveres i snittet, bjelkelag (slabB) tegnes med bjelkene
+ const prisms=[...M.found.flatMap(f=>foundSolids(f).map(s=>[f,s,'found'])),...M.slabs.flatMap(sl=>slabSolids(sl).map(s=>[sl,s,sl.kind==='betong'?'slabC':'slabB']))];
+ for(const[f,s,grp]of prisms){const z0=opt.above&&grp==='found'?Math.max(s.z0,M.site.ground):s.z0,z1=s.z1;if(z1-z0<1)continue;const o={id:f.id,grp,solid:true},rs=[s.outer,...s.holes];
   faces.push({rings:rs.map(r=>r.map(p=>P3(p,z0))),...o},{rings:rs.map(r=>r.map(p=>P3(p,z1))),...o});
   for(const r of rs)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];faces.push({rings:[[P3(a,z0),P3(b,z0),P3(b,z1),P3(a,z1)]],...o})}}
  const prism=(ring2,ua,ub,map,o)=>{faces.push({rings:[ring2.map(q=>map(ua,q))],...o},{rings:[ring2.map(q=>map(ub,q))],...o});
@@ -52,7 +55,7 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   const hr=h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]];
   faces.push({rings:[Pts.map(q=>fr(...q)),...holes.map(h=>hr(h).map(q=>fr(...q)))],...o},{rings:[Pts.map(q=>bk(...q)),...holes.map(h=>hr(h).map(q=>bk(...q)))],...o});
   for(const ring of[Pts,...holes.map(hr)])for(let i=0;i<ring.length;i++){const[a0,b0]=ring[i],[a1,b1]=ring[(i+1)%ring.length];faces.push({rings:[[fr(a0,b0),fr(a1,b1),bk(a1,b1),bk(a0,b0)]],...o})}
-  for(const op of M.openings.filter(x=>x.wall===w.id)){const g=openGeom(op,w),z0=op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
+  for(const op of M.openings.filter(x=>x.wall===w.id)){const g=openGeom(op,w),z0=lvlZ(w)+op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
    const Q=(x,y)=>P3(V.add(V.add(w.a,V.mul(d,g.sOf(x))),V.mul(n,nn)),z0+y),rect=(x0,y0,x1,y1)=>[Q(x0,y0),Q(x1,y0),Q(x1,y1),Q(x0,y1)];
    faces.push({rings:[rect(0,0,Wd,Hd)],id:op.id,grp:'open',solid:false});
    const R=(x0,y0,x1,y1,ly='SYNLIG')=>{const r=rect(x0,y0,x1,y1);for(let i=0;i<4;i++)lines.push({a:r[i],b:r[(i+1)%4],ly})};
@@ -70,7 +73,7 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
-  prism(cn,p.z0,p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
+  prism(cn,lvlZ(p)+p.z0,lvlZ(p)+p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
  return{faces,lines}}
 
 /* ---------- Skjulte linjer: synlige deler av alle kanter i en ortografisk visning ---------- */
@@ -128,7 +131,8 @@ function dimChain(D,k,P,d,lineC){let ang=Math.atan2(d.y,d.x);if(ang>Math.PI/2+1e
  for(let i=0;i+1<u.length;i++){const L=u[i+1].s-u[i].s,s=String(Math.round(L)),tw=textW(s,h);lift=tw>L-0.6*k?(lift?0:1.1*h):0;
   D.text(pt(V.add(onL((u[i].s+u[i+1].s)/2),V.mul(n,0.8*k+lift))),s,h,{ang:ang/D2R,al:'c',ly:'MAAL'})}}
 function koteTxt(z){const K=String(M.sheet.kote||'').replace(',','.');if(K!==''&&isFinite(+K))return'c+'+kdec(+K+z/1000);return Math.abs(z)<0.5?'±0,00':(z>0?'+':'-')+kdec(Math.abs(z)/1000)}
-function levels(){const L=[{z:0,n:'Gulv'}];
+// Koter: gulv i hver etasje, gesims og møne, terreng
+function levels(){const L=M.levels.map((l,i)=>({z:l.z,n:M.levels.length>1?'Gulv '+l.name:'Gulv'}));
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,g=F.H+r.thick/Math.cos(a);L.push({z:g,n:'Gesims'});if(r.kind!=='flat')L.push({z:S.top,n:r.kind==='gable'?'Møne':'Topp tak'})}
  L.push({z:M.site.ground,n:'Terreng'});const out=[];for(const l of L.sort((a,b)=>b.z-a.z))if(!out.some(o=>Math.abs(o.z-l.z)<30))out.push(l);return out}
 function koteMarks(D,k,x){for(const l of levels()){const y=l.z;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
@@ -170,12 +174,12 @@ function autoDimMode(a,b,c){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=M
 
 /* ---------- Visninger ---------- */
 // simple: bare bygningsdelene og romtekstene (uten mål, snittmarkering, nordpil og påtegning), til plan-DXF i 1:1
-function viewPlan(k,simple){const D=mkDraw(),pieces=[];
- for(const w of M.walls){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=M.openings.filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
+function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[];
+ for(const w of PL('walls')){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=PL('openings').filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
   let cur=-1e9;const iv=[];for(const[a,b]of ops){iv.push([cur,a]);cur=Math.max(cur,b)}iv.push([cur,1e9]);
   for(const[a,b]of iv){if(b-a<1)continue;const q=clipHalf(clipHalf(P,p=>sv(p)-a),p=>b-sv(p));if(q.length>=3)pieces.push(q.map(pt))}}
  if(pieces.length)D.poly(unionRings(pieces),{fill:POCHE,w:LW.cut,ly:'KONTUR',parts:pieces});
- for(const o of M.openings){const w=W(o.wall);if(!w)continue;const d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,j1=V.add(c,V.mul(d,-h)),j2=V.add(c,V.mul(d,h));
+ for(const o of PL('openings')){const w=W(o.wall);if(!w)continue;const d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,j1=V.add(c,V.mul(d,-h)),j2=V.add(c,V.mul(d,h));
   const L=(a,b,lw=LW.thin)=>D.line(pt(a),pt(b),lw,'SYNLIG');
   if(o.kind==='window'){L(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));L(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));const g=Math.min(t*0.35,30);
    L(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)),LW.vis);L(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)),LW.vis);
@@ -183,28 +187,28 @@ function viewPlan(k,simple){const D=mkDraw(),pieces=[];
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
    L(hf,le,LW.vis);const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    const arc=[];for(let i=0;i<=16;i++){const a=a0+da*i/16;arc.push([hf.x+Math.cos(a)*o.width,hf.y+Math.sin(a)*o.width])}D.poly([arc],{w:LW.thin,open:true,ly:'SYNLIG'})}}
- for(const p of M.posts){const circ=(r,n=28)=>Array.from({length:n},(_,i)=>[p.x+Math.cos(i/n*2*Math.PI)*r,p.y+Math.sin(i/n*2*Math.PI)*r]);
+ for(const p of PL('posts')){const circ=(r,n=28)=>Array.from({length:n},(_,i)=>[p.x+Math.cos(i/n*2*Math.PI)*r,p.y+Math.sin(i/n*2*Math.PI)*r]);
   if(p.kind==='pipe'){const outer=p.sq?postPoly({...p,w:p.dia,d:p.dia}).map(pt):circ(p.dia/2),inner=p.sq?postPoly({...p,w:p.dia*0.6,d:p.dia*0.6}).map(pt):circ(p.dia*0.3);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
- for(const f of M.furn)for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
- for(const r of M.roofs){const F=roofFrame(r);D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
+ for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
+ for(const r of PL('roofs')){const F=roofFrame(r);D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
   if(r.kind==='gable')D.line(pt(P2(F,-F.g1,F.W/2)),pt(P2(F,F.L+F.g2,F.W/2)),LW.thin,'SKJULT','dashdot')}
- for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
+ for(const r of PL('rooms')){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
   if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c'})}
- for(const t of M.texts)D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang});
+ for(const t of PL('texts'))D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang});
  if(simple)return D.L;
- const S=M.sheet,ax=mainAxis(),E=bldExtents(ax);
- if(E&&S.autoDims)planDims(D,k,ax,E);
- if(S.userDims)for(const m of M.dims)if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
+ const S=M.sheet,ax=mainAxis(),E=bldExtents(ax,lv);
+ if(E&&S.autoDims)planDims(D,k,ax,E,lv);
+ if(S.userDims)for(const m of PL('dims'))if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
  const cut=cutLine();if(cut)cutMarks(D,k,cut);
  if(E)northArrow(D,k,V.add(V.mul(ax.u,E.R.a1+20*k),V.mul(ax.v,E.R.b1+18*k)));
- drawAnnots(D,k,'plan');return D.L}
-function planDims(D,k,ax,E){const ext=M.walls.filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
+ drawAnnots(D,k,lv===L0()?'plan':'plan-'+lv);return D.L}
+function planDims(D,k,ax,E,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
  const sides=[{al:'a',fx:'b',at:E.b0,out:-1,far:E.R.b0,d:ax.u},{al:'a',fx:'b',at:E.b1,out:1,far:E.R.b1,d:ax.u},{al:'b',fx:'a',at:E.a0,out:-1,far:E.R.a0,d:ax.v},{al:'b',fx:'a',at:E.a1,out:1,far:E.R.a1,d:ax.v}];
  for(const s of sides){const vals=[s.al==='a'?E.a0:E.b0,s.al==='a'?E.a1:E.b1];
   for(const p of bp)if(Math.abs(p[s.fx]-s.at)<40)vals.push(p[s.al]);
-  for(const o of M.openings){const w=W(o.wall);if(!w||!T(w).ext||Math.abs(V.dot(wdir(w),s.d))<0.99)continue;if(!wallPoly(w).map(L).some(p=>Math.abs(p[s.fx]-s.at)<40))continue;
+  for(const o of PL('openings')){const w=W(o.wall);if(!w||!T(w).ext||Math.abs(V.dot(wdir(w),s.d))<0.99)continue;if(!wallPoly(w).map(L).some(p=>Math.abs(p[s.fx]-s.at)<40))continue;
    const c=openCenter(o),dd=wdir(w);for(const sg of[-1,1])vals.push(L(V.add(c,V.mul(dd,sg*o.width/2)))[s.al])}
   const P=(v,fx)=>s.al==='a'?G(v,fx):G(fx,v),u=[...new Set(vals.map(v=>Math.round(v)))].sort((a,b)=>a-b);
   const lc=(off)=>V.dot(P(0,s.far+s.out*off*k),V.perp(dimDir(s.d)));
@@ -227,10 +231,25 @@ function elevBox(segs,extra=[]){let x0=1e18,x1=-1e18;for(const s of segs)for(con
 function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,facadeKey(e));return D.L}
+// Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
+// Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
+function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
+ for(const s of M.slabs){if(s.kind!=='bjelkelag')continue;const o=slabOutline(s);if(!o)continue;
+  // hvor snittlinjen går gjennom dekket (langs t, i snittets X)
+  const ts=[];for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length],I=inter(c.C,c.t,a,V.sub(b,a));if(!I)continue;const u=V.dot(V.sub(I,a),V.sub(b,a))/Math.max(1,V.dot(V.sub(b,a),V.sub(b,a)));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
+  ts.sort((a,b)=>a-b);if(ts.length<2)continue;const z1=slabTop(s),zf=z1-(+s.floor||0),zj=zf-s.jh,X=sv=>V.dot(V.add(c.C,V.mul(c.t,sv)),rt);
+  for(let i=0;i+1<ts.length;i+=2){const xa=X(ts[i]),xb=X(ts[i+1]);D.line([Math.min(xa,xb),zf],[Math.max(xa,xb),zf],LW.thin,'KONTUR');
+   const jd=joistDir(s),jn=V.perp(jd),dn=V.dot(c.t,jn);
+   if(Math.abs(dn)<0.3){D.poly([[[Math.min(xa,xb),zj],[Math.max(xa,xb),zj],[Math.max(xa,xb),zf],[Math.min(xa,xb),zf]]],{fill:'#e8dcc4',w:LW.thin,ly:'KONTUR'});continue}
+   const hw=s.jb/2/Math.abs(dn);
+   for(const[a]of joistLines(s)){const sv=(V.dot(a,jn)-V.dot(c.C,jn))/dn;if(sv<ts[i]-1||sv>ts[i+1]+1)continue;const xm=X(sv);
+    D.poly([[[xm-hw,zj],[xm+hw,zj],[xm+hw,zf],[xm-hw,zf]]],{fill:POCHE,w:LW.thin,ly:'KONTUR'})}}}}
 function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- const wr=cs.groups.wall||[];if(wr.length){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
- for(const g of['found','wall','roof','post'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'?'#a6a6a6':POCHE,w:LW.cut,ly:'KONTUR'});
+ // gulvstrek ved ±0 bare når 1. etasje ikke har eget dekke
+ const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
+ for(const g of['found','slabC','wall','roof','post'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':POCHE,w:LW.cut,ly:'KONTUR'});
+ if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
  terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,'snitt');return D.L}
@@ -245,7 +264,9 @@ function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb
 function placeItems(L,bb,k,px,py){const P=p=>[px+(p[0]-bb.x0)/k,py+(bb.y1-p[1])/k];
  return L.map(it=>it.t==='l'?{...it,a:P(it.a),b:P(it.b)}:it.t==='p'?{...it,rings:it.rings.map(r=>r.map(P)),parts:it.parts?.map(r=>r.map(P))}:{...it,p:P(it.p),h:it.h/k})}
 function sheetViews(){const k=M.sheet.scale,ax=mainAxis(),out=[];const add=(key,vk,title,L)=>{if(L&&L.length)out.push({key,vk,title,L})};
- add('plan','plan','Plan',viewPlan(k));add('snitt','snitt','Snitt A-A',viewSection(k));
+ // én plan per etasje. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>'.
+ for(const l of M.levels)add('plan',l.id===L0()?'plan':'plan-'+l.id,M.levels.length>1?'Plan '+l.name:'Plan',viewPlan(k,false,l.id));
+ add('snitt','snitt','Snitt A-A',viewSection(k));
  for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),viewFacade(e,k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 function buildSheets(){const S=M.sheet,k=S.scale,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=180,TBH=52,gap=10,pad=8;
@@ -526,6 +547,9 @@ $('#bSheetM').onclick=()=>{closeMenu();showSheets(true)};$('#bPdf').onclick=expo
 $('#bPlanDxf').onclick=async()=>{closeMenu();if(await writeFile(M.name+' plan.dxf',planDXF(),'application/dxf','.dxf',false))toast('Plan eksportert som DXF (mm, 1:1)')};
 // sheets(): place viser hvilke visninger (view) som finnes og hvilket koordinatområde de har, til addAnnot
 Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF:()=>toDXF(),planDXF,showSheets,example:()=>clone(EXAMPLE),
+ // level(id): bytt etasje som vises og tegnes i (nye elementer havner der). Uten id: gir etasjen som vises.
+ level:id=>{if(id)setLevel(id);return curLvl},levels:()=>clone(M.levels),
+ slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const o=slabSolids(s)[0];return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(ringArea(o.outer)/1e6*100)/100}:null},
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde) på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
   return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},

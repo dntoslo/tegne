@@ -4,7 +4,7 @@ const TS={wall:{type:'yv',height:2400,base:0,just:'C',len:3000,ang:0},
  window:{width:1000,height:1000,sill:900,hand:'L',swing:1,win:{op:'side',sashes:2,mx:0,my:0,frame:60}},
  roof:{kind:'gable',pitch:27,ridge:'long',over:{eave:500,g1:400,g2:400},thick:250,mat:'papp',hi:1},
  post:{kind:'post',round:0,sq:0,w:98,d:98,dia:150,z0:0,z1:2400,ang:0,pipeTop:600},
- text:{s:'Rom',h:250},furn:{type:'koye2',ang:0,wall:1,w:800,d:2000,h:1700},found:{kind:'ring',free:0,...FOUND_DEF},
+ text:{s:'Rom',h:250},furn:{type:'koye2',ang:0,wall:1,w:800,d:2000,h:1700},slab:{kind:'bjelkelag',free:0,...SLAB_DEF,edge:'auto'},found:{kind:'ring',free:0,...FOUND_DEF},
  room:{},move:{dx:0,dy:0},rotate:{ang:90,pivot:'a'},dim:{kind:'lin',mode:'a'}};
 let tool='select',hover=null,chain=null,drag=null,act=null,typed='',shift=false,lockDir=null,lockFrom=null,lastOp=null,dimSt=null;
 let mouseM={x:0,y:0},mouseS={x:0,y:0};
@@ -16,9 +16,11 @@ const rnd=p=>({x:Math.round(p.x/10)*10,y:Math.round(p.y/10)*10});
 function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
  if(from&&lockDir){const r=snap(sp,{exclude,skipWalls});let k=V.dot(V.sub(r.p,from),lockDir);if(r.kind==='fri')k=Math.round(k/10)*10;
   return{p:rp(V.add(from,V.mul(lockDir,k))),kind:'laas',guide:r.kind!=='fri'?r.p:null}}
- const pm=toM(sp),tol=10/view.s,ok=w=>!skipWalls.includes(w.id)&&wlen(w)>1;
- const eps=[];for(const w of M.walls)for(const e of['a','b'])if(!exclude.includes(w.id+e))eps.push({x:w[e].x,y:w[e].y,ref:{w:w.id,e}});
- for(const p of M.posts)if(!exclude.includes(p.id))eps.push({x:p.x,y:p.y});
+ const pm=toM(sp),tol=10/view.s,ok=w=>onLvl(w)&&!skipWalls.includes(w.id)&&wlen(w)>1;
+ const eps=[];for(const w of M.walls)if(onLvl(w))for(const e of['a','b'])if(!exclude.includes(w.id+e))eps.push({x:w[e].x,y:w[e].y,ref:{w:w.id,e}});
+ for(const p of M.posts)if(onLvl(p)&&!exclude.includes(p.id))eps.push({x:p.x,y:p.y});
+ // hjørnene i etasjen under (den grå skissen) kan også festes til
+ {const i=lvlIdx(curLvl);if(i>0){const lv=M.levels[i-1].id;for(const w of M.walls)if(lvlOf(w)===lv)for(const e of['a','b'])eps.push({x:w[e].x,y:w[e].y})}}
  let best=null,bd=tol;const cand=(p,kind,extra={})=>{const dd=V.dist(p,pm);if(dd<bd){bd=dd;best={p:rp(p),kind,...extra}}};
  // 1. endepunkter i vegger, stolper og underlag, midtpunkter
  eps.forEach(p=>cand(p,'pkt',p.ref?{ref:p.ref}:{}));
@@ -41,7 +43,7 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
  if(gx||gy){const r=rnd(pm);return{p:{x:gx?gx.x:r.x,y:gy?gy.y:r.y},kind:'linje',guide:gx&&{x:gx.x,y:gx.y},guide2:gy&&{x:gy.x,y:gy.y}}}
  if(from){const v=V.sub(pm,from),L=Math.round(V.len(v)/10)*10;return{p:rp(V.add(from,V.mul(V.norm(v),L))),kind:'fri'}}
  return{p:rnd(pm),kind:'fri'}}
-function endAt(s){let best=null,bd=9;for(const w of M.walls)for(const e of['a','b']){const d=V.dist(toS(w[e]),s);if(d<bd){bd=d;best={w,e}}}return best}
+function endAt(s){let best=null,bd=9;for(const w of M.walls)if(onLvl(w))for(const e of['a','b']){const d=V.dist(toS(w[e]),s);if(d<bd){bd=d;best={w,e}}}return best}
 
 /* ================= Gjenta siste operasjon med nytt tall ================= */
 function setLastOp(o){lastOp=Object.assign(o,{histLen:hist.length,s:{...mouseS}})}
@@ -132,9 +134,20 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPU
   const k=TS.found.kind,ex=M.found.find(f=>f.kind===k&&f.walls.includes(h.w.id));
   if(ex){SEL=[ex.id];changed(false);toast(`${FOUND_KINDS[k]} finnes allerede under denne veggen. Endre den i panelet, eller slett den først.`);return}
   const id=run('addFound',{wall:h.w.id,...foundArgs()});SEL=[id];changed(false);return}
+ if(tool==='slab'){
+  if(act){finishAct();return}
+  if(foundMovePick){foundMovePick=false;const ids=SEL.filter(id=>findEl(id)?.k==='slab');if(ids.length){startMove(ids,snap(s).p);changed(true)}return}
+  if(TS.slab.free){const fd=fdraw||(fdraw={pts:[]}),r=snap(s,{from:fd.pts[fd.pts.length-1]});
+   if(fd.pts.length>=3&&V.dist(r.p,fd.pts[0])<1){finishFdraw();return}
+   if(!fd.pts.length||V.dist(r.p,fd.pts[fd.pts.length-1])>1)fd.pts.push(r.p);typed='';draw();return}
+  const sl=hitSlab(pm);if(sl){SEL=[sl.id];changed(false);drag={type:'group',ids:[sl.id],grab:snap(s).p,s0:s,moved:false};return}
+  const h=hitWall(pm,8);if(!h){SEL=SEL.filter(id=>findEl(id)?.k!=='slab');changed(false);drag={type:'pan',last:s};return}
+  const ex=M.slabs.find(x=>onLvl(x)&&x.walls.includes(h.w.id));
+  if(ex){SEL=[ex.id];changed(false);toast('Etasjen har allerede et dekke under denne veggen. Endre det i panelet, eller slett det først.');return}
+  const id=run('addSlab',{wall:h.w.id,...slabArgs()});SEL=[id];changed(false);return}
  if(tool==='furn'){const g=furnGhost(s,pm),t=TS.furn;run('addFurn',{type:t.type,x:g.x,y:g.y,ang:g.ang,w:t.w,d:t.d,h:t.h});return}
  if(tool==='dim'){dimClick(s,pm);draw();return}
- if(tool==='room'){const g=regionAt(pm);if(!g){toast('Klikk inne i et område som er lukket av vegger');return}const q=M.rooms.find(x=>roomRegion(x)===g);const id=q?q.id:run('addRoom',{x:pm.x,y:pm.y});setTool('select');SEL=[id];changed(false);setTimeout(()=>{const i=$('#props [data-f="name"]');if(i)i.focus()},0);return}
+ if(tool==='room'){const g=regionAt(pm);if(!g){toast('Klikk inne i et område som er lukket av vegger');return}const q=M.rooms.find(x=>onLvl(x)&&roomRegion(x)===g);const id=q?q.id:run('addRoom',{x:pm.x,y:pm.y});setTool('select');SEL=[id];changed(false);setTimeout(()=>{const i=$('#props [data-f="name"]');if(i)i.focus()},0);return}
  if(tool==='move')return downMove(e,s,pm);
  if(tool==='rotate')return downRotate(e,s,pm)});
 function downSelect(e,s,pm,mod){const one=selOne();
@@ -190,12 +203,15 @@ function moveAct(e,s,pm){
 function furnGhost(s,pm){const t=TS.furn,wp=t.wall?furnAtWall(pm,t.w,t.d):null;if(wp)return wp;
  const r=snap(s);return{x:r.p.x,y:r.p.y,ang:+t.ang||0}}
 const foundArgs=()=>{const t=TS.found,a={kind:t.kind};for(const k of Object.keys(FOUND_DEF))a[k]=t[k];return a};
+const slabArgs=()=>{const t=TS.slab,a={kind:t.kind};for(const k of Object.keys(SLAB_DEF))if(t[k]!=null&&t[k]!=='')a[k]=t[k];if(t.edge==='auto')delete a.edge;return a};
 let fdraw=null,foundMovePick=false;
-// Avslutt frihåndstegningen: lukket for ringmur, såle og peler, åpen strek for stripemur
-function finishFdraw(){const fd=fdraw;fdraw=null;typed='';if(!fd)return;const min=TS.found.kind==='stripe'?2:3;
- if(fd.pts.length<min){toast(`${FOUND_KINDS[TS.found.kind]} trenger minst ${min} punkter`);draw();return}
- try{const id=run('addFound',{...foundArgs(),pts:fd.pts});SEL=[id];changed(false)}catch(e){}}
+// Avslutt frihåndstegningen: lukket for ringmur, såle, peler og dekker, åpen strek for stripemur
+function finishFdraw(){const fd=fdraw;fdraw=null;typed='';if(!fd)return;const isSlab=tool==='slab',min=!isSlab&&TS.found.kind==='stripe'?2:3;
+ if(fd.pts.length<min){toast(`${isSlab?'Dekket':FOUND_KINDS[TS.found.kind]} trenger minst ${min} punkter`);draw();return}
+ try{const id=isSlab?run('addSlab',{...slabArgs(),pts:fd.pts}):run('addFound',{...foundArgs(),pts:fd.pts});SEL=[id];changed(false)}catch(e){}}
 function hoverFor(s,pm){
+ if(tool==='slab'&&(TS.slab.free||foundMovePick)){cv.style.cursor='crosshair';const last=fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
+ if(tool==='slab'){const sl=hitSlab(pm);if(sl){hover={slabId:sl.id};cv.style.cursor='move';return}cv.style.cursor='crosshair';hover=null;return}
  if(tool==='found'&&(TS.found.free||foundMovePick)){cv.style.cursor='crosshair';const last=fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
  if(tool==='found'){const fo=hitFound(pm);if(fo){hover={foundId:fo.id};cv.style.cursor='move';return}cv.style.cursor='crosshair';
   const h=hitWall(pm,8),k=TS.found.kind;hover=h&&!M.found.some(f=>f.kind===k&&f.walls.includes(h.w.id))?{found:{...foundArgs(),walls:foundWallsFor(h.w,k).map(w=>w.id)}}:null;return}
@@ -233,7 +249,7 @@ function applyTyped(){const L=parseFloat(typed.replace(',','.'));typed='';if(!is
  if(act&&act.type==='rot'){applyRot(L*D2R);finishAct();return}
  if(act&&(act.type==='move'||act.type==='moveEnd')){const d=dirTo(act.base,hover?hover.p:mouseM);if(V.len(d)<0.5){toast('Pek i retningen du vil flytte, og skriv avstanden');return}applyMove(V.add(act.base,V.mul(d,L)));finishAct();return}
  if(act)return;
- if(tool==='found'&&fdraw&&fdraw.pts.length){const last=fdraw.pts[fdraw.pts.length-1],d=dirTo(last,hover&&hover.p?hover.p:mouseM);if(L>0&&V.len(d)>0.5)fdraw.pts.push(rp(V.add(last,V.mul(d,L))));draw();return}
+ if((tool==='found'||tool==='slab')&&fdraw&&fdraw.pts.length){const last=fdraw.pts[fdraw.pts.length-1],d=dirTo(last,hover&&hover.p?hover.p:mouseM);if(L>0&&V.len(d)>0.5)fdraw.pts.push(rp(V.add(last,V.mul(d,L))));draw();return}
  if(drag&&drag.type==='end'&&drag.moved){const d=dirTo(drag.other,drag.to||mouseM);if(V.len(d)<0.5)return;const p=rp(V.add(drag.other,V.mul(d,L)));setEnd(drag.o,p);const D=drag;drag=null;
   endTx('moveEndpoint',{id:D.w.id,end:D.e,to:p});setLastOp(opEndLen(D.w.id,D.e,D.other,d));lockDir=null;lockFrom=null;changed(false);return}
  if(tool==='wall'&&chain){if(lastValid()&&lastOp.kind==='wall'){redoLast(L);draw();return}
@@ -253,13 +269,13 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(inField)return;
  if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
- if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();setTool('select');SEL=Object.values(LISTS).filter(l=>l!=='annots').flatMap(l=>M[l].map(x=>x.id));changed(false);return}
+ if(mod&&e.key.toLowerCase()==='a'){e.preventDefault();setTool('select');SEL=Object.values(LISTS).filter(l=>l!=='annots'&&l!=='slabs').flatMap(l=>M[l].filter(onLvl).map(x=>x.id));changed(false);return}
  // fundamentvisningen: Enter avslutter frihånd, Esc avbryter, M flytter valgte fundament uten å forlate visningen
- if(tool==='found'){
+ if(tool==='found'||tool==='slab'){const kk=tool==='slab'?'slab':'found',nm=tool==='slab'?'dekket':'fundamentet';
   if(e.key==='Enter'&&fdraw&&!typed){e.preventDefault();finishFdraw();return}
   if(e.key==='Escape'&&(fdraw||foundMovePick)&&!act){fdraw=null;foundMovePick=false;typed='';draw();return}
-  if(!mod&&!e.altKey&&e.key.toLowerCase()==='m'&&!act&&!fdraw){e.preventDefault();if(SEL.some(id=>findEl(id)?.k==='found')){foundMovePick=true;hover=null;toast('Klikk et basispunkt, så der fundamentet skal. Du kan skrive en avstand.')}else toast('Velg et fundament først');draw();return}}
- const typing=(tool==='found'&&fdraw&&fdraw.pts.length)||(tool==='wall'&&chain)||act||(drag&&drag.type==='end'&&drag.moved)||lastValid();
+  if(!mod&&!e.altKey&&e.key.toLowerCase()==='m'&&!act&&!fdraw){e.preventDefault();if(SEL.some(id=>findEl(id)?.k===kk)){foundMovePick=true;hover=null;toast(`Klikk et basispunkt, så der ${nm} skal. Du kan skrive en avstand.`)}else toast(tool==='slab'?'Velg et dekke først':'Velg et fundament først');draw();return}}
+ const typing=((tool==='found'||tool==='slab')&&fdraw&&fdraw.pts.length)||(tool==='wall'&&chain)||act||(drag&&drag.type==='end'&&drag.moved)||lastValid();
  const DG={Period:'.',Comma:',',NumpadDecimal:'.',Minus:'-',NumpadSubtract:'-'},ch=/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):DG[e.code]||(/^[0-9.,-]$/.test(e.key)?e.key:null);
  if(typing&&ch&&!mod){e.preventDefault();typed+=ch;draw();return}
  if(typing&&e.key==='Backspace'&&typed){e.preventDefault();typed=typed.slice(0,-1);draw();return}
@@ -269,10 +285,12 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
   if(drag&&drag.type!=='pan'&&drag.type!=='band'){cancelTx();drag=null;changed(false);return}
   if(tool!=='select'){setTool('select');return}SEL=[];changed(false);return}
  if((e.key==='Delete'||e.key==='Backspace')&&SEL.length&&!act&&!chain){e.preventDefault();run('delete',{ids:[...SEL]});return}
+ // PgUp/PgDn: etasjen over/under
+ if((e.key==='PageUp'||e.key==='PageDown')&&!act&&!chain){e.preventDefault();const i=lvlIdx(curLvl)+(e.key==='PageUp'?1:-1);if(M.levels[i])setLevel(M.levels[i].id);return}
  if(mod||e.altKey)return;
  // Q med bare møbler valgt: drei dem 90° om sitt eget midtpunkt (Shift+Q motsatt vei), uten å bytte verktøy
  if(e.key.toLowerCase()==='q'&&!act&&SEL.length&&SEL.every(id=>findEl(id)?.k==='furn')){e.preventDefault();turnFurn(SEL,e.shiftKey?-90:90);return}
- const k=e.key.toLowerCase(),map={v:'select',w:'wall',l:'wall',d:'door',n:'window',r:'roof',p:'post',x:'text',o:'room',m:'move',q:'rotate',t:'dim',i:'furn',g:'found'};
+ const k=e.key.toLowerCase(),map={v:'select',w:'wall',l:'wall',d:'door',n:'window',r:'roof',p:'post',x:'text',o:'room',m:'move',q:'rotate',t:'dim',i:'furn',g:'found',b:'slab'};
  if(map[k]){setTool(map[k]);return}if(k==='f')fit()});
 let lastClient={x:0,y:0};cv.addEventListener('pointermove',e=>{lastClient={x:e.clientX,y:e.clientY}},true);
 addEventListener('keyup',e=>{shift=e.shiftKey;if(e.key==='Shift'&&lockDir){lockDir=null;lockFrom=null;cv.dispatchEvent(new PointerEvent('pointermove',{clientX:lastClient.x,clientY:lastClient.y}))}});
@@ -286,6 +304,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
   case'roof':h='Klikk på en yttervegg for å legge tak over bygget den hører til. Taket følger veggene når du endrer dem.';break;
   case'post':h=`Klikk for å sette ${TS.post.kind==='pipe'?'en pipe':'en stolpe'}. Fester seg til endepunkter og linjer.`;break;
   case'text':h='Klikk der teksten skal stå. Dobbeltklikk på en tekst for å endre den.';break;
+  case'slab':h=`Dekkevisning for ${esc(LVL(curLvl).name)}. Klikk på et dekke for å endre det, Delete sletter. `+(TS.slab.free?'Klikk hjørnene, klikk på første punkt eller Enter for å lukke.':'Klikk på en yttervegg for nytt dekke under bygget.')+' Esc går tilbake.';break;
   case'found':h='Fundamentvisning. Klikk på et fundament for å endre det, Delete sletter. '+(TS.found.kind==='stripe'?'Klikk på en vegg for ny stripemur.':`Klikk på en yttervegg for ny ${FOUND_KINDS[TS.found.kind].toLowerCase()}.`)+' Esc går tilbake.';break;
   case'furn':h=`Klikk for å sette inn ${esc(FURN[TS.furn.type].name.toLowerCase())}.${TS.furn.wall?' Nær en vegg legges baksiden inntil veggen.':''} Q roterer valgte møbler, M flytter.`;break;
   case'room':h=M.site.autoRooms!==false?'Rom lages automatisk når vegger lukker et område. Klikk i et rom for å gi det nummer og navn.':'Klikk inne i et lukket område for å lage et rom.';break;
