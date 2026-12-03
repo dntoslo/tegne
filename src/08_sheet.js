@@ -65,6 +65,9 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),map=(u,[v,z])=>P3(P2(F,u,v),z);
   prism(S.sec,-F.g1,F.L+F.g2,map,{id:r.id,grp:'roof',solid:true});
   if(!(r.walls||[]).some(W)&&S.gable){prism(S.gable,0,150,map,{id:r.id+'g1',grp:'wall',solid:true});prism(S.gable,F.L-150,F.L,map,{id:r.id+'g2',grp:'wall',solid:true})}}
+ // kledning og tekking som tynne streker på flatene (skjules der andre deler ligger foran)
+ const pm=opt.pattern||'off';if(pm!=='off'){for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))lines.push({a,b,ly:'MONSTER'});
+  for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
   prism(cn,p.z0,p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
@@ -143,6 +146,21 @@ function drawAnnot(D,k,n){{const i0=D.L.length,h=n.h*k;
  else{const d=annDir(n);if(V.dist(n.a,n.b)>1&&Math.abs(V.dot(V.sub(n.b,n.a),d))>1)dimChain(D,k,[n.a,n.b],d,V.dot(n.a,V.perp(dimDir(d)))+n.off)}
  for(const it of D.L.slice(i0))it.ann=n.id}}
 const facadeKey=e=>'fasade-'+compass(e);
+// Materialtekster for hver fasade: kledningen på den lengste veggen mot betrakteren (pil der det ikke er åpninger)
+// og tekkingen på taket (pil på den synlige takflaten). Tekstene står til venstre for bygget.
+function materialNotes(){const ax=mainAxis(),out=[],ext=M.walls.filter(w=>T(w).ext&&wlen(w)>1);if(!ext.length)return out;
+ for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)]){const look=V.mul(e,-1),rt={x:look.y,y:-look.x},X=p=>V.dot(p,rt),vk=facadeKey(e),x0=Math.min(...ext.flatMap(w=>wallPoly(w).map(X)));
+  const w=ext.filter(w=>V.dot(V.mul(V.perp(wdir(w)),outSign(w)),e)>0.7&&cladOf(w)!=='ingen').sort((a,b)=>wlen(b)-wlen(a))[0];
+  if(w){const ops=M.openings.filter(o=>o.wall===w.id),L=wlen(w),d=wdir(w),at=s=>V.add(V.add(w.a,V.mul(d,s)),V.mul(V.perp(d),outSign(w)*T(w).t/2));
+   // pilen peker på veggen så nær teksten (venstre side i visningen) som mulig, utenom åpningene
+   const cand=[0.12,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.88].map(f=>L*f).filter(ss=>!ops.some(o=>Math.abs(ss-o.offset)<o.width/2+150));
+   const s=(cand.length?cand:[L*0.12]).reduce((a,b)=>X(at(b))<X(at(a))?b:a),q=at(s),B=w.base||0,z=B+Math.min(1000,(w.height-B)*0.4);
+   out.push({view:vk,kind:'note',p:{x:r1(X(q)),y:r1(z)},q:{x:r1(x0-600),y:r1(z+700)},s:CLAD[cladOf(w)].name,h:2.5})}
+  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F);let best=null,bd=-1e18;
+   // den synlige takflaten (nærmest betrakteren), og der på punktet nærmest teksten
+   for(const[A,B]of roofTopEdges(r,S))for(const u of[-F.g1+1,F.L*0.15,F.L*0.3,F.L*0.7,F.L*0.85,F.L+F.g2-1]){const p=P2(F,u,(A[0]+B[0])/2),z=(A[1]+B[1])/2,dd=Math.round(V.dot(p,e)/50)*50-X(p)*1e-5-(u<0||u>F.L?0.5:0);if(dd>bd){bd=dd;best={p,z}}}
+   if(best)out.push({view:vk,kind:'note',p:{x:r1(X(best.p)),y:r1(best.z)},q:{x:r1(x0-600),y:r1(S.top+400)},s:(ROOF_MATS[r.mat]?.name||'Tak')+(r.kind==='flat'?'':', '+dec(r.pitch)+'°'),h:2.5})}}
+ return out}
 // Målretning: h vannrett, v loddrett (høyder i snitt og fasader), a langs punktene
 const annDir=n=>n.mode==='h'?{x:1,y:0}:n.mode==='v'?{x:0,y:1}:V.norm(V.sub(n.b,n.a));
 const annNrm=n=>V.perp(dimDir(annDir(n)));
@@ -206,11 +224,11 @@ function cutMarks(D,k,c){for(const[p,sg]of[[c.p1,-1],[c.p2,1]]){const e=V.add(p,
   const lp=V.add(tip,V.mul(c.f,2.8*k));D.text([lp.x,lp.y-1.25*k],'A',3.5*k,{al:'c',bold:true,ly:'SYMBOL'})}
  D.line(pt(V.add(c.p1,V.mul(c.t,-3*k))),pt(V.add(c.p2,V.mul(c.t,3*k))),LW.thin,'SYMBOL','dashdot')}
 function elevBox(segs,extra=[]){let x0=1e18,x1=-1e18;for(const s of segs)for(const p of[s.a,s.b]){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}for(const x of extra){x0=Math.min(x0,x);x1=Math.max(x1,x)}return x0<x1?{x0,x1}:null}
-function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true}),look,null);if(!segs.length)return null;const D=mkDraw();
- for(const s of segs)D.line(s.a,s.b,s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
+function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
+ for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,facadeKey(e));return D.L}
-function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
- for(const s of segs)D.line(s.a,s.b,s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
+function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
+ for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const wr=cs.groups.wall||[];if(wr.length){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
  for(const g of['found','wall','roof','post'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'?'#a6a6a6':POCHE,w:LW.cut,ly:'KONTUR'});
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
@@ -304,7 +322,7 @@ function toPDF(){const sheets=buildSheets(),objs=[],add=s=>{objs.push(s);return 
  return out+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 
 /* ---------- DXF (R12, mm på papiret, ett ark ved siden av det andre) ---------- */
-const DXF_LAYERS={INVENTAR:8,KONTUR:7,SYNLIG:7,TYNN:8,SKJULT:8,SYMBOL:8,MAAL:3,TEKST:7,SKRAVUR:9,TERRENG:7,RAMME:7};
+const DXF_LAYERS={MONSTER:8,INVENTAR:8,KONTUR:7,SYNLIG:7,TYNN:8,SKJULT:8,SYMBOL:8,MAAL:3,TEKST:7,SKRAVUR:9,TERRENG:7,RAMME:7};
 function dxfStr(s){return[...String(s)].map(ch=>{const c=ch.codePointAt(0);return c<128?ch:'\\U+'+c.toString(16).toUpperCase().padStart(4,'0')}).join('')}
 function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[],idx=P.map((_,i)=>i);let guard=0;
  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),inT=(p,a,b,c)=>cross(a,b,p)>=0&&cross(b,c,p)>=0&&cross(c,a,p)>=0;
@@ -485,6 +503,10 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  ${rowS('Retning','cut.dir','<option value="across">På tvers av mønet</option><option value="along">Langs mønet</option>')}
  <div class="row"><label>Fra ${compass(V.mul(nDir,-1))}veggen (mm)</label><input class="num" data-f="cut.pos" placeholder="${c?Math.round(c.pos-c.lo):''} (midt)"></div>
  <div class="lay"><input type="checkbox" id="sFlip"${S.cut.flip?' checked':''}><label for="sFlip">Se mot ${compass(V.mul(nDir,-1))} (ellers mot ${compass(nDir)})</label></div>
+ <h3>Kledning og tekking</h3>
+ ${rowS('Mønster på fasader','pattern','<option value="full">Fullt mønster</option><option value="corner">Bare ved hjørnene</option><option value="off">Av</option>')}
+ <div class="btns"><button data-a="matnotes">${M.annots.some(n=>n.auto==='mat')?'Oppdater materialtekster':'Lag materialtekster på fasadene'}</button></div>
+ <p class="muted">Kledningen velges på veggtypen (Prosjekt) eller på hver vegg, tekkingen på taket. Materialtekstene er vanlige merknader som kan flyttes, endres eller slettes.</p>
  <h3>Mål</h3>
  <div class="lay"><input type="checkbox" id="sAuto"${S.autoDims?' checked':''}><label for="sAuto">Automatiske mål rundt bygget</label></div>
  <div class="lay"><input type="checkbox" id="sUser"${S.userDims?' checked':''}><label for="sUser">Ta med mål tegnet i planen</label></div>
@@ -496,6 +518,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
  $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});
+ P.querySelector('[data-a=matnotes]').onclick=e=>{e.currentTarget.blur();const n=run('addMaterialNotes',{});toast(n?n+' materialtekster lagt på fasadene':'Fant ingen kledning eller tekking å skrive')};
  P.querySelector('[data-a=pdf]').onclick=exportPDF;P.querySelector('[data-a=dxf]').onclick=exportDXF;P.querySelector('[data-a=back]').onclick=()=>showSheets(false)}
 async function exportPDF(){closeMenu();if(await writeFile(M.name+' tegninger.pdf',toPDF(),'application/pdf','.pdf',false))toast('PDF eksportert')}
 async function exportDXF(){closeMenu();if(await writeFile(M.name+' tegninger.dxf',toDXF(),'application/dxf','.dxf',false))toast('DXF eksportert')}

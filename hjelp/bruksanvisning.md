@@ -87,6 +87,16 @@ Trykk **I** og velg i galleriet: køyer, senger, bord, benker, stoler, vedovner 
 
 Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.
 
+## Kledning og tekking
+
+Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øverst til høyre. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.
+
+- **Kledning** velges på veggtypen under **Prosjekt → Veggtyper** (klikk på tomt område i planen for å se Prosjekt): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.
+- **Én vegg med annen kledning:** velg veggen og velg **Kledning** i panelet. «Som veggtypen» går tilbake til veggtypens kledning.
+- **Tekking** velges på taket (Tekking): takpapp, torvtak, stålplater, skifer eller takstein.
+- **På tegningsarket** velger du **Mønster på fasader**: fullt mønster, bare ved hjørnene eller av. Knappen **Lag materialtekster på fasadene** legger en merknad for kledning og tekking på hver fasade. Trykker du igjen, erstattes de. De kan flyttes, endres og slettes som andre påtegninger.
+- I DXF ligger mønsteret på et eget lag, MONSTER.
+
 ## 3D og fasader
 
 Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene. Du kan klikke på ting i 3D for å velge dem.

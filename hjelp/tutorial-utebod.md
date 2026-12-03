@@ -90,9 +90,11 @@ Velg et møbel og trykk **Q** for å dreie det 90°. Mål og vinkel endres i pan
 
 ## 9. Lag tegningsarket
 
-Klikk **Tegningsark** øverst. Programmet lager plan, snitt og fasader i 1:100 på et A3-ark, med mål, koter og tegningshode. Fyll inn tegningshodet i panelet til høyre, for eksempel **Adresse**.
+Klikk **Tegningsark** øverst. Programmet lager plan, snitt og fasader i 1:100 på et A3-ark, med mål, koter og tegningshode. Fasadene viser laften som liggende streker og takpappen som baner, fordi kledningen følger veggtypen og tekkingen følger taket. Fyll inn tegningshodet i panelet til høyre, for eksempel **Adresse**.
 
-Legg til en merknad: trykk **P** (Merknad med pil), skriv teksten i feltet **Tekst**, klikk der pilen skal peke, og klikk der teksten skal stå. Du ser merknaden under musa før du klikker.
+Klikk **Lag materialtekster på fasadene** under Kledning og tekking. Hver fasade får en merknad for kledningen («Laft») og en for tekkingen («Takpapp, 10°»).
+
+Legg til en egen merknad: trykk **P** (Merknad med pil), skriv teksten i feltet **Tekst**, klikk der pilen skal peke, og klikk der teksten skal stå. Du ser merknaden under musa før du klikker.
 
 ![Merknad på arket](bilder/12-merknad.jpg)
 

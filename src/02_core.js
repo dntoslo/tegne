@@ -37,13 +37,13 @@ const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med s
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
 const SHEET_SCALES=[50,100,200];
-const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
+const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
 const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',annot:'annots'};
 const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',annot:'påtegning'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
- m.types=m.types||clone(TYPES);m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
+ m.types=m.types||clone(TYPES);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
@@ -187,7 +187,7 @@ function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.len
 const CMD={
  addWall({a,b,type,height,base}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
   const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base)};M.walls.push(w);return w.id},
- updateWall({id,type,height,base,length,a,b,join=true}){const w=need(W(id),'Fant ikke vegg '+id);
+ updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(clad!=null){need(clad===''||CLAD[clad],'Ukjent kledning '+clad);if(clad==='')delete w.clad;else w.clad=clad}
   if(type){need(M.types[type],'Ukjent veggtype');w.type=type}if(height!=null)w.height=+height;if(base!=null)w.base=+base;
   if(a)moveEnd(w,'a',a,join);if(b)moveEnd(w,'b',b,join);if(length)moveEnd(w,'b',V.add(w.a,V.mul(wdir(w),+length)),join);clampOpenings(w)},
  moveEndpoint({id,end,to,join=true}){moveEnd(need(W(id),'Fant ikke vegg '+id),end,to,join)},
@@ -247,6 +247,8 @@ const CMD={
   for(const k of['w','depth','thick','size','cc','inset']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&(k==='depth'||k==='inset'?v>=0:v>0),'Ugyldig verdi for '+k);f[k]=v}
   if(p.top!=null){const v=String(p.top).trim().replace(',','.');need(v===''||isFinite(+v),'Overkant må være et tall i mm eller tom');f.top=v===''?'':+v}
   if(p.round!=null)f.round=+p.round?1:0;if(p.walls){f.walls=p.walls.filter(x=>W(x));delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
+ // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
+ addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
  addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),'kind må være text, note eller dim');need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
   const P=v=>v&&{x:r1(+v.x),y:r1(+v.y)},n={id:uid('a'),view:String(view),kind,h:num(h,2.5)};
   if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=num(off,800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
@@ -255,11 +257,12 @@ const CMD={
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null)n.off=+u.off;if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){(ids||[id]).forEach(delElement)},
  setName({name}){M.name=String(name)},
- setType({key,name,t,c,ext}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false});if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
+ setType({key,name,t,c,ext,clad,cladW}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});if(clad!=null){need(CLAD[clad],'Ukjent kledning '+clad);ty.clad=clad}if(cladW!=null){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
  setSheet({cut,...p}){const S=M.sheet;
   for(const k of['owner','addr','gnr','kommune','drawn','date','rev','nr','kote'])if(p[k]!=null)S[k]=String(p[k]).trim();
   if(S.kote!==''&&!isFinite(+S.kote.replace(',','.')))throw new Error('Kote for gulv må være et tall (meter over havet) eller tom');
   if(p.format!=null){need(SHEET_FORMATS[p.format],'Ukjent arkformat '+p.format);S.format=p.format}
+  if(p.pattern!=null){need(['full','corner','off'].includes(p.pattern),'Mønster må være full, corner eller off');S.pattern=p.pattern}
   if(p.scale!=null){need(SHEET_SCALES.includes(+p.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));S.scale=+p.scale}
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}

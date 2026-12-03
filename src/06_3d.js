@@ -86,6 +86,10 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
  let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
  for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
   const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,m);ops.forEach(o=>buildOpening(o,w,red))}
+ // kledning og tekking som tynne grå streker i fasadevisningene (samme mønster som tegningsarket)
+ {const pm=patternMode()==='off'?'off':'full',pts=[];for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))pts.push(M3({x:a[0],y:a[1]},a[2]),M3({x:b[0],y:b[1]},b[2]));
+  for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))pts.push(M3({x:a[0],y:a[1]},a[2]),M3({x:b[0],y:b[1]},b[2]));
+  if(pts.length){R.patMat=R.patMat||new THREE.LineBasicMaterial({color:0x8a8d91});const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),R.patMat);l.userData.edge=true;l.visible=R.mode!=='3d';R.grp.add(l)}}
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
   roofOutline(F).forEach(add);
   const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);

@@ -1,0 +1,45 @@
+/* ================= Kledning og tekking: mønster på fasadene =================
+ Kledningen ligger på veggtypen (type.clad, type.cladW = bordbredde/stokkhøyde) og kan overstyres per vegg (w.clad).
+ Mønsteret lages som streker på yttersiden av veggene og oppå takflatene i 3D (mm), og går gjennom samme
+ beregning av synlige linjer som fasadene. mode: 'full' eller 'corner' (bare 700 mm inn fra hvert hjørne/gavl).
+ Bare deklarasjoner her: filen lastes før 02_core.js. */
+const CLAD={ingen:{name:'Ingen'},liggende:{name:'Liggende kledning',w:150},staaende:{name:'Stående dobbelfals',w:200},
+ tommermann:{name:'Tømmermannskledning',w:200},laft:{name:'Laft',w:200},plater:{name:'Plater',w:1200},puss:{name:'Pusset mur'}};
+const CLAD_TYPE_DEF={yv:'liggende',lv:'laft',iv:'ingen',gm:'puss'};
+const cladOf=w=>w.clad||T(w).clad||'ingen';
+const cladW=w=>+(T(w).cladW||CLAD[cladOf(w)]?.w||150);
+// Skjæring mellom en rett strek (x = c eller z = c) og ringer (even-odd): gir intervallene som ligger inne i flaten
+function scanRings(rings,c,vert){const xs=[];for(const r of rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],ka=vert?a[0]:a[1],kb=vert?b[0]:b[1];
+  if((ka>c)!==(kb>c)){const t=(c-ka)/(kb-ka);xs.push(vert?a[1]+(b[1]-a[1])*t:a[0]+(b[0]-a[0])*t)}}
+ xs.sort((a,b)=>a-b);const out=[];for(let i=0;i+1<xs.length;i+=2)if(xs[i+1]-xs[i]>1)out.push([xs[i],xs[i+1]]);return out}
+// Begrens intervaller til et område [lo,hi] (for 'corner')
+const clipIv=(iv,lo,hi)=>iv.map(([a,b])=>[Math.max(a,lo),Math.min(b,hi)]).filter(([a,b])=>b-a>1);
+// Kledningsstreker på yttersiden av en vegg: [[x,y,z],[x,y,z]]
+function wallPatternSegs(w,mode){const c=cladOf(w);if(!mode||mode==='off'||c==='ingen'||c==='puss'||!CLAD[c])return[];const pr=wallProfile(w);if(!pr)return[];
+ const{t,d,n,Pts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
+ const outer=Pts.map(([s,z])=>[rm(s),z]),rings=[outer,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
+ const s0=Math.min(...outer.map(p=>p[0])),s1=Math.max(...outer.map(p=>p[0])),z1=Math.max(...outer.map(p=>p[1])),cw=700;
+ const P=(s,z)=>{const q=V.add(V.add(w.a,V.mul(d,s)),V.mul(n,off));return[q.x,q.y,z]},segs=[];
+ const hz=z=>{let iv=scanRings(rings,z,false);if(mode==='corner')iv=[...clipIv(iv,s0,s0+cw),...clipIv(iv,s1-cw,s1)];for(const[a,b]of iv)segs.push([P(a,z),P(b,z)])};
+ const vt=s=>{if(mode==='corner'&&s>s0+cw&&s<s1-cw)return;for(const[a,b]of scanRings(rings,s,true))segs.push([P(s,a),P(s,b)])};
+ if(c==='liggende'||c==='laft')for(let z=B+W;z<z1-1;z+=W)hz(z);
+ if(c==='staaende')for(let s=s0+W;s<s1-1;s+=W)vt(s);
+ if(c==='tommermann')for(let s=s0+W;s<s1-1;s+=W){vt(s);if(s+W*0.3<s1-1)vt(s+W*0.3)}
+ if(c==='plater'){for(let s=s0+W;s<s1-1;s+=W)vt(s);for(let z=B+2400;z<z1-1;z+=2400)hz(z)}
+ return segs}
+// Øverste flater på taket: kantene i tverrsnittet som ligger på oversiden
+function roofTopEdges(r,S){return r.kind==='gable'?[[S.sec[5],S.sec[4]],[S.sec[4],S.sec[3]]]:[[S.sec[3],S.sec[2]]]}
+// Tekkingsstreker oppå taket
+function roofPatternSegs(r,mode){if(!mode||mode==='off')return[];const F=roofFrame(r),S=roofSection(r,F),u0=-F.g1,u1=F.L+F.g2,segs=[],cw=900;
+ const inU=u=>mode!=='corner'||u<u0+cw||u>u1-cw;
+ for(const[A,B]of roofTopEdges(r,S)){const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<1)continue;
+  const P=(u,dd)=>{const v=A[0]+(B[0]-A[0])*dd/L,z=A[1]+(B[1]-A[1])*dd/L+1,p=P2(F,u,v);return[p.x,p.y,z]};
+  const along=(dd,ua=u0,ub=u1)=>{if(mode==='corner'){if(ua<u0+cw)segs.push([P(ua,dd),P(Math.min(ub,u0+cw),dd)]);if(ub>u1-cw)segs.push([P(Math.max(ua,u1-cw),dd),P(ub,dd)])}else segs.push([P(ua,dd),P(ub,dd)])};
+  const fall=(u,da=0,db=L)=>{if(inU(u))segs.push([P(u,da),P(u,db)])};
+  if(r.mat==='stal')for(let u=u0+300;u<u1-1;u+=300)fall(u);
+  if(r.mat==='papp')for(let dd=900;dd<L-1;dd+=900)along(dd);
+  if(r.mat==='stein'){for(let dd=350;dd<L-1;dd+=350)along(dd);for(let u=u0+300;u<u1-1;u+=300)fall(u)}
+  if(r.mat==='skifer'){let k=0;for(let dd=0;dd<L-1;dd+=250,k++){if(dd>0)along(dd);for(let u=u0+(k%2?150:300);u<u1-1;u+=300)fall(u,dd,Math.min(L,dd+250))}}
+  if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let u=u0+(k%2?200:400);u<u1-1;u+=400)fall(u,dd,Math.min(L,dd+90))}}
+ return segs}
+const patternMode=()=>M.sheet&&M.sheet.pattern||'full';

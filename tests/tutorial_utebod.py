@@ -100,11 +100,14 @@ async def main():
         def scr(view,X,Y):
             q=[q for q in sh[0]['place'] if q['view']==view][0]; px,py,pw,ph=q['paper']; k=pw/max(1,(q['x1']-q['x0']))
             return bb['x']+(px+(X-q['x0'])*k)/sh[0]['W']*bb['width'], bb['y']+(py+(q['y1']-Y)*k)/sh[0]['H']*bb['height']
+        await pg.click('#props [data-a=matnotes]'); await pg.wait_for_timeout(400)
+        ok(sum(1 for a in (await Mo())['annots'] if a.get('auto')=='mat')==8, 'materialtekster på fasadene (laft og takpapp)')
+        sh=await pg.evaluate('DNTTegn.sheets()'); bb=await svgEl.bounding_box()  # tekstene endrer plasseringen på arket
         await pg.keyboard.press('p'); await pg.fill('#annS','Peler til fjell, boltes'); await pg.press('#annS','Tab')
-        x,y=scr('fasade-sør',300,-500); await pg.mouse.move(x,y,steps=3); await pg.mouse.click(x,y)
-        x,y=scr('fasade-sør',-1200,1200); await pg.mouse.move(x,y,steps=3); await shot('12-merknad')
+        x,y=scr('fasade-sør',300,-300); await pg.mouse.move(x,y,steps=3); await pg.mouse.click(x,y)
+        x,y=scr('fasade-sør',-700,-1000); await pg.mouse.move(x,y,steps=3); await shot('12-merknad')
         await pg.mouse.click(x,y); await pg.keyboard.press(' '); await pg.wait_for_timeout(300)
-        m=await Mo(); ok(len(m['annots'])==1 and m['annots'][0]['kind']=='note', 'merknad med pil på sørfasaden')
+        m=await Mo(); ok(sum(1 for a in m['annots'] if not a.get('auto'))==1 and m['annots'][-1]['kind']=='note', 'merknad med pil på sørfasaden')
         await shot('13-tegningsark')
         sh=await pg.evaluate('DNTTegn.sheets()'); svg=sh[0]['svg']
         ok(len(sh)==1 and 'FASADE MOT SØR' in svg and 'Utebod' in svg and '3000' in svg and '2400' in svg, 'tegningsarket har plan, snitt, fasader og målene 3000 og 2400')

@@ -310,6 +310,52 @@ function foundSolids(f){const ws=fwalls(f),z1=foundTop(f),z0=Math.min(foundBot(f
 // Vegger et fundament skal ligge under når man klikker på en vegg
 function foundWallsFor(w,kind){if(kind==='stripe')return[w];const ws=connected(w).filter(x=>T(x).ext);return ws.length?ws:connected(w)}
 
+/* ================= Kledning og tekking: mønster på fasadene =================
+ Kledningen ligger på veggtypen (type.clad, type.cladW = bordbredde/stokkhøyde) og kan overstyres per vegg (w.clad).
+ Mønsteret lages som streker på yttersiden av veggene og oppå takflatene i 3D (mm), og går gjennom samme
+ beregning av synlige linjer som fasadene. mode: 'full' eller 'corner' (bare 700 mm inn fra hvert hjørne/gavl).
+ Bare deklarasjoner her: filen lastes før 02_core.js. */
+const CLAD={ingen:{name:'Ingen'},liggende:{name:'Liggende kledning',w:150},staaende:{name:'Stående dobbelfals',w:200},
+ tommermann:{name:'Tømmermannskledning',w:200},laft:{name:'Laft',w:200},plater:{name:'Plater',w:1200},puss:{name:'Pusset mur'}};
+const CLAD_TYPE_DEF={yv:'liggende',lv:'laft',iv:'ingen',gm:'puss'};
+const cladOf=w=>w.clad||T(w).clad||'ingen';
+const cladW=w=>+(T(w).cladW||CLAD[cladOf(w)]?.w||150);
+// Skjæring mellom en rett strek (x = c eller z = c) og ringer (even-odd): gir intervallene som ligger inne i flaten
+function scanRings(rings,c,vert){const xs=[];for(const r of rings)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],ka=vert?a[0]:a[1],kb=vert?b[0]:b[1];
+  if((ka>c)!==(kb>c)){const t=(c-ka)/(kb-ka);xs.push(vert?a[1]+(b[1]-a[1])*t:a[0]+(b[0]-a[0])*t)}}
+ xs.sort((a,b)=>a-b);const out=[];for(let i=0;i+1<xs.length;i+=2)if(xs[i+1]-xs[i]>1)out.push([xs[i],xs[i+1]]);return out}
+// Begrens intervaller til et område [lo,hi] (for 'corner')
+const clipIv=(iv,lo,hi)=>iv.map(([a,b])=>[Math.max(a,lo),Math.min(b,hi)]).filter(([a,b])=>b-a>1);
+// Kledningsstreker på yttersiden av en vegg: [[x,y,z],[x,y,z]]
+function wallPatternSegs(w,mode){const c=cladOf(w);if(!mode||mode==='off'||c==='ingen'||c==='puss'||!CLAD[c])return[];const pr=wallProfile(w);if(!pr)return[];
+ const{t,d,n,Pts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
+ const outer=Pts.map(([s,z])=>[rm(s),z]),rings=[outer,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
+ const s0=Math.min(...outer.map(p=>p[0])),s1=Math.max(...outer.map(p=>p[0])),z1=Math.max(...outer.map(p=>p[1])),cw=700;
+ const P=(s,z)=>{const q=V.add(V.add(w.a,V.mul(d,s)),V.mul(n,off));return[q.x,q.y,z]},segs=[];
+ const hz=z=>{let iv=scanRings(rings,z,false);if(mode==='corner')iv=[...clipIv(iv,s0,s0+cw),...clipIv(iv,s1-cw,s1)];for(const[a,b]of iv)segs.push([P(a,z),P(b,z)])};
+ const vt=s=>{if(mode==='corner'&&s>s0+cw&&s<s1-cw)return;for(const[a,b]of scanRings(rings,s,true))segs.push([P(s,a),P(s,b)])};
+ if(c==='liggende'||c==='laft')for(let z=B+W;z<z1-1;z+=W)hz(z);
+ if(c==='staaende')for(let s=s0+W;s<s1-1;s+=W)vt(s);
+ if(c==='tommermann')for(let s=s0+W;s<s1-1;s+=W){vt(s);if(s+W*0.3<s1-1)vt(s+W*0.3)}
+ if(c==='plater'){for(let s=s0+W;s<s1-1;s+=W)vt(s);for(let z=B+2400;z<z1-1;z+=2400)hz(z)}
+ return segs}
+// Øverste flater på taket: kantene i tverrsnittet som ligger på oversiden
+function roofTopEdges(r,S){return r.kind==='gable'?[[S.sec[5],S.sec[4]],[S.sec[4],S.sec[3]]]:[[S.sec[3],S.sec[2]]]}
+// Tekkingsstreker oppå taket
+function roofPatternSegs(r,mode){if(!mode||mode==='off')return[];const F=roofFrame(r),S=roofSection(r,F),u0=-F.g1,u1=F.L+F.g2,segs=[],cw=900;
+ const inU=u=>mode!=='corner'||u<u0+cw||u>u1-cw;
+ for(const[A,B]of roofTopEdges(r,S)){const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<1)continue;
+  const P=(u,dd)=>{const v=A[0]+(B[0]-A[0])*dd/L,z=A[1]+(B[1]-A[1])*dd/L+1,p=P2(F,u,v);return[p.x,p.y,z]};
+  const along=(dd,ua=u0,ub=u1)=>{if(mode==='corner'){if(ua<u0+cw)segs.push([P(ua,dd),P(Math.min(ub,u0+cw),dd)]);if(ub>u1-cw)segs.push([P(Math.max(ua,u1-cw),dd),P(ub,dd)])}else segs.push([P(ua,dd),P(ub,dd)])};
+  const fall=(u,da=0,db=L)=>{if(inU(u))segs.push([P(u,da),P(u,db)])};
+  if(r.mat==='stal')for(let u=u0+300;u<u1-1;u+=300)fall(u);
+  if(r.mat==='papp')for(let dd=900;dd<L-1;dd+=900)along(dd);
+  if(r.mat==='stein'){for(let dd=350;dd<L-1;dd+=350)along(dd);for(let u=u0+300;u<u1-1;u+=300)fall(u)}
+  if(r.mat==='skifer'){let k=0;for(let dd=0;dd<L-1;dd+=250,k++){if(dd>0)along(dd);for(let u=u0+(k%2?150:300);u<u1-1;u+=300)fall(u,dd,Math.min(L,dd+250))}}
+  if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let u=u0+(k%2?200:400);u<u1-1;u+=400)fall(u,dd,Math.min(L,dd+90))}}
+ return segs}
+const patternMode=()=>M.sheet&&M.sheet.pattern||'full';
+
 /* ================= Grunnleggende verktøy ================= */
 const $=s=>document.querySelector(s);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -349,13 +395,13 @@ const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med s
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
 const SHEET_SCALES=[50,100,200];
-const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
+const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
 const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',annot:'annots'};
 const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',annot:'påtegning'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
- m.types=m.types||clone(TYPES);m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
+ m.types=m.types||clone(TYPES);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
@@ -499,7 +545,7 @@ function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.len
 const CMD={
  addWall({a,b,type,height,base}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
   const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base)};M.walls.push(w);return w.id},
- updateWall({id,type,height,base,length,a,b,join=true}){const w=need(W(id),'Fant ikke vegg '+id);
+ updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(clad!=null){need(clad===''||CLAD[clad],'Ukjent kledning '+clad);if(clad==='')delete w.clad;else w.clad=clad}
   if(type){need(M.types[type],'Ukjent veggtype');w.type=type}if(height!=null)w.height=+height;if(base!=null)w.base=+base;
   if(a)moveEnd(w,'a',a,join);if(b)moveEnd(w,'b',b,join);if(length)moveEnd(w,'b',V.add(w.a,V.mul(wdir(w),+length)),join);clampOpenings(w)},
  moveEndpoint({id,end,to,join=true}){moveEnd(need(W(id),'Fant ikke vegg '+id),end,to,join)},
@@ -559,6 +605,8 @@ const CMD={
   for(const k of['w','depth','thick','size','cc','inset']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&(k==='depth'||k==='inset'?v>=0:v>0),'Ugyldig verdi for '+k);f[k]=v}
   if(p.top!=null){const v=String(p.top).trim().replace(',','.');need(v===''||isFinite(+v),'Overkant må være et tall i mm eller tom');f.top=v===''?'':+v}
   if(p.round!=null)f.round=+p.round?1:0;if(p.walls){f.walls=p.walls.filter(x=>W(x));delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
+ // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
+ addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
  addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),'kind må være text, note eller dim');need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
   const P=v=>v&&{x:r1(+v.x),y:r1(+v.y)},n={id:uid('a'),view:String(view),kind,h:num(h,2.5)};
   if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=num(off,800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
@@ -567,11 +615,12 @@ const CMD={
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null)n.off=+u.off;if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){(ids||[id]).forEach(delElement)},
  setName({name}){M.name=String(name)},
- setType({key,name,t,c,ext}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false});if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
+ setType({key,name,t,c,ext,clad,cladW}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});if(clad!=null){need(CLAD[clad],'Ukjent kledning '+clad);ty.clad=clad}if(cladW!=null){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}if(name)ty.name=name;if(t)ty.t=+t;if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
  setSheet({cut,...p}){const S=M.sheet;
   for(const k of['owner','addr','gnr','kommune','drawn','date','rev','nr','kote'])if(p[k]!=null)S[k]=String(p[k]).trim();
   if(S.kote!==''&&!isFinite(+S.kote.replace(',','.')))throw new Error('Kote for gulv må være et tall (meter over havet) eller tom');
   if(p.format!=null){need(SHEET_FORMATS[p.format],'Ukjent arkformat '+p.format);S.format=p.format}
+  if(p.pattern!=null){need(['full','corner','off'].includes(p.pattern),'Mønster må være full, corner eller off');S.pattern=p.pattern}
   if(p.scale!=null){need(SHEET_SCALES.includes(+p.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));S.scale=+p.scale}
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
@@ -1226,11 +1275,12 @@ function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
  P.innerHTML=`<h2>Vegg</h2>${rowS('Type','type',typeOpts(w.type))}
   <div class="row"><label>Lengde (mm)</label><input class="num" type="number" step="10" data-f="length" value="${Math.round(wlen(w))}"></div>
   ${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
+  ${rowS('Kledning','clad',`<option value="">Som veggtypen (${esc(CLAD[T(w).clad||'ingen']?.name||'Ingen')})</option>`+opts(CLAD,w.clad))}
   <div class="row"><label>Retning</label><span class="num">${dec(ang)}°</span></div>
   <div class="row"><label>Start x / y</label><span class="num">${fmt(w.a.x)} / ${fmt(w.a.y)}</span></div>
   <div class="btns"><button data-a="door">Sett inn dør midt på</button><button data-a="window">Sett inn vindu midt på</button><button class="danger" data-a="del">Slett</button></div>
   <p class="muted">Lengden endres fra startpunktet. Vegger som henger i enden, eller står mot veggen, følger med.</p>`;
- bindForm(P,{...w,length:Math.round(wlen(w))},(path,v)=>run('updateWall',{id:w.id,[path]:v}));
+ bindForm(P,{...w,clad:w.clad||'',length:Math.round(wlen(w))},(path,v)=>run('updateWall',{id:w.id,[path]:v}));
  P.querySelector('[data-a=door]').onclick=()=>run('addOpening',{wall:w.id,kind:'door',...clone(TS.door)});
  P.querySelector('[data-a=window]').onclick=()=>run('addOpening',{wall:w.id,kind:'window',...clone(TS.window)});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:w.id})}
@@ -1295,17 +1345,21 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
  <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr><tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
  <h3>Veggtyper</h3>
- <table><tbody>${Object.entries(M.types).map(([k,t])=>`<tr><td><span class="chip" style="background:${esc(t.c)}"></span>${esc(t.name)}</td><td class="num"><input class="num" style="width:76px;min-height:28px" data-ty="${esc(k)}" type="number" step="1" value="${t.t}"> mm</td></tr>`).join('')}</tbody></table>
+ <table><tbody>${Object.entries(M.types).map(([k,t])=>`<tr><td><span class="chip" style="background:${esc(t.c)}"></span>${esc(t.name)}</td><td class="num"><input class="num" style="width:76px;min-height:28px" data-ty="${esc(k)}" type="number" step="1" value="${t.t}"> mm</td></tr>
+  <tr><td colspan="2" style="padding-bottom:8px"><select style="min-height:28px;padding:2px 6px" data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${CLAD[t.clad]?.w?` <input class="num" style="width:66px;min-height:28px" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||CLAD[t.clad].w}" aria-label="Bordbredde"> mm ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}`:''}</td></tr>`).join('')}</tbody></table>
+ <p class="muted">Kledningen vises som mønster på fasadene og i tegningsarket. Den kan overstyres på hver vegg.</p>
  <h3>Tomt</h3>${rowN('Terreng (mm)','ground',10)}
  <p class="muted">Terreng er høyden på bakken i forhold til gulvet, og vises som bakkelinje på fasadene.</p>`;
  bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
- P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>run('setType',{key:i.dataset.ty,t:+i.value}))}
+ P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>run('setType',{key:i.dataset.ty,t:+i.value}));
+ P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
+ P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tw,cladW:+i.value})}catch(e){}})}
 
 /* ================= Eksempel: Slettningsbu sikringshytte (tegnet opp fra tegning 1996 via kommando-API-et) ================= */
 const EXAMPLE={"name":"Slettningsbu sikringshytte","walls":[{"id":"v1cf9w3","a":{"x":50,"y":50},"b":{"x":7950,"y":50},"type":"yv96","height":2100,"base":-270},{"id":"vw3c64s","a":{"x":7950,"y":50},"b":{"x":7950,"y":4950},"type":"yv96","height":2100,"base":-270},{"id":"vxcnof3","a":{"x":7950,"y":4950},"b":{"x":50,"y":4950},"type":"yv96","height":2100,"base":-270},{"id":"vhw1wjh","a":{"x":50,"y":4950},"b":{"x":50,"y":50},"type":"yv96","height":2100,"base":-270},{"id":"v4pcmit","a":{"x":3150,"y":100},"b":{"x":3150,"y":2900},"type":"iv96","height":2100,"base":0},{"id":"v6gir7e","a":{"x":3150,"y":2900},"b":{"x":4150,"y":2900},"type":"iv96","height":2100,"base":0},{"id":"v3znxee","a":{"x":4150,"y":2900},"b":{"x":4150,"y":4900},"type":"iv96","height":2100,"base":0},{"id":"vwz9cm9","a":{"x":5750,"y":2350},"b":{"x":7900,"y":2350},"type":"iv96","height":2100,"base":0},{"id":"vlr7n6m","a":{"x":5750,"y":2350},"b":{"x":5750,"y":100},"type":"iv96","height":2100,"base":0},{"id":"v4a0l3n","a":{"x":5800,"y":1350},"b":{"x":7900,"y":1350},"type":"iv96","height":2100,"base":0},{"id":"vllyjtd","a":{"x":6850,"y":1300},"b":{"x":6850,"y":100},"type":"iv96","height":2100,"base":0}],"types":{"yv":{"name":"Yttervegg 198 bindingsverk","t":250,"c":"#cdb894","ext":true},"lv":{"name":"Laftevegg 6\"","t":150,"c":"#b88a57","ext":true},"iv":{"name":"Innervegg 98","t":120,"c":"#e2d8c8","ext":false},"gm":{"name":"Grunnmur betong 200","t":200,"c":"#b4b4b4","ext":true},"yv96":{"name":"Yttervegg 100 (målt fra tegning 1996)","t":100,"c":"#cdb894","ext":true},"iv96":{"name":"Innervegg 100 (målt fra tegning 1996)","t":100,"c":"#e2d8c8","ext":false}},"schema":"dnt-tegn/0.2","openings":[{"id":"oh981vw","wall":"v1cf9w3","kind":"window","offset":1450,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o1bhslt","wall":"v1cf9w3","kind":"window","offset":4900,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o8zf1si","wall":"v1cf9w3","kind":"window","offset":6250,"width":380,"height":480,"sill":1360,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":50}},{"id":"odzkopn","wall":"v1cf9w3","kind":"window","offset":7350,"width":380,"height":480,"sill":1360,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":50}},{"id":"oij20dr","wall":"vxcnof3","kind":"window","offset":5950,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"o2k4oj9","wall":"vxcnof3","kind":"window","offset":3000,"width":980,"height":980,"sill":860,"hand":"L","swing":1,"win":{"op":"side","sashes":2,"mx":0,"my":1,"frame":60}},{"id":"ow391ml","wall":"vw3c64s","kind":"door","offset":2895,"width":900,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"o9b8soj","wall":"vw3c64s","kind":"door","offset":1795,"width":800,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"ocm3dod","wall":"v4pcmit","kind":"door","offset":2195,"width":800,"height":2000,"sill":0,"hand":"R","swing":-1,"door":{"style":"tett"}},{"id":"oteu0k6","wall":"v4a0l3n","kind":"door","offset":495,"width":700,"height":2000,"sill":0,"hand":"L","swing":1,"door":{"style":"tett"}},{"id":"oywem9x","wall":"v4a0l3n","kind":"door","offset":1605,"width":700,"height":2000,"sill":0,"hand":"R","swing":1,"door":{"style":"tett"}}],"dims":[{"id":"mryk4hi","kind":"lin","mode":"a","p1":{"x":0,"y":0,"ref":{"wp":"v1cf9w3","i":3}},"p2":{"x":8000,"y":0,"ref":{"wp":"v1cf9w3","i":2}},"off":-1300},{"id":"mvtgdem","kind":"lin","mode":"a","p1":{"x":0,"y":5000,"ref":{"wp":"vhw1wjh","i":3}},"p2":{"x":0,"y":0,"ref":{"wp":"vhw1wjh","i":2}},"off":-1000}],"roofs":[{"id":"ruqf8b3","kind":"gable","walls":["v1cf9w3","vw3c64s","vxcnof3","vhw1wjh"],"ang":0,"pitch":20,"over":{"eave":400,"g1":300,"g2":650},"thick":160,"mat":"papp","hi":1,"autoH":true,"rect":{"o":{"x":0,"y":0},"L":8000,"W":5000},"eaveH":2100}],"posts":[{"id":"p1mxhlr","kind":"post","x":8450,"y":50,"w":100,"d":100,"dia":150,"z0":-270,"z1":2100,"ang":0,"round":1,"sq":0},{"id":"pugefn8","kind":"post","x":8450,"y":4950,"w":100,"d":100,"dia":150,"z0":-270,"z1":2100,"ang":0,"round":1,"sq":0},{"id":"pupna79","kind":"pipe","x":2310,"y":1300,"w":98,"d":98,"dia":150,"z0":700,"z1":3700,"ang":0,"round":0,"sq":0}],"texts":[{"id":"tyrfno0","x":6480,"y":3880,"s":"Ved","h":220,"ang":0},{"id":"tgi37jf","x":4400,"y":800,"s":"Proviant","h":200,"ang":0}],"rooms":[{"id":"qn8xzyv","x":5550,"y":3700,"nr":"100","name":"Gang","func":"Gang"},{"id":"q16rek8","x":1838.5,"y":2670,"nr":"101","name":"Sov","func":"Soverom"},{"id":"quy22xs","x":6850,"y":1850,"nr":"102","name":"Vindfang","func":"Vindfang"},{"id":"qkdxou1","x":6300,"y":700,"nr":"103","name":"WC","func":"WC"},{"id":"qpt4w2j","x":7400,"y":700,"nr":"104","name":"WC","func":"WC"}],"site":{"ground":-650,"autoRooms":true}};
 
 /* Eksempel: utebod fra tutorialen (docs/tutorial-utebod.md). Laget av tests/tutorial_utebod.py, ikke rediger for hånd. */
-const EXAMPLE_UTEBOD={"name":"Utebod","types":{"yv":{"name":"Yttervegg 198 bindingsverk","t":250,"c":"#cdb894","ext":true},"lv":{"name":"Laftevegg 6\"","t":150,"c":"#b88a57","ext":true},"iv":{"name":"Innervegg 98","t":120,"c":"#e2d8c8","ext":false},"gm":{"name":"Grunnmur betong 200","t":200,"c":"#b4b4b4","ext":true}},"schema":"dnt-tegn/0.2","walls":[{"id":"vbxtc1c","a":{"x":75,"y":75},"b":{"x":2925,"y":75},"type":"lv","height":2200,"base":0},{"id":"vlep1f4","a":{"x":2925,"y":75},"b":{"x":2925,"y":2325},"type":"lv","height":2200,"base":0},{"id":"v86h6kc","a":{"x":2925,"y":2325},"b":{"x":75,"y":2325},"type":"lv","height":2200,"base":0},{"id":"v4wvrfn","a":{"x":75,"y":2325},"b":{"x":75,"y":75},"type":"lv","height":2200,"base":0}],"openings":[{"id":"osbfzzj","wall":"vbxtc1c","kind":"door","offset":1430,"width":900,"height":2000,"sill":0,"hand":"L","swing":1,"door":{"style":"tett"}},{"id":"oq0x5fz","wall":"vlep1f4","kind":"window","offset":1120,"width":600,"height":600,"sill":1200,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":60}}],"dims":[],"roofs":[{"id":"rnth0ma","kind":"shed","walls":["vbxtc1c","vlep1f4","v86h6kc","v4wvrfn"],"ang":0,"pitch":10,"over":{"eave":300,"g1":300,"g2":300},"thick":250,"mat":"papp","hi":1,"autoH":true,"rect":{"o":{"x":0,"y":0},"L":3000,"W":2400},"eaveH":2200}],"posts":[],"texts":[],"rooms":[{"id":"qf5fbtu","x":1500,"y":1200,"nr":"101","name":"Utebod","func":""}],"furn":[{"id":"fgogdz4","type":"hylle","x":1500,"y":2100,"ang":0,"w":1000,"d":300,"h":1800}],"found":[{"id":"ge1ntos","kind":"piles","walls":["vbxtc1c","vlep1f4","v86h6kc","v4wvrfn"],"w":200,"depth":400,"thick":250,"size":200,"round":0,"cc":1500,"inset":300,"top":""}],"annots":[{"id":"aqefs87","view":"fasade-sør","kind":"note","h":2.5,"p":{"x":400,"y":-600},"s":"Peler til fjell, boltes","q":{"x":-1200,"y":1200}}],"site":{"ground":-600,"autoRooms":true},"sheet":{"owner":"DNT Oslo og Omegn","addr":"Ved hovedhytta","gnr":"","kommune":"","drawn":"","date":"","rev":"","nr":"","format":"A3","scale":100,"kote":"","autoDims":1,"userDims":0,"cut":{"dir":"across","pos":"","flip":0}}};
+const EXAMPLE_UTEBOD={"name":"Utebod","types":{"yv":{"name":"Yttervegg 198 bindingsverk","t":250,"c":"#cdb894","ext":true,"clad":"liggende"},"lv":{"name":"Laftevegg 6\"","t":150,"c":"#b88a57","ext":true,"clad":"laft"},"iv":{"name":"Innervegg 98","t":120,"c":"#e2d8c8","ext":false,"clad":"ingen"},"gm":{"name":"Grunnmur betong 200","t":200,"c":"#b4b4b4","ext":true,"clad":"puss"}},"schema":"dnt-tegn/0.2","walls":[{"id":"v3c8l07","a":{"x":75,"y":75},"b":{"x":2925,"y":75},"type":"lv","height":2200,"base":0},{"id":"v53x2o3","a":{"x":2925,"y":75},"b":{"x":2925,"y":2325},"type":"lv","height":2200,"base":0},{"id":"vrw947a","a":{"x":2925,"y":2325},"b":{"x":75,"y":2325},"type":"lv","height":2200,"base":0},{"id":"vph6ny3","a":{"x":75,"y":2325},"b":{"x":75,"y":75},"type":"lv","height":2200,"base":0}],"openings":[{"id":"ouwd4ff","wall":"v3c8l07","kind":"door","offset":1430,"width":900,"height":2000,"sill":0,"hand":"L","swing":1,"door":{"style":"tett"}},{"id":"o7n6qgo","wall":"v53x2o3","kind":"window","offset":1120,"width":600,"height":600,"sill":1200,"hand":"L","swing":1,"win":{"op":"side","sashes":1,"mx":0,"my":0,"frame":60}}],"dims":[],"roofs":[{"id":"rk9ke0k","kind":"shed","walls":["v3c8l07","v53x2o3","vrw947a","vph6ny3"],"ang":0,"pitch":10,"over":{"eave":300,"g1":300,"g2":300},"thick":250,"mat":"papp","hi":1,"autoH":true,"rect":{"o":{"x":0,"y":0},"L":3000,"W":2400},"eaveH":2200}],"posts":[],"texts":[],"rooms":[{"id":"qfp5s2u","x":1500,"y":1200,"nr":"101","name":"Utebod","func":""}],"furn":[{"id":"fesoqfs","type":"hylle","x":1500,"y":2100,"ang":0,"w":1000,"d":300,"h":1800}],"found":[{"id":"ggxn44c","kind":"piles","walls":["v3c8l07","v53x2o3","vrw947a","vph6ny3"],"w":200,"depth":400,"thick":250,"size":200,"round":0,"cc":1500,"inset":300,"top":""}],"annots":[{"id":"ahjsems","view":"fasade-sør","kind":"note","p":{"x":417,"y":880},"q":{"x":-600,"y":1580},"s":"Laft","h":2.5,"auto":"mat"},{"id":"apd3mx5","view":"fasade-sør","kind":"note","p":{"x":450,"y":2665.4},"q":{"x":-600,"y":3329.9},"s":"Takpapp, 10°","h":2.5,"auto":"mat"},{"id":"aujg44s","view":"fasade-øst","kind":"note","p":{"x":345,"y":880},"q":{"x":-600,"y":1580},"s":"Laft","h":2.5,"auto":"mat"},{"id":"acj2g7g","view":"fasade-øst","kind":"note","p":{"x":1200,"y":2665.4},"q":{"x":-600,"y":3329.9},"s":"Takpapp, 10°","h":2.5,"auto":"mat"},{"id":"ativ99l","view":"fasade-nord","kind":"note","p":{"x":-2583,"y":880},"q":{"x":-3600,"y":1580},"s":"Laft","h":2.5,"auto":"mat"},{"id":"aznd89h","view":"fasade-nord","kind":"note","p":{"x":-2550,"y":2665.4},"q":{"x":-3600,"y":3329.9},"s":"Takpapp, 10°","h":2.5,"auto":"mat"},{"id":"ayrd9ba","view":"fasade-vest","kind":"note","p":{"x":-2055,"y":880},"q":{"x":-3000,"y":1580},"s":"Laft","h":2.5,"auto":"mat"},{"id":"aeeq47s","view":"fasade-vest","kind":"note","p":{"x":-1200,"y":2665.4},"q":{"x":-3000,"y":3329.9},"s":"Takpapp, 10°","h":2.5,"auto":"mat"},{"id":"a8a15i2","view":"fasade-sør","kind":"note","h":2.5,"p":{"x":300,"y":-300},"s":"Peler til fjell, boltes","q":{"x":-700,"y":-1000}}],"site":{"ground":-600,"autoRooms":true},"sheet":{"owner":"DNT Oslo og Omegn","addr":"Ved hovedhytta","gnr":"","kommune":"","drawn":"","date":"","rev":"","nr":"","format":"A3","scale":100,"kote":"","pattern":"full","autoDims":1,"userDims":0,"cut":{"dir":"across","pos":"","flip":0}}};
 
 /* ================= 3D og fasader ================= */
 let R=null,first3=true;
@@ -1395,6 +1449,10 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
  let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
  for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
   const ops=M.openings.filter(o=>o.wall===w.id);wallMesh(w,m);ops.forEach(o=>buildOpening(o,w,red))}
+ // kledning og tekking som tynne grå streker i fasadevisningene (samme mønster som tegningsarket)
+ {const pm=patternMode()==='off'?'off':'full',pts=[];for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))pts.push(M3({x:a[0],y:a[1]},a[2]),M3({x:b[0],y:b[1]},b[2]));
+  for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))pts.push(M3({x:a[0],y:a[1]},a[2]),M3({x:b[0],y:b[1]},b[2]));
+  if(pts.length){R.patMat=R.patMat||new THREE.LineBasicMaterial({color:0x8a8d91});const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),R.patMat);l.userData.edge=true;l.visible=R.mode!=='3d';R.grp.add(l)}}
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
   roofOutline(F).forEach(add);
   const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
@@ -1670,6 +1728,9 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),map=(u,[v,z])=>P3(P2(F,u,v),z);
   prism(S.sec,-F.g1,F.L+F.g2,map,{id:r.id,grp:'roof',solid:true});
   if(!(r.walls||[]).some(W)&&S.gable){prism(S.gable,0,150,map,{id:r.id+'g1',grp:'wall',solid:true});prism(S.gable,F.L-150,F.L,map,{id:r.id+'g2',grp:'wall',solid:true})}}
+ // kledning og tekking som tynne streker på flatene (skjules der andre deler ligger foran)
+ const pm=opt.pattern||'off';if(pm!=='off'){for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))lines.push({a,b,ly:'MONSTER'});
+  for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
   prism(cn,p.z0,p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
@@ -1748,6 +1809,21 @@ function drawAnnot(D,k,n){{const i0=D.L.length,h=n.h*k;
  else{const d=annDir(n);if(V.dist(n.a,n.b)>1&&Math.abs(V.dot(V.sub(n.b,n.a),d))>1)dimChain(D,k,[n.a,n.b],d,V.dot(n.a,V.perp(dimDir(d)))+n.off)}
  for(const it of D.L.slice(i0))it.ann=n.id}}
 const facadeKey=e=>'fasade-'+compass(e);
+// Materialtekster for hver fasade: kledningen på den lengste veggen mot betrakteren (pil der det ikke er åpninger)
+// og tekkingen på taket (pil på den synlige takflaten). Tekstene står til venstre for bygget.
+function materialNotes(){const ax=mainAxis(),out=[],ext=M.walls.filter(w=>T(w).ext&&wlen(w)>1);if(!ext.length)return out;
+ for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)]){const look=V.mul(e,-1),rt={x:look.y,y:-look.x},X=p=>V.dot(p,rt),vk=facadeKey(e),x0=Math.min(...ext.flatMap(w=>wallPoly(w).map(X)));
+  const w=ext.filter(w=>V.dot(V.mul(V.perp(wdir(w)),outSign(w)),e)>0.7&&cladOf(w)!=='ingen').sort((a,b)=>wlen(b)-wlen(a))[0];
+  if(w){const ops=M.openings.filter(o=>o.wall===w.id),L=wlen(w),d=wdir(w),at=s=>V.add(V.add(w.a,V.mul(d,s)),V.mul(V.perp(d),outSign(w)*T(w).t/2));
+   // pilen peker på veggen så nær teksten (venstre side i visningen) som mulig, utenom åpningene
+   const cand=[0.12,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.88].map(f=>L*f).filter(ss=>!ops.some(o=>Math.abs(ss-o.offset)<o.width/2+150));
+   const s=(cand.length?cand:[L*0.12]).reduce((a,b)=>X(at(b))<X(at(a))?b:a),q=at(s),B=w.base||0,z=B+Math.min(1000,(w.height-B)*0.4);
+   out.push({view:vk,kind:'note',p:{x:r1(X(q)),y:r1(z)},q:{x:r1(x0-600),y:r1(z+700)},s:CLAD[cladOf(w)].name,h:2.5})}
+  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F);let best=null,bd=-1e18;
+   // den synlige takflaten (nærmest betrakteren), og der på punktet nærmest teksten
+   for(const[A,B]of roofTopEdges(r,S))for(const u of[-F.g1+1,F.L*0.15,F.L*0.3,F.L*0.7,F.L*0.85,F.L+F.g2-1]){const p=P2(F,u,(A[0]+B[0])/2),z=(A[1]+B[1])/2,dd=Math.round(V.dot(p,e)/50)*50-X(p)*1e-5-(u<0||u>F.L?0.5:0);if(dd>bd){bd=dd;best={p,z}}}
+   if(best)out.push({view:vk,kind:'note',p:{x:r1(X(best.p)),y:r1(best.z)},q:{x:r1(x0-600),y:r1(S.top+400)},s:(ROOF_MATS[r.mat]?.name||'Tak')+(r.kind==='flat'?'':', '+dec(r.pitch)+'°'),h:2.5})}}
+ return out}
 // Målretning: h vannrett, v loddrett (høyder i snitt og fasader), a langs punktene
 const annDir=n=>n.mode==='h'?{x:1,y:0}:n.mode==='v'?{x:0,y:1}:V.norm(V.sub(n.b,n.a));
 const annNrm=n=>V.perp(dimDir(annDir(n)));
@@ -1811,11 +1887,11 @@ function cutMarks(D,k,c){for(const[p,sg]of[[c.p1,-1],[c.p2,1]]){const e=V.add(p,
   const lp=V.add(tip,V.mul(c.f,2.8*k));D.text([lp.x,lp.y-1.25*k],'A',3.5*k,{al:'c',bold:true,ly:'SYMBOL'})}
  D.line(pt(V.add(c.p1,V.mul(c.t,-3*k))),pt(V.add(c.p2,V.mul(c.t,3*k))),LW.thin,'SYMBOL','dashdot')}
 function elevBox(segs,extra=[]){let x0=1e18,x1=-1e18;for(const s of segs)for(const p of[s.a,s.b]){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}for(const x of extra){x0=Math.min(x0,x);x1=Math.max(x1,x)}return x0<x1?{x0,x1}:null}
-function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true}),look,null);if(!segs.length)return null;const D=mkDraw();
- for(const s of segs)D.line(s.a,s.b,s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
+function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
+ for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,facadeKey(e));return D.L}
-function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
- for(const s of segs)D.line(s.a,s.b,s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
+function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
+ for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const wr=cs.groups.wall||[];if(wr.length){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
  for(const g of['found','wall','roof','post'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'?'#a6a6a6':POCHE,w:LW.cut,ly:'KONTUR'});
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
@@ -1909,7 +1985,7 @@ function toPDF(){const sheets=buildSheets(),objs=[],add=s=>{objs.push(s);return 
  return out+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`}
 
 /* ---------- DXF (R12, mm på papiret, ett ark ved siden av det andre) ---------- */
-const DXF_LAYERS={INVENTAR:8,KONTUR:7,SYNLIG:7,TYNN:8,SKJULT:8,SYMBOL:8,MAAL:3,TEKST:7,SKRAVUR:9,TERRENG:7,RAMME:7};
+const DXF_LAYERS={MONSTER:8,INVENTAR:8,KONTUR:7,SYNLIG:7,TYNN:8,SKJULT:8,SYMBOL:8,MAAL:3,TEKST:7,SKRAVUR:9,TERRENG:7,RAMME:7};
 function dxfStr(s){return[...String(s)].map(ch=>{const c=ch.codePointAt(0);return c<128?ch:'\\U+'+c.toString(16).toUpperCase().padStart(4,'0')}).join('')}
 function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[],idx=P.map((_,i)=>i);let guard=0;
  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),inT=(p,a,b,c)=>cross(a,b,p)>=0&&cross(b,c,p)>=0&&cross(c,a,p)>=0;
@@ -2090,6 +2166,10 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  ${rowS('Retning','cut.dir','<option value="across">På tvers av mønet</option><option value="along">Langs mønet</option>')}
  <div class="row"><label>Fra ${compass(V.mul(nDir,-1))}veggen (mm)</label><input class="num" data-f="cut.pos" placeholder="${c?Math.round(c.pos-c.lo):''} (midt)"></div>
  <div class="lay"><input type="checkbox" id="sFlip"${S.cut.flip?' checked':''}><label for="sFlip">Se mot ${compass(V.mul(nDir,-1))} (ellers mot ${compass(nDir)})</label></div>
+ <h3>Kledning og tekking</h3>
+ ${rowS('Mønster på fasader','pattern','<option value="full">Fullt mønster</option><option value="corner">Bare ved hjørnene</option><option value="off">Av</option>')}
+ <div class="btns"><button data-a="matnotes">${M.annots.some(n=>n.auto==='mat')?'Oppdater materialtekster':'Lag materialtekster på fasadene'}</button></div>
+ <p class="muted">Kledningen velges på veggtypen (Prosjekt) eller på hver vegg, tekkingen på taket. Materialtekstene er vanlige merknader som kan flyttes, endres eller slettes.</p>
  <h3>Mål</h3>
  <div class="lay"><input type="checkbox" id="sAuto"${S.autoDims?' checked':''}><label for="sAuto">Automatiske mål rundt bygget</label></div>
  <div class="lay"><input type="checkbox" id="sUser"${S.userDims?' checked':''}><label for="sUser">Ta med mål tegnet i planen</label></div>
@@ -2101,6 +2181,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
  $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});
+ P.querySelector('[data-a=matnotes]').onclick=e=>{e.currentTarget.blur();const n=run('addMaterialNotes',{});toast(n?n+' materialtekster lagt på fasadene':'Fant ingen kledning eller tekking å skrive')};
  P.querySelector('[data-a=pdf]').onclick=exportPDF;P.querySelector('[data-a=dxf]').onclick=exportDXF;P.querySelector('[data-a=back]').onclick=()=>showSheets(false)}
 async function exportPDF(){closeMenu();if(await writeFile(M.name+' tegninger.pdf',toPDF(),'application/pdf','.pdf',false))toast('PDF eksportert')}
 async function exportDXF(){closeMenu();if(await writeFile(M.name+' tegninger.dxf',toDXF(),'application/dxf','.dxf',false))toast('DXF eksportert')}
