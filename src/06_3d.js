@@ -51,27 +51,66 @@ function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.per
  for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
 // Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
-function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(cutRoof);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+// Under en fløy (exact, sprang i veggtoppen, 8. desember 2026): hvert tak gjelder bare der veggen ligger under rammen til taket (cv, intervall langs
+// veggen). Der følger toppen den høyeste undersiden, også når den er lavere enn veggen. Utenfor rammen, men under utstikket (cx: raftutstikk og
+// gavlutstikk, laftehoder og vegger forbi hjørnet), følger toppen den laveste undersiden der (zx, undersiden fortsetter ned i utstikket).
+// Utenfor alle takene er toppen veggens egen høyde.
+// Der et tak slutter, blir det et loddrett sprang: z(s, side) gir verdien rett til venstre (side -1) eller høyre (+1) for s.
+// Uten fløy på veggen er alt som før: toppen er aldri lavere enn veggen, og hvert tak gjelder langs hele veggen.
+function wallCover(w,d,F){const L=wlen(w),t=T(w).t+RIDGE_TOL+1,iv=x=>{let lo=-1e9,hi=1e9;
+  for(const[ax,len,ga,gb]of[[F.u,F.L,x?F.g1:0,x?F.g2:0],[F.v,F.W,x?F.eo:0,x?F.eo:0]]){const c0=V.dot(V.sub(w.a,F.o),ax),dc=V.dot(d,ax),tol=Math.abs(dc)<0.5?t:1;
+   if(Math.abs(dc)<1e-9){if(c0<-ga-tol||c0>len+gb+tol)return null;continue}
+   const a=(-ga-tol-c0)/dc,b=(len+gb+tol-c0)/dc;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))}
+  return hi>lo+0.5&&hi>-L&&lo<2*L?[lo,hi]:null};
+ const cv=iv(0),cx=iv(1);return cx?{cv,cx}:null}
+function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(cutRoof),exact=rs.some(r=>r.ridge);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+  const cov=exact?wallCover(w,d,F):null;if(exact&&!cov)continue;const n0=tops.length,u0=V.dot(V.sub(w.a,F.o),F.u),du=V.dot(d,F.u);
+  // under en fløy: utstikket (zx, undersiden uten avgrensning til rammen, også valmplanene) og om veggen står under en gavltrekant i IFC (gab)
+  const deco=gab=>{if(!exact)return;const zx=s=>{const v=v0+dv*s,u=u0+du*s;let z=r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H;
+    if(r.kind==='gable'){if(F.va)z=Math.min(z,F.H+tn*u);if(F.vb)z=Math.min(z,F.H+tn*(F.L-u))}return z};
+   const out=s=>s>=cov.cx[0]&&s<=cov.cx[1]&&!(cov.cv&&s>cov.cv[0]&&s<cov.cv[1]),xb=[];
+   for(const[p,q]of[[u0-v0,dv-du],[F.L-u0-v0,dv+du],[F.W-v0-u0,du+dv],[F.W-v0-F.L+u0,dv-du],[-u0,du],[F.L-u0,du],[-v0,dv],[F.W/2-v0,dv],[F.W-v0,dv]])if(Math.abs(q)>1e-9&&out(p/q))xb.push(p/q);
+   for(let i=n0;i<tops.length;i++){const e=tops[i];e.cv=cov.cv;e.cx=cov.cx;e.zx=zx;e.gab=gab;e.brk=[...e.brk,...(cov.cv||[]),...cov.cx,...xb]}};
   // endeveggen under en valm er en raftvegg: overkanten i samme høyde som veggene langs raftet, uten gavltrekant
-  if((F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.2){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,atA=F.va&&uc>=-tt&&uc<=tt,atB=F.vb&&uc>=F.L-tt&&uc<=F.L+tt;
-   if(atA||atB){const z0=F.H+tn*Math.max(0,atA?uc:F.L-uc);tops.push({z:()=>z0,brk:[]});if(!wing)break;continue}}
+  if((F.va||F.vb)&&Math.abs(du)<0.2){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,atA=F.va&&uc>=-tt&&uc<=tt,atB=F.vb&&uc>=F.L-tt&&uc<=F.L+tt;
+   if(atA||atB){const z0=F.H+tn*Math.max(0,atA?uc:F.L-uc);tops.push({z:()=>z0,brk:[]});deco(false);if(!wing)break;continue}}
   const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
   let brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];
   // valm: undersiden av valmplanene kapper gavlen (et kort tak med valm i den andre enden, eller en endevegg som er dreid litt)
   // (ikke veggene langs raftet: der ligger valmplanet over sideplanet)
-  if(r.kind==='gable'&&(F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.9){const u0=V.dot(V.sub(w.a,F.o),F.u),du=V.dot(d,F.u),uk=Math.abs(du)>1e-9?[0,F.L/2,F.L].map(uu=>(uu-u0)/du):[];
+  if(r.kind==='gable'&&(F.va||F.vb)&&Math.abs(du)<0.9){const uk=Math.abs(du)>1e-9?[0,F.L/2,F.L].map(uu=>(uu-u0)/du):[];
    const cap=s=>{const uu=u0+du*s;return Math.min(F.va?F.H+tn*Math.max(0,uu):Infinity,F.vb?F.H+tn*Math.max(0,F.L-uu):Infinity)},g=s=>zv(v0+dv*s);
    const bs=[...new Set([-5000,wlen(w)+5000,...brk,...uk])].sort((a,b)=>a-b),x=[];
    for(let i=0;i+1<bs.length;i++){const fa=g(bs[i])-cap(bs[i]),fb=g(bs[i+1])-cap(bs[i+1]);if(fa*fb<0)x.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
    brk=[...brk,...uk,...x];tops.push({z:s=>Math.min(g(s),cap(s)),brk})}
   else tops.push({z:s=>zv(v0+dv*s),brk});
+  // gavlvegg (på tvers av mønet, i en ende med gavltrekant): i IFC er gavltrekanten en egen del fra raftehøyden
+  if(exact){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,ge=r.kind==='flat'?[false,false]:gableEnds(r,F);
+   deco(Math.abs(du)<0.2&&(ge[0]&&Math.abs(uc)<=tt||ge[1]&&Math.abs(uc-F.L)<=tt))}
   // uten fløyer på veggen gjelder det første taket som før. Med fløyer: den høyeste undersiden blant takene som har veggen.
   if(!wing)break}
+ if(exact){if(!tops.length)return null;const H=lvlZ(w)+w.height,q=(s,sd)=>s+sd*1e-6,onC=(t,s,sd)=>{const x=q(s,sd);return t.cv&&x>=t.cv[0]&&x<=t.cv[1]},onX=(t,s,sd)=>{const x=q(s,sd);return x>=t.cx[0]&&x<=t.cx[1]};
+  // under rammen til et tak: den høyeste undersiden. Bare under utstikk: den laveste. act gir taket som bestemmer toppen (null = veggens egen høyde)
+  const act=(s,sd=0)=>{let m=-Infinity,e=null;for(const t of tops)if(onC(t,s,sd)){const z=t.z(s);if(z>m){m=z;e=t}}if(e)return{e,z:m,x:false};
+   m=Infinity;for(const t of tops)if(onX(t,s,sd)){const z=t.zx(s);if(z<m){m=z;e=t}}return e?{e,z:m,x:true}:null};
+  const z=(s,sd=0)=>{const a=act(s,sd);return a?a.z:H},L=wlen(w);
+  const bs=[...new Set([-5000,L+5000,...tops.flatMap(t=>t.brk)])].sort((a,b)=>a-b),brk=[...bs];
+  for(let i=0;i+1<bs.length;i++){const sm=(bs[i]+bs[i+1])/2;for(let a=0;a<tops.length;a++)for(let b=a+1;b<tops.length;b++){
+   for(const[on,k]of[[onC,'z'],[onX,'zx']]){if(!on(tops[a],sm,0)||!on(tops[b],sm,0))continue;
+    const f=s=>tops[a][k](s)-tops[b][k](s),fa=f(bs[i]),fb=f(bs[i+1]);if(fa*fb<0)brk.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}}}
+  // IFC (wallLows): flat topp på den laveste siden der toppen er under utstikket eller under en gavltrekant, ellers den høyeste
+  return{z,brk,exact:true,low:s=>{const a=act(s);return!!(a&&(a.x||a.e.gab))}}}
  if(tops.length<2)return tops[0]||null;
  const z=s=>Math.max(...tops.map(t=>t.z(s))),L=wlen(w),bs=[...new Set([-5000,L+5000,...tops.flatMap(t=>t.brk)])].sort((a,b)=>a-b),brk=[...bs];
  // der to tak krysser hverandre langs veggen, er det et knekkpunkt til
  for(let i=0;i+1<bs.length;i++)for(let a=0;a<tops.length;a++)for(let b=a+1;b<tops.length;b++){const f=s=>tops[a].z(s)-tops[b].z(s),fa=f(bs[i]),fb=f(bs[i+1]);if(fa*fb<0)brk.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
  return{z,brk}}
+// Biter av veggen der toppen under en fløy er lavere enn veggens høyde (sprang ned): [[s0, s1, z over 1. etasjes gulv], ...].
+// IFC lager veggen som biter med flat topp, som hakkene under dekker: den høyeste z i biten, men den laveste der biten ligger under
+// utstikket eller under en gavltrekant (som er en egen del i IFC fra raftehøyden), så veggen ikke stikker opp gjennom taket.
+function wallLows(w){const top=wallTop(w);if(!top||!top.exact)return[];const H=lvlZ(w)+w.height,xs=[...new Set(top.brk)].sort((a,b)=>a-b),out=[];
+ for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1];if(b-a<0.5)continue;const za=top.z(a,1),zb=top.z(b,-1),z=top.low((a+b)/2)?Math.min(za,zb):Math.max(za,zb);if(z<H-0.5){const p=out[out.length-1];if(p&&Math.abs(p[1]-a)<1e-6&&Math.abs(p[2]-z)<0.5)p[1]=b;else out.push([a,b,z])}}
+ return out}
 // Veggens profil sett fra +n-siden: omriss (s,z) med hakk for dører, hull for vinduer, gavl fra taket.
 // rmF/rmB gir gjæret s-verdi i endene på forsiden (+n) og baksiden (-n). Brukes av 3D og tegningsarkene.
 // Høyder i 3D og på tegningsarket er over gulvet i 1. etasje: etasjens høyde legges til
@@ -79,12 +118,17 @@ function wallProfile(w){const lz=lvlZ(w),B=lz+(w.base||0),H=lz+w.height,ops=M.op
  const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return null;
  // hakk der en yttervegg som går opp til overkant av et dekke, ligger inne under dekket (slabNotches i 02): der stopper den under dekket
  const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?s0:Math.max(s0,a),b>=wlen(w)-0.5?s1:Math.min(s1,b),z]).filter(([a,b,z])=>b-a>=1&&z>B+1);
- const top=wallTop(w),zt0=x=>top?Math.max(H,top.z(x)):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
+ const top=wallTop(w),zt0=(x,sd=0)=>top?(top.exact?Math.max(B+10,top.z(x,sd)):Math.max(H,top.z(x))):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1&&zlo(a,b)>H-1;
+ // laveste topp over en åpning: endene, og under en fløy også begge sider av knekk og sprang mellom dem (åpningen kappes mot den laveste)
+ const zlo=(a,b)=>Math.min(zt(a),zt(b),...(top&&top.exact?top.brk.filter(x=>x>a&&x<b).flatMap(x=>[zt0(x,-1),zt0(x,1)]):[]));
  const bot=[],topN=[],holes=[];
- for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(Math.min(zt(a),zt(b)),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
-  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zt(a)-2,zt(b)-2)])}
+ for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(zlo(a,b),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
+  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zlo(a,b)-2)])}
  const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
- const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>({s:x,p:[[x,zt0(x)]]}));
+ const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>{
+  // sprang i veggtoppen (under en fløy): to punkter over hverandre, først høyre side (omrisset går fra s1 mot s0)
+  if(top&&top.exact){const zl=x===s0?null:zt0(x,-1),zr=x===s1?null:zt0(x,1);if(zl!=null&&zr!=null&&Math.abs(zl-zr)>0.5)return{s:x,p:[[x,zr],[x,zl]]};return{s:x,p:[[x,zr!=null?zr:zl]]}}
+  return{s:x,p:[[x,zt0(x)]]}});
  for(const[a,b,z]of nt)tops.push({s:b,p:b>=s1-0.01?[[s1,z]]:[[b,zt0(b)],[b,z]]},{s:a,p:a<=s0+0.01?[[s0,z]]:[[a,z],[a,zt0(a)]]});
  topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
  tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));

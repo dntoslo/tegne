@@ -128,8 +128,10 @@ Et hus som ikke er rektangulært, får tak med én fløy per del av huset. Klikk
 
 - Tab bytter taktype, også midt i en mønelinje. Backspace tar bort siste punkt, Esc og Ctrl+Z avbryter punktene, og bytte av visning, etasje eller verktøy forkaster dem.
 - Panelet for en fløy viser hvor mange fløyer taket har, endene (mot vegg, inne i et annet tak, fri), gavl eller valm på endene, bredden og meldinger. Kryss av for **Fast bredde** for å skrive bredden selv.
-- Vil du flytte eller dreie mønet, sletter du fløyen og tegner mønelinjen på nytt.
-- Arker, takopplett, halvvalm og å dra i endene av mønet kommer senere.
+- **Flytte en ende av mønet:** velg fløyen i takvisningen (mellomrom og klikk på taket). Endene av mønet får små firkanter (grep). Dra en firkant: den fester seg til midtpunktet av en vegg, til vegger og til andre mønelinjer. Skriv lengden på mønet og trykk Enter for et nøyaktig mål, og piltaster eller Shift låser retningen fra den andre enden. Esc avbryter, og Ctrl+Z angrer hele draget i ett steg. Etterpå kan du skrive et nytt tall og trykke Enter for å endre lengden igjen.
+- **Flytte hele fløyen:** velg fløyen og trykk M, klikk et basispunkt og klikk der det skal (eller skriv avstanden). Endene fester seg til veggen eller midtpunktet de havner på. Q dreier fløyen på samme måte. Vanlige tak følger fortsatt veggene, så der gir M en melding.
+- **Vegger under fløyer med ulik raftehøyde:** veggene følger undersiden av taket de står under. Går en vegg under både hovedtaket og en lavere fløy, får toppen et loddrett sprang der hovedtaket slutter, og en vegg som er høyere enn raftet til fløyen, kappes ned til taket. Et vindu over spranget kappes under den laveste delen. Laftehoder og vegger som stikker forbi hjørnet under utstikket, følger undersiden av utstikket.
+- Arker, takopplett og halvvalm kommer senere.
 
 **Valm:** velg et saltak (en fløy eller et vanlig tak), og velg **Gavl** eller **Valm** i lista **Ende mot** nord, sør, øst eller vest i panelet. Valmflaten får samme vinkel som sidene, og raftet med utstikket ved takfoten går rundt enden. Utstikket ved gavlen vises bare for ender med gavl. Ender inne i et annet tak har verken gavl eller valm, og panelet viser **Inne i et annet tak**. Bare saltak kan ha valm, og bytter du til pulttak eller flatt tak, blir endene gavl igjen. Valm angres med Ctrl+Z som alt annet.
 

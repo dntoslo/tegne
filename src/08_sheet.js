@@ -781,5 +781,8 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
   // sømmer: der en flate grenser til en flate i samme plan i en annen fløy (ingen strek der)
   ...(g.seams&&g.seams.length?{seams:g.seams.map(sg=>{const[a,b]=sg.map(p=>({x:R(p.x),y:R(p.y),z:R(roofTopAt(r,F,p))}));return{a,b,len:R(Math.hypot(b.x-a.x,b.y-a.y))}})}:{}),notes}}
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
+// (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
+window.DNTTegn._hist=()=>hist.length;
+window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes}:null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};

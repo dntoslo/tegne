@@ -212,6 +212,7 @@ Med ulik vinkel på to fløyer har undersiden et lite trinn under kilrenna, ford
 - **`wallTop(w)`** gir z langs veggen som den høyeste undersiden blant fløyene som har veggen i `walls`, aldri lavere enn veggens høyde. Bruddpunktene er der vegglinjen krysser linjene fra `roofGeo`.
   - En vegg som bare hovedfløyen viser til, får derfor raftehøyden også der en fløy er bygget inntil, som i dag.
   - `brk` får formen `{s, zL, zR}`, så `wallProfile` kan tegne et loddrett sprang ved kanten av en ark.
+  - **Laget 8. desember 2026 (avvik):** i stedet for `{s, zL, zR}` gir `z(s, side)` verdien på hver side av et knekkpunkt. Under en fløy gjelder hvert tak bare der veggen ligger under rammen (`wallCover`), og toppen følger undersiden også når den er lavere enn veggen (en vegg på 2400 under en fløy med raft 2100 kappes ned). Uten fløy på veggen er alt som før. IFC deler veggen i biter med flat topp (`wallLows`). Test i `tests/test_tak_grep.py`.
 - **Arkvegger (fase 2):** der en fløy står på en annen fløy uten egen vegg under kanten, lages en loddrett flate fra oversiden av den nedre fløyen til undersiden av fløyen. Flaten er 150 mm tykk, som gavltrekanten for tak uten vegger i dag. Det gir arksider og arkfront for et takopplett, og den samme koden erstatter dagens gavltrekant for tak uten vegger.
 
 ### 6.6 Piper og etasjer
@@ -291,8 +292,8 @@ Tastene følger de felles reglene fra 4. desember 2026:
   - endene (gavl, og valm og halvvalm i fase 3)
   - meldingene fra `notes`
 - **`roofStats`:** takflaten blir summen av flatene etter skjæringen. L × B vises per fløy.
-- **Grep** i endene av mønet dras med festing. Det kan angres, og «Slipp musa først» gjelder som ellers (fase 2).
-- **M** flytter fløyer uten vegger. På fløyer som følger veggene, gir M melding som i dag.
+- **Grep** i endene av mønet dras med festing. Det kan angres, og «Slipp musa først» gjelder som ellers (fase 2). Laget 8. desember 2026: festing til veggmidtpunkt, vegg og andre mønelinjer, piltast og Shift fra den andre enden, skrevet lengde på mønet, gjentak med nytt tall, ett angresteg (`updateRoof` med bare den ene enden).
+- **M** flytter fløyer uten vegger. På fløyer som følger veggene, gir M melding som i dag. Endret 8. desember 2026: M (og Q) på en fløy flytter hele mønelinjen, og endene festes på nytt der de havner. Vanlige tak gir fortsatt melding.
 
 ## 10. Filer som endres
 
@@ -351,8 +352,8 @@ Tastene følger de felles reglene fra 4. desember 2026:
 - Gir verdi med en gang: L-, T- og U-hytter kan tegnes riktig både med mus og gjennom Claude.
 
 **Fase 2. Ark og takopplett (cirka 3 dager)**
-- Fløy uten vegger med klikk på raftet, sprang i veggtoppen, arkvegger og hull i hovedtaket.
-- Grep på mønelinjen, og «Gjør om til fløyer» for gamle tak som overlapper.
+- Fløy uten vegger med klikk på raftet, sprang i veggtoppen (laget 8. desember 2026), arkvegger og hull i hovedtaket.
+- Grep på mønelinjen (laget 8. desember 2026), og «Gjør om til fløyer» for gamle tak som overlapper.
 - Tekking klippet, koter og materialtekster.
 
 **Fase 3. Valm, halvvalm og forslag (cirka 3 dager)**

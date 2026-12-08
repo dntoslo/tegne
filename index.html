@@ -750,7 +750,12 @@ function ridgePt(p){const r=p&&p.ref;if(r&&r.wm&&W(r.wm)){const w=W(r.wm);return
 // Ender som ligger på en yttervegg på tvers av mønet (innen veggtykkelsen, ikke festet til midtpunktet), festes til veggen (ref wl).
 // Slik følger en valm- eller gavlende veggen når den flyttes, også når mønelinjen ikke er tegnet til midtpunktet (JLos L-hus).
 function ridgeAttach(r){const lv=lvlOf(r),A=ridgePt(r.ridge.a),B=ridgePt(r.ridge.b),d=V.sub(B,A);if(V.len(d)<1)return;const u=V.norm(d);
- for(const e of['a','b']){const q=r.ridge[e];if(q.ref)continue;const p={x:+q.x,y:+q.y};let best=null;
+ for(const e of['a','b']){let q=r.ridge[e];
+  // en ende festet til en vegg som ikke lenger står på tvers av mønet (innen 5°), eller i en annen etasje, blir et fast punkt og kan festes på nytt
+  // (grepet dreier mønet med den andre enden i ro, så modellen blir den samme som når hele mønelinjen skrives på nytt)
+  if(q.ref&&q.ref.wl){const w=W(q.ref.wl);if(!w||lvlOf(w)===lv&&Math.abs(V.dot(wdir(w),u))<=Math.sin(5*D2R))continue;const p=rp(ridgePt(q));q=r.ridge[e]={x:p.x,y:p.y}}
+  else if(q.ref)continue;
+  const p={x:+q.x,y:+q.y};let best=null;
   for(const w of M.walls){if(lvlOf(w)!==lv||!T(w).ext||wlen(w)<=1)continue;const wd=wdir(w),t=T(w).t/2;if(Math.abs(V.dot(wd,u))>Math.sin(5*D2R))continue;
    const n=V.perp(wd),off=V.dot(V.sub(p,w.a),n),s=V.dot(V.sub(p,w.a),wd);if(Math.abs(off)>t+1||s<-t||s>wlen(w)+t)continue;
    if(!best||Math.abs(off)<Math.abs(best.off))best={w,off}}
@@ -1044,7 +1049,12 @@ const roofFaces3=g=>[...g.top,...g.bot,...g.sides];
 // Punkt på mønelinjen fra API-et eller verktøyet: festes til midtpunktet av en vegg innen 50 mm (ref wm), eller oppgitt ref.
 // fri:1 festes ikke (verktøyet sender det når punktet ikke er festet til et veggmidtpunkt).
 function ridgeIn(p,lv){need(p&&typeof p==='object'&&isFinite(+p.x)&&isFinite(+p.y)||p&&p.ref&&p.ref.wm,'Mønelinjen trenger punktene a og b ({x, y})');
- if(p.ref&&p.ref.wm&&W(p.ref.wm))return{...rp(ridgePt(p)),ref:{wm:p.ref.wm}};const q={x:r1(+p.x),y:r1(+p.y)};if(p.fri)return q;let best=null,bd=RIDGE_TOL+1e-6;
+ if(p.ref&&p.ref.wm&&W(p.ref.wm))return{...rp(ridgePt(p)),ref:{wm:p.ref.wm}};
+ // ref wl: veggen må være i etasjen til taket, og punktet må ligge på veggen (innen halv veggtykkelse), ellers flyttes enden stille over til veggen
+ if(p.ref&&p.ref.wl&&W(p.ref.wl)&&isFinite(+p.x)&&isFinite(+p.y)){const w=W(p.ref.wl),t=T(w).t/2,wd=wdir(w),v=V.sub({x:+p.x,y:+p.y},w.a),off=V.dot(v,V.perp(wd)),s=V.dot(v,wd);
+  need(lvlOf(w)===lv,`Veggen ${w.id} i ref.wl er ikke i etasjen til taket`);
+  need(Math.abs(off)<=t+1&&s>=-t&&s<=wlen(w)+t,`Punktet (${r1(+p.x)}, ${r1(+p.y)}) ligger ikke på veggen ${w.id} i ref.wl. Bruk et punkt på veggen, eller ta bort ref.`);
+  return{...rp(ridgePt(p)),ref:{wl:p.ref.wl,n:r1(+p.ref.n||0)}}}const q={x:r1(+p.x),y:r1(+p.y)};if(p.fri)return q;let best=null,bd=RIDGE_TOL+1e-6;
  for(const w of M.walls){if(lvlOf(w)!==lv||wlen(w)<=1)continue;const m=V.mul(V.add(w.a,w.b),.5),d=V.dist(m,q);if(d<=bd){bd=d;best=w}}
  return best?{...rp(V.mul(V.add(best.a,best.b),.5)),ref:{wm:best.id}}:q}
 // Bredden fra et punkt på raftet: to ganger avstanden fra mønelinjen
@@ -1360,7 +1370,9 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}
   if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))slabDetach(f.e);if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
-  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}}
+  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}
+  // en fløy som flyttes uten veggene sine (M, moveSelection, rotateSelection): hele mønelinjen flyttes, og endene festes på nytt der de havner (whole)
+  else if(set.has(r.id)&&r.ridge){roofFrame(r);rfs.push({r,rd:clone(r.ridge),whole:true})}}
  const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
  return{ids:[...ids],ends,tjs,ops,pts,rfs,keep,ex:[...ek,...ids]}}
 function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
@@ -1368,8 +1380,13 @@ function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
  for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
  // fløyer: punktene på mønelinjen følger med (ender festet til en vegg følger veggen sin)
- for(const f of G.rfs){if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref||f.r.ridge[e].ref.wl){const n=Tf(f.rd[e]);f.r.ridge[e]={...f.r.ridge[e],x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
+ for(const f of G.rfs){if(f.whole&&f.r.ridge){wingPlace(f.r,f.rd,Tf);continue}
+  if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref||f.r.ridge[e].ref.wl){const n=Tf(f.rd[e]);f.r.ridge[e]={...f.r.ridge[e],x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
  M.walls.forEach(clampOpenings)}
+// Fløyen flyttet eller dreid som helhet: endene blir faste punkter. Et punkt som havner på midtpunktet av en vegg (innen 0,5 mm), festes til veggen (ref wm),
+// og en ende på en vegg på tvers av mønet festes til den (ridgeAttach), som når mønelinjen tegnes.
+function wingPlace(r,rd,Tf){const lv=lvlOf(r);for(const e of['a','b']){const n=Tf(rd[e]),q={x:r1(n.x),y:r1(n.y)},w=M.walls.find(w=>lvlOf(w)===lv&&wlen(w)>1&&V.dist(V.mul(V.add(w.a,w.b),.5),q)<0.5);
+  r.ridge[e]=w?{...q,ref:{wm:w.id}}:q}ridgeAttach(r)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
@@ -1475,8 +1492,11 @@ const CMD={
   if(notRect(ws))cmdNote=(cmdNote?cmdNote+' ':'')+NOT_RECT;
   return r.id},
  updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends}){const r=need(ROOF(id),'Fant ikke tak '+id);turn=flag(turn,0);
-  if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');
-  if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r)}
+  if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Flytt endene (ridge), eller drei fløyen (Q, rotateSelection).');
+  // ridge med bare a eller b: den andre enden står der den er (grepene i takvisningen). En fløy med samme mønelinje som en annen avvises.
+  if(ridge!=null){need(ridge&&typeof ridge==='object'&&(ridge.a||ridge.b)&&(r.ridge||ridge.a&&ridge.b),'Mønelinjen trenger punktene a og b ({x, y})');
+   const a=ridge.a?ridgeIn(ridge.a,lvlOf(r)):r.ridge.a,b=ridge.b?ridgeIn(ridge.b,lvlOf(r)):r.ridge.b;need(V.dist(ridgePt(a),ridgePt(b))>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r);
+   const dp=wingDup(r);need(!dp,`Det finnes alt en fløy med denne mønelinjen (${dp&&dp.id})`)}
   if(w!=null){need(r.ridge,'Fast bredde gjelder bare fløyer med mønelinje');if(w==='')delete r.w;else{need(isFinite(+w)&&+w>=300,'Bredden må være minst 300 mm');r.w=r1(+w)}}
   if(eave){need(r.ridge,'Raftet gjelder bare fløyer med mønelinje');r.w=eaveW(r.ridge,eave)}
   // pulttak og flatt tak har ikke valm: bytte fra saltak tar bort ends
@@ -1973,7 +1993,9 @@ function drawRoofs(){for(const r of here('roofs')){const F=roofFrame(r),on=selHa
  else{ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
  if(r.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}}
  // mønelinjen slik den er tegnet, med grep i endene, når fløyen er valgt
- if(r.ridge&&on){ctx.setLineDash([]);ctx.lineWidth=1;const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);line(a,b);for(const p of[a,b]){const q=toS(p);ctx.fillStyle=C.paper;ctx.fillRect(q.x-4,q.y-4,8,8);ctx.strokeRect(q.x-4,q.y-4,8,8)}ctx.lineWidth=2}
+ // (grepet under musa eller som dras, er fylt og større: takvisningen, ridgeGripEl i 04)
+ if(r.ridge&&on){ctx.setLineDash([]);ctx.lineWidth=1;const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);line(a,b);const hg=drag&&drag.type==='ridge'?drag:hover&&hover.rgrip;
+  for(const[e,p]of[['a',a],['b',b]]){const q=toS(p),hi=hg&&hg.id===r.id&&hg.e===e,h=hi?5:4;ctx.fillStyle=hi?C.red:C.paper;ctx.fillRect(q.x-h,q.y-h,2*h,2*h);ctx.strokeRect(q.x-h,q.y-h,2*h,2*h)}ctx.lineWidth=2}
  ctx.setLineDash([]);
  if(r.kind==='shed'){const a=P2(F,F.L/2,F.W*0.8),b=P2(F,F.L/2,F.W*0.2),sa=toS(a),sb=toS(b),u=V.norm(V.sub(sb,sa));line(a,b);ctx.beginPath();ctx.moveTo(sb.x,sb.y);ctx.lineTo(sb.x-u.x*10-u.y*5,sb.y-u.y*10+u.x*5);ctx.lineTo(sb.x-u.x*10+u.y*5,sb.y-u.y*10-u.x*5);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
  const m=toS(P2(F,F.L/2,r.kind==='gable'?F.W/2:F.W/2)),lab=`${ROOF_KINDS[r.kind]}${r.kind==='flat'?'':' '+dec(r.pitch)+'°'}`;
@@ -2128,7 +2150,9 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
  // grep: de andre hjørnene i figuren (slik de var) og hjørnene i de andre dekkene i etasjen
  if(SNAP.pkt&&drag&&drag.type==='grip'&&drag.snapPts)eps.push(...drag.snapPts);
  // mønelinjer i etasjen: endene og midtpunktet (en ny fløy kan starte eller slutte på mønet til en annen)
- if(SNAP.pkt&&tool==='roof')for(const r of here('roofs'))if(r.ridge){const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);eps.push(a,b,V.mul(V.add(a,b),.5))}
+ // (også når enden av et møne dras, eller noe flyttes i takvisningen: fløyen som endres, er ikke med)
+ const rOn=tool==='roof'||mainView==='roof',rSkip=new Set(drag&&drag.type==='ridge'?[drag.id]:act&&act.ids?act.ids:[]);
+ if(SNAP.pkt&&rOn)for(const r of here('roofs'))if(r.ridge&&!rSkip.has(r.id)){const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);eps.push(a,b,V.mul(V.add(a,b),.5))}
  // med målverktøyet: punktene andre mål måler mellom (også kanter av dører og vinduer), så mål kan settes i kjede
  if(SNAP.pkt&&tool==='dim')for(const m of here('dims'))if(m.kind==='lin')for(const q of[m.p1,m.p2]){const P=RP(q);eps.push(q.ref?{x:P.x,y:P.y,ref:q.ref}:{x:P.x,y:P.y})}
  // hjørnene i etasjen under (den grå skissen) kan også festes til
@@ -2151,7 +2175,7 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
   for(const E of eps){const s=V.dot(V.sub(E,from),ray);if(s<=1)continue;const P=V.add(from,V.mul(ray,s));if(V.dist(P,E)<1)continue;cand(P,'linje',{guide:{x:E.x,y:E.y}})}
   if(best)return best}
  // 3. på en vegg (senterlinje eller flate)
- if(!ray&&SNAP.vegg&&tool==='roof')for(const r of here('roofs'))if(r.ridge){const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b),d=V.norm(V.sub(b,a)),L=V.dist(a,b),s=V.dot(V.sub(pm,a),d);if(s>0&&s<L)cand(V.add(a,V.mul(d,Math.round(s/10)*10)),'mone')}
+ if(!ray&&SNAP.vegg&&rOn)for(const r of here('roofs'))if(r.ridge&&!rSkip.has(r.id)){const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b),d=V.norm(V.sub(b,a)),L=V.dist(a,b),s=V.dot(V.sub(pm,a),d);if(s>0&&s<L)cand(V.add(a,V.mul(d,Math.round(s/10)*10)),'mone')}
  if(!ray&&SNAP.vegg)for(const w of M.walls)if(ok(w))for(const l of wallLines(w)){const s=V.dot(V.sub(pm,l.p),l.d);if(s<0||s>l.L)continue;cand(V.add(l.p,V.mul(l.d,Math.round(s/10)*10)),'vegg')}
  if(best)return best;
  if(ray){const L=rlen(V.dot(V.sub(pm,from),ray));return{p:rp(V.add(from,V.mul(ray,L))),kind:'orto'}}
@@ -2272,7 +2296,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPU
  if(tool==='wall'){const r=snap(s,{from:chain?.from});if(!chain)chain={from:r.p,start:r.p};else if(V.dist(r.p,chain.from)>1)chainAdd(r.p);typed='';draw();return}
  if(tool==='door'||tool==='window'){const h=hitWall(pm,12);if(h)run('addOpening',{wall:h.w.id,kind:tool,offset:Math.round(h.t*wlen(h.w)/10)*10,...clone(TS[tool])});else drag={type:'pan',last:s};return}
  if(tool==='roof'&&TS.roof.ridge==='draw'){ridgeClick(s);return}
- if(tool==='roof'){const h=hitWall(pm,8);if(h){const ex=roofOver(h.w);if(ex){setTool('select');SEL=[ex.id];changed(false);toast('Bygget har allerede tak. Det er valgt, så du kan endre det i panelet (eller slette det først).');return}
+ if(tool==='roof'){const g=hitRidgeGrip(s);if(g){ridgeGripDown(g,s);return}const h=hitWall(pm,8);if(h){const ex=roofOver(h.w);if(ex){setTool('select');SEL=[ex.id];changed(false);toast('Bygget har allerede tak. Det er valgt, så du kan endre det i panelet (eller slette det først).');return}
   const t=TS.roof;let id;try{id=run('addRoof',{wall:h.w.id,kind:t.kind,pitch:t.pitch,ridge:t.ridge,over:clone(t.over),thick:t.thick,mat:t.mat,hi:t.hi})}catch(er){return}setTool('select');SEL=[id];changed(false);roofLvlNote()}else drag={type:'pan',last:s};return}
  // to raske klikk på samme sted (dobbeltklikk) skal ikke lage to like stolper, tekster eller møbler
  if(tool==='post'||tool==='text'||tool==='furn'){const now=performance.now();if(now-lastAdd.t<450&&V.dist(s,lastAdd.s)<6)return;lastAdd={t:now,s}}
@@ -2310,6 +2334,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPU
  if(tool==='move')return downMove(e,s,pm);
  if(tool==='rotate')return downRotate(e,s,pm)});
 function downSelect(e,s,pm,mod){const one=selOne();
+ if(!e.shiftKey&&!mod){const g=hitRidgeGrip(s);if(g){ridgeGripDown(g,s);return}}
  if(one&&one.k==='wall'&&!e.shiftKey&&!mod){const w=one.e;for(const e2 of['a','b'])if(V.dist(toS(w[e2]),s)<9){const j=endsAt(w[e2],w.id),tjs=tJoinsEnd([{w,e:e2},...j]);
   drag={type:'end',o:{w,e:e2,joined:j,tjs},w,e:e2,other:{...w[e2==='a'?'b':'a']},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)],s0:s,moved:false};return}}
  const id=hitAny(s);
@@ -2326,7 +2351,8 @@ function downMove(e,s,pm){if(act){finishAct();return}
  // i takvisningen flyttes bare tak og piper, ikke vegghjørner
  const ea=mainView==='roof'?null:endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
  if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
- if(SEL.every(id=>{const r=ROOF(id);return r&&(r.walls||[]).some(W)})){toast('Taket følger veggene. Flytt veggene, så følger taket med.');return}
+ // en fløy (mønelinje) flyttes med hele mønelinjen (prepGroup). Et vanlig tak følger veggene.
+ if(SEL.every(id=>{const r=ROOF(id);return r&&!r.ridge&&(r.walls||[]).some(W)})){toast('Taket følger veggene. Flytt veggene, så følger taket med.');return}
  startMove(SEL,snap(s).p);changed(true)}
 function downRotate(e,s,pm){
  if(act&&act.type==='rot'){finishAct();return}
@@ -2354,6 +2380,7 @@ function moveDrag(e,s,pm){
  if(drag.type==='wall'){let dl=V.sub(pm,drag.m0);if(!e.shiftKey)dl=V.mul(drag.n,V.dot(dl,drag.n));dl=rnd(dl);drag.dl=dl;applyGroup(drag.G,tr(dl))}
  if(drag.type==='group'){const r=snap(s,{from:drag.grab,exclude:drag.G.ex,skipWalls:drag.ids});hover=r;drag.dl=V.sub(r.p,drag.grab);applyGroup(drag.G,tr(drag.dl))}
  if(drag.type==='grip')gripMove(drag,s);
+ if(drag.type==='ridge')ridgeGripMove(drag,s);
  if(drag.type==='open')placeOpening(drag.o,pm,Math.max(T(W(drag.o.wall)).t/2+300,30/view.s));
  if(drag.type==='dim'){if(drag.m.kind==='lin')drag.m.off=dimOffFor(drag.m,pm);else drag.m.r=Math.max(100,Math.round(V.dist(pm,RP(drag.m.c))/10)*10)}
  changed(true)}
@@ -2404,6 +2431,29 @@ function gripHud(ty){const D=drag;if(!D.moved)return D.op==='edge'?'Dra for å f
  const v=D.op==='edge'?`Flytter kanten <b>${fmt(Math.abs(D.d||0))}</b> mm ${(D.d||0)<0?'innover':'utover'}`:`${D.op==='add'?'Nytt hjørne':'Flytter hjørnet'} <b>${fmt(D.to?V.dist(D.p0,D.to):0)}</b> mm`;
  return v+(ty||' · skriv avstand og trykk Enter')+(D.op==='edge'?'':' · Shift eller piltast låser retningen')+' · Esc avbryter'}
 function gripHelp(){return`Dra et hjørne for å flytte det. Dra punktet midt på en kant for et nytt hjørne (klikk legger det midt på), Ctrl og dra flytter hele kanten. ${gripSel()?'Hjørnet er valgt: Delete tar det bort, Esc slipper det.':'Klikk et hjørne og trykk Delete for å ta det bort.'} Dra inne i dekket for å flytte det, M flytter med basispunkt.`}
+/* Grep i endene av mønet på en valgt fløy (takvisningen, 8. desember 2026, T5): drag={type:'ridge', id, e (a eller b), p0 (enden før), other (den andre enden)}.
+ Festing som i verktøyet Mønelinje: midtpunktet av en vegg gir ref wm (følger veggen), ellers fritt punkt (fri), og en ende på en vegg på tvers
+ festes til veggen (ridgeAttach). Piltast og Shift låser retningen fra den andre enden, et skrevet tall er lengden på mønelinjen. Ett angresteg (updateRoof). */
+function ridgeGripEl(){if(sheetOn||act||rdraw||mainView!=='roof'||SEL.length!==1)return null;if(!(tool==='select'||(tool==='roof'&&TS.roof.ridge!=='draw')))return null;
+ const r=ROOF(SEL[0]);return r&&r.ridge&&onLvl(r)?r:null}
+function hitRidgeGrip(s){if(drag)return null;const r=ridgeGripEl();if(!r)return null;let best=null,bd=8;for(const e of['a','b']){const p=ridgePt(r.ridge[e]),d=V.dist(toS(p),s);if(d<bd){bd=d;best={id:r.id,e,p}}}return best}
+function ridgeGripDown(g,s){const r=ROOF(g.id),o=g.e==='a'?'b':'a';drag={type:'ridge',id:g.id,e:g.e,p0:{...g.p},other:ridgePt(r.ridge[o]),s0:s,moved:false};hover={rgrip:g};changed(false)}
+// punktet fra festingen: veggmidtpunkt (ref wm) bare når musa festet seg til midtpunktet, ellers fritt (fri:1, så det ikke hopper til et midtpunkt innen 50 mm)
+const ridgeGripPt=r=>r.kind==='midt'&&r.wm?{x:r.p.x,y:r.p.y,ref:{wm:r.wm}}:{x:r.p.x,y:r.p.y,fri:1};
+function ridgeGripMove(D,s){const r=snap(s,{from:D.other});hover={...r,rgrip:{id:D.id,e:D.e}};D.to=r.p;if(V.dist(r.p,D.other)<100){D.short=true;return}D.short=false;D.pt=ridgeGripPt(r);
+ try{CMD.updateRoof({id:D.id,ridge:{[D.e]:D.pt}})}catch(e){}}
+// pt: endelig punkt (skrevet lengde), ellers der musa slapp. Kommandoen kjøres på nytt fra modellen før draget, så angresteget er det samme som i API-et.
+function ridgeGripEnd(D,pt){if(!pt&&(D.short||!D.pt)){cancelTx();toast('Mønelinjen må være minst 100 mm. Endringen er forkastet.');changed(false);return}pt=pt||D.pt;
+ cancelTx();beginTx();try{CMD.updateRoof({id:D.id,ridge:{[D.e]:pt}})}catch(e){cancelTx();toast(e.message.replace(/[.\s]+$/,'')+'. Endringen er forkastet.');changed(false);return}
+ endTx('updateRoof',{id:D.id,ridge:{[D.e]:pt}});const v=V.sub(ridgePt(ROOF(D.id).ridge[D.e]),D.other);if(!lastNoop&&V.len(v)>0.5)setLastOp(opRidgeLen(D.id,D.e,D.other,V.norm(v)))}
+function opRidgeLen(id,e,other,dir){return{kind:'end',what:'lengden på mønet',redo:L=>{if(!(L>=100)){const m='Mønelinjen må være minst 100 mm';toast(m);throw new Error(m)}const p=rp(V.add(other,V.mul(dir,L)));
+ run('updateRoof',{id,ridge:{[e]:{x:p.x,y:p.y,fri:1}}},{keepLast:true});setLastOp(opRidgeLen(id,e,other,dir))}}}
+// Skrevet lengde mens enden dras: mønelinjen blir så lang, fra den andre enden i retningen musa peker (eller den låste)
+function ridgeTyped(L,dirTo){const D=drag;if(!(L>=100)){toast('Mønelinjen må være minst 100 mm');return}const d=dirTo(D.other,D.to||mouseM);if(V.len(d)<0.5){toast('Pek i retningen du vil dra, og skriv lengden');return}
+ const p=rp(V.add(D.other,V.mul(d,L)));drag=null;lockDir=null;lockFrom=null;lockBy=null;ridgeGripEnd(D,{x:p.x,y:p.y,fri:1});changed(false)}
+function ridgeHud(ty){const D=drag;if(!D.moved)return'Dra enden av mønet. Den fester seg til midtpunktet av en vegg, vegger og andre mønelinjer.';
+ return`Lengde på mønet <b>${fmt(D.to?V.dist(D.other,D.to):0)}</b> mm${ty||' · skriv lengden og trykk Enter'} · Shift eller piltast låser retningen · Esc avbryter`}
+const ridgeHelp='Dra en ende av mønet for å flytte den (fester seg til midtpunktet av en vegg, vegger og andre mønelinjer). M flytter hele fløyen.';
 // Møbel under musa: inntil nærmeste vegg (baksiden mot veggen) hvis det er slått på, ellers på snappunktet med valgt vinkel
 function furnGhost(s,pm){const t=TS.furn,wp=t.wall?furnAtWall(pm,t.w,t.d):null;if(wp)return wp;
  const r=snap(s);return{x:r.p.x,y:r.p.y,ang:+t.ang||0}}
@@ -2429,6 +2479,8 @@ function fdClick(s){if(!fdraw&&fdDone&&performance.now()-fdDone.t<450&&V.dist(s,
  if(n&&V.dist(r.p,fd.pts[n-1])<1){if(n>=min){finishFdraw();fdDone={t:performance.now(),s}}return}
  fd.pts.push(r.p);unlockArrow();typed='';draw()}
 function hoverFor(s,pm){
+ // grep i endene av mønet på en valgt fløy (takvisningen)
+ const rg=hitRidgeGrip(s);if(rg){hover={rgrip:rg};cv.style.cursor='move';return}if(hover&&hover.rgrip){hover=null;cv.style.cursor=tool==='select'?'default':tool==='move'?'move':'crosshair'}
  if(tool==='slab'&&(TS.slab.free||foundMovePick)){cv.style.cursor='crosshair';const last=fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
  if(tool==='slab'){const gh=hitGrip(s);if(gh){hover={grip:gh,slabId:gh.id};cv.style.cursor=gh.t==='v'?'move':'copy';return}const sl=hitSlab(pm);if(sl){hover={slabId:sl.id};cv.style.cursor='move';return}cv.style.cursor='crosshair';hover=null;return}
  if(tool==='found'&&(TS.found.free||foundMovePick)){cv.style.cursor='crosshair';const last=fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
@@ -2458,6 +2510,7 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;
   if(D.type==='wall'){endTx('moveSelection',{ids:[D.w.id],dx:D.dl.x,dy:D.dl.y});if(V.len(D.dl)>0.5)setLastOp(opMove([D.w.id],V.norm(D.dl)))}
   if(D.type==='group'){endTx('moveSelection',{ids:D.ids,dx:r1(D.dl.x),dy:r1(D.dl.y)});if(V.len(D.dl)>0.5)setLastOp(opMove(D.ids,V.norm(D.dl)))}
   if(D.type==='grip')gripEnd(D);
+  if(D.type==='ridge')ridgeGripEnd(D);
   if(D.type==='open')endTx('updateOpening',{id:D.o.id,wall:D.o.wall,offset:D.o.offset});
   if(D.type==='dim')endTx('updateDim',D.m.kind==='lin'?{id:D.m.id,off:D.m.off}:{id:D.m.id,r:D.m.r})}
  if(tool==='select')hover=null;lockDir=null;lockFrom=null;lockBy=null;draw()});
@@ -2575,7 +2628,7 @@ function sideKey(){const one=selOne();
   if(one.k==='open'){const nh=e.hand==='L'?'R':'L';run('updateOpening',{id:e.id,hand:nh});toast('Vindu: hengsler '+(nh==='R'?'høyre':'venstre')+', sett utenfra');return}
   if(one.k==='roof'){if(e.kind==='flat'){toast('Flatt tak har ingen mønretning');return}
    // fløy med mønelinje: S snur høy side på pulttak, saltaket følger mønelinjen
-   if(e.ridge){if(e.kind==='shed'){run('updateRoof',{id:e.id,hi:e.hi?0:1});toast('Pulttaket er snudd (S for neste)')}else toast('Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');return}if(e.kind==='shed'&&e.hi)run('updateRoof',{id:e.id,hi:0});else run('updateRoof',{id:e.id,turn:true,...(e.kind==='shed'?{hi:1}:{})});toast(e.kind==='shed'?'Pulttaket er snudd (S for neste)':'Mønet er dreid 90°');return}
+   if(e.ridge){if(e.kind==='shed'){run('updateRoof',{id:e.id,hi:e.hi?0:1});toast('Pulttaket er snudd (S for neste)')}else toast('Mønet på en fløy følger mønelinjen. Dra endene av mønet, eller drei fløyen med Q.');return}if(e.kind==='shed'&&e.hi)run('updateRoof',{id:e.id,hi:0});else run('updateRoof',{id:e.id,turn:true,...(e.kind==='shed'?{hi:1}:{})});toast(e.kind==='shed'?'Pulttaket er snudd (S for neste)':'Mønet er dreid 90°');return}
   if(one.k==='post'){if(e.kind==='pipe')run('updatePost',{id:e.id,sq:e.sq?0:1});else run('updatePost',{id:e.id,round:e.round?0:1});const p=POST(e.id);toast((p.kind==='pipe'?'Pipe':'Stolpe')+': '+((p.kind==='pipe'?p.sq:!p.round)?'firkantet':'rund'));return}
   if(one.k==='furn'){turnFurn([e.id],180);toast('Møbelet er snudd 180°');return}
   toast('S snur dør, vindu, tak, stolpe, pipe og møbel som er valgt');return}
@@ -2677,6 +2730,7 @@ function applyTyped(){const L=parseFloat(typed.replace(',','.'));typed='';if(!is
  if(drag&&drag.type==='end'&&drag.moved){if(!(L>0)){toast('Lengden må være over 0');return}const d=dirTo(drag.other,drag.to||mouseM);if(V.len(d)<0.5)return;const p=rp(V.add(drag.other,V.mul(d,L)));setEnd(drag.o,p);const D=drag;drag=null;
   endTx('moveEndpoint',{id:D.w.id,end:D.e,to:p});setLastOp(opEndLen(D.w.id,D.e,D.other,d));lockDir=null;lockFrom=null;lockBy=null;changed(false);return}
  if(drag&&drag.type==='grip'&&drag.moved){gripTyped(L,dirTo);return}
+ if(drag&&drag.type==='ridge'&&drag.moved){ridgeTyped(L,dirTo);return}
  // en vegg kan ikke få lengde 0
  if(tool==='wall'&&chain){if(lastValid()&&lastOp.kind==='wall'){if(!(L>0)){toast('Lengden må være over 0');draw();return}redoLast(L);draw();return}
   const d=dirTo(chain.from,hover?hover.p:mouseM);if(L>0&&V.len(d)>0.5)chainAdd(rp(V.add(chain.from,V.mul(d,L))));draw();return}
@@ -2699,6 +2753,7 @@ function lockSrc(){const hp=hover&&hover.p;
  if(act&&(act.type==='move'||act.type==='moveEnd'))return{from:act.base,to:act.dl?V.add(act.base,act.dl):null};
  if(drag&&drag.type==='end')return{from:drag.other,to:drag.to};
  if(drag&&drag.type==='grip'&&drag.op!=='edge')return{from:drag.p0,to:drag.to};
+ if(drag&&drag.type==='ridge')return{from:drag.other,to:drag.to};
  if(drag&&drag.type==='group'&&drag.dl)return{from:drag.grab,to:V.add(drag.grab,drag.dl)};
  return null}
 function unlockArrow(){if(lockBy==='arrow'){lockDir=null;lockFrom=null;lockBy=null}}
@@ -2736,10 +2791,10 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(tool==='found'||tool==='slab'){
   if(e.key==='Enter'&&fdraw&&!typed){e.preventDefault();finishFdraw();return}
   if(!mod&&!e.altKey&&K==='m'){e.preventDefault();if(act)return;if(fdraw)finishFdraw(true);startFoundMove();return}}
- const typing=(fdraw&&fdraw.pts.length)||(tool==='wall'&&chain)||rdraw||act||(drag&&(drag.type==='end'||drag.type==='grip')&&drag.moved)||lastValid();
+ const typing=(fdraw&&fdraw.pts.length)||(tool==='wall'&&chain)||rdraw||act||(drag&&(drag.type==='end'||drag.type==='grip'||drag.type==='ridge')&&drag.moved)||lastValid();
  const DG={Period:'.',Comma:',',NumpadDecimal:'.',Minus:'-',NumpadSubtract:'-'},ch=/^(Digit|Numpad)\d$/.test(e.code)?e.code.slice(-1):DG[e.code]||(/^[0-9.,-]$/.test(e.key)?e.key:null);
  // mens noe dras, tas tallet også med Ctrl nede (Ctrl og dra flytter en kant på dekket, og Ctrl holdes gjerne)
- if(typing&&ch&&(!mod||(drag&&drag.moved&&(drag.type==='grip'||drag.type==='end')))){e.preventDefault();typed+=ch;draw();return}
+ if(typing&&ch&&(!mod||(drag&&drag.moved&&(drag.type==='grip'||drag.type==='end'||drag.type==='ridge')))){e.preventDefault();typed+=ch;draw();return}
  if(typing&&e.key==='Backspace'&&typed){e.preventDefault();typed=typed.slice(0,-1);draw();return}
  // Backspace mens du tegner: fjern siste punkt (frihånd, mål) eller siste vegg (veggkjeden). Sletter aldri det som er valgt.
  if(e.key==='Backspace'&&!mod){if(fdraw&&fdraw.pts.length){e.preventDefault();fdraw.pts.pop();if(!fdraw.pts.length)fdraw=null;unlockArrow();refreshHover();return}
@@ -2804,10 +2859,10 @@ function fdHud(nm){const n=fdraw?fdraw.pts.length:0,last=n&&fdraw.pts[n-1],L=las
   `Frihånd: klikk første punkt for ${nm}. Punktene fester seg til hjørner og vegger. Tab bytter type, S slår frihånd av.`}
 function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=lastValid()&&!act&&!drag?` · skriv et nytt tall og trykk Enter for å endre ${lastOp.what||'forrige'}`:'';let h='';
  switch(tool){
-  case'select':h=SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
+  case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}h=ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype.`;break;
   case'door':case'window':h=`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break;
-  case'roof':if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
+  case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
    h=`<b>Mønelinje</b>, ${ROOF_KINDS[TS.roof.kind].toLowerCase()}${Wd} · `+(!rdraw?'Klikk start på mønet. Det fester seg til midtpunktet av en vegg. Tab bytter taktype, S bytter måte.':!rdraw.b?L+(typed?'':'skriv lengde og trykk Enter · ')+'klikk slutten av mønet · Shift eller piltast låser retningen · Backspace fjerner punktet · Esc avbryter':'Klikk på raftet for bredden, eller skriv bredden · Enter, høyreklikk eller dobbeltklikk bruker bredden fra veggene · Backspace fjerner siste punkt · Esc avbryter');break}
    h=`Klikk på en yttervegg for ${ROOF_KINDS[TS.roof.kind].toLowerCase()} over bygget den hører til, eller trykk U. Tab bytter taktype${TS.roof.kind==='flat'?'':', S mønets retning'}.`;break;
   case'post':h=`Klikk for å sette ${TS.post.kind==='pipe'?'en pipe':'en stolpe'}. Tab: stolpe eller pipe, S: rund eller firkantet.`;break;
@@ -3104,7 +3159,7 @@ function wingInfo(r){const lv=lvlOf(r),g=roofGeo(lv).groups.find(q=>q.includes(r
  const fixed=+r.w>0;
  return{head:`<p class="muted" style="margin-top:0">${n>1?`Del av tak med ${n} fløyer.`:'Fløy med mønelinje.'} Endene: ${E('a')} og ${E('b')}.</p>`,
   rows:`<div class="lay"><input type="checkbox" id="rWfix"${fixed?' checked':''}><label for="rWfix">Fast bredde (ellers fra veggene)</label></div>${fixed?rowN('Bredde (mm)','w',10):`<p class="muted">Bredde fra veggene: ${fmt(roofFrame(r).W)} mm</p>`}`,
-  notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Tegn mønelinjen på nytt (Mønelinje i takverktøyet) for å flytte eller dreie den.</p>`}}
+  notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Dra endene av mønet i takvisningen, eller flytt og drei hele fløyen med M og Q.</p>`}}
 function panelPost(P,p){const pipe=p.kind==='pipe';
  P.innerHTML=`<h2>${pipe?'Pipe':'Stolpe'}</h2>${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
   ${pipe?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>`+rowN(p.sq?'Side (mm)':'Diameter (mm)','dia')+(p.sq?rowN('Vinkel (°)','ang',1):''):`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>`+(p.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1))}
@@ -3251,27 +3306,66 @@ function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.per
  for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
 // Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
-function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(cutRoof);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+// Under en fløy (exact, sprang i veggtoppen, 8. desember 2026): hvert tak gjelder bare der veggen ligger under rammen til taket (cv, intervall langs
+// veggen). Der følger toppen den høyeste undersiden, også når den er lavere enn veggen. Utenfor rammen, men under utstikket (cx: raftutstikk og
+// gavlutstikk, laftehoder og vegger forbi hjørnet), følger toppen den laveste undersiden der (zx, undersiden fortsetter ned i utstikket).
+// Utenfor alle takene er toppen veggens egen høyde.
+// Der et tak slutter, blir det et loddrett sprang: z(s, side) gir verdien rett til venstre (side -1) eller høyre (+1) for s.
+// Uten fløy på veggen er alt som før: toppen er aldri lavere enn veggen, og hvert tak gjelder langs hele veggen.
+function wallCover(w,d,F){const L=wlen(w),t=T(w).t+RIDGE_TOL+1,iv=x=>{let lo=-1e9,hi=1e9;
+  for(const[ax,len,ga,gb]of[[F.u,F.L,x?F.g1:0,x?F.g2:0],[F.v,F.W,x?F.eo:0,x?F.eo:0]]){const c0=V.dot(V.sub(w.a,F.o),ax),dc=V.dot(d,ax),tol=Math.abs(dc)<0.5?t:1;
+   if(Math.abs(dc)<1e-9){if(c0<-ga-tol||c0>len+gb+tol)return null;continue}
+   const a=(-ga-tol-c0)/dc,b=(len+gb+tol-c0)/dc;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))}
+  return hi>lo+0.5&&hi>-L&&lo<2*L?[lo,hi]:null};
+ const cv=iv(0),cx=iv(1);return cx?{cv,cx}:null}
+function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(cutRoof),exact=rs.some(r=>r.ridge);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+  const cov=exact?wallCover(w,d,F):null;if(exact&&!cov)continue;const n0=tops.length,u0=V.dot(V.sub(w.a,F.o),F.u),du=V.dot(d,F.u);
+  // under en fløy: utstikket (zx, undersiden uten avgrensning til rammen, også valmplanene) og om veggen står under en gavltrekant i IFC (gab)
+  const deco=gab=>{if(!exact)return;const zx=s=>{const v=v0+dv*s,u=u0+du*s;let z=r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H;
+    if(r.kind==='gable'){if(F.va)z=Math.min(z,F.H+tn*u);if(F.vb)z=Math.min(z,F.H+tn*(F.L-u))}return z};
+   const out=s=>s>=cov.cx[0]&&s<=cov.cx[1]&&!(cov.cv&&s>cov.cv[0]&&s<cov.cv[1]),xb=[];
+   for(const[p,q]of[[u0-v0,dv-du],[F.L-u0-v0,dv+du],[F.W-v0-u0,du+dv],[F.W-v0-F.L+u0,dv-du],[-u0,du],[F.L-u0,du],[-v0,dv],[F.W/2-v0,dv],[F.W-v0,dv]])if(Math.abs(q)>1e-9&&out(p/q))xb.push(p/q);
+   for(let i=n0;i<tops.length;i++){const e=tops[i];e.cv=cov.cv;e.cx=cov.cx;e.zx=zx;e.gab=gab;e.brk=[...e.brk,...(cov.cv||[]),...cov.cx,...xb]}};
   // endeveggen under en valm er en raftvegg: overkanten i samme høyde som veggene langs raftet, uten gavltrekant
-  if((F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.2){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,atA=F.va&&uc>=-tt&&uc<=tt,atB=F.vb&&uc>=F.L-tt&&uc<=F.L+tt;
-   if(atA||atB){const z0=F.H+tn*Math.max(0,atA?uc:F.L-uc);tops.push({z:()=>z0,brk:[]});if(!wing)break;continue}}
+  if((F.va||F.vb)&&Math.abs(du)<0.2){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,atA=F.va&&uc>=-tt&&uc<=tt,atB=F.vb&&uc>=F.L-tt&&uc<=F.L+tt;
+   if(atA||atB){const z0=F.H+tn*Math.max(0,atA?uc:F.L-uc);tops.push({z:()=>z0,brk:[]});deco(false);if(!wing)break;continue}}
   const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
   let brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];
   // valm: undersiden av valmplanene kapper gavlen (et kort tak med valm i den andre enden, eller en endevegg som er dreid litt)
   // (ikke veggene langs raftet: der ligger valmplanet over sideplanet)
-  if(r.kind==='gable'&&(F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.9){const u0=V.dot(V.sub(w.a,F.o),F.u),du=V.dot(d,F.u),uk=Math.abs(du)>1e-9?[0,F.L/2,F.L].map(uu=>(uu-u0)/du):[];
+  if(r.kind==='gable'&&(F.va||F.vb)&&Math.abs(du)<0.9){const uk=Math.abs(du)>1e-9?[0,F.L/2,F.L].map(uu=>(uu-u0)/du):[];
    const cap=s=>{const uu=u0+du*s;return Math.min(F.va?F.H+tn*Math.max(0,uu):Infinity,F.vb?F.H+tn*Math.max(0,F.L-uu):Infinity)},g=s=>zv(v0+dv*s);
    const bs=[...new Set([-5000,wlen(w)+5000,...brk,...uk])].sort((a,b)=>a-b),x=[];
    for(let i=0;i+1<bs.length;i++){const fa=g(bs[i])-cap(bs[i]),fb=g(bs[i+1])-cap(bs[i+1]);if(fa*fb<0)x.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
    brk=[...brk,...uk,...x];tops.push({z:s=>Math.min(g(s),cap(s)),brk})}
   else tops.push({z:s=>zv(v0+dv*s),brk});
+  // gavlvegg (på tvers av mønet, i en ende med gavltrekant): i IFC er gavltrekanten en egen del fra raftehøyden
+  if(exact){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,ge=r.kind==='flat'?[false,false]:gableEnds(r,F);
+   deco(Math.abs(du)<0.2&&(ge[0]&&Math.abs(uc)<=tt||ge[1]&&Math.abs(uc-F.L)<=tt))}
   // uten fløyer på veggen gjelder det første taket som før. Med fløyer: den høyeste undersiden blant takene som har veggen.
   if(!wing)break}
+ if(exact){if(!tops.length)return null;const H=lvlZ(w)+w.height,q=(s,sd)=>s+sd*1e-6,onC=(t,s,sd)=>{const x=q(s,sd);return t.cv&&x>=t.cv[0]&&x<=t.cv[1]},onX=(t,s,sd)=>{const x=q(s,sd);return x>=t.cx[0]&&x<=t.cx[1]};
+  // under rammen til et tak: den høyeste undersiden. Bare under utstikk: den laveste. act gir taket som bestemmer toppen (null = veggens egen høyde)
+  const act=(s,sd=0)=>{let m=-Infinity,e=null;for(const t of tops)if(onC(t,s,sd)){const z=t.z(s);if(z>m){m=z;e=t}}if(e)return{e,z:m,x:false};
+   m=Infinity;for(const t of tops)if(onX(t,s,sd)){const z=t.zx(s);if(z<m){m=z;e=t}}return e?{e,z:m,x:true}:null};
+  const z=(s,sd=0)=>{const a=act(s,sd);return a?a.z:H},L=wlen(w);
+  const bs=[...new Set([-5000,L+5000,...tops.flatMap(t=>t.brk)])].sort((a,b)=>a-b),brk=[...bs];
+  for(let i=0;i+1<bs.length;i++){const sm=(bs[i]+bs[i+1])/2;for(let a=0;a<tops.length;a++)for(let b=a+1;b<tops.length;b++){
+   for(const[on,k]of[[onC,'z'],[onX,'zx']]){if(!on(tops[a],sm,0)||!on(tops[b],sm,0))continue;
+    const f=s=>tops[a][k](s)-tops[b][k](s),fa=f(bs[i]),fb=f(bs[i+1]);if(fa*fb<0)brk.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}}}
+  // IFC (wallLows): flat topp på den laveste siden der toppen er under utstikket eller under en gavltrekant, ellers den høyeste
+  return{z,brk,exact:true,low:s=>{const a=act(s);return!!(a&&(a.x||a.e.gab))}}}
  if(tops.length<2)return tops[0]||null;
  const z=s=>Math.max(...tops.map(t=>t.z(s))),L=wlen(w),bs=[...new Set([-5000,L+5000,...tops.flatMap(t=>t.brk)])].sort((a,b)=>a-b),brk=[...bs];
  // der to tak krysser hverandre langs veggen, er det et knekkpunkt til
  for(let i=0;i+1<bs.length;i++)for(let a=0;a<tops.length;a++)for(let b=a+1;b<tops.length;b++){const f=s=>tops[a].z(s)-tops[b].z(s),fa=f(bs[i]),fb=f(bs[i+1]);if(fa*fb<0)brk.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
  return{z,brk}}
+// Biter av veggen der toppen under en fløy er lavere enn veggens høyde (sprang ned): [[s0, s1, z over 1. etasjes gulv], ...].
+// IFC lager veggen som biter med flat topp, som hakkene under dekker: den høyeste z i biten, men den laveste der biten ligger under
+// utstikket eller under en gavltrekant (som er en egen del i IFC fra raftehøyden), så veggen ikke stikker opp gjennom taket.
+function wallLows(w){const top=wallTop(w);if(!top||!top.exact)return[];const H=lvlZ(w)+w.height,xs=[...new Set(top.brk)].sort((a,b)=>a-b),out=[];
+ for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1];if(b-a<0.5)continue;const za=top.z(a,1),zb=top.z(b,-1),z=top.low((a+b)/2)?Math.min(za,zb):Math.max(za,zb);if(z<H-0.5){const p=out[out.length-1];if(p&&Math.abs(p[1]-a)<1e-6&&Math.abs(p[2]-z)<0.5)p[1]=b;else out.push([a,b,z])}}
+ return out}
 // Veggens profil sett fra +n-siden: omriss (s,z) med hakk for dører, hull for vinduer, gavl fra taket.
 // rmF/rmB gir gjæret s-verdi i endene på forsiden (+n) og baksiden (-n). Brukes av 3D og tegningsarkene.
 // Høyder i 3D og på tegningsarket er over gulvet i 1. etasje: etasjens høyde legges til
@@ -3279,12 +3373,17 @@ function wallProfile(w){const lz=lvlZ(w),B=lz+(w.base||0),H=lz+w.height,ops=M.op
  const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return null;
  // hakk der en yttervegg som går opp til overkant av et dekke, ligger inne under dekket (slabNotches i 02): der stopper den under dekket
  const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?s0:Math.max(s0,a),b>=wlen(w)-0.5?s1:Math.min(s1,b),z]).filter(([a,b,z])=>b-a>=1&&z>B+1);
- const top=wallTop(w),zt0=x=>top?Math.max(H,top.z(x)):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
+ const top=wallTop(w),zt0=(x,sd=0)=>top?(top.exact?Math.max(B+10,top.z(x,sd)):Math.max(H,top.z(x))):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1&&zlo(a,b)>H-1;
+ // laveste topp over en åpning: endene, og under en fløy også begge sider av knekk og sprang mellom dem (åpningen kappes mot den laveste)
+ const zlo=(a,b)=>Math.min(zt(a),zt(b),...(top&&top.exact?top.brk.filter(x=>x>a&&x<b).flatMap(x=>[zt0(x,-1),zt0(x,1)]):[]));
  const bot=[],topN=[],holes=[];
- for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(Math.min(zt(a),zt(b)),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
-  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zt(a)-2,zt(b)-2)])}
+ for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(zlo(a,b),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
+  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zlo(a,b)-2)])}
  const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
- const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>({s:x,p:[[x,zt0(x)]]}));
+ const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>{
+  // sprang i veggtoppen (under en fløy): to punkter over hverandre, først høyre side (omrisset går fra s1 mot s0)
+  if(top&&top.exact){const zl=x===s0?null:zt0(x,-1),zr=x===s1?null:zt0(x,1);if(zl!=null&&zr!=null&&Math.abs(zl-zr)>0.5)return{s:x,p:[[x,zr],[x,zl]]};return{s:x,p:[[x,zr!=null?zr:zl]]}}
+  return{s:x,p:[[x,zt0(x)]]}});
  for(const[a,b,z]of nt)tops.push({s:b,p:b>=s1-0.01?[[s1,z]]:[[b,zt0(b)],[b,z]]},{s:a,p:a<=s0+0.01?[[s0,z]]:[[a,z],[a,zt0(a)]]});
  topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
  tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
@@ -3566,7 +3665,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   const pl=place(SO(w).pl,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
   const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
   // hakk der veggen ligger inne under et dekke med kant inner (slabNotches): biter med hver sin høyde i samme form
-  const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?-1e9:a,b>=Lw-0.5?1e9:b,z-lvlZ(w)-base]).filter(x=>x[2]>1);let body=null;
+  // og biter der toppen er lavere under en fløy (wallLows, sprang i veggtoppen). Overlapper de, gjelder den laveste.
+  const nt0=[...(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?-1e9:a,b>=Lw-0.5?1e9:b,z-lvlZ(w)-base]),...wallLows(w).map(([a,b,z])=>[a,b,z-lvlZ(w)-base])].filter(x=>x[2]>1);
+  const nt=[],nx=[...new Set(nt0.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);let body=null;
+  for(let i=0;i+1<nx.length;i++){const a=nx[i],b=nx[i+1],c=nt0.filter(x=>x[0]<=a+1e-6&&x[1]>=b-1e-6);if(c.length)nt.push([a,b,Math.min(...c.map(x=>x[2]))])}
   if(nt.length){const cut=(P,s,keep)=>{const r=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=keep(p[0]),iq=keep(q[0]);if(ip)r.push(p);if(ip!==iq){const k=(s-p[0])/(q[0]-p[0]);r.push([s,p[1]+(q[1]-p[1])*k])}}return r};
    const strip=(a,b)=>cut(cut(loc,a,x=>x>=a),b,x=>x<=b),xs=[-1e9,...nt.flatMap(([a,b])=>[a,b]),1e9],items=[];
    for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1],n=nt.find(x=>x[0]===a&&x[1]===b),h=n?n[2]:w.height-base,P=strip(a,b);if(b-a>0.5&&P.length>=3&&h>1)items.push(extrude(polyProf(P),h))}
@@ -4465,6 +4567,9 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
   // sømmer: der en flate grenser til en flate i samme plan i en annen fløy (ingen strek der)
   ...(g.seams&&g.seams.length?{seams:g.seams.map(sg=>{const[a,b]=sg.map(p=>({x:R(p.x),y:R(p.y),z:R(roofTopAt(r,F,p))}));return{a,b,len:R(Math.hypot(b.x-a.x,b.y-a.y))}})}:{}),notes}}
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
+// (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
+window.DNTTegn._hist=()=>hist.length;
+window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes}:null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};
 

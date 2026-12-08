@@ -36,7 +36,12 @@ function ridgePt(p){const r=p&&p.ref;if(r&&r.wm&&W(r.wm)){const w=W(r.wm);return
 // Ender som ligger på en yttervegg på tvers av mønet (innen veggtykkelsen, ikke festet til midtpunktet), festes til veggen (ref wl).
 // Slik følger en valm- eller gavlende veggen når den flyttes, også når mønelinjen ikke er tegnet til midtpunktet (JLos L-hus).
 function ridgeAttach(r){const lv=lvlOf(r),A=ridgePt(r.ridge.a),B=ridgePt(r.ridge.b),d=V.sub(B,A);if(V.len(d)<1)return;const u=V.norm(d);
- for(const e of['a','b']){const q=r.ridge[e];if(q.ref)continue;const p={x:+q.x,y:+q.y};let best=null;
+ for(const e of['a','b']){let q=r.ridge[e];
+  // en ende festet til en vegg som ikke lenger står på tvers av mønet (innen 5°), eller i en annen etasje, blir et fast punkt og kan festes på nytt
+  // (grepet dreier mønet med den andre enden i ro, så modellen blir den samme som når hele mønelinjen skrives på nytt)
+  if(q.ref&&q.ref.wl){const w=W(q.ref.wl);if(!w||lvlOf(w)===lv&&Math.abs(V.dot(wdir(w),u))<=Math.sin(5*D2R))continue;const p=rp(ridgePt(q));q=r.ridge[e]={x:p.x,y:p.y}}
+  else if(q.ref)continue;
+  const p={x:+q.x,y:+q.y};let best=null;
   for(const w of M.walls){if(lvlOf(w)!==lv||!T(w).ext||wlen(w)<=1)continue;const wd=wdir(w),t=T(w).t/2;if(Math.abs(V.dot(wd,u))>Math.sin(5*D2R))continue;
    const n=V.perp(wd),off=V.dot(V.sub(p,w.a),n),s=V.dot(V.sub(p,w.a),wd);if(Math.abs(off)>t+1||s<-t||s>wlen(w)+t)continue;
    if(!best||Math.abs(off)<Math.abs(best.off))best={w,off}}
@@ -330,7 +335,12 @@ const roofFaces3=g=>[...g.top,...g.bot,...g.sides];
 // Punkt på mønelinjen fra API-et eller verktøyet: festes til midtpunktet av en vegg innen 50 mm (ref wm), eller oppgitt ref.
 // fri:1 festes ikke (verktøyet sender det når punktet ikke er festet til et veggmidtpunkt).
 function ridgeIn(p,lv){need(p&&typeof p==='object'&&isFinite(+p.x)&&isFinite(+p.y)||p&&p.ref&&p.ref.wm,'Mønelinjen trenger punktene a og b ({x, y})');
- if(p.ref&&p.ref.wm&&W(p.ref.wm))return{...rp(ridgePt(p)),ref:{wm:p.ref.wm}};const q={x:r1(+p.x),y:r1(+p.y)};if(p.fri)return q;let best=null,bd=RIDGE_TOL+1e-6;
+ if(p.ref&&p.ref.wm&&W(p.ref.wm))return{...rp(ridgePt(p)),ref:{wm:p.ref.wm}};
+ // ref wl: veggen må være i etasjen til taket, og punktet må ligge på veggen (innen halv veggtykkelse), ellers flyttes enden stille over til veggen
+ if(p.ref&&p.ref.wl&&W(p.ref.wl)&&isFinite(+p.x)&&isFinite(+p.y)){const w=W(p.ref.wl),t=T(w).t/2,wd=wdir(w),v=V.sub({x:+p.x,y:+p.y},w.a),off=V.dot(v,V.perp(wd)),s=V.dot(v,wd);
+  need(lvlOf(w)===lv,`Veggen ${w.id} i ref.wl er ikke i etasjen til taket`);
+  need(Math.abs(off)<=t+1&&s>=-t&&s<=wlen(w)+t,`Punktet (${r1(+p.x)}, ${r1(+p.y)}) ligger ikke på veggen ${w.id} i ref.wl. Bruk et punkt på veggen, eller ta bort ref.`);
+  return{...rp(ridgePt(p)),ref:{wl:p.ref.wl,n:r1(+p.ref.n||0)}}}const q={x:r1(+p.x),y:r1(+p.y)};if(p.fri)return q;let best=null,bd=RIDGE_TOL+1e-6;
  for(const w of M.walls){if(lvlOf(w)!==lv||wlen(w)<=1)continue;const m=V.mul(V.add(w.a,w.b),.5),d=V.dist(m,q);if(d<=bd){bd=d;best=w}}
  return best?{...rp(V.mul(V.add(best.a,best.b),.5)),ref:{wm:best.id}}:q}
 // Bredden fra et punkt på raftet: to ganger avstanden fra mønelinjen

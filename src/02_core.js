@@ -196,7 +196,9 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}
   if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))slabDetach(f.e);if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
-  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}}
+  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}
+  // en fløy som flyttes uten veggene sine (M, moveSelection, rotateSelection): hele mønelinjen flyttes, og endene festes på nytt der de havner (whole)
+  else if(set.has(r.id)&&r.ridge){roofFrame(r);rfs.push({r,rd:clone(r.ridge),whole:true})}}
  const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
  return{ids:[...ids],ends,tjs,ops,pts,rfs,keep,ex:[...ek,...ids]}}
 function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
@@ -204,8 +206,13 @@ function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
  for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
  // fløyer: punktene på mønelinjen følger med (ender festet til en vegg følger veggen sin)
- for(const f of G.rfs){if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref||f.r.ridge[e].ref.wl){const n=Tf(f.rd[e]);f.r.ridge[e]={...f.r.ridge[e],x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
+ for(const f of G.rfs){if(f.whole&&f.r.ridge){wingPlace(f.r,f.rd,Tf);continue}
+  if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref||f.r.ridge[e].ref.wl){const n=Tf(f.rd[e]);f.r.ridge[e]={...f.r.ridge[e],x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
  M.walls.forEach(clampOpenings)}
+// Fløyen flyttet eller dreid som helhet: endene blir faste punkter. Et punkt som havner på midtpunktet av en vegg (innen 0,5 mm), festes til veggen (ref wm),
+// og en ende på en vegg på tvers av mønet festes til den (ridgeAttach), som når mønelinjen tegnes.
+function wingPlace(r,rd,Tf){const lv=lvlOf(r);for(const e of['a','b']){const n=Tf(rd[e]),q={x:r1(n.x),y:r1(n.y)},w=M.walls.find(w=>lvlOf(w)===lv&&wlen(w)>1&&V.dist(V.mul(V.add(w.a,w.b),.5),q)<0.5);
+  r.ridge[e]=w?{...q,ref:{wm:w.id}}:q}ridgeAttach(r)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
@@ -311,8 +318,11 @@ const CMD={
   if(notRect(ws))cmdNote=(cmdNote?cmdNote+' ':'')+NOT_RECT;
   return r.id},
  updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends}){const r=need(ROOF(id),'Fant ikke tak '+id);turn=flag(turn,0);
-  if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');
-  if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r)}
+  if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Flytt endene (ridge), eller drei fløyen (Q, rotateSelection).');
+  // ridge med bare a eller b: den andre enden står der den er (grepene i takvisningen). En fløy med samme mønelinje som en annen avvises.
+  if(ridge!=null){need(ridge&&typeof ridge==='object'&&(ridge.a||ridge.b)&&(r.ridge||ridge.a&&ridge.b),'Mønelinjen trenger punktene a og b ({x, y})');
+   const a=ridge.a?ridgeIn(ridge.a,lvlOf(r)):r.ridge.a,b=ridge.b?ridgeIn(ridge.b,lvlOf(r)):r.ridge.b;need(V.dist(ridgePt(a),ridgePt(b))>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r);
+   const dp=wingDup(r);need(!dp,`Det finnes alt en fløy med denne mønelinjen (${dp&&dp.id})`)}
   if(w!=null){need(r.ridge,'Fast bredde gjelder bare fløyer med mønelinje');if(w==='')delete r.w;else{need(isFinite(+w)&&+w>=300,'Bredden må være minst 300 mm');r.w=r1(+w)}}
   if(eave){need(r.ridge,'Raftet gjelder bare fløyer med mønelinje');r.w=eaveW(r.ridge,eave)}
   // pulttak og flatt tak har ikke valm: bytte fra saltak tar bort ends

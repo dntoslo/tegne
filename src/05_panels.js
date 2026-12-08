@@ -281,7 +281,7 @@ function wingInfo(r){const lv=lvlOf(r),g=roofGeo(lv).groups.find(q=>q.includes(r
  const fixed=+r.w>0;
  return{head:`<p class="muted" style="margin-top:0">${n>1?`Del av tak med ${n} fløyer.`:'Fløy med mønelinje.'} Endene: ${E('a')} og ${E('b')}.</p>`,
   rows:`<div class="lay"><input type="checkbox" id="rWfix"${fixed?' checked':''}><label for="rWfix">Fast bredde (ellers fra veggene)</label></div>${fixed?rowN('Bredde (mm)','w',10):`<p class="muted">Bredde fra veggene: ${fmt(roofFrame(r).W)} mm</p>`}`,
-  notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Tegn mønelinjen på nytt (Mønelinje i takverktøyet) for å flytte eller dreie den.</p>`}}
+  notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Dra endene av mønet i takvisningen, eller flytt og drei hele fløyen med M og Q.</p>`}}
 function panelPost(P,p){const pipe=p.kind==='pipe';
  P.innerHTML=`<h2>${pipe?'Pipe':'Stolpe'}</h2>${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
   ${pipe?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>`+rowN(p.sq?'Side (mm)':'Diameter (mm)','dia')+(p.sq?rowN('Vinkel (°)','ang',1):''):`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>`+(p.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1))}

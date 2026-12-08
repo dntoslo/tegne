@@ -93,7 +93,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   const pl=place(SO(w).pl,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
   const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
   // hakk der veggen ligger inne under et dekke med kant inner (slabNotches): biter med hver sin høyde i samme form
-  const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?-1e9:a,b>=Lw-0.5?1e9:b,z-lvlZ(w)-base]).filter(x=>x[2]>1);let body=null;
+  // og biter der toppen er lavere under en fløy (wallLows, sprang i veggtoppen). Overlapper de, gjelder den laveste.
+  const nt0=[...(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?-1e9:a,b>=Lw-0.5?1e9:b,z-lvlZ(w)-base]),...wallLows(w).map(([a,b,z])=>[a,b,z-lvlZ(w)-base])].filter(x=>x[2]>1);
+  const nt=[],nx=[...new Set(nt0.flatMap(([a,b])=>[a,b]))].sort((a,b)=>a-b);let body=null;
+  for(let i=0;i+1<nx.length;i++){const a=nx[i],b=nx[i+1],c=nt0.filter(x=>x[0]<=a+1e-6&&x[1]>=b-1e-6);if(c.length)nt.push([a,b,Math.min(...c.map(x=>x[2]))])}
   if(nt.length){const cut=(P,s,keep)=>{const r=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=keep(p[0]),iq=keep(q[0]);if(ip)r.push(p);if(ip!==iq){const k=(s-p[0])/(q[0]-p[0]);r.push([s,p[1]+(q[1]-p[1])*k])}}return r};
    const strip=(a,b)=>cut(cut(loc,a,x=>x>=a),b,x=>x<=b),xs=[-1e9,...nt.flatMap(([a,b])=>[a,b]),1e9],items=[];
    for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1],n=nt.find(x=>x[0]===a&&x[1]===b),h=n?n[2]:w.height-base,P=strip(a,b);if(b-a>0.5&&P.length>=3&&h>1)items.push(extrude(polyProf(P),h))}

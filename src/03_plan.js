@@ -89,7 +89,9 @@ function drawRoofs(){for(const r of here('roofs')){const F=roofFrame(r),on=selHa
  else{ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
  if(r.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}}
  // mønelinjen slik den er tegnet, med grep i endene, når fløyen er valgt
- if(r.ridge&&on){ctx.setLineDash([]);ctx.lineWidth=1;const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);line(a,b);for(const p of[a,b]){const q=toS(p);ctx.fillStyle=C.paper;ctx.fillRect(q.x-4,q.y-4,8,8);ctx.strokeRect(q.x-4,q.y-4,8,8)}ctx.lineWidth=2}
+ // (grepet under musa eller som dras, er fylt og større: takvisningen, ridgeGripEl i 04)
+ if(r.ridge&&on){ctx.setLineDash([]);ctx.lineWidth=1;const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);line(a,b);const hg=drag&&drag.type==='ridge'?drag:hover&&hover.rgrip;
+  for(const[e,p]of[['a',a],['b',b]]){const q=toS(p),hi=hg&&hg.id===r.id&&hg.e===e,h=hi?5:4;ctx.fillStyle=hi?C.red:C.paper;ctx.fillRect(q.x-h,q.y-h,2*h,2*h);ctx.strokeRect(q.x-h,q.y-h,2*h,2*h)}ctx.lineWidth=2}
  ctx.setLineDash([]);
  if(r.kind==='shed'){const a=P2(F,F.L/2,F.W*0.8),b=P2(F,F.L/2,F.W*0.2),sa=toS(a),sb=toS(b),u=V.norm(V.sub(sb,sa));line(a,b);ctx.beginPath();ctx.moveTo(sb.x,sb.y);ctx.lineTo(sb.x-u.x*10-u.y*5,sb.y-u.y*10+u.x*5);ctx.lineTo(sb.x-u.x*10+u.y*5,sb.y-u.y*10-u.x*5);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
  const m=toS(P2(F,F.L/2,r.kind==='gable'?F.W/2:F.W/2)),lab=`${ROOF_KINDS[r.kind]}${r.kind==='flat'?'':' '+dec(r.pitch)+'°'}`;
