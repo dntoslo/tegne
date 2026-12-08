@@ -6,17 +6,21 @@ Serveren kjører lokalt på hver PC og trenger ingen egen hosting. Første gang 
 
 ## Installere (én gang per PC)
 
-Krever [uv](https://docs.astral.sh/uv/) (det samme som SketchUp-MCP-en bruker) og Microsoft Edge.
+Enklest: i DNT Tegn, velg **Fil → Koble Claude til DNT Tegn** og følg veiledningen. Den gir denne kommandoen, som limes inn i PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/dntoslo/tegne/main/mcp/installer.ps1 | iex
+```
+
+Skriptet ([installer.ps1](installer.ps1)) installerer MCP-serveren med [uv](https://docs.astral.sh/uv/) (det samme som SketchUp-MCP-en bruker, og det spør før uv installeres hvis det mangler), legger `dnt-tegn` inn i Claude Desktop-oppsettet og i Claude Code hvis det finnes. Andre MCP-servere blir stående, og oppsettet får en sikkerhetskopi (`.bak`). Kjør samme kommando igjen for å oppdatere. Start Claude Desktop på nytt etterpå.
+
+### For hånd
 
 ```powershell
 uv tool install "git+https://github.com/dntoslo/tegne#subdirectory=mcp"
 ```
 
-Det gir `dnt-tegn-mcp.exe` i `%USERPROFILE%\.local\bin`. Oppdatere senere: `uv tool upgrade dnt-tegn-mcp`.
-
-## Koble til Claude Desktop
-
-Legg til under `mcpServers` i `%APPDATA%\Claude\claude_desktop_config.json` (ved siden av `sketchup`), og start Claude Desktop på nytt:
+Det gir `dnt-tegn-mcp.exe` i `%USERPROFILE%\.local\bin`. Legg den til under `mcpServers` i `%APPDATA%\Claude\claude_desktop_config.json` (ved siden av `sketchup`), og start Claude Desktop på nytt:
 
 ```json
 "dnt-tegn": {
@@ -25,7 +29,7 @@ Legg til under `mcpServers` i `%APPDATA%\Claude\claude_desktop_config.json` (ved
 }
 ```
 
-Claude Code: `claude mcp add dnt-tegn -- dnt-tegn-mcp`
+Claude Code: `claude mcp add --scope user dnt-tegn -- dnt-tegn-mcp`
 
 ## Verktøy
 

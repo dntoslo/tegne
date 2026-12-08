@@ -134,8 +134,9 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
 /* ================= Filer: lagres lokalt på PC-en ================= */
 // lange meldinger står lenger
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||Math.min(7000,Math.max(2800,String(m).length*45)))}
-function showText(title,text){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').style.display='flex'}
-$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
+// copy: det Kopier-knappen kopierer, når det ikke er hele teksten (f.eks. bare kommandoen i en veiledning)
+function showText(title,text,copy){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').dataset.copy=copy||'';$('#dlgCopy').textContent=copy?'Kopier kommandoen':'Kopier';$('#dlg').style.display='flex'}
+$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlg').dataset.copy||$('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
 function fileData(){const out=clone(M);if(U)out.underlay={name:U.name,k:U.k,alpha:U.alpha,dxf:U.raw||null};return JSON.stringify(out,null,1)}
 const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
 async function writeFile(name,data,mime,ext,useHandle,forcePick){

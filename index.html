@@ -139,6 +139,8 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
         <button id="bPdf">Eksporter tegningsark som PDF …</button>
         <button id="bDxfOut">Eksporter tegningsark som DXF …</button>
         <button id="bPlanDxf">Eksporter plan som DXF (mm, 1:1) …</button>
+        <hr>
+        <button id="bClaude">Koble Claude til DNT Tegn …</button>
       </div>
     </details>
     <select id="lvlSel" title="Etasjen du ser og tegner i (PgUp/PgDn bytter)" aria-label="Etasje"></select>
@@ -2513,6 +2515,24 @@ $('#fbDlg').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault
  else e.stopPropagation()},true);
 $('#fbDlg').addEventListener('pointerdown',e=>{if(e.target.id==='fbDlg')closeFeedback()});
 
+/* ================= Koble Claude til DNT Tegn (MCP-serveren i mcp/) =================
+   En nettside kan ikke installere programmer, så knappen viser en kommando å lime inn i PowerShell. */
+const MCP_CMD='irm https://raw.githubusercontent.com/dntoslo/tegne/main/mcp/installer.ps1 | iex';
+$('#bClaude').onclick=()=>{closeMenu();showText('Koble Claude til DNT Tegn',
+`Med denne koblingen kan Claude Desktop og Claude Code tegne i DNT Tegn: vegger, dører, vinduer, tak og fundament, ta skjermbilder og lagre PDF, IFC og DXF. Claude åpner DNT Tegn i et eget Edge-vindu, så du ser det som tegnes og kan angre med Ctrl+Z.
+
+Slik gjør du (én gang per PC, ingen administrator trengs):
+1. Trykk Kopier kommandoen under.
+2. Åpne PowerShell: trykk Windows-tasten, skriv PowerShell og trykk Enter.
+3. Lim inn med høyreklikk eller Ctrl+V, og trykk Enter.
+4. Start Claude Desktop på nytt (avslutt helt fra ikonet ved klokka).
+
+Kommandoen installerer MCP-serveren og legger den inn i Claude-oppsettet. Andre koblinger, som SketchUp, blir stående, og det lages en sikkerhetskopi av oppsettet. Kjør den igjen for å oppdatere.
+
+${MCP_CMD}
+
+Mer informasjon: https://github.com/dntoslo/tegne/tree/main/mcp`,MCP_CMD)};
+
 /* ================= Endringer og autolagring ================= */
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 function changed(dragging){pruneSel();renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
@@ -2649,8 +2669,9 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
 /* ================= Filer: lagres lokalt på PC-en ================= */
 // lange meldinger står lenger
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||Math.min(7000,Math.max(2800,String(m).length*45)))}
-function showText(title,text){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').style.display='flex'}
-$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
+// copy: det Kopier-knappen kopierer, når det ikke er hele teksten (f.eks. bare kommandoen i en veiledning)
+function showText(title,text,copy){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').dataset.copy=copy||'';$('#dlgCopy').textContent=copy?'Kopier kommandoen':'Kopier';$('#dlg').style.display='flex'}
+$('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlg').dataset.copy||$('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
 function fileData(){const out=clone(M);if(U)out.underlay={name:U.name,k:U.k,alpha:U.alpha,dxf:U.raw||null};return JSON.stringify(out,null,1)}
 const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
 async function writeFile(name,data,mime,ext,useHandle,forcePick){

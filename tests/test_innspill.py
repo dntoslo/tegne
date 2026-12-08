@@ -76,6 +76,16 @@ async def main():
         ok(await vis() == 'none', 'klikk utenfor lukker')
         await pg.keyboard.press('w'); await pg.wait_for_timeout(50)
         ok(await tool() == 'wall', 'hurtigtastene virker igjen etter lukking')
+        # Koble Claude til DNT Tegn: veiledning med kommandoen, Kopier tar bare kommandoen
+        await pg.keyboard.press('Escape'); await pg.click('#fileMenu summary'); await pg.click('#bClaude'); await pg.wait_for_timeout(100)
+        cmd = 'irm https://raw.githubusercontent.com/dntoslo/tegne/main/mcp/installer.ps1 | iex'
+        ok(await pg.evaluate("getComputedStyle(document.querySelector('#dlg')).display") == 'flex' and cmd in await pg.input_value('#dlgTx'), 'Koble Claude viser veiledningen med kommandoen')
+        ok(await pg.evaluate("document.querySelector('#dlg').dataset.copy") == cmd and await pg.inner_text('#dlgCopy') == 'Kopier kommandoen', 'Kopier tar bare kommandoen')
+        ok(not await pg.evaluate("document.querySelector('#fileMenu').open"), 'Fil-menyen lukkes')
+        await pg.click('#dlgClose')
+        await pg.evaluate("DNTTegn._feedback({url:'',key:''})"); await pg.click('#bFeedback'); await pg.fill('#fbText', 'vanlig tekstvindu'); await pg.click('#fbSend'); await pg.wait_for_timeout(100)
+        ok(await pg.evaluate("document.querySelector('#dlg').dataset.copy") == '' and await pg.inner_text('#dlgCopy') == 'Kopier', 'andre tekstvinduer kopierer hele teksten som før')
+        await pg.click('#dlgClose')
         ok(not errs, 'ingen sidefeil ' + str(errs))
         await b.close()
 

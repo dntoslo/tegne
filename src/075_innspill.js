@@ -37,3 +37,21 @@ $('#fbDlg').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault
  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();sendFeedback()}
  else e.stopPropagation()},true);
 $('#fbDlg').addEventListener('pointerdown',e=>{if(e.target.id==='fbDlg')closeFeedback()});
+
+/* ================= Koble Claude til DNT Tegn (MCP-serveren i mcp/) =================
+   En nettside kan ikke installere programmer, så knappen viser en kommando å lime inn i PowerShell. */
+const MCP_CMD='irm https://raw.githubusercontent.com/dntoslo/tegne/main/mcp/installer.ps1 | iex';
+$('#bClaude').onclick=()=>{closeMenu();showText('Koble Claude til DNT Tegn',
+`Med denne koblingen kan Claude Desktop og Claude Code tegne i DNT Tegn: vegger, dører, vinduer, tak og fundament, ta skjermbilder og lagre PDF, IFC og DXF. Claude åpner DNT Tegn i et eget Edge-vindu, så du ser det som tegnes og kan angre med Ctrl+Z.
+
+Slik gjør du (én gang per PC, ingen administrator trengs):
+1. Trykk Kopier kommandoen under.
+2. Åpne PowerShell: trykk Windows-tasten, skriv PowerShell og trykk Enter.
+3. Lim inn med høyreklikk eller Ctrl+V, og trykk Enter.
+4. Start Claude Desktop på nytt (avslutt helt fra ikonet ved klokka).
+
+Kommandoen installerer MCP-serveren og legger den inn i Claude-oppsettet. Andre koblinger, som SketchUp, blir stående, og det lages en sikkerhetskopi av oppsettet. Kjør den igjen for å oppdatere.
+
+${MCP_CMD}
+
+Mer informasjon: https://github.com/dntoslo/tegne/tree/main/mcp`,MCP_CMD)};
