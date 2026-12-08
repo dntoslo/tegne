@@ -66,6 +66,8 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
 const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
 let M=emptyModel(),U=null,fileHandle=null,SEL=[];
 const hist=[],fut=[],LOG=[];
+// Angresteg som er en åpnet tegning (loadModel): modellen før og etter åpningen merkes, så DNTTegn.switched() kan si at angre eller gjør om byttet tegning
+const LOADED=new WeakSet();
 const ROOM=id=>M.rooms.find(r=>r.id===id),W=id=>M.walls.find(w=>w.id===id),O=id=>M.openings.find(o=>o.id===id),DIM=id=>M.dims.find(d=>d.id===id),
  ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id),FU=id=>M.furn.find(f=>f.id===id),FO=id=>M.found.find(f=>f.id===id),SL=id=>M.slabs.find(s=>s.id===id),ANNOT=id=>M.annots.find(a=>a.id===id);
 function findEl(id){for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
@@ -81,8 +83,11 @@ const lvlZ=e=>LVL(typeof e==='string'?e:lvlOf(e)).z,onLvl=e=>lvlOf(e)===curLvl;
 // Stolper og piper i en etasje: sine egne, og de som går opp gjennom den (forbi 1 m over gulvet), som en pipe fra etasjen under
 const postsOn=lv=>{const z=LVL(lv).z+1000;return M.posts.filter(p=>lvlOf(p)===lv||(lvlZ(p)+(+p.z0)<z&&lvlZ(p)+(+p.z1)>z))};
 const lvlIdx=id=>Math.max(0,M.levels.findIndex(l=>l.id===id));
-// Etasjen et nytt element får: oppgitt (finnes den) eller etasjen som vises
-const newLvl=l=>l&&M.levels.some(x=>x.id===l)?l:M.levels.some(x=>x.id===curLvl)?curLvl:L0();
+// Etasjen et nytt element får: oppgitt (id, eller navnet uten hensyn til store og små bokstaver) eller etasjen som vises.
+// En oppgitt etasje som ikke finnes, gir feil (før havnet elementet stille i etasjen som vises).
+const newLvl=l=>{if(l!=null&&l!==''){const x=M.levels.find(v=>v.id===l)||M.levels.find(v=>String(v.name).toLowerCase()===String(l).trim().toLowerCase());
+ if(!x)throw new Error(`Fant ikke etasje ${l}. Etasjene: ${M.levels.map(v=>v.id+' ('+v.name+')').join(', ')}`);return x.id}
+ return M.levels.some(x=>x.id===curLvl)?curLvl:L0()};
 function endsAt(p,except){const ex=W(except),lv=ex?lvlOf(ex):curLvl,r=[];for(const w of M.walls){if(w.id===except||lvlOf(w)!==lv)continue;if(V.dist(w.a,p)<1)r.push({w,e:'a'});if(V.dist(w.b,p)<1)r.push({w,e:'b'})}return r}
 // Vegg som et endepunkt står midt inne i (T mot senterlinjen)
 function tHost(P,self){const sw=W(self),lv=sw?lvlOf(sw):curLvl;for(const h of M.walls){if(h.id===self||lvlOf(h)!==lv)continue;const L=wlen(h);if(L<1)continue;const d=wdir(h),v=V.sub(P,h.a),s=V.dot(v,d);if(s>1&&s<L-1&&Math.abs(V.dot(v,V.perp(d)))<1)return h}return null}
@@ -214,37 +219,69 @@ function delElement(id){const f=findEl(id);if(!f)return;
 const need=(x,msg)=>{if(!x)throw new Error(msg);return x};
 const num=(v,d)=>v==null||v===''?d:+v;
 function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]]=x[k[i]]||{};x[k[k.length-1]]=val}
+// Kontroll av argumenter (API-et og panelene): feilene sier hvilket argument som er feil og hva som er gyldig.
+// isPt: et punkt {x, y} med tall. flag: 1/0 fra true/false, 1/0 og '1'/'0'/'true'/'false' (d når verdien mangler).
+// numArg: et tall eller standardverdien d (mangler eller ''), ellers feil med navnet på argumentet.
+const isPt=p=>!!p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
+const flag=(v,d)=>v==null||v===''?d:v===true?1:v===false?0:typeof v==='string'?(/^(1|true|ja)$/i.test(v.trim())?1:0):+v?1:0;
+const valid=o=>(Array.isArray(o)?o:Object.keys(o)).join(', ');
+const numArg=(v,k,d,unit='mm')=>{if(v==null||v==='')return d;need(typeof v!=='boolean'&&typeof v!=='object'&&isFinite(+v),`${k} må være et tall (${unit}), fikk ${JSON.stringify(v)}`);return +v};
+const typeErr=t=>`Ukjent veggtype ${t}. Gyldige: ${valid(M.types)}`;
+// vegger fra en liste med id-er (walls): alle må finnes
+const roofKindErr=k=>`Ukjent taktype ${k}. Gyldige: gable (saltak), shed (pulttak), flat (flatt tak)`;
+// utstikk {eave, g1, g2} i mm (bare tallene som er gitt)
+// Kontroll av kind, hand, swing, win og door i addOpening og updateOpening. Ukjente nøkler i win og door gir feil (før lagret stille).
+function openCheck({kind,hand,swing,win,door}){
+ if(kind!=null)need(kind==='window'||kind==='door',`Ukjent kind ${kind}. Gyldige: window, door`);
+ if(hand!=null&&hand!=='')need(hand==='L'||hand==='R',`hand må være L eller R, fikk ${JSON.stringify(hand)}`);
+ if(swing!=null)need(+swing===1||+swing===-1,`swing må være 1 eller -1, fikk ${JSON.stringify(swing)}`);
+ if(win!=null){need(typeof win==='object'&&!Array.isArray(win),'win må være et objekt {op, sashes, mx, my, frame}');const bad=Object.keys(win).filter(k=>!(k in WIN_DEF));
+  need(!bad.length,`Ukjent win.${bad[0]}. Gyldige: ${Object.keys(WIN_DEF).join(', ')}`);if(win.op!=null)need(WIN_OPS[win.op],`Ukjent win.op ${win.op}. Gyldige: ${valid(WIN_OPS)}`);for(const k of['sashes','mx','my','frame'])numArg(win[k],'win.'+k)}
+ if(door!=null){need(typeof door==='object'&&!Array.isArray(door),'door må være et objekt {style}');const bad=Object.keys(door).filter(k=>k!=='style');need(!bad.length,`Ukjent door.${bad[0]}. Gyldig: style`);
+  if(door.style!=null)need(DOOR_STYLES[door.style],`Ukjent door.style ${door.style}. Gyldige: ${valid(DOOR_STYLES)}`)}}
+function overIn(o){if(o==null)return o;need(typeof o==='object'&&!Array.isArray(o),'over må være et objekt {eave, g1, g2} med utstikk i mm');const r={};
+ for(const[k,v]of Object.entries(o)){need(['eave','g1','g2'].includes(k),`Ukjent over.${k}. Gyldige: eave, g1, g2`);if(v!=null&&v!=='')r[k]=numArg(v,'over.'+k)}return r}
+const wallsIn=ws=>{need(Array.isArray(ws),'walls må være en liste med vegg-id-er');return ws.map(id=>need(W(id),'Fant ikke vegg '+id))};
 const CMD={
- addWall({a,b,type,height,base,lvl}){type=type||TS.wall.type;need(M.types[type],'Ukjent veggtype '+type);
-  const w={id:uid('v'),a:rp(a),b:rp(b),type,height:num(height,TS.wall.height),base:num(base,TS.wall.base),lvl:newLvl(lvl)};M.walls.push(w);return w.id},
- updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(clad!=null){need(clad===''||CLAD[clad],'Ukjent kledning '+clad);if(clad==='')delete w.clad;else w.clad=clad}
-  if(type){need(M.types[type],'Ukjent veggtype');w.type=type}
-  if(base!=null){need(isFinite(+base),'Ugyldig underkant');w.base=+base}if(height!=null){need(isFinite(+height),'Ugyldig høyde');w.height=+height}
+ addWall({a,b,type,height,base,lvl}){type=type||TS.wall.type;need(M.types[type],typeErr(type));
+  need(isPt(a)&&isPt(b),'addWall trenger a og b som punkter {x, y} i mm');need(V.dist({x:+a.x,y:+a.y},{x:+b.x,y:+b.y})>=1,'Veggen har ingen lengde (a og b er samme punkt)');
+  const w={id:uid('v'),a:rp({x:+a.x,y:+a.y}),b:rp({x:+b.x,y:+b.y}),type,height:numArg(height,'height',TS.wall.height),base:numArg(base,'base',TS.wall.base),lvl:newLvl(lvl)};
+  need(w.height>w.base+10,'Høyden må være over underkanten (height større enn base)');M.walls.push(w);return w.id},
+ updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);join=flag(join,1);if(clad!=null){need(clad===''||CLAD[clad],`Ukjent kledning ${clad}. Gyldige: ${valid(CLAD)}, eller '' for veggtypens kledning`);if(clad==='')delete w.clad;else w.clad=clad}
+  if(type){need(M.types[type],typeErr(type));w.type=type}
+  if(base!=null){need(isFinite(+base),'Ugyldig underkant: base må være et tall (mm)');w.base=+base}if(height!=null){need(isFinite(+height),'Ugyldig høyde: height må være et tall (mm)');w.height=+height}
   if(height!=null||base!=null)need(w.height>(w.base||0)+10,'Høyden må være over underkanten');
+  for(const[k,p]of[['a',a],['b',b]])if(p)need(isPt(p),`${k} må være et punkt {x, y} i mm`);if(length!=null&&length!=='')need(isFinite(+length),'length må være et tall (mm)');
   if(a)moveEnd(w,'a',a,join);if(b)moveEnd(w,'b',b,join);if(length)moveEnd(w,'b',V.add(w.a,V.mul(wdir(w),+length)),join);clampOpenings(w)},
- moveEndpoint({id,end,to,join=true}){moveEnd(need(W(id),'Fant ikke vegg '+id),end,to,join)},
- moveWall({id,dx=0,dy=0,join=true}){const w=need(W(id),'Fant ikke vegg '+id);if(join)groupMove([id],{x:+dx,y:+dy});else{w.a=rp(V.add(w.a,{x:+dx,y:+dy}));w.b=rp(V.add(w.b,{x:+dx,y:+dy}))}},
+ moveEndpoint({id,end,to,join=true}){const w=need(W(id),'Fant ikke vegg '+id);need(end==='a'||end==='b',`end må være a eller b, fikk ${JSON.stringify(end)}`);need(isPt(to),'moveEndpoint trenger to som punkt {x, y} i mm');moveEnd(w,end,{x:+to.x,y:+to.y},flag(join,1))},
+ moveWall({id,dx=0,dy=0,join=true}){const w=need(W(id),'Fant ikke vegg '+id);const v={x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)};if(flag(join,1))groupMove([id],v);else{w.a=rp(V.add(w.a,v));w.b=rp(V.add(w.b,v))}},
  rotateWall({id,angle,pivot='a'}){const w=need(W(id),'Fant ikke vegg '+id),P=pivot==='a'?{...w.a}:pivot==='b'?{...w.b}:pivot==='mid'?V.mul(V.add(w.a,w.b),.5):pivot;
-  const tj=tJoins(w),f=rotT(P,(+angle)*D2R);w.a=rp(f(w.a));w.b=rp(f(w.b));applyT(tj);clampOpenings(w)},
- moveSelection({ids,dx=0,dy=0}){need(ids&&ids.length,'Ingen objekter valgt');groupMove(ids,{x:+dx,y:+dy})},
- rotateSelection({ids,angle,pivot}){need(ids&&ids.length,'Ingen objekter valgt');need(pivot,'Mangler dreiepunkt');applyGroup(prepGroup(ids),rotT(pivot,(+angle)*D2R),(+angle)*D2R)},
- addOpening({wall,kind='window',offset,width,height,sill,hand='L',swing=1,win,door}){const w=need(W(wall),'Fant ikke vegg '+wall);
+  need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');need(isPt(P),`pivot må være a, b, mid eller et punkt {x, y}, fikk ${JSON.stringify(pivot)}`);
+  const tj=tJoins(w),f=rotT({x:+P.x,y:+P.y},(+angle)*D2R);w.a=rp(f(w.a));w.b=rp(f(w.b));applyT(tj);clampOpenings(w)},
+ moveSelection({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');groupMove(ids,{x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)})},
+ rotateSelection({ids,angle,pivot}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');need(isPt(pivot),'Mangler dreiepunkt (pivot: {x, y})');need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');
+  const P={x:+pivot.x,y:+pivot.y};applyGroup(prepGroup(ids),rotT(P,(+angle)*D2R),(+angle)*D2R)},
+ addOpening({wall,kind='window',offset,width,height,sill,hand='L',swing=1,win,door}){need(wall!=null&&wall!=='','Mangler wall (id til veggen åpningen skal sitte i)');const w=need(W(wall),'Fant ikke vegg '+wall);
+  need(kind==='window'||kind==='door',`Ukjent kind ${kind}. Gyldige: window, door`);need(hand==='L'||hand==='R',`hand må være L eller R, fikk ${JSON.stringify(hand)}`);need(+swing===1||+swing===-1,`swing må være 1 eller -1, fikk ${JSON.stringify(swing)}`);
+  for(const[k,v]of[['width',width],['height',height]])if(v!=null&&v!=='')need(numArg(v,k)>0,`${k} må være over 0`);openCheck({win,door});
   const d=kind==='door'?{width:900,height:2100,sill:0}:{width:1000,height:1000,sill:900};
-  const o={id:uid('o'),wall,kind,offset:num(offset,wlen(w)/2),width:num(width,d.width),height:num(height,d.height),sill:num(sill,d.sill),hand,swing:+swing};
+  const o={id:uid('o'),wall,kind,offset:numArg(offset,'offset',wlen(w)/2),width:numArg(width,'width',d.width),height:numArg(height,'height',d.height),sill:numArg(sill,'sill',d.sill),hand,swing:+swing};
   if(kind==='window')o.win=Object.assign({},WIN_DEF,win||{});else o.door=Object.assign({style:'tett'},door||{});
   M.openings.push(o);clampOpenings(w);return o.id},
- updateOpening({id,...p}){const o=need(O(id),'Fant ikke åpning '+id);
+ updateOpening({id,...p}){const o=need(O(id),'Fant ikke åpning '+id);openCheck(p);
   if(p.wall){need(W(p.wall),'Fant ikke vegg '+p.wall);o.wall=p.wall}
   for(const k of['offset','width','height','sill','swing'])if(p[k]!=null){const v=+p[k];need(isFinite(v)&&(!['width','height'].includes(k)||v>0),k==='width'?'Bredden må være over 0':k==='height'?'Høyden må være over 0':'Ugyldig verdi for '+k);o[k]=v}
   if(p.hand)o.hand=p.hand;if(p.kind){o.kind=p.kind;migrate({openings:[o]})}
   if(p.win){o.win=Object.assign({},WIN_DEF,o.win||{},p.win);for(const k of['sashes','mx','my','frame'])o.win[k]=Math.max(0,+o.win[k]);o.win.sashes=Math.max(1,Math.min(6,Math.round(o.win.sashes)))}
   if(p.door)o.door=Object.assign({style:'tett'},o.door||{},p.door);clampOpenings(W(o.wall))},
- addDim(m){const d={id:uid('m'),...clone(m),lvl:newLvl(m.lvl)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');
+ addDim(m){const d={...clone(m),id:uid('m'),lvl:newLvl(m.lvl)};need(d.kind==='lin'||d.kind==='ang',`kind må være lin eller ang, fikk ${JSON.stringify(d.kind)}`);
+  if(d.mode!=null)need(['a','h','v'].includes(d.mode),`mode må være a (langs punktene), h (vannrett) eller v (loddrett), fikk ${JSON.stringify(d.mode)}`);
+  for(const k of['off','r'])if(d[k]!=null&&d[k]!=='')d[k]=numArg(d[k],k);
   // målepunktene må finnes (ellers kan ikke planen tegnes): p1 og p2, og c for vinkelmål
   for(const k of d.kind==='ang'?['c','p1','p2']:['p1','p2']){need(d[k]&&typeof d[k]==='object',`Målet mangler punktet ${k} ({x, y})`);let q=null;try{q=RP(d[k])}catch(e){}need(q&&isFinite(q.x)&&isFinite(q.y),`Punktet ${k} i målet er ugyldig`)}
   if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
- updateDim({id,off,mode,r}){const d=need(DIM(id),'Fant ikke mål '+id);if(off!=null)d.off=+off;if(mode)d.mode=mode;if(r!=null)d.r=+r},
- setDimValue({id,value}){const m=need(DIM(id),'Fant ikke mål '+id);value=+value;need(isFinite(value)&&value>0,'Ugyldig målverdi');
+ updateDim({id,off,mode,r}){const d=need(DIM(id),'Fant ikke mål '+id);if(off!=null&&off!=='')d.off=numArg(off,'off');if(mode){need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);d.mode=mode}if(r!=null&&r!=='')d.r=numArg(r,'r')},
+ setDimValue({id,value}){const m=need(DIM(id),'Fant ikke mål '+id);value=+value;need(isFinite(value)&&value>0,'Ugyldig målverdi: value må være mm (lengdemål) eller grader (vinkelmål) over 0');
   if(m.kind==='lin'){const g=linGeom(m),sg=V.dot(V.sub(g.p2,g.p1),g.d)>=0?1:-1,v=V.mul(g.d,sg*(value-g.val)),r1_=m.p1.ref,r2_=m.p2.ref;
    if(Math.abs(value-g.val)<0.05)return;
    if(r1_&&r2_&&r1_.o&&r1_.o===r2_.o){const o=O(r1_.o);o.width=value;clampOpenings(W(o.wall));return}
@@ -253,51 +290,58 @@ const CMD={
   for(const[p,sgn]of[[m.p2,g.swap?-1:1],[m.p1,g.swap?1:-1]]){const r=p.ref,w=r&&(W(r.w)||W(r.wp));if(w){CMD.rotateWall({id:w.id,angle:sgn*dl,pivot:RP(m.c)});return}}
   throw new Error('Vinkelmålet er ikke festet til en vegg')},
  addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1,lvl,w,eave,ends}){
+  // kontroll av argumentene (felles for vanlige tak og fløyer). eaveH '' er automatisk som når den mangler.
+  need(ROOF_KINDS[kind],roofKindErr(kind));if(mat!=null)need(ROOF_MATS[mat],`Ukjent tekking (mat) ${mat}. Gyldige: ${valid(ROOF_MATS)}`);
+  pitch=numArg(pitch,'pitch',27,'grader');need(pitch>=0&&pitch<=75,`pitch må være mellom 0 og 75 grader, fikk ${pitch}`);thick=numArg(thick,'thick',250);need(thick>0,'thick må være over 0 (mm)');
+  over=overIn(over);if(eaveH==='')eaveH=undefined;if(eaveH!=null)eaveH=numArg(eaveH,'eaveH');hi=flag(hi,1);if(ang!=null&&ang!=='')ang=numArg(ang,'ang',0,'grader');else ang=undefined;
+  need(ridge==='long'||ridge==='short'||(ridge&&typeof ridge==='object'&&!Array.isArray(ridge)),`ridge må være long, short eller en mønelinje {a:{x, y}, b:{x, y}}, fikk ${JSON.stringify(ridge)}`);
   // fløy: mønelinjen er tegnet (ridge {a, b}). Bredden fra veggene på hver side, fast (w), eller fra et punkt på raftet (eave).
   if(ridge&&typeof ridge==='object')return addWing({kind,pitch,ridge,over,thick,mat,eaveH,hi,lvl,w,eave,ends});
+  need((w==null||w==='')&&!eave,'w og eave gjelder bare fløyer med mønelinje (ridge: {a, b})');
   // klikk på en vegg: ytterveggene i bygget den hører til (uten skjermvegger), ellers alle veggene som henger sammen med den.
   // Uten vegg: det største bygget i etasjen (alle ytterveggene når ingen lukker et bygg). lvl: etasjen (ellers den som vises).
-  const lv=newLvl(lvl),ws=walls?walls.map(W).filter(Boolean):wall?roofWallsFor(need(W(wall),'Fant ikke vegg '+wall)):pickBuilding(lv,'Taket er lagt over')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===lv);
-  need(ws.length,'Fant ingen vegger å legge tak på');need(ROOF_KINDS[kind],'Ukjent taktype '+kind);
-  const r={id:uid('r'),kind,walls:ws.map(w=>w.id),lvl:lvlOf(ws[0]),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
-  if(eaveH!=null)r.eaveH=+eaveH;if(ends!=null)endsIn(r,ends);
+  const lv=newLvl(lvl),ws=walls?wallsIn(walls):wall?roofWallsFor(need(W(wall),'Fant ikke vegg '+wall)):pickBuilding(lv,'Taket er lagt over')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===lv);
+  need(ws.length,'Fant ingen vegger å legge tak på');
+  const r={id:uid('r'),kind,walls:ws.map(w=>w.id),lvl:lvlOf(ws[0]),ang:0,pitch,over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick,mat:ROOF_MATS[mat]?mat:'papp',hi,autoH:eaveH==null};
+  if(eaveH!=null)r.eaveH=eaveH;if(ends!=null)endsIn(r,ends);
   if(ang!=null)r.ang=(+ang)*D2R;else{const b=(wall&&W(wall))||ws.reduce((a,w)=>wlen(w)>wlen(a)?w:a),d=wdir(b);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((ridge==='long'&&F.W>F.L)||(ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2}
   r.ang=Math.atan2(Math.sin(r.ang),Math.cos(r.ang));if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI;if(r.ang<=-Math.PI/2+1e-6)r.ang+=Math.PI;
   roofFrame(r);M.roofs.push(r);
   // et hus som ikke er rektangulært, får tak over boksen rundt veggene som før, med råd om å tegne fløyer
   if(notRect(ws))cmdNote=(cmdNote?cmdNote+' ':'')+NOT_RECT;
   return r.id},
- updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends}){const r=need(ROOF(id),'Fant ikke tak '+id);
+ updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends}){const r=need(ROOF(id),'Fant ikke tak '+id);turn=flag(turn,0);
   if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');
   if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r)}
   if(w!=null){need(r.ridge,'Fast bredde gjelder bare fløyer med mønelinje');if(w==='')delete r.w;else{need(isFinite(+w)&&+w>=300,'Bredden må være minst 300 mm');r.w=r1(+w)}}
   if(eave){need(r.ridge,'Raftet gjelder bare fløyer med mønelinje');r.w=eaveW(r.ridge,eave)}
   // pulttak og flatt tak har ikke valm: bytte fra saltak tar bort ends
-  const hv0=hasValm(r);if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind;if(kind!=='gable')delete r.ends}if(ends!=null)endsIn(r,ends);if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
-  if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=+over[k];if(mat&&ROOF_MATS[mat])r.mat=mat;if(hi!=null)r.hi=+hi?1:0;
-  if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r);
+  const hv0=hasValm(r);if(kind){need(ROOF_KINDS[kind],roofKindErr(kind));r.kind=kind;if(kind!=='gable')delete r.ends}if(ends!=null)endsIn(r,ends);if(pitch!=null&&pitch!=='')r.pitch=Math.max(0,Math.min(75,numArg(pitch,'pitch',0,'grader')));if(thick!=null&&thick!=='')r.thick=Math.max(20,numArg(thick,'thick'));
+  over=overIn(over);if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=over[k];if(mat){need(ROOF_MATS[mat],`Ukjent tekking (mat) ${mat}. Gyldige: ${valid(ROOF_MATS)}`);r.mat=mat}if(hi!=null)r.hi=flag(hi,1);
+  if(autoH!=null)r.autoH=!!flag(autoH,1);if(eaveH!=null&&eaveH!==''){r.eaveH=numArg(eaveH,'eaveH');r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r);
   // meldinger: valm tatt bort ved bytte av taktype, og valm på en ende som ligger inne i et annet tak (virker ikke)
   const nt=[];if(hv0&&!hasValm(r)&&kind&&kind!=='gable')nt.push('Valmen er tatt bort, fordi valm bare gjelder saltak');
   if(r.ridge&&hasValm(r)&&(ends!=null||ridge!=null||kind))for(const n of wingSolve(r).notes)if(n.code==='valm_inne')nt.push(n.text.replace(/[.\s]+$/,''));
   if(nt.length)cmdNote=(cmdNote?cmdNote+' ':'')+nt.join('. ')+'.'},
- addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){postOk({kind,round,w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400)});const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0,lvl:newLvl(arguments[0].lvl)};
+ addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){need(kind==='post'||kind==='pipe',`Ukjent kind ${kind}. Gyldige: post (stolpe), pipe (pipe)`);need(isPt({x,y}),'addPost trenger x og y (midtpunktet i mm)');
+  for(const[k,v]of[['w',w],['d',d],['dia',dia],['z0',z0],['z1',z1],['ang',ang]])numArg(v,k,0,k==='ang'?'grader':'mm');round=flag(round,0);sq=flag(sq,0);postOk({kind,round,w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400)});const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0,lvl:newLvl(arguments[0].lvl)};
   M.posts.push(p);return p.id},
- updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall');q[k]=+p[k]}
-  if(p.round!=null)q.round=+p.round?1:0;if(p.sq!=null)q.sq=+p.sq?1:0;if(p.kind)q.kind=p.kind==='pipe'?'pipe':'post';postOk(q)},
- addText({x,y,s,h,ang=0,lvl}){const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang,lvl:newLvl(lvl)};need(t.h>0,'Teksthøyden må være over 0');M.texts.push(t);return t.id},
- updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.h!=null)need(+p.h>0,'Teksthøyden må være over 0');if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall');t[k]=+p[k]}},
- addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));
-  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h),lvl:newLvl(arguments[0].lvl)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0');M.furn.push(f);return f.id},
- updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type);f.type=type;f.w=L.w;f.d=L.d;f.h=L.h}
+ updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall for '+k);q[k]=+p[k]}
+  if(p.round!=null)q.round=flag(p.round,0);if(p.sq!=null)q.sq=flag(p.sq,0);if(p.kind){need(p.kind==='post'||p.kind==='pipe',`Ukjent kind ${p.kind}. Gyldige: post, pipe`);q.kind=p.kind}postOk(q)},
+ addText({x,y,s,h,ang=0,lvl}){need(isPt({x,y}),'addText trenger x og y (midten av teksten i mm)');ang=numArg(ang,'ang',0,'grader');const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang,lvl:newLvl(lvl)};need(t.h>0,'Teksthøyden må være over 0');M.texts.push(t);return t.id},
+ updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.h!=null)need(+p.h>0,'Teksthøyden må være over 0');if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall for '+k);t[k]=+p[k]}},
+ addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));need(isPt({x,y}),'addFurn trenger x og y (midtpunktet i mm)');ang=numArg(ang,'ang',0,'grader');for(const[k,v]of[['w',w],['d',d],['h',h]])numArg(v,k);
+  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h),lvl:newLvl(arguments[0].lvl)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0 (w, d og h i mm)');M.furn.push(f);return f.id},
+ updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));f.type=type;f.w=L.w;f.d=L.d;f.h=L.h}
   for(const k of['x','y','ang','w','d','h'])if(p[k]!=null){const v=+p[k];need(isFinite(v)&&(['x','y','ang'].includes(k)||v>0),'Ugyldig verdi for '+k);f[k]=r1(v)}},
  addFound({kind='ring',wall,walls,pts,paths,...p}){need(FOUND_KINDS[kind],'Ukjent fundament '+kind+'. Kjente: '+Object.keys(FOUND_KINDS).join(', '));
   const f={id:uid('g'),kind,walls:[],...clone(FOUND_DEF)};
   if(pts||paths)f.paths=checkPaths(paths||[pts],kind);
-  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),kind):kind!=='stripe'&&pickBuilding(L0(),FOUND_KINDS[kind]+' er lagt under')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===L0());need(ws.length,'Fant ingen vegger å legge fundament under');f.walls=ws.map(w=>w.id);
+  else{const ws=walls?wallsIn(walls):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),kind):kind!=='stripe'&&pickBuilding(L0(),FOUND_KINDS[kind]+' er lagt under')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===L0());need(ws.length,'Fant ingen vegger å legge fundament under');f.walls=ws.map(w=>w.id);
    // ringmur, såle og peler under en vegg eller under alle ytterveggene krever at veggene lukker et bygg (ellers stripemur, eller frihånd)
    if(!walls&&kind!=='stripe')need(closedWalls(ws),`${wall?'Veggene':'Ytterveggene'} lukker ikke et bygg, så det kan ikke bli ${FOUND_KINDS[kind].toLowerCase()} her. Bruk stripemur under hver vegg, eller tegn fundamentet på frihånd (S).`)}
   CMD.updateFound({id:null,_f:f,...p});M.found.push(f);return f.id},
- updateFound({id,_f,...p}){const f=_f||need(FO(id),'Fant ikke fundament '+id);if(p.kind){need(FOUND_KINDS[p.kind],'Ukjent fundament');const was=f.kind;f.kind=p.kind;
+ updateFound({id,_f,...p}){const f=_f||need(FO(id),'Fant ikke fundament '+id);if(p.kind){need(FOUND_KINDS[p.kind],'Ukjent fundament '+p.kind+'. Kjente: '+Object.keys(FOUND_KINDS).join(', '));const was=f.kind;f.kind=p.kind;
    // en stripemur under vegger som ikke lukker et bygg (for eksempel én innervegg), kan ikke bli lukket fundament. Det samme gjelder nye vegger i samme kall.
    // Mellom ringmur, såle og peler kan det alltid byttes, for veggene er de samme.
    if(!isFree(f)&&!p.paths&&!p.pts&&p.kind!=='stripe'&&p.kind!==was&&(was==='stripe'||p.walls))need(closedWalls((p.walls||f.walls).map(W).filter(Boolean)),was==='stripe'?`Stripemuren ligger under vegger som ikke lukker et bygg, og kan ikke bli ${FOUND_KINDS[p.kind].toLowerCase()}. Klikk på en yttervegg med ${FOUND_KINDS[p.kind]} for å legge den under bygget.`:`Veggene lukker ikke et bygg, så det kan ikke bli ${FOUND_KINDS[p.kind].toLowerCase()} her.`);
@@ -308,27 +352,29 @@ const CMD={
      const r=f.paths[0].map(q=>({...q}));if(r.length>2&&Math.hypot(r[0].x-r[r.length-1].x,r[0].y-r[r.length-1].y)<1)r.pop();f.paths=checkPaths([r],p.kind)}}}
   for(const k of['w','depth','thick','size','cc','inset']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&(k==='depth'||k==='inset'?v>=0:v>0),'Ugyldig verdi for '+k);f[k]=v}
   if(p.top!=null){const v=String(p.top).trim().replace(',','.');need(v===''||isFinite(+v),'Overkant må være et tall i mm eller tom');f.top=v===''?'':+v}
-  if(p.round!=null)f.round=+p.round?1:0;if(p.walls){f.walls=p.walls.filter(x=>W(x));delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
+  if(p.round!=null)f.round=flag(p.round,0);if(p.walls){f.walls=wallsIn(p.walls).map(w=>w.id);delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
- addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),'kind må være text, note eller dim');need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
-  const P=v=>v&&{x:r1(+v.x),y:r1(+v.y)},n={id:uid('a'),view:String(view),kind,h:num(h,2.5)};
-  if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=num(off,800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
+ addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),`kind må være text, note eller dim, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+  need(/^(plan(-\S+)?|snitt|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
+  const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
+  if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
+  if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
   M.annots.push(n);return n.id},
- updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k])n[k]={x:r1(+u[k].x),y:r1(+u[k].y)};
-  if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null)n.off=+u.off;if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
- delete({id,ids}){(ids||[id]).forEach(delElement)},
- setName({name}){M.name=String(name)},
+ updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
+  if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
+ delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);L.forEach(delElement)},
+ setName({name}){need(name!=null,'Mangler name');M.name=String(name)},
  // veggtype: ny nøkkel lager en ny type (krever navn), ellers endres den som finnes. skjerm (levegg) lukker aldri bygg eller rom, ext lukker bygg.
  setType({key,name,t,c,ext,skjerm,clad,cladW}){need(typeof key==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(key),'Ugyldig nøkkel for veggtypen (bokstaver, tall, - og _)');const nu=!M.types[key];
   if(nu)need(name!=null&&String(name).trim(),'En ny veggtype trenger et navn');
   const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});
-  if(clad!=null){need(CLAD[clad],'Ukjent kledning '+clad);ty.clad=clad}if(cladW!=null&&cladW!==''){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}
+  if(clad!=null){need(CLAD[clad],`Ukjent kledning ${clad}. Gyldige: ${valid(CLAD)}`);ty.clad=clad}if(cladW!=null&&cladW!==''){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}
   if(name!=null){const n=String(name).trim();need(n,'Navnet på veggtypen kan ikke være tomt');need(n.length<=80,'Navnet er for langt (høyst 80 tegn)');ty.name=n}
   if(t!=null&&t!==''){need(isFinite(+t)&&+t>0,'Veggtykkelsen må være over 0');need(+t<=2000,'Veggtykkelsen kan høyst være 2000 mm');ty.t=+t}
   if(c){need(/^#[0-9a-f]{6}$/i.test(c),'Fargen må skrives som #rrggbb');ty.c=c.toLowerCase()}
-  if(skjerm!=null){if(skjerm){ty.skjerm=true;ty.ext=false}else delete ty.skjerm}
-  if(ext!=null){ty.ext=!!ext;if(ty.ext)delete ty.skjerm}},
+  if(skjerm!=null){if(flag(skjerm,0)){ty.skjerm=true;ty.ext=false}else delete ty.skjerm}
+  if(ext!=null){ty.ext=!!flag(ext,0);if(ty.ext)delete ty.skjerm}},
  // sletter en veggtype som ingen vegger bruker
  deleteType({key}){need(M.types[key],'Ukjent veggtype '+key);const n=M.walls.filter(w=>w.type===key).length;
   need(!n,`${M.types[key].name} brukes av ${n} ${n===1?'vegg':'vegger'}. Bytt type på dem først.`);need(Object.keys(M.types).length>1,'Den siste veggtypen kan ikke slettes');
@@ -348,11 +394,12 @@ const CMD={
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
    if(cut.pos!=null){const v=String(cut.pos).trim().replace(',','.');need(v===''||isFinite(+v),'Snittets plassering må være et tall i mm eller tom');S.cut.pos=v===''?'':+v}if(cut.flip!=null)S.cut.flip=+cut.flip&&cut.flip!=='0'?1:0}},
- setSite({ground,autoRooms}){if(ground!=null)M.site.ground=+ground;if(autoRooms!=null)M.site.autoRooms=!!autoRooms},
- addRoom({x,y,nr,name,func,lvl}){const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
+ setSite({ground,autoRooms}){if(ground!=null){need(ground!==''&&typeof ground!=='boolean'&&isFinite(+ground),`ground må være et tall (mm i forhold til gulvet i 1. etasje, negativ under), fikk ${JSON.stringify(ground)}`);M.site.ground=+ground}if(autoRooms!=null)M.site.autoRooms=!!flag(autoRooms,1)},
+ addRoom({x,y,nr,name,func,lvl}){need(isPt({x,y}),'addRoom trenger x og y (et punkt inne i rommet, mm)');const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
   const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr(lv)),name:String(name??''),func:String(func??''),lvl:lv};M.rooms.push(r);return r.id},
  // Etasjer. z = gulvhøyde over 1. etasjes gulv. Ny etasje over den øverste kan få etasjeskiller og kopi av ytterveggene under.
- addLevel({name,z,copyWalls=1,slab=1,thick}){const top=M.levels[M.levels.length-1],below=M.walls.filter(w=>lvlOf(w)===top.id),th=num(thick,SLAB_DEF.thick);cmdNote='';
+ addLevel({name,z,copyWalls=1,slab=1,thick}){const top=M.levels[M.levels.length-1],below=M.walls.filter(w=>lvlOf(w)===top.id),th=numArg(thick,'thick',SLAB_DEF.thick);cmdNote='';
+  copyWalls=flag(copyWalls,1);slab=flag(slab,1);need(th>0,'thick må være over 0 (mm)');if(z==='')z=undefined;if(z!=null)numArg(z,'z',0,'mm over gulvet i 1. etasje');
   if(z!=null&&z!=='')need(isFinite(+z)&&+z>top.z+500,`Den nye etasjen må ligge minst 500 mm over ${top.name} (gulvet der er ${top.z} mm)`);
   // først rett over veggene i etasjen under, så til oppgitt høyde (da strekkes veggene som når opp til dekket)
   // navnet er det første ledige «n. etasje» (etter sletting kan «3. etasje» være i bruk når det finnes to etasjer)
@@ -373,7 +420,7 @@ const CMD={
   if(z!=null&&isFinite(+z)&&Math.abs(+z-l.z)>=1)setLevelZ(l,+z);
   return l.id},
  updateLevel({id,name,z}){const l=need(M.levels.find(x=>x.id===id),'Fant ikke etasje '+id);if(name!=null)l.name=String(name);
-  if(z!=null&&z!==''){need(isFinite(+z),'Ugyldig høyde');const i=M.levels.indexOf(l);if(Math.abs(+z-l.z)<0.5)return;
+  if(z!=null&&z!==''){need(isFinite(+z),'Ugyldig høyde: z må være et tall (mm over gulvet i 1. etasje)');const i=M.levels.indexOf(l);if(Math.abs(+z-l.z)<0.5)return;
    need(i>0||Math.abs(l.z)>0.5,'Gulvet i 1. etasje er nullpunktet for høydene og kan ikke flyttes. Endre de andre etasjene, eller kote for gulv på tegningsarket.');
    need(!i||+z>M.levels[i-1].z+500,'Etasjen må ligge minst 500 mm over etasjen under');setLevelZ(l,+z)}},
  deleteLevel({id}){need(M.levels.length>1,'Den siste etasjen kan ikke slettes');need(M.levels.some(l=>l.id===id),'Fant ikke etasje '+id);cmdNote='';
@@ -406,27 +453,71 @@ const CMD={
  addSlab({kind='bjelkelag',wall,walls,pts,paths,lvl,...p}){need(SLAB_KINDS[kind],'Ukjent dekke '+kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));
   const s={id:uid('s'),kind,lvl:newLvl(lvl),walls:[],...clone(SLAB_DEF)};
   if(pts||paths)s.paths=checkPaths(paths||[pts],'ring','Dekket');
-  else{const ws=walls?walls.map(W).filter(Boolean):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),'ring'):pickBuilding(s.lvl,'Dekket er lagt under')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===s.lvl);need(ws.length,'Fant ingen vegger å legge dekket under');s.walls=ws.map(w=>w.id)}
+  else{const ws=walls?wallsIn(walls):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),'ring'):pickBuilding(s.lvl,'Dekket er lagt under')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===s.lvl);need(ws.length,'Fant ingen vegger å legge dekket under');s.walls=ws.map(w=>w.id)}
   if(p.edge==null&&lvlIdx(s.lvl)>0&&!s.paths)s.edge='outer';
   CMD.updateSlab({id:null,_s:s,...p});M.slabs.push(s);return s.id},
  updateSlab({id,_s,...p}){const s=_s||need(SL(id),'Fant ikke dekke '+id);
   // vegger og stolper i etasjen under som når opp til dekket og ligger under det (før endringen)
   let u0=null,ws=[],ps=[];if(!_s){const li=lvlIdx(lvlOf(s)),lb=li>0?M.levels[li-1]:null;if(lb){u0=slabTop(s)-(+s.thick);
    ws=M.walls.filter(w=>lvlOf(w)===lb.id&&Math.abs(lb.z+w.height-u0)<=1&&wallUnder(w,s));ps=M.posts.filter(q=>lvlOf(q)===lb.id&&q.kind!=='pipe'&&q.z1!=null&&Math.abs(lb.z+(+q.z1)-u0)<=1&&underSlab(q,s))}}
-  if(p.kind){need(SLAB_KINDS[p.kind],'Ukjent dekke');s.kind=p.kind}
+  if(p.kind){need(SLAB_KINDS[p.kind],'Ukjent dekke '+p.kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));s.kind=p.kind}
   for(const k of['thick','jh','jb','cc','floor']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&v>0,'Ugyldig verdi for '+k);s[k]=v}
   if(p.top!=null){const v=+String(p.top).replace(',','.');need(isFinite(v),'Ugyldig overkant');s.top=v}
   if(p.edge!=null){need(['inner','outer'].includes(p.edge),'edge må være inner eller outer');s.edge=p.edge}
-  if(p.dir!=null){const v=String(p.dir);need(v==='auto'||isFinite(+v),'Retning må være auto eller grader');s.dir=v==='auto'?'auto':+v}
-  if(p.paths||p.pts){s.paths=checkPaths(p.paths||[p.pts],'ring','Dekket');s.walls=[]}
+  if(p.dir!=null){const v=String(p.dir).trim();need(v===''||v==='auto'||isFinite(+v),`Retning (dir) må være auto eller grader mot klokka fra øst, fikk ${JSON.stringify(p.dir)}`);s.dir=v===''||v==='auto'?'auto':+v}
+  if(p.paths||p.pts){s.paths=checkPaths(p.paths||[p.pts],'ring','Dekket');s.walls=[]}else if(p.walls&&!_s){s.walls=wallsIn(p.walls).map(w=>w.id);need(s.walls.length,'walls kan ikke være tom');delete s.paths}
   // ny underkant: vegger og stolper i etasjen under som nådde opp til dekket, følger med, så det ikke blir glipe
   if(u0!=null){const du=r1(slabTop(s)-(+s.thick)-u0);if(du){for(const w of ws){need(w.height+du>(w.base||0)+100,'Veggene i etasjen under blir for lave');w.height=r1(w.height+du)}for(const q of ps)q.z1=r1(+q.z1+du)}}},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
 };
+/* ================= API-et (DNTTegn.run og DNTTegn.batch, MCP-serveren) ================= */
+// Argumentene til hver kommando. ! = påkrevd. apiCheck avviser manglende argumenter og gir advarsel om ukjente (de ble før ignorert stille).
+// Gjelder bare API-et, ikke musa og panelene. Oppdater lista og mcp/dnt_tegn_mcp/api.md når en kommando får nye argumenter.
+const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height,base,length,a,b,clad,join',moveEndpoint:'id!,end!,to!,join',moveWall:'id!,dx,dy,join',
+ rotateWall:'id!,angle!,pivot',moveSelection:'ids!,dx,dy',rotateSelection:'ids!,angle!,pivot!',
+ addOpening:'wall!,kind,offset,width,height,sill,hand,swing,win,door',updateOpening:'id!,wall,kind,offset,width,height,sill,hand,swing,win,door',
+ addDim:'kind!,p1!,p2!,c,mode,off,r,lvl',updateDim:'id!,off,mode,r',setDimValue:'id!,value!',
+ addRoof:'wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends',updateRoof:'id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends',
+ addPost:'x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl',updatePost:'id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq',
+ addText:'x!,y!,s,h,ang,lvl',updateText:'id!,x,y,s,h,ang',addFurn:'type!,x!,y!,ang,w,d,h,lvl',updateFurn:'id!,type,x,y,ang,w,d,h',
+ addFound:'kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',updateFound:'id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',
+ addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
+ setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,vp,cut',
+ setSite:'ground,autoRooms',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',
+ addLevel:'name,z,copyWalls,slab,thick',updateLevel:'id!,name,z',deleteLevel:'id!',
+ addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir'};
+const unknownCmd=c=>`Ukjent kommando: ${c}. Gyldige: ${Object.keys(CMD).join(', ')}`;
+// Kontroll før kommandoen kjøres fra API-et: kommandoen finnes, args er et objekt, de påkrevde argumentene er med. Gir advarsler om ukjente argumenter.
+function apiCheck(cmd,args){need(CMD[cmd],unknownCmd(cmd));need(args&&typeof args==='object'&&!Array.isArray(args),`Argumentene til ${cmd} må være et objekt {…}`);
+ const spec=(CMD_ARGS[cmd]||'').split(',').filter(Boolean),keys=spec.map(k=>k.replace('!','')),bad=Object.keys(args).filter(k=>!keys.includes(k)),
+  miss=spec.filter(k=>k.endsWith('!')).map(k=>k.slice(0,-1)).filter(k=>args[k]==null||args[k]==='');
+ if(miss.length)throw new Error(`${cmd} mangler ${miss.join(' og ')}`+(bad.length?` (ukjent: ${bad.join(', ')})`:'')+`. Argumenter: ${keys.join(', ')}`);
+ return bad.length?[`${bad.length>1?'Ukjente argumenter':'Ukjent argument'} i ${cmd} er ikke brukt: ${bad.join(', ')}. Gyldige: ${keys.join(', ')||'ingen'}`]:[]}
+// Retningen rundt en lukket ring av yttervegger: 1 mot klokka (utsiden til høyre for a→b), -1 med klokka, 2 når veggene i ringen går hver sin vei,
+// 0 når veggen ikke ligger i én enkel ring (T, flere ringer, åpen kjede).
+function ringDir(w){const ws=connected(w).filter(x=>T(x).ext);if(ws.length<3||!ws.includes(w))return 0;const k=p=>Math.round(p.x)+','+Math.round(p.y),deg=new Map();
+ for(const x of ws)for(const p of[x.a,x.b])deg.set(k(p),(deg.get(k(p))||0)+1);if(deg.size!==ws.length||[...deg.values()].some(n=>n!==2))return 0;
+ const A=new Set(ws.map(x=>k(x.a)));if(A.size!==ws.length)return 2;let s=0;for(const x of ws)s+=x.a.x*x.b.y-x.b.x*x.a.y;return s>0?1:-1}
+// Advarsler etter API-kommandoer: yttervegger tegnet med klokka (fast regel: mot klokka) og dører i slike vegger (dørene følger a→b, valgt av JLo)
+function apiAfter(steps){const out=[],seen=new Set();
+ for(const{cmd,res}of steps){
+  if(cmd==='addWall'&&res&&W(res)&&T(W(res)).ext){const w=W(res),d=ringDir(w),key=connected(w).map(x=>x.id).sort().join();if((d===-1||d===2)&&!seen.has(key)){seen.add(key);
+   out.push(d===-1?'Ytterveggene er tegnet med klokka (utsiden til venstre for a→b). Regelen er mot klokka. Kledning og vinduer rettes opp av programmet, men dører følger a→b, så hand og swing blir speilet.':'Ytterveggene i ringen går ikke samme vei rundt. Regelen er mot klokka (b på én vegg er a på den neste). Dører følger a→b på sin vegg.')}}
+  // et nytt fundament (samme type), dekke (samme etasje) eller tak (ikke fløy) under eller over et bygg som alt har det: musa og U velger det som finnes,
+  // API-et lager et nytt, så si fra
+  if((cmd==='addFound'||cmd==='addSlab')&&res){const isF=cmd==='addFound',x=(isF?M.found:M.slabs).find(e=>e.id===res),w=x&&x.walls&&x.walls.length&&W(x.walls[0]);
+   if(w&&!(isF&&x.kind==='stripe')){let d=[];try{const bw=foundWallsFor(w,'ring');d=(isF?M.found.filter(o=>o.kind===x.kind):M.slabs.filter(o=>lvlOf(o)===lvlOf(x))).filter(o=>o!==x&&foundCovers(o,bw,w))}catch(e){}
+    if(d.length)out.push(`${isF?FOUND_KINDS[x.kind]:'Dekket'} ${res} ligger under et bygg som alt har ${isF?'samme type fundament':'et dekke i samme etasje'} (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen.`)}}
+  if(cmd==='addRoof'&&res){const r=M.roofs.find(e=>e.id===res);if(r&&!r.ridge){const d=M.roofs.filter(o=>o!==r&&!o.ridge&&lvlOf(o)===lvlOf(r)&&(o.walls||[]).some(id=>r.walls.includes(id)));
+   if(d.length)out.push(`Taket ${res} ligger på vegger som alt har tak (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen, eller endre det som fantes med updateRoof.`)}}
+  if(cmd==='addOpening'&&res&&O(res)){const o=O(res),w=W(o.wall);if(o.kind==='door'&&w&&T(w).ext&&ringDir(w)===-1)out.push(`Døra ${res} sitter i en yttervegg som er tegnet med klokka (utsiden til venstre for a→b). Da gir hand L hengsel til høyre sett utenfra, og swing 1 slår ut.`)}}
+ return out}
 // Frihåndsfundament: lister med punkter. Ringmur, såle og peler trenger minst 3 punkter (lukket), stripemur minst 2.
 // name: hva figuren heter i meldingen (fundamentets type, eller «Dekket»)
-function checkPaths(paths,kind,name){need(Array.isArray(paths)&&paths.length,'Mangler punkter');const min=kind==='stripe'?2:3,nm=name||FOUND_KINDS[kind];
+function checkPaths(paths,kind,name){need(Array.isArray(paths)&&paths.length,'Mangler punkter (pts: [{x, y}, …] eller paths: [[{x, y}, …], …])');const min=kind==='stripe'?2:3,nm=name||FOUND_KINDS[kind];
+ need(paths.every(Array.isArray),'paths er en liste av lister med punkter: [[{x, y}, …], …]. Bruk pts for én figur.');
+ for(const p of paths)for(const q of p)need(isPt(q),`Punktene skrives som {x, y} i mm, fikk ${JSON.stringify(q)}`);
  const out=paths.map(p=>(p||[]).map(q=>({x:r1(+q.x),y:r1(+q.y)})).filter(q=>isFinite(q.x)&&isFinite(q.y)));need(out.every(p=>p.length>=min),`${nm} trenger minst ${min} punkter`);
  if(min===3)need(Math.abs(ringArea(out[0]))>=1e4,`${nm} har ikke noe areal`);return kind==='stripe'?out:[out[0]]}
 // Ny gulvhøyde for en etasje: etasjene over følger med like mye, og veggene og stolpene i etasjen under som nådde opp til dekket, strekkes (eller kortes inn), så det ikke blir glipe.
@@ -511,13 +602,14 @@ function polysOverlap(o,P){if(!o||!P||o.length<3||P.length<3)return false;
 const wallUnder=(w,s)=>underSlab(V.mul(V.add(w.a,w.b),0.5),s,(T(w).t||0)/2);
 function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li');li.textContent=JSON.stringify({cmd,args});$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
 // cmdNote: en melding fra kommandoen, som vises når den er kjørt. lastNoop: kommandoen endret ingenting (da blir det ikke noe angresteg eller logglinje).
-let cmdNote='',lastNoop=false;
+// apiWarn: advarsler fra siste kommando i API-et (ukjente argumenter, vegger med klokka), med i DNTTegn.note() og DNTTegn.last()
+let cmdNote='',lastNoop=false,apiWarn=[];
 const sameModel=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function run(cmd,args={},opt={}){if(!CMD[cmd])throw new Error('Ukjent kommando: '+cmd);const snap=clone(M);cmdNote='';
+function run(cmd,args={},opt={}){if(!CMD[cmd])throw new Error(unknownCmd(cmd));const snap=clone(M);cmdNote='';apiWarn=[];
  try{const r=CMD[cmd](args);syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;logCmd(cmd,args)}if(!opt.keepLast)lastOp=null;changed();if(cmdNote)toast(cmdNote,5000);return r}catch(e){M=snap;toast(e.message);throw e}}
 let txSnap=null;
 const beginTx=()=>{txSnap=clone(M)};
-function endTx(cmd,args){if(!txSnap)return;syncRooms();lastNoop=sameModel(txSnap,M);if(!lastNoop){hist.push(txSnap);fut.length=0;logCmd(cmd,args)}txSnap=null;changed()}
+function endTx(cmd,args){if(!txSnap)return;apiWarn=[];syncRooms();lastNoop=sameModel(txSnap,M);if(!lastNoop){hist.push(txSnap);fut.length=0;logCmd(cmd,args)}txSnap=null;changed()}
 function cancelTx(){if(txSnap){M=txSnap;txSnap=null}}
 // Midt i en flytting (act) eller mens noe dras, avbryter angre bare den (som Esc), uten å angre steget før
 // Det samme gjelder et mål eller en påtegning på arket med punkter klikket, og M i fundament- og dekkevisningen før basispunktet.
@@ -534,10 +626,10 @@ function undo(){if(act){cancelAct();syncPal();return}if(rdraw){ridgeDrop();retur
  if(sheetOn&&(ANN.pts.length||ANN.mv)){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
  // en påtegning eller tegning som dras på arket, avbrytes (den flyttes ikke når musa slippes)
  if(sheetOn&&(annDrag||vDrag)){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
- if(!hist.length)return;const b=M;fut.push(clone(M));M=hist.pop();lastOp=null;showUndoLvl(b,'angret');changed()}
+ if(!hist.length)return;const b=M,f=clone(M);fut.push(f);M=hist.pop();if(LOADED.has(M))LOADED.add(f);lastOp=null;showUndoLvl(b,'angret');changed()}
 // Gjør om midt i en veggkjede eller noe annet som tegnes, ville gitt en kjede som fortsetter fra feil sted: avslutt først
 function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
- const b=M;hist.push(clone(M));M=fut.pop();lastOp=null;showUndoLvl(b,'gjort om');changed()}
+ const b=M,h=clone(M);hist.push(h);M=fut.pop();if(LOADED.has(M))LOADED.add(h);lastOp=null;showUndoLvl(b,'gjort om');changed()}
 // Angre og gjør om i en annen etasje enn den som vises: bytt til etasjen som ble endret, så du ser hva som skjedde
 function lvlIn(m,e){if(!e)return m.levels[0].id;if(e.lvl)return e.lvl;const w=id=>m.walls.find(x=>x.id===id);if(e.wall)return lvlIn(m,w(e.wall));if(e.walls&&e.walls.length)return lvlIn(m,w(e.walls[0]));return m.levels[0].id}
 // Kandidatene er etasjene til elementene som ble endret, i rekkefølge. Den første som finnes etter angre, vises.

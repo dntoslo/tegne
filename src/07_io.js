@@ -3,7 +3,9 @@ const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 function changed(dragging){pruneSel();renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
  if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
- clearTimeout(changed.t);changed.t=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}},400)}
+ clearTimeout(changed.t);changed.t=setTimeout(saveDraft,400)}
+// utkastet i nettleseren. MCP-serveren lagrer det med en gang etter hver endring (DNTTegn.saveDraft), så det ikke går tapt når serveren lukkes like etter.
+function saveDraft(){clearTimeout(changed.t);try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}}
 
 /* ================= DXF-import (underlag) ================= */
 function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,'')]);
@@ -154,7 +156,7 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
 function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
  // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
- setTool('select');if(drag){drag=null}if(txSnap)cancelTx();hist.push(clone(M));fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
@@ -175,8 +177,19 @@ $('#bCopyLog').onclick=()=>showText('Kommandologg',JSON.stringify(LOG,null,1));
 document.addEventListener('pointerdown',e=>{if(!$('#fileMenu').contains(e.target))closeMenu()});
 
 /* ================= API for Claude og testing ================= */
-window.DNTTegn={run:(c,a)=>{apiTouch++;return run(c,a)},commands:Object.keys(CMD),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
- load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y)=>{const g=regionAt({x,y}),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+// run(c,a): én kommando. Manglende argumenter gir feil, ukjente gir advarsel (note() og last()). $n virker bare i batch.
+// "$$n" gir teksten "$n", som i batch
+const unDollar=v=>typeof v==='string'?(/^\$\$\d+$/.test(v)?v.slice(1):v):Array.isArray(v)?v.map(unDollar):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,unDollar(x)])):v;
+window.DNTTegn={run:(c,a)=>{apiTouch++;if(a==null)a={};let w;
+  try{const ref=a&&typeof a==='object'&&JSON.stringify(a).match(/"\$(\d+)"/);need(!ref,`${ref&&ref[0].slice(1,-1)} viser til et steg i en batch, og virker bare i DNTTegn.batch (dnt_tegn_flere). Skriv "$$${ref&&ref[1]}" for teksten ${ref&&ref[0].slice(1,-1)}`);if(a&&typeof a==='object')a=unDollar(a);w=apiCheck(c,a)}catch(e){toast(e.message);throw e}
+  let r;try{r=run(c,a)}catch(e){if(w.length)e.message=String(e.message).replace(/[.\s]+$/,'')+'. '+w[0];throw e}
+  apiWarn=w.concat(apiAfter([{cmd:c,res:r}]));if(apiWarn.length)toast([cmdNote,...apiWarn].filter(Boolean).join(' '),7000);return r},
+ commands:Object.keys(CMD),args:()=>clone(CMD_ARGS),saveDraft:()=>{saveDraft();return true},
+ // switched(): true når siste angre eller gjør om byttet tegning (angret eller gjorde om at en tegning ble åpnet, se LOADED)
+ switched:()=>LOADED.has(M),
+ // last(): meldingen fra programmet og advarslene fra API-et etter siste run eller batch, hver for seg (MCP-serveren)
+ last:()=>({melding:cmdNote||null,advarsler:[...apiWarn]}),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
+ load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y,lvl)=>{const g=regionAt({x:+x,y:+y},lvl&&M.levels.some(l=>l.id===lvl)?lvl:curLvl),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
  mainView:v=>{if(v)setMainView(v);return mainView},snap:o=>{if(o)setSnap(o);return{...SNAP}},
  _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
 

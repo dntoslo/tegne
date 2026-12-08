@@ -713,17 +713,32 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  _feedback:o=>Object.assign(FEEDBACK,o),
  // busy(): melding når brukeren holder på med noe i vinduet (flytting, draging, veggkjede, frihånd, mål, påtegning), ellers ''.
  // MCP-serveren venter med kommandoer da, så Esc eller angre hos brukeren ikke tar med seg det Claude gjorde.
- busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',note:()=>cmdNote,blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
- batch:list=>{apiTouch++;const snap=clone(M);cmdNote='';const out=[];let i=0;
-  try{for(;i<list.length;i++){const s=list[i];if(!CMD[s.cmd])throw new Error('Ukjent kommando: '+s.cmd);out.push(CMD[s.cmd](s.args||{})??null)}}
-  catch(e){M=snap;changed();throw new Error(`Steg ${i+1} (${list[i]&&list[i].cmd}): ${String(e.message).replace(/[.\s]+$/,'')}. Ingenting er endret.`)}
-  syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;list.forEach(s=>logCmd(s.cmd,s.args||{}))}lastOp=null;changed();if(cmdNote)toast(cmdNote,5000);return out},
+ busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',
+ // note(): meldingen fra siste kommando eller batch, med advarslene fra API-et til slutt
+ note:()=>[cmdNote,...apiWarn].filter(Boolean).join(' '),blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
+ // batch([{cmd, args}]): alle stegene som ett angresteg, alt eller ingenting. "$n" (hele strengen) i args, også inne i objekter og lister,
+ // byttes med resultatet fra steg n i samme batch, talt fra 1 som i feilmeldingene ("$1" = id-en fra første steg). "$$n" gir teksten "$n".
+ batch:list=>{apiTouch++;need(Array.isArray(list),'batch tar en liste med steg: [{cmd, args}, …]');const snap=clone(M);cmdNote='';apiWarn=[];const out=[],done=[],warn=[];let i=0;
+  const refs=(v,s)=>{if(typeof v==='string'){if(/^\$\$\d+$/.test(v))return v.slice(1);const m=v.match(/^\$(\d+)$/);if(!m)return v;const n=+m[1];
+    need(n>=1,`${v} finnes ikke. Stegene telles fra 1, så $1 er resultatet fra første steg`);need(n<=s,s?`${v} viser til steg ${n}, men bare steg 1 til ${s} er kjørt før dette`:`${v} viser til steg ${n}, men det første steget kan ikke vise til et annet steg`);
+    need(out[n-1]!=null,`${v}: steg ${n} (${done[n-1].cmd}) gir ikke noe resultat`);return out[n-1]}
+   if(Array.isArray(v))return v.map(x=>refs(x,s));if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=refs(v[k],s);return o}return v};
+  try{for(;i<list.length;i++){const s=list[i];need(s&&typeof s==='object'&&!Array.isArray(s),'Hvert steg må være et objekt {cmd, args}');need(CMD[s.cmd],unknownCmd(s.cmd));
+    const a=refs(s.args==null?{}:s.args,i),w=apiCheck(s.cmd,a);const n=cmdNote;let r;try{r=CMD[s.cmd](a)}catch(e){if(w.length)e.message=String(e.message).replace(/[.\s]+$/,'')+'. '+w[0];throw e}
+    // kommandoer som nullstiller meldingen (addLevel, deleteLevel), skal ikke ta med seg meldingene fra stegene før
+    if(n&&!cmdNote.startsWith(n))cmdNote=n+(cmdNote?' '+cmdNote:'');
+    out.push(r??null);done.push({cmd:s.cmd,args:a,res:r});warn.push(...w.map(t=>`Steg ${i+1}: ${t}`))}}
+  catch(e){M=snap;cmdNote='';apiWarn=[];changed();throw new Error(`Steg ${i+1} (${list[i]&&list[i].cmd}): ${String(e.message).replace(/[.\s]+$/,'')}. Ingenting er endret.`)}
+  syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;done.forEach(s=>logCmd(s.cmd,s.args))}lastOp=null;changed();
+  apiWarn=warn.concat(apiAfter(done));const nt=[cmdNote,...apiWarn].filter(Boolean).join(' ');if(nt)toast(nt,apiWarn.length?7000:5000);return out},
  summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
    return{id:l.id,name:l.name,z:l.z,walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
     rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
     roofs:on('roofs').length,slabs:on('slabs').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
-  const xs=M.walls.flatMap(w=>[w.a.x,w.b.x]),ys=M.walls.flatMap(w=>[w.a.y,w.b.y]);
-  return{name:M.name,levels:per,found:M.found.length,shown:curLvl,view:mainView,box:xs.length?{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}:null,
+  // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
+  const bx=ps=>ps.length?{x0:r1(Math.min(...ps.map(p=>p.x))),y0:r1(Math.min(...ps.map(p=>p.y))),x1:r1(Math.max(...ps.map(p=>p.x))),y1:r1(Math.max(...ps.map(p=>p.y)))}:null;
+  const poly=w=>{try{return wallPoly(w)}catch(e){return[w.a,w.b]}};
+  return{name:M.name,levels:per,found:M.found.length,shown:curLvl,view:mainView,box:bx(M.walls.filter(w=>wlen(w)>=1).flatMap(poly)),senter:bx(M.walls.flatMap(w=>[w.a,w.b])),
    types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
  // roof(id): taket som flater og linjer etter skjæringen mot de andre fløyene, med meldinger (faste koder) i notes
  roof:id=>roofInfo(id),

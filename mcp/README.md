@@ -46,8 +46,14 @@ Claude Code: `claude mcp add --scope user dnt-tegn -- dnt-tegn-mcp`
 | `dnt_tegn_hjelp` | Bruksanvisning for Claude: koordinater, veggtyper, alle kommandoer |
 | `dnt_tegn_oversikt` | Etasjer, antall elementer, rom med areal |
 | `dnt_tegn_modell` | Hele modellen eller ett utvalg (vegger, åpninger …) som JSON |
-| `dnt_tegn_kjor` | Én kommando, f.eks. `addWall` |
-| `dnt_tegn_flere` | Flere kommandoer som ett angresteg |
+| `dnt_tegn_vegg` | Én vegg eller en kjede av vegger (lukket ring snus til mot klokka) |
+| `dnt_tegn_apning` | Dør eller vindu |
+| `dnt_tegn_tak` | Tak, også fløyer (mønelinje) og valm |
+| `dnt_tegn_fundament` | Ringmur, stripemur, såle eller peler |
+| `dnt_tegn_dekke` | Bjelkelag eller betong |
+| `dnt_tegn_rom` | Nummer, navn og funksjon på et rom |
+| `dnt_tegn_kjor` | Én kommando, f.eks. `moveWall` (kommandoen er en enum) |
+| `dnt_tegn_flere` | Flere kommandoer som ett angresteg. `"$n"` i et argument er resultatet fra steg n (fra 1) |
 | `dnt_tegn_angre` | Angre eller gjør om |
 | `dnt_tegn_etasje` | Bytt etasje |
 | `dnt_tegn_skjermbilde` | Plan, fundament, dekker, tak, ark, 3D eller fasade |
@@ -56,6 +62,8 @@ Claude Code: `claude mcp add --scope user dnt-tegn -- dnt-tegn-mcp`
 | `dnt_tegn_js` | JavaScript i siden, for det kommandoene ikke dekker |
 
 Relative filstier lagres i `Dokumenter\DNT Tegn`.
+
+Versjon 0.2.1 (8. desember 2026, kveld) lagrer utkastet med en gang etter hver endring og lukker nettleseren pent når Claude lukker serveren, så det siste som ble tegnet, er med neste gang. Uten vindu (`DNT_TEGN_SKJULT=1`) har siden fast størrelse, `DNT_TEGN_VINDU` (standard `1400x900`). Fra versjon 0.2.0 (8. desember 2026) har verktøyene typede skjemaer med standardverdier og fortegn, feil som sier hva som er gyldig, og advarsler om ukjente argumenter. Den faste regelen er at yttervegger tegnes mot klokka (dører følger tegneretningen). Instruksjonene til Claude står i `INSTRUKSJONER` i `server.py`, og hele hjelpen i `dnt_tegn_mcp/api.md`. `testplan.md` er en testplan for en ny Claude-økt uten forkunnskaper.
 
 ## Innstillinger (miljøvariabler, valgfritt)
 

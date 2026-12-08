@@ -1,0 +1,11 @@
+[
+ {"cmd": "addWall", "args": {"a": {"x": 0, "y": 0}, "b": {"x": 8000, "y": 0}, "type": "yv"}},
+ {"cmd": "addWall", "args": {"a": {"x": 8000, "y": 0}, "b": {"x": 8000, "y": 5000}, "type": "yv"}},
+ {"cmd": "addWall", "args": {"a": {"x": 8000, "y": 5000}, "b": {"x": 0, "y": 5000}, "type": "yv"}},
+ {"cmd": "addWall", "args": {"a": {"x": 0, "y": 5000}, "b": {"x": 0, "y": 0}, "type": "yv"}},
+ {"cmd": "addOpening", "args": {"wall": "$1", "kind": "door", "offset": 2000, "hand": "L", "swing": 1, "door": {"style": "glass"}}},
+ {"cmd": "addOpening", "args": {"wall": "$1", "kind": "window", "offset": 5500, "width": 1200}},
+ {"cmd": "addOpening", "args": {"wall": "$3", "kind": "window", "offset": 4000, "win": {"sashes": 2}}},
+ {"cmd": "addRoof", "args": {"wall": "$1", "kind": "gable", "pitch": 30, "over": {"eave": 500, "g1": 400, "g2": 400}, "mat": "papp"}},
+ {"cmd": "addFound", "args": {"wall": "$1", "kind": "ring", "w": 200, "depth": 800}}
+]

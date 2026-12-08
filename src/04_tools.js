@@ -75,7 +75,8 @@ function opRot(ids,pivot){return{kind:'rot',what:'vinkelen',redo:a=>{run('rotate
 function chainAdd(p){const ty=TS.wall.type,t=(M.types[ty]||TYPES.yv).t,j=TS.wall.just,sg=j==='L'?-1:j==='R'?1:0,c0=clone(chain),d=V.norm(V.sub(p,chain.from)),back={from:chain.from,prev:chain.prev,first:chain.first,hl:hist.length};
  const o=V.mul(V.perp(d),sg*t/2);let a=V.add(chain.from,o),b=V.add(p,o);const closing=V.dist(p,chain.start)<1&&chain.first;
  beginTx();if(sg&&chain.prev){const pw=W(chain.prev.id),I=pw&&inter(pw.a,chain.prev.d,a,d);if(I){pw.b=rp(I);a=I;logCmd('moveEndpoint',{id:pw.id,end:'b',to:rp(I)})}}
- const id=CMD.addWall({a,b,type:ty,height:TS.wall.height,base:TS.wall.base}),w=W(id);
+ // feil (for eksempel underkant over høyden i verktøyet): ingenting tegnes, kjeden står der den var
+ let id;try{id=CMD.addWall({a,b,type:ty,height:TS.wall.height,base:TS.wall.base})}catch(e){cancelTx();toast(e.message);draw();return}const w=W(id);
  if(closing&&sg){const fw=W(chain.first.id),I=fw&&inter(w.a,d,fw.a,chain.first.d);if(I){w.b=rp(I);fw.a=rp(I);logCmd('moveEndpoint',{id:fw.id,end:'a',to:rp(I)})}}
  M.walls.forEach(clampOpenings);endTx('addWall',{a:w.a,b:w.b,type:ty,height:TS.wall.height,base:TS.wall.base});
  chain.back=[...(chain.back||[]),back];if(!chain.first)chain.first={id,d};chain.prev={id,d};if(closing)chain=null;else chain.from=p;unlockArrow();
