@@ -84,7 +84,7 @@ async def main():
         m=await Mo(); fid=m['found'][0]['id']; fi=await pg.evaluate('id=>DNTTegn.foundation(id)',fid)
         ok(len(m['found'])==1 and fi['solids']==9, f"peler under boden: {fi['solids']} stk")
         await shot('10-fundament')
-        await pg.keyboard.press('Escape')
+        await pg.keyboard.press('v')
 
         # 8. Inventar: hylle inntil nordveggen
         await pg.keyboard.press('i'); await pg.wait_for_timeout(100); await pg.click('#props [data-g=hylle]'); await pg.wait_for_timeout(80)
@@ -103,7 +103,7 @@ async def main():
         await pg.click('#props [data-a=matnotes]'); await pg.wait_for_timeout(400)
         ok(sum(1 for a in (await Mo())['annots'] if a.get('auto')=='mat')==8, 'materialtekster på fasadene (laft og takpapp)')
         sh=await pg.evaluate('DNTTegn.sheets()'); bb=await svgEl.bounding_box()  # tekstene endrer plasseringen på arket
-        await pg.keyboard.press('p'); await pg.fill('#annS','Peler til fjell, boltes'); await pg.press('#annS','Tab')
+        await pg.keyboard.press('x'); await pg.keyboard.press('s'); await pg.fill('#annS','Peler til fjell, boltes'); await pg.press('#annS','Tab')
         x,y=scr('fasade-sør',300,-300); await pg.mouse.move(x,y,steps=3); await pg.mouse.click(x,y)
         x,y=scr('fasade-sør',-700,-1000); await pg.mouse.move(x,y,steps=3); await shot('12-merknad')
         await pg.mouse.click(x,y); await pg.keyboard.press(' '); await pg.wait_for_timeout(300)

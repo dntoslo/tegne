@@ -135,8 +135,9 @@ function koteTxt(z){const K=String(M.sheet.kote||'').replace(',','.');if(K!==''&
 function levels(){const L=M.levels.map((l,i)=>({z:l.z,n:M.levels.length>1?'Gulv '+l.name:'Gulv'}));
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,g=F.H+r.thick/Math.cos(a);L.push({z:g,n:'Gesims'});if(r.kind!=='flat')L.push({z:S.top,n:r.kind==='gable'?'Møne':'Topp tak'})}
  L.push({z:M.site.ground,n:'Terreng'});const out=[];for(const l of L.sort((a,b)=>b.z-a.z))if(!out.some(o=>Math.abs(o.z-l.z)<30))out.push(l);return out}
-function koteMarks(D,k,x){for(const l of levels()){const y=l.z;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
- D.poly([[[x+3*k,y],[x+1.8*k,y+2*k],[x+4.2*k,y+2*k]]],{fill:'#000',w:0,ly:'MAAL'});D.text([x+5*k,y+0.7*k],koteTxt(l.z)+' '+l.n,2*k,{ly:'MAAL'})}}
+// Kotene står fra øverst og ned. Ligger to høyder så nær at tekstene ville gått i hverandre, flyttes den nederste teksten ned.
+function koteMarks(D,k,x){let prev=Infinity;for(const l of levels()){const y=l.z,ty=Math.min(y+0.7*k,prev-2.7*k);prev=ty;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
+ D.poly([[[x+3*k,y],[x+1.8*k,y+2*k],[x+4.2*k,y+2*k]]],{fill:'#000',w:0,ly:'MAAL'});D.text([x+5*k,ty],koteTxt(l.z)+' '+l.n,2*k,{ly:'MAAL'})}}
 function terrain(D,x0,x1){D.line([x0,M.site.ground],[x1,M.site.ground],LW.ground,'TERRENG')}
 
 /* ---------- Påtegning på arket: egne mål, merknader med pil og fritekst ----------
@@ -158,7 +159,7 @@ function materialNotes(){const ax=mainAxis(),out=[],ext=M.walls.filter(w=>T(w).e
   if(w){const ops=M.openings.filter(o=>o.wall===w.id),L=wlen(w),d=wdir(w),at=s=>V.add(V.add(w.a,V.mul(d,s)),V.mul(V.perp(d),outSign(w)*T(w).t/2));
    // pilen peker på veggen så nær teksten (venstre side i visningen) som mulig, utenom åpningene
    const cand=[0.12,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.88].map(f=>L*f).filter(ss=>!ops.some(o=>Math.abs(ss-o.offset)<o.width/2+150));
-   const s=(cand.length?cand:[L*0.12]).reduce((a,b)=>X(at(b))<X(at(a))?b:a),q=at(s),B=w.base||0,z=B+Math.min(1000,(w.height-B)*0.4);
+   const s=(cand.length?cand:[L*0.12]).reduce((a,b)=>X(at(b))<X(at(a))?b:a),q=at(s),B=w.base||0,z=lvlZ(w)+B+Math.min(1000,(w.height-B)*0.4);
    out.push({view:vk,kind:'note',p:{x:r1(X(q)),y:r1(z)},q:{x:r1(x0-600),y:r1(z+700)},s:CLAD[cladOf(w)].name,h:2.5})}
   for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F);let best=null,bd=-1e18;
    // den synlige takflaten (nærmest betrakteren), og der på punktet nærmest teksten
@@ -187,7 +188,7 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
    L(hf,le,LW.vis);const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    const arc=[];for(let i=0;i<=16;i++){const a=a0+da*i/16;arc.push([hf.x+Math.cos(a)*o.width,hf.y+Math.sin(a)*o.width])}D.poly([arc],{w:LW.thin,open:true,ly:'SYNLIG'})}}
- for(const p of PL('posts')){const circ=(r,n=28)=>Array.from({length:n},(_,i)=>[p.x+Math.cos(i/n*2*Math.PI)*r,p.y+Math.sin(i/n*2*Math.PI)*r]);
+ for(const p of postsOn(lv)){const circ=(r,n=28)=>Array.from({length:n},(_,i)=>[p.x+Math.cos(i/n*2*Math.PI)*r,p.y+Math.sin(i/n*2*Math.PI)*r]);
   if(p.kind==='pipe'){const outer=p.sq?postPoly({...p,w:p.dia,d:p.dia}).map(pt):circ(p.dia/2),inner=p.sq?postPoly({...p,w:p.dia*0.6,d:p.dia*0.6}).map(pt):circ(p.dia*0.3);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
@@ -195,13 +196,13 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
  for(const r of PL('roofs')){const F=roofFrame(r);D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
   if(r.kind==='gable')D.line(pt(P2(F,-F.g1,F.W/2)),pt(P2(F,F.L+F.g2,F.W/2)),LW.thin,'SKJULT','dashdot')}
  for(const r of PL('rooms')){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
-  if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c'})}
- for(const t of PL('texts'))D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang});
+  if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true,room:r.id});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c',room:r.id})}
+ for(const t of PL('texts'))D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,tx:t.id});
  if(simple)return D.L;
  const S=M.sheet,ax=mainAxis(),E=bldExtents(ax,lv);
  if(E&&S.autoDims)planDims(D,k,ax,E,lv);
  if(S.userDims)for(const m of PL('dims'))if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
- const cut=cutLine();if(cut)cutMarks(D,k,cut);
+ const cut=cutLine(lv);if(cut)cutMarks(D,k,cut);
  if(E)northArrow(D,k,V.add(V.mul(ax.u,E.R.a1+20*k),V.mul(ax.v,E.R.b1+18*k)));
  drawAnnots(D,k,lv===L0()?'plan':'plan-'+lv);return D.L}
 function planDims(D,k,ax,E,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
@@ -218,19 +219,33 @@ function dimDir(d){let a=Math.atan2(d.y,d.x);return a>Math.PI/2+1e-6||a<=-Math.P
 function northArrow(D,k,c){const r=4*k;const circ=Array.from({length:32},(_,i)=>[c.x+Math.cos(i/32*2*Math.PI)*r,c.y+Math.sin(i/32*2*Math.PI)*r]);D.poly([circ],{w:LW.thin,ly:'SYMBOL'});
  D.poly([[[c.x,c.y+r],[c.x-1.6*k,c.y-r*0.7],[c.x,c.y-r*0.3],[c.x+1.6*k,c.y-r*0.7]]],{fill:'#000',w:0,ly:'SYMBOL'});D.text([c.x,c.y+r+1.2*k],'N',3*k,{al:'c',bold:true,ly:'SYMBOL'})}
 // Snittlinjen i plan, i retning t, sett mot f
-function cutLine(){const ax=mainAxis(),E=bldExtents(ax);if(!E)return null;const c=M.sheet.cut,across=c.dir!=='along';
- const n=across?ax.u:ax.v,t=across?ax.v:ax.u,lo=across?E.a0:E.b0,hi=across?E.a1:E.b1,pos=c.pos===''||c.pos==null?(across?(lo+hi)/2:lo+(hi-lo)*0.4):lo+(+c.pos);
- const tl=across?E.R.b0:E.R.a0,th=across?E.R.b1:E.R.a1,G=s=>V.add(V.mul(n,pos),V.mul(t,s));
+// Snittet ligger på samme sted i alle etasjer. Markeringen i planen for en etasje går så langt som den etasjen (lv), så den ikke havner i målkjedene.
+function cutLine(lv){const ax=mainAxis(),E=bldExtents(ax);if(!E)return null;const c=M.sheet.cut,across=c.dir!=='along';
+ const n=across?ax.u:ax.v,t=across?ax.v:ax.u,lo=across?E.a0:E.b0,hi=across?E.a1:E.b1,pos=c.pos===''||c.pos==null?cutFree(across?(lo+hi)/2:lo+(hi-lo)*0.4,n,lo,hi):lo+(+c.pos);
+ const Er=(lv&&bldExtents(ax,lv))||E,tl=across?Er.R.b0:Er.R.a0,th=across?Er.R.b1:Er.R.a1,G=s=>V.add(V.mul(n,pos),V.mul(t,s));
  return{C:G((tl+th)/2),p1:G(tl),p2:G(th),t,n,f:c.flip?V.mul(n,-1):n,lo,pos}}
 // Kraftig strek like utenfor takkanten, pil i synsretningen og bokstaven ved pilspissen (holdes innenfor målkjedene)
+// Automatisk snitt skal ikke gå på langs inne i en vegg: flytt det til nærmeste ledige sted
+function cutFree(pos,n,lo,hi){const occ=M.walls.filter(w=>wlen(w)>1&&Math.abs(V.dot(V.norm(V.sub(w.b,w.a)),n))<0.1).map(w=>{const c=V.dot(w.a,n),h=T(w).t/2+150;return[c-h,c+h]});
+ const free=p=>p>lo+300&&p<hi-300&&!occ.some(([a,b])=>p>a&&p<b);if(free(pos))return pos;
+ for(let d=50;d<(hi-lo)/2;d+=50)for(const s of[1,-1])if(free(pos+s*d))return pos+s*d;return pos}
 function cutMarks(D,k,c){for(const[p,sg]of[[c.p1,-1],[c.p2,1]]){const e=V.add(p,V.mul(c.t,sg*3*k)),i=V.add(e,V.mul(c.t,-sg*5*k));D.line(pt(e),pt(i),0.7,'KONTUR');
   const tip=V.add(e,V.mul(c.f,4.5*k)),bs=V.add(e,V.mul(c.f,2*k));D.line(pt(e),pt(bs),LW.vis,'SYMBOL');D.poly([[pt(tip),pt(V.add(bs,V.mul(c.t,1.1*k))),pt(V.add(bs,V.mul(c.t,-1.1*k)))]],{fill:'#000',w:0,ly:'SYMBOL'});
   const lp=V.add(tip,V.mul(c.f,2.8*k));D.text([lp.x,lp.y-1.25*k],'A',3.5*k,{al:'c',bold:true,ly:'SYMBOL'})}
  D.line(pt(V.add(c.p1,V.mul(c.t,-3*k))),pt(V.add(c.p2,V.mul(c.t,3*k))),LW.thin,'SYMBOL','dashdot')}
 function elevBox(segs,extra=[]){let x0=1e18,x1=-1e18;for(const s of segs)for(const p of[s.a,s.b]){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}for(const x of extra){x0=Math.min(x0,x);x1=Math.max(x1,x)}return x0<x1?{x0,x1}:null}
+// Takvinkel på tegningene der takflaten vises i sann vinkel (gavlfasader og snitt på tvers av mønet):
+// vannrett strek fra et punkt på takflaten ut mot takfoten, bue ned til takflaten og vinkelen over streken.
+function roofPitchMarks(D,k,look){const rt={x:look.y,y:-look.x};
+ for(const r of M.roofs){if(r.kind==='flat'||!(+r.pitch>0)||!(r.walls||[]).some(W))continue;const F=roofFrame(r);if(Math.abs(V.dot(F.u,look))<0.9)continue;
+  const S=roofSection(r,F),a=r.pitch*D2R,t=Math.tan(a),th=r.thick/Math.cos(a),sg=Math.sign(V.dot(F.v,rt))||1,X=vv=>V.dot(V.add(F.o,V.mul(F.v,vv)),rt);
+  const vEnd=r.kind==='gable'?F.W/2:F.W,vv=-F.eo+0.7*(vEnd+F.eo),z=F.H+t*vv+th,px=X(vv),L=16*k,R=10*k;
+  D.line([px,z],[px-sg*L,z],LW.thin,'MAAL');
+  const arc=[];for(let i=0;i<=12;i++){const q=a*i/12;arc.push([px-sg*R*Math.cos(q),z-R*Math.sin(q)])}for(let i=0;i+1<arc.length;i++)D.line(arc[i],arc[i+1],LW.thin,'MAAL');
+  D.text([px-sg*R*0.75,z+1.2*k],String(Math.round(r.pitch*10)/10).replace('.',',')+'°',2.5*k,{al:'c',ly:'MAAL'})}}
 function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,facadeKey(e));return D.L}
+ const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
 // Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
 // Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
 function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
@@ -252,7 +267,7 @@ function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1
  if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
- terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);drawAnnots(D,k,'snitt');return D.L}
+ terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
 
 /* ---------- Ark: plassering, tegningshode og målestokk ---------- */
 function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb.x0=Math.min(bb.x0,x);bb.x1=Math.max(bb.x1,x);bb.y0=Math.min(bb.y0,y);bb.y1=Math.max(bb.y1,y)};
@@ -263,50 +278,60 @@ function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb
 // Flytter elementer fra modellmål (y opp) til papir-mm (y ned)
 function placeItems(L,bb,k,px,py){const P=p=>[px+(p[0]-bb.x0)/k,py+(bb.y1-p[1])/k];
  return L.map(it=>it.t==='l'?{...it,a:P(it.a),b:P(it.b)}:it.t==='p'?{...it,rings:it.rings.map(r=>r.map(P)),parts:it.parts?.map(r=>r.map(P))}:{...it,p:P(it.p),h:it.h/k})}
-function sheetViews(){const k=M.sheet.scale,ax=mainAxis(),out=[];const add=(key,vk,title,L)=>{if(L&&L.length)out.push({key,vk,title,L})};
+const vpOf=vk=>(M.sheet.vp||{})[vk]||{};
+const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
+function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),L=f(k);if(L&&L.length)out.push({key,vk,title,L,k})};
  // én plan per etasje. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>'.
- for(const l of M.levels)add('plan',l.id===L0()?'plan':'plan-'+l.id,M.levels.length>1?'Plan '+l.name:'Plan',viewPlan(k,false,l.id));
- add('snitt','snitt','Snitt A-A',viewSection(k));
- for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),viewFacade(e,k));return out}
+ for(const l of M.levels)add('plan',l.id===L0()?'plan':'plan-'+l.id,M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
+ add('snitt','snitt','Snitt A-A',k=>viewSection(k));
+ for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
-function buildSheets(){const S=M.sheet,k=S.scale,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=180,TBH=52,gap=10,pad=8;
- const views=sheetViews(),sheets=[];let sh=null,x,y,rowH;
- const newSheet=()=>{sh={W:PW,H:PH,items:[],views:[],place:[]};sheets.push(sh);x=FL+pad;y=FT+pad;rowH=0};newSheet();
- for(const v of views){const bb=itemsBox(v.L),w=(bb.x1-bb.x0)/k,h=(bb.y1-bb.y0)/k+9;
-  // høyre grense: tegningshodet nederst til høyre tar plass fra radene som når ned dit
-  const right=()=>y+h>FB-TBH-gap?FR-TBW-gap:FR-pad,fits=()=>x+w<=right()&&y+h<=FB-pad;
-  if(!fits()&&x>FL+pad+1){x=FL+pad;y+=rowH+gap;rowH=0}
-  if(!fits()&&sh.views.length)newSheet();
-  sh.items.push(...placeItems(v.L,bb,k,x,y));sh.place.push({vk:v.vk,title:v.title,x,y,w,h:h-9,bb,k,L:v.L});
+// Visninger med fast plass (M.sheet.vp[vk].x/y/s) legges der. De andre fylles inn i rader og går utenom de faste og tegningshodet.
+function buildSheets(){const S=M.sheet,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=TB_W,TBH=TB_H,gap=10,pad=8;
+ const views=sheetViews(),sheets=[];const get=i=>{while(sheets.length<=i)sheets.push({W:PW,H:PH,items:[],views:[],place:[],used:[]});return sheets[i]};get(0);
+ const put=(sh,v,bb,x,y,w,h,fixed)=>{const k=v.k,i0=sh.items.length;sh.items.push(...placeItems(v.L,bb,k,x,y));sh.place.push({vk:v.vk,title:v.title,x,y,w,h:h-9,bb,k,L:v.L,fixed});sh.used.push({x,y,w,h});
   sh.items.push({t:'t',p:[x,y+(bb.y1-bb.y0)/k+7],s:v.title.toUpperCase(),h:3.5,ang:0,al:'l',bold:true,ly:'TEKST'},{t:'t',p:[x+textW(v.title.toUpperCase(),3.5,true)+3,y+(bb.y1-bb.y0)/k+7],s:'1:'+k,h:2.5,ang:0,al:'l',ly:'TEKST'});
-  if(w>FR-FL-2*pad||h>FB-FT-2*pad)sh.tooBig=true;
-  sh.views.push(v.key);x+=w+gap;rowH=Math.max(rowH,h)}
- sheets.forEach((s,i)=>frameAndTitle(s,i,sheets.length,{FL,FT,FR,FB,TBW,TBH}));return sheets}
-function frameAndTitle(sh,i,n,{FL,FT,FR,FB,TBW,TBH}){const S=M.sheet,k=S.scale,it=sh.items,L=(a,b,w=LW.thin)=>it.push({t:'l',a,b,w,ly:'RAMME'}),T=(p,s,h,o={})=>it.push({t:'t',p,s:String(s),h,ang:0,al:'l',ly:'RAMME',...o});
+  for(let j=i0;j<sh.items.length;j++)sh.items[j].vk=v.vk;
+  if(w>FR-FL-2*pad||h>FB-FT-2*pad)sh.tooBig=true;sh.views.push(v.key)};
+ const dims=v=>{const bb=itemsBox(v.L);return{bb,w:(bb.x1-bb.x0)/v.k,h:(bb.y1-bb.y0)/v.k+9}};
+ const rest=[];for(const v of views){const o=vpOf(v.vk);if(o.x!=null){const{bb,w,h}=dims(v);put(get(o.s||0),v,bb,o.x,o.y,w,h,true)}else rest.push(v)}
+ let si=0,sh=sheets[0],x=FL+pad,y=FT+pad,rowH=0;
+ for(const v of rest){const{bb,w,h}=dims(v);let guard=0;
+  for(;;){if(++guard>400)break;
+   const right=y+h>FB-TBH-gap?FR-TBW-gap:FR-pad,hit=sh.used.find(r=>x<r.x+r.w+gap&&x+w+gap>r.x&&y<r.y+r.h+gap&&y+h+gap>r.y);
+   if(!hit&&x+w<=right&&y+h<=FB-pad)break;
+   if(hit&&hit.x+hit.w+gap+w<=right){x=hit.x+hit.w+gap;continue}
+   if(x>FL+pad+1||hit){x=FL+pad;y+=Math.max(rowH,hit?hit.y+hit.h-y:0)+gap;rowH=0;if(y+h<=FB-pad)continue}
+   if(!sh.used.length)break;si++;sh=get(si);x=FL+pad;y=FT+pad;rowH=0}
+  put(sh,v,bb,x,y,w,h,false);x+=w+gap;rowH=Math.max(rowH,h)}
+ const out=sheets.filter(s=>s.views.length||s===sheets[0]);out.forEach((s,i)=>{s.idx=sheets.indexOf(s);frameAndTitle(s,i,out.length,{FL,FT,FR,FB,TBW,TBH})});return out}
+// Tegningshodet nederst til høyre: 120 × 46 mm
+const TB_W=120,TB_H=46;
+function frameAndTitle(sh,i,n,{FL,FT,FR,FB,TBW,TBH}){const S=M.sheet,it=sh.items,L=(a,b,w=LW.thin)=>it.push({t:'l',a,b,w,ly:'RAMME'}),T=(p,s,h,o={})=>it.push({t:'t',p,s:String(s),h,ang:0,al:'l',ly:'RAMME',...o});
  it.push({t:'p',rings:[[[FL,FT],[FR,FT],[FR,FB],[FL,FB]]],w:LW.frame,ly:'RAMME'});
- const x0=FR-TBW,y0=FB-TBH;it.push({t:'p',rings:[[[x0,y0],[FR,y0],[FR,FB],[x0,FB]]],w:LW.frame,ly:'RAMME',fill:'#ffffff'});
+ const x0=FR-TBW,y0=FB-TBH;it.push({t:'p',rings:[[[x0,y0],[FR,y0],[FR,FB],[x0,FB]]],w:LW.frame,ly:'RAMME',fill:'#ffffff'});sh.tb={x0,y0,x1:FR,y1:FB};
  const rows=[y0+10,y0+19,y0+28,y0+37];rows.forEach(y=>L([x0,y],[FR,y]));const xm=x0+TBW/2;L([xm,rows[0]],[xm,rows[2]]);
- [0.25,0.5,0.75].forEach(f=>L([x0+TBW*f,rows[2]],[x0+TBW*f,rows[3]]));L([x0+110,rows[3]],[x0+110,FB]);
+ [0.25,0.5,0.75].forEach(f=>L([x0+TBW*f,rows[2]],[x0+TBW*f,rows[3]]));L([xm,rows[3]],[xm,FB]);
  const has=new Set(sh.views),parts=[has.has('plan')&&'plan',has.has('snitt')&&'snitt',has.has('fasade')&&'fasader'].filter(Boolean),inn=parts.length?(parts.length>1?parts.slice(0,-1).join(', ')+' og '+parts[parts.length-1]:parts[0]):'';
- const lab=(x,y,s)=>T([x+1.5,y+2.6],s,1.8),val=(x,y,s,b)=>T([x+1.5,y+7.2],s,2.6,{bold:b});
- T([x0+1.5,y0+3],'Tiltak',1.8);T([x0+1.5,y0+8.2],M.name,3.6,{bold:true});
- const lh=7.5,lw=lh*LOGO.w/LOGO.h;it.push({t:'i',x:FR-1.25-lw,y:y0+1.25,w:lw,h:lh,ly:'RAMME'});
+ const lab=(x,y,s)=>T([x+1.5,y+2.6],s,1.8),val=(x,y,s,b,h=2.6)=>T([x+1.5,y+7.2],s,h,{bold:b});
+ const lh=7,lw=lh*LOGO.w/LOGO.h;it.push({t:'i',x:FR-1.25-lw,y:y0+1.5,w:lw,h:lh,ly:'RAMME'});
+ T([x0+1.5,y0+3],'Tiltak',1.8);T([x0+1.5,y0+8.2],M.name,M.name.length>28?2.8:3.4,{bold:true});
  lab(x0,rows[0],'Tiltakshaver');val(x0,rows[0],S.owner);lab(xm,rows[0],'Eiendom');val(xm,rows[0],[S.gnr&&'Gnr/bnr '+S.gnr,S.kommune].filter(Boolean).join(', '));
  lab(x0,rows[1],'Adresse');val(x0,rows[1],S.addr);lab(xm,rows[1],'Innhold');val(xm,rows[1],inn.charAt(0).toUpperCase()+inn.slice(1));
- const c4=[['Målestokk','1:'+k+' ('+S.format+')'],['Dato',S.date||dateNo()],['Tegnet av',S.drawn],['Revisjon',S.rev||'-']];
- c4.forEach(([a,b],j)=>{lab(x0+TBW*j/4,rows[2],a);val(x0+TBW*j/4,rows[2],b)});
- T([x0+111.5,rows[3]+2.6],'Tegningsnr',1.8);T([x0+111.5,rows[3]+10.5],(S.nr||'A')+(n>1?'-'+(i+1):''),5,{bold:true});T([FR-1.5,rows[3]+13],'Ark '+(i+1)+' av '+n,1.8,{al:'r'});
- // målestokk-strek
- const seg=k>=100?1000:k>=50?500:200,len=seg/k,bx=x0+4,by=rows[3]+7;
- for(let j=0;j<5;j++){it.push({t:'p',rings:[[[bx+j*len,by],[bx+(j+1)*len,by],[bx+(j+1)*len,by+1.6],[bx+j*len,by+1.6]]],w:LW.thin,fill:j%2?'#ffffff':'#000',ly:'RAMME'});
-  T([bx+j*len,by+4.6],String(j*seg/1000).replace('.',','),1.8,{al:'c'})}T([bx+5*len,by+4.6],String(5*seg/1000).replace('.',',')+' m',1.8,{al:'c'});
+ const ks=[...new Set(sh.place.map(p=>p.k))],mst=ks.length===1?'1:'+ks[0]:ks.length?'Som vist':'1:'+S.scale;
+ const c4=[['Målestokk',mst+' ('+S.format+')'],['Dato',S.date||dateNo()],['Tegnet av',S.drawn],['Revisjon',S.rev||'-']];
+ c4.forEach(([a,b],j)=>{lab(x0+TBW*j/4,rows[2],a);val(x0+TBW*j/4,rows[2],b,false,2.3)});
+ lab(x0,rows[3],'Tegningsnr');T([x0+1.5,FB-1.8],(S.nr||'A')+(n>1?'-'+(i+1):''),5,{bold:true});
+ lab(xm,rows[3],'Ark');T([xm+1.5,FB-2.4],(i+1)+' av '+n,2.6);
  if(sh.tooBig)T([FL+3,FT+5],'Tegningen er større enn arket. Velg større format eller mindre målestokk.',3,{bold:true})}
 
 /* ---------- SVG ---------- */
 // preview: valgte påtegninger i rødt og midlertidige punkter (extra) for verktøyet. Eksporten bruker aldri preview.
 function sheetSVG(sh,preview,extra=[]){const o=[];
  for(const it of sh.items)o.push(itemSVG(it,preview&&it.ann&&selHas(it.ann)));
- const c=v=>(Math.round(v*100)/100);for(const p of extra)o.push(`<circle cx="${c(p[0])}" cy="${c(p[1])}" r="1.2" fill="none" stroke="#d82d20" stroke-width="0.35"/>`);
+ const c=v=>(Math.round(v*100)/100);
+ if(preview&&selVk){const p=sh.place.find(q=>q.vk===selVk);if(p)o.push(`<rect x="${c(p.x-2)}" y="${c(p.y-2)}" width="${c(p.w+4)}" height="${c(p.h+13)}" fill="none" stroke="#d82d20" stroke-width="0.35" stroke-dasharray="2 1.2"/>`)}
+ for(const p of extra)o.push(`<circle cx="${c(p[0])}" cy="${c(p[1])}" r="1.2" fill="none" stroke="#d82d20" stroke-width="0.35"/>`);
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}" width="${sh.W}mm" height="${sh.H}mm"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/><g stroke="#000" stroke-linecap="round" stroke-linejoin="round" fill="#000" font-family="Helvetica,Arial,sans-serif">${o.join('')}<g class="annOv" pointer-events="none"></g></g></svg>`}
 function itemSVG(it,red){const o=[],c=v=>(Math.round(v*100)/100),da=it.dash?` stroke-dasharray="${DASH[it.dash].join(' ')}"`:'',k=red?'#d82d20':'#000',sc=red?` stroke="${k}"`:'';{
   if(it.t==='l')o.push(`<line x1="${c(it.a[0])}" y1="${c(it.a[1])}" x2="${c(it.b[0])}" y2="${c(it.b[1])}" stroke-width="${it.w}"${sc}${da}/>`);
@@ -351,7 +376,7 @@ function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[]
   if(cross(a,b,c)<=1e-9)continue;if(idx.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&inT(p,a,b,c)}))continue;tri.push([a,b,c]);idx.splice(i,1);cut=true;break}if(!cut)break}
  if(idx.length===3)tri.push(idx.map(i=>P[i]));return tri}
 // Forenklet plan som DXF i modellmål (mm, 1:1, x øst, y nord), til rådgivere eller som underlag. Tekst i 1:100-størrelse.
-function planDXF(){const L=viewPlan(100,true),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
+function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:L0()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
 function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
  g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,1);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
@@ -379,18 +404,29 @@ function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(Str
  g(0,'ENDSEC');g(0,'EOF');return o.join('\r\n')+'\r\n'}
 
 /* ---------- Visning i programmet ---------- */
-let sheetT=0,SHEETS=null,annDrag=null,SZ=1,sheetPan=null;
-const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto'},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål'},ANN_KEYS={text:'X',note:'P',dim:'T',move:'M'};
+let sheetT=0,SHEETS=null,annDrag=null,SZ=1,sheetPan=null,selVk=null,vDrag=null;
+// Tegningen (visningen) under et punkt på arket, med tittelen under
+const viewAt=(sh,q)=>sh.place.find(p=>q[0]>=p.x-2&&q[0]<=p.x+p.w+2&&q[1]>=p.y-2&&q[1]<=p.y+p.h+11);
+// Ny plass for en visning som dras: fester venstre/høyre kant, midten, topp og bunn til de andre visningene på arket (innen 3 mm)
+function vDragPos(D,q){const p=D.pv;let x=p.x+q[0]-D.q0[0],y=p.y+q[1]-D.q0[1];const gx=[],gy=[];let bx=3,by=3,ax=null,ay=null;
+ for(const o of D.sh.place){if(o===p)continue;
+  for(const[a,b]of[[x,o.x],[x+p.w,o.x+o.w],[x+p.w/2,o.x+o.w/2],[x,o.x+o.w+10],[x+p.w,o.x-10]]){const d=Math.abs(a-b);if(d<bx){bx=d;ax={dx:b-a,g:b}}}
+  for(const[a,b]of[[y,o.y],[y+p.h,o.y+o.h],[y,o.y+o.h+19],[y+p.h,o.y-19]]){const d=Math.abs(a-b);if(d<by){by=d;ay={dy:b-a,g:b}}}}
+ if(ax){x+=ax.dx;gx.push(ax.g)}else x=Math.round(x*2)/2;if(ay){y+=ay.dy;gy.push(ay.g)}else y=Math.round(y*2)/2;return{x,y,gx,gy}}
+const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto',mv:null},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål'},ANN_KEYS={text:'X',note:'S',dim:'T',move:'M'};
 const ANN_MODES={...ANN_NAMES,move:'Flytt'};
 function renderSheetsSoon(){clearTimeout(sheetT);sheetT=setTimeout(renderSheets,60)}
 function renderSheets(){const box=$('#sheetWrap');if(!box||box.hidden)return;
- try{SHEETS=buildSheets()}catch(e){SHEETS=null;box.innerHTML=`<p class="sheetErr">Kunne ikke lage tegningene: ${esc(e.message)}</p>`;console.error(e);return}paintSheets()}
+ try{SHEETS=buildSheets()}catch(e){SHEETS=null;box.innerHTML=`<p class="sheetErr">Kunne ikke lage tegningene: ${esc(e.message)}</p>`;console.error(e);return}paintSheets();propsSoon()}
 // Tegner arkene på nytt uten å regne ut tegningene (markering og verktøypunkter)
 function paintSheets(){const box=$('#sheetWrap');if(!SHEETS||box.hidden)return;const top=box.scrollTop;
  const left=box.scrollLeft;box.innerHTML=SHEETS.map((s,i)=>`<figure class="sheet" data-i="${i}"><figcaption>Ark ${i+1} av ${SHEETS.length}${ANN.mode?' · <b>'+esc(ANN_MODES[ANN.mode])+':</b> '+esc(annHint()):''}</figcaption>${sheetSVG(s,true,annExtra(s))}</figure>`).join('');sizeSheets();box.scrollTop=top;box.scrollLeft=left}
 // Zoom på arket: SZ = 1 er arket tilpasset bredden på vinduet
-function sizeSheets(){const box=$('#sheetWrap'),base=Math.min(box.clientWidth-32,1500);box.querySelectorAll('.sheet').forEach(f=>{f.style.width=Math.round(base*SZ)+'px';f.style.maxWidth='none'})}
-function annHint(){const n=ANN.pts.length;if(ANN.mode==='move')return n?'Klikk der basispunktet skal flyttes til.':SEL.some(ANN_)?'Klikk et basispunkt.':'Klikk på påtegningen du vil flytte (punktet blir basispunkt).';
+// Grunnbredden (arket ved Tilpass) holdes fast mens man zoomer, så arket ikke endrer størrelse når en rullefelt kommer eller går
+let sheetBase=0;
+function sizeSheets(){const box=$("#sheetWrap");if(!box.classList.contains('zoomed')||!sheetBase)sheetBase=Math.min(box.clientWidth-120,1500);
+ box.querySelectorAll('.sheet').forEach(f=>{f.style.width=Math.round(sheetBase*SZ)+'px';f.style.maxWidth='none'})}
+function annHint(){const n=ANN.pts.length;if(ANN.mode==='move')return n||ANN.mv?'Klikk der basispunktet skal flyttes til.':SEL.some(ANN_)?'Klikk et basispunkt.':selVk?'Klikk et basispunkt for tegningen.':'Klikk på en påtegning, eller i en tegning for å flytte hele tegningen (punktet blir basispunkt).';
  return ANN.mode==='text'?'Klikk der teksten skal stå.':ANN.mode==='note'?(n?'Klikk der teksten skal stå.':'Klikk punktet pilen skal peke på.'):
  ['Klikk første punkt. Det fester seg til hjørner og linjeender.','Klikk andre punkt.','Klikk der mållinjen skal ligge.'][n]||''}
 const toPaper=(pl,p)=>[pl.x+(p.x-pl.bb.x0)/pl.k,pl.y+(pl.bb.y1-p.y)/pl.k];
@@ -408,7 +444,8 @@ function annAt(sh,q){let best=null,bd=1.5;const Q={x:q[0],y:q[1]};for(const it o
  if(it.t==='l')d=segDist(Q,{x:it.a[0],y:it.a[1]},{x:it.b[0],y:it.b[1]}).d;else if(it.t==='p')d=Math.min(...it.rings.flat().map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])));
  else if(!it.ang){const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h&&q[1]<=it.p[1]+0.4*it.h)d=0}
  if(d<bd){bd=d;best=it.ann;annAt.item=it}}if(!best)annAt.item=null;return best}
-function annMode(m){ANN.mode=m&&ANN.mode!==m?m:null;ANN.pts=[];ANN.vk=null;$('#sheetWrap').style.cursor=ANN.mode?'crosshair':'';renderProps();paintSheets()}
+// Samme verktøy igjen beholder verktøyet (som i planen). Mellomrom og Esc går til Velg.
+function annMode(m){ANN.mode=m||null;ANN.pts=[];ANN.vk=null;ANN.mv=null;$('#sheetWrap').style.cursor=ANN.mode?'crosshair':'';syncPal();renderProps();paintSheets()}
 // Verktøyet blir stående aktivt etter hver påtegning (som i CAD). Den nye er valgt så den kan endres i panelet.
 function annFinish(id){ANN.pts=[];ANN.vk=null;SEL=[id];renderProps();paintSheets()}
 // Midlertidig påtegning (forhåndsvisning) som papirelementer i en plassert visning
@@ -418,7 +455,7 @@ function snapMark(pl,m,snapped){const[x,y]=toPaper(pl,m);return snapped?`<rect x
 // Forhåndsvisning under musa: festepunkt, og påtegningen slik den blir med punktene som er klikket
 function annPreview(H){if(!H||!H.pl){overlay(null,'');return}
  if(annDrag){const n=annMoved(annDrag,H);overlay(H.sh,n?annPaper(n,annDrag.pl).map(it=>itemSVG(it,true)).join(''):'');return}
- if(!ANN.mode){const id=annAt(H.sh,H.q);$('#sheetWrap').style.cursor=id?'move':'';overlay(null,'');return}
+ if(!ANN.mode){const id=annAt(H.sh,H.q);$('#sheetWrap').style.cursor=id||viewAt(H.sh,H.q)?'move':'';overlay(null,'');return}
  if(ANN.vk&&ANN.vk!==H.pl.vk){overlay(null,'');return}
  const m=annSnap(H.pl,H.m),P=ANN.pts,snapped=!!annSnap.hit;let n=null;
  if(ANN.mode==='move'){const g=P.length?annShift(ANN_(SEL[0]),V.sub(m,P[0])):null;overlay(H.sh,(g?annPaper(g,P[0].pl).map(it=>itemSVG(it,true)).join('')+`<path d="M${toPaper(P[0].pl,P[0]).join(' ')}L${toPaper(P[0].pl,m).join(' ')}" stroke="#d82d20" stroke-width="0.25" stroke-dasharray="1 0.8"/>`:'')+snapMark(H.pl,m,snapped));return}
@@ -446,56 +483,159 @@ function alignDim(n,pl,skip){const d=annDir(n),nn=annNrm(n),c0=V.dot(n.a,nn)+n.o
 function annShift(n,v){if(!n)return null;const mv=p=>({x:r1(p.x+v.x),y:r1(p.y+v.y)});if(n.kind==='text')return{...n,p:mv(n.p)};if(n.kind==='note')return{...n,p:mv(n.p),q:mv(n.q)};
  return{...n,off:Math.round((n.off+V.dot(v,annNrm(n)))/10)*10}}
 const box_=()=>$('#sheetWrap');
-box_().addEventListener('pointermove',e=>{if(sheetPan){const b=box_();b.scrollLeft-=e.clientX-sheetPan.x;b.scrollTop-=e.clientY-sheetPan.y;sheetPan={x:e.clientX,y:e.clientY};return}if(!SHEETS)return;annPreview(sheetHit(e))});
+// Tegningen slik den blir når den flyttes (dra, eller Flytt med basispunkt), med hjelpelinjene den fester seg til
+function vGhost(D,n){const p=D.pv,dx=n.x-p.x,dy=n.y-p.y,W=D.sh.W,Hh=D.sh.H;
+ overlay(D.sh,`<g transform="translate(${dx} ${dy})" opacity="0.55">${D.sh.items.filter(it=>it.vk===p.vk).map(it=>itemSVG(it,true)).join('')}</g><rect x="${n.x-2}" y="${n.y-2}" width="${p.w+4}" height="${p.h+13}" fill="none" stroke="#d82d20" stroke-width="0.35" stroke-dasharray="2 1.2"/>`+
+  n.gx.map(g=>`<path d="M${g} 0V${Hh}" stroke="#d82d20" stroke-width="0.2" stroke-dasharray="1 1"/>`).join('')+n.gy.map(g=>`<path d="M0 ${g}H${W}" stroke="#d82d20" stroke-width="0.2" stroke-dasharray="1 1"/>`).join(''))}
+box_().addEventListener('pointermove',e=>{if(sheetPan){const b=box_();b.scrollLeft-=e.clientX-sheetPan.x;b.scrollTop-=e.clientY-sheetPan.y;sheetPan.x=e.clientX;sheetPan.y=e.clientY;return}if(!SHEETS)return;
+ if(vDrag){const H=sheetHit(e);if(!H||H.sh!==vDrag.sh)return;if(Math.hypot(H.q[0]-vDrag.q0[0],H.q[1]-vDrag.q0[1])>0.8)vDrag.moved=true;if(!vDrag.moved)return;
+  const n=vDragPos(vDrag,H.q);vDrag.to=n;vGhost(vDrag,n);return}
+ if(ANN.mv){const H=sheetHit(e);if(H&&H.sh===ANN.mv.sh)vGhost(ANN.mv,vDragPos(ANN.mv,H.q));return}
+ annPreview(sheetHit(e))});
 box_().addEventListener('pointerleave',()=>{if(!annDrag)overlay(null,'')});
 box_().addEventListener('contextmenu',e=>e.preventDefault());
 // Musehjul zoomer rundt musepekeren, som i planen
-box_().addEventListener('wheel',e=>{if(!SHEETS)return;e.preventDefault();const b=box_(),r=b.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,cx=b.scrollLeft+ox,cy=b.scrollTop+oy,old=SZ;
- SZ=Math.max(0.4,Math.min(8,SZ*Math.exp(-e.deltaY*0.0015)));const k=SZ/old;sizeSheets();b.scrollLeft=cx*k-ox;b.scrollTop=cy*k-oy},{passive:false});
-function sheetFit(){SZ=1;sizeSheets();box_().scrollTo(0,0)}
-new ResizeObserver(()=>{if(sheetOn)sizeSheets()}).observe(box_());
-box_().addEventListener('pointerdown',e=>{if(e.button===1||e.button===2){e.preventDefault();if(e.button===2&&ANN.mode&&ANN.pts.length){ANN.pts=[];ANN.vk=null;paintSheets();renderProps();return}sheetPan={x:e.clientX,y:e.clientY};return}
- if(e.button!==0)return;const H=sheetHit(e);if(!H)return;e.preventDefault();
+// Punktet under musa står i ro: samme brøkdel av arket (svg) før og etter (marger og bildetekst skaleres ikke). Står musa utenfor arket
+// (på den grå flaten), holdes det nærmeste punktet på arket i ro der det er, så arket ikke skyves bort.
+const sPad=(b,k)=>parseFloat(getComputedStyle(b)['padding'+k])||0,sSetPad=(b,k,v)=>{b.style['padding'+k]=Math.max(0,v)+'px'};
+const SHEET_PAD={l:100,t:16,r:16,b:16},SHEET_AX=[['Left','Right','l','r','scrollLeft','clientWidth','w'],['Top','Bottom','t','b','scrollTop','clientHeight','h']];
+// størrelsen på arkene (alt innhold i boksen), med margen under det siste
+function sheetExt(b){const rs=[...b.children].filter(c=>c.offsetParent!==null).map(c=>c.getBoundingClientRect());if(!rs.length)return{w:0,h:0};
+ return{w:Math.max(...rs.map(r=>r.right))-Math.min(...rs.map(r=>r.left)),h:Math.max(...rs.map(r=>r.bottom))-Math.min(...rs.map(r=>r.top))+20}}
+// Plasser arkene i én retning: o = start på arkene i boksen (luft foran minus rulling). Ligger o innenfor luften, flyttes arkene med luften
+// og det rulles ikke. Ellers rulles det, og luften bak gjøres akkurat stor nok til å rulle så langt. Luften foran blir aldri større enn boksen.
+function sheetPlace(b,o,[P1,P2,k1,k2,scr,cli,dim],x){const c=b[cli],b1=SHEET_PAD[k1],b2=SHEET_PAD[k2],size=x[dim];o=Math.min(o,c-b2);let p1=o,s=0;if(o<b1){p1=b1;s=b1-o}
+ sSetPad(b,P1,p1);sSetPad(b,P2,Math.max(b2,s>0?Math.ceil(s+c-p1-size):Math.floor(c-p1-size)));b[scr]=s}
+box_().addEventListener('wheel',e=>{if(!SHEETS)return;e.preventDefault();const b=box_(),svgs=[...b.querySelectorAll('.sheet svg')].filter(s=>!s.parentElement.closest('svg'));
+ // står musa ved siden av arkene, brukes arket som ligger nærmest musa
+ const gap=s=>{const r=s.getBoundingClientRect();return Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom))};
+ const g=svgs.find(s=>s.contains(e.target))||svgs.slice().sort((a,c)=>gap(a)-gap(c))[0],r0=g&&g.getBoundingClientRect();
+ const cl=v=>Math.max(0,Math.min(1,v)),fx=r0?cl((e.clientX-r0.left)/r0.width):0,fy=r0?cl((e.clientY-r0.top)/r0.height):0,ax=r0?r0.left+fx*r0.width:0,ay=r0?r0.top+fy*r0.height:0;
+ // Første zoom: arket slutter å være sentrert (klassen zoomed), og plassen til venstre blir luft i stedet, så ingenting hopper
+ if(g&&!b.classList.contains('zoomed')){const sh=g.closest('.sheet'),ml=sh?sh.getBoundingClientRect().left-b.getBoundingClientRect().left-b.clientLeft-sPad(b,'Left')+b.scrollLeft:0;sSetPad(b,'Left',sPad(b,'Left')+Math.max(0,ml));b.classList.add('zoomed')}
+ SZ=Math.max(0.4,Math.min(8,SZ*Math.exp(-e.deltaY*0.0015)));sizeSheets();if(!g)return;
+ // første runde plasserer alltid (luften bak må passe til den nye størrelsen, også når punktet står i ro av seg selv)
+ for(let k=0;k<3;k++){const r=g.getBoundingClientRect(),d=[r.left+fx*r.width-ax,r.top+fy*r.height-ay];if(k>0&&Math.abs(d[0])<0.3&&Math.abs(d[1])<0.3)break;
+  const x=sheetExt(b);SHEET_AX.forEach((A,i)=>sheetPlace(b,sPad(b,A[0])-b[A[4]]-d[i],A,x))}},{passive:false});
+function sheetFit(){SZ=1;const b=box_();for(const k of['Bottom','Right','Left','Top'])b.style['padding'+k]='';b.classList.remove('zoomed');sheetBase=0;sizeSheets();b.scrollTo(0,0)}
+// Endrer vinduet størrelse mens arket er zoomet, hentes arket inn igjen så minst 200 px av det (eller hele) er synlig, og luften passer i boksen
+function sheetNorm(){const b=box_();if(!b.classList.contains('zoomed'))return;const x=sheetExt(b);
+ for(const A of SHEET_AX){const v=Math.min(x[A[6]],200),o=sPad(b,A[0])-b[A[4]];sheetPlace(b,Math.max(v-x[A[6]],Math.min(o,b[A[5]]-v)),A,x)}}
+// sheetNorm bare når selve boksen har endret størrelse (vinduet), ikke når luften eller et rullefelt endres
+let sheetBox='';
+new ResizeObserver(()=>{if(!sheetOn)return;sizeSheets();const r=box_().getBoundingClientRect(),k=Math.round(r.width)+'x'+Math.round(r.height);if(k!==sheetBox){const was=sheetBox;sheetBox=k;if(was)sheetNorm()}}).observe(box_());
+// Høyre og midtre knapp: dra panorerer. Høyreklikk uten å dra avbryter punktene som er klikket (når knappen slippes).
+box_().addEventListener('pointerdown',e=>{if(e.button===1||e.button===2){e.preventDefault();sheetPan={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,rc:e.button===2};return}
+ if(e.button!==0)return;
+ // et klikk rett etter en ny tekst eller merknad (andre klikk i et dobbeltklikk) lager ikke en til oppå
+ if((ANN.mode==='text'||ANN.mode==='note')&&!ANN.pts.length){const g=annGuard;if(performance.now()-g.t<450&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6){e.preventDefault();return}}
+ // dobbeltklikk: to trykk på samme sted, begge uten verktøy (et klikk som laget en påtegning, og så Esc og et raskt trykk for å dra den, er ikke dobbeltklikk)
+ {const t=performance.now(),L=lastSheetDown;lastSheetDown={t,x:e.clientX,y:e.clientY,m:ANN.mode};if(!ANN.mode&&!L.m&&t-L.t<450&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<6){e.preventDefault();lastSheetDown.t=0;annDrag=null;vDrag=null;sheetDbl(e);return}}
+ const H=sheetHit(e);if(!H)return;e.preventDefault();
  if(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();
- if(ANN.mode==='move'){if(!H.pl)return;const m=annSnap(H.pl,H.m,SEL[0]);
-  if(!ANN.pts.length){const id=annAt(H.sh,H.q)||(SEL.find(ANN_)||null);if(!id){toast('Klikk på en påtegning først');return}const n=ANN_(id);if(n.view!==H.pl.vk){toast('Basispunktet må ligge i samme tegning som påtegningen');return}
+ if(ANN.mode==='move'){
+  // Flytt en hel tegning med basispunkt: første klikk er basispunktet, andre er der det skal
+  if(ANN.mv){const D=ANN.mv;ANN.mv=null;overlay(null,'');if(H.sh!==D.sh){toast('Klikk på samme ark');paintSheets();return}const n=vDragPos(D,H.q);run('setSheet',{vp:{[D.pv.vk]:{x:n.x,y:n.y,s:D.sh.idx||0}}});return}
+  if(!ANN.pts.length){const id=H.pl&&(annAt(H.sh,H.q)||(SEL.find(ANN_)||null));
+   if(!id){const pv=(selVk&&H.sh.place.find(p=>p.vk===selVk))||viewAt(H.sh,H.q);if(!pv){toast('Klikk på en påtegning eller i en tegning først');return}
+    SEL=[];selVk=pv.vk;ANN.mv={pv,sh:H.sh,q0:H.q};renderProps();paintSheets();return}
+   const n=ANN_(id);if(n.view!==H.pl.vk){toast('Basispunktet må ligge i samme tegning som påtegningen');return}const m=annSnap(H.pl,H.m,id);
    SEL=[id];ANN.vk=H.pl.vk;ANN.pts=[{...m,pl:H.pl,sh:H.sh}];renderProps();paintSheets();return}
-  if(H.pl.vk!==ANN.vk){toast('Klikk i samme tegning');return}const g=annShift(ANN_(SEL[0]),V.sub(m,ANN.pts[0]));ANN.pts=[];ANN.vk=null;
+  if(!H.pl||H.pl.vk!==ANN.vk){toast('Klikk i samme tegning');return}const m=annSnap(H.pl,H.m,SEL[0]),g=annShift(ANN_(SEL[0]),V.sub(m,ANN.pts[0]));ANN.pts=[];ANN.vk=null;
   if(g)run('updateAnnot',{id:g.id,p:g.p,q:g.q,off:g.off});return}
+ // Tekst og merknad: klikk på en tekst som finnes, åpner den i tekstvinduet (som i planen), og et klikk rett etter en ny tekst
+ // (andre klikk i et dobbeltklikk) lager ikke en til oppå
+ // Med Tekst gjelder det også tekst fra planen, som i planen (romnavn endres med dobbeltklikk i Velg, og med Merknad kan pilen peke på tekst)
+ if((ANN.mode==='text'||ANN.mode==='note')&&!ANN.pts.length){const id=annAt(H.sh,H.q),n=id&&ANN_(id);if((n&&n.kind!=='dim')||(!n&&ANN.mode==='text'&&textAt(H.sh,H.q)?.tx)){annGuard={t:performance.now(),x:e.clientX,y:e.clientY};sheetDbl(e);return}}
  if(ANN.mode){if(!H.pl){toast('Klikk inne i en av tegningene');return}if(ANN.vk&&ANN.vk!==H.pl.vk){toast('Klikk i samme tegning som første punkt');return}
-  const m=annSnap(H.pl,H.m);ANN.vk=H.pl.vk;ANN.pts.push({...m,pl:H.pl,sh:H.sh});const P=ANN.pts,view=ANN.vk,xy=p=>({x:p.x,y:p.y});
-  try{if(ANN.mode==='text')return annFinish(run('addAnnot',{view,kind:'text',p:xy(P[0]),s:ANN.s,h:ANN.h}));
-   if(ANN.mode==='note'&&P.length===2)return annFinish(run('addAnnot',{view,kind:'note',p:xy(P[0]),q:xy(P[1]),s:ANN.s,h:ANN.h}));
+  const m=annSnap(H.pl,H.m);ANN.vk=H.pl.vk;ANN.pts.push({...m,pl:H.pl,sh:H.sh});const P=ANN.pts,view=ANN.vk,xy=p=>({x:p.x,y:p.y}),guard=()=>{annGuard={t:performance.now(),x:e.clientX,y:e.clientY}};
+  try{if(ANN.mode==='text'){guard();return annFinish(run('addAnnot',{view,kind:'text',p:xy(P[0]),s:ANN.s,h:ANN.h}))}
+   if(ANN.mode==='note'&&P.length===2){guard();return annFinish(run('addAnnot',{view,kind:'note',p:xy(P[0]),q:xy(P[1]),s:ANN.s,h:ANN.h}))}
    if(ANN.mode==='dim'&&P.length===2&&V.dist(P[0],P[1])<1){P.pop();return}
    if(ANN.mode==='dim'&&P.length===3){const n=newDim(P[0],P[1],P[2],H.pl);return annFinish(run('addAnnot',{view,kind:'dim',a:xy(n.a),b:xy(n.b),off:n.off,mode:n.mode,h:ANN.h}))}}catch(er){ANN.pts=[];ANN.vk=null}
   paintSheets();renderProps();return}
  const id=annAt(H.sh,H.q),it=annAt.item;SEL=id?[id]:[];if(id){const n=ANN_(id),pl=H.sh.place.find(p=>p.vk===n.view);if(pl)annDrag={id,q0:H.q,pl,part:notePart(n,pl,H.q,it)}}
+ // ingen påtegning under musa: velg tegningen og dra den til ny plass på arket
+ else{const pv=viewAt(H.sh,H.q);selVk=pv?pv.vk:null;if(pv)vDrag={pv,sh:H.sh,q0:H.q,moved:false}}
  renderProps();paintSheets()});
 const ANN_=id=>M.annots.find(a=>a.id===id);
-addEventListener('pointercancel',()=>{annDrag=null;sheetPan=null});
-addEventListener('pointerup',e=>{sheetPan=null;if(!annDrag)return;const D=annDrag;annDrag=null;const H=sheetHit(e);overlay(null,'');if(!H)return;
+// Dobbeltklikk på arket: endre teksten i en påtegning der den står, eller målestokken for tegningen
+// Arket tegnes på nytt ved hvert klikk, så nettleserens dblclick kommer ikke alltid. Dobbeltklikk kjennes igjen her i stedet.
+let lastSheetDown={t:0,x:0,y:0},annGuard={t:0,x:0,y:0};
+// Tekst fra modellen på arket (romnavn, tekst i planen) under et punkt
+function textAt(sh,q){for(const it of sh.items){if(it.t!=='t'||!(it.room||it.tx))continue;
+ if(it.ang){if(Math.hypot(q[0]-it.p[0],q[1]-it.p[1])<it.h*1.2)return it;continue}
+ const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h-0.3&&q[1]<=it.p[1]+0.4*it.h)return it}return null}
+function sheetDbl(e){const H=sheetHit(e);if(!H)return;vDrag=null;overlay(null,'');const id=annAt(H.sh,H.q),n=id&&ANN_(id),X=e.clientX,Y=e.clientY;
+ if(n&&n.kind!=='dim'){SEL=[id];renderProps();paintSheets();textEd(X,Y,n.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:n.s,wide:1},{k:'h',label:'Tekststørrelse (mm på arket)',v:n.h,num:1}],o=>run('updateAnnot',{id,s:o.s,h:numIn(o.h)}));return}
+ if(n)return;
+ // romnavn og tekst fra planen, og tegningshodet, endres der de står
+ const it=textAt(H.sh,H.q),rm=it&&it.room&&ROOM(it.room),tx=it&&it.tx&&TXT(it.tx);
+ if(rm){textEd(X,Y,'Rom',[{k:'nr',label:'Nummer',v:rm.nr},{k:'name',label:'Navn',v:rm.name||rm.func||'',wide:1}],o=>run('updateRoom',{id:rm.id,nr:o.nr,name:o.name}));return}
+ if(tx){textEd(X,Y,'Tekst',[{k:'s',label:'Tekst',v:tx.s,wide:1},{k:'h',label:'Høyde (mm)',v:tx.h,num:1}],o=>run('updateText',{id:tx.id,s:o.s,h:numIn(o.h)}));return}
+ const tb=H.sh.tb;if(tb&&H.q[0]>=tb.x0&&H.q[0]<=tb.x1&&H.q[1]>=tb.y0&&H.q[1]<=tb.y1){const S=M.sheet,F=[['name','Tiltak',M.name,1],['owner','Tiltakshaver',S.owner,1],['addr','Adresse',S.addr,1],['gnr','Gnr/bnr',S.gnr],['kommune','Kommune',S.kommune],['drawn','Tegnet av',S.drawn],['date','Dato',S.date],['nr','Tegningsnr',S.nr],['rev','Revisjon',S.rev]];
+  textEd(X,Y,'Tegningshode',F.map(([k,label,v,wide])=>({k,label,v:v||'',wide})),o=>{const{name,...rest}=o;runBatch([...(name!==M.name?[['setName',{name}]]:[]),['setSheet',rest]])});return}
+ const pv=viewAt(H.sh,H.q);if(!pv)return;selVk=pv.vk;renderProps();paintSheets();
+ textEd(e.clientX,e.clientY,pv.title,[{k:'k',label:'Målestokk 1:',v:pv.k,num:1}],o=>{const v=Math.round(numIn(o.k));run('setSheet',{vp:{[pv.vk]:{scale:v===M.sheet.scale?'':v}}})})}
+addEventListener('pointercancel',()=>{annDrag=null;sheetPan=null;if(vDrag){vDrag=null;overlay(null,'')}});
+addEventListener('pointerup',e=>{const P_=sheetPan;sheetPan=null;
+ // høyreklikk uten å dra: som Esc (punktene, så verktøyet, så markeringen)
+ if(P_&&P_.rc&&Math.hypot(e.clientX-P_.x0,e.clientY-P_.y0)<5){if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
+  if(ANN.mode){annMode(null);return}if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}return}
+ if(vDrag){const D=vDrag;vDrag=null;overlay(null,'');if(D.moved&&D.to)run('setSheet',{vp:{[D.pv.vk]:{x:D.to.x,y:D.to.y,s:D.sh.idx||0}}});return}
+ if(!annDrag)return;const D=annDrag;annDrag=null;const H=sheetHit(e);overlay(null,'');if(!H)return;
  if(Math.hypot(H.q[0]-D.q0[0],H.q[1]-D.q0[1])<0.5)return;const n=annMoved(D,H);if(!n)return;
  run('updateAnnot',n.kind==='text'?{id:n.id,p:n.p}:n.kind==='note'?{id:n.id,p:n.p,q:n.q}:{id:n.id,off:n.off})});
 // Hurtigtaster i arkvisningen, de samme som i planen der det finnes noe tilsvarende: M flytt, T mål, X tekst, P merknad med pil,
 // F tilpass, Esc/mellomrom avslutter. Tegneverktøy for modellen (vegg, dør osv.) virker bare i planen og sender deg ikke dit.
-addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKey||e.altKey)return;
- const k=e.key.toLowerCase(),m={x:'text',p:'note',t:'dim',m:'move'}[k];
- if(m){e.preventDefault();e.stopImmediatePropagation();annMode(ANN.mode===m?null:m);return}
- if(k==='f'){e.preventDefault();e.stopImmediatePropagation();sheetFit();return}
- if('wldnrioqgv'.includes(k)&&k.length===1){e.preventDefault();e.stopImmediatePropagation();if(k==='v'){annMode(null);return}toast('Det verktøyet tegner i modellen og virker i planen. Trykk Tegningsark for å gå tilbake dit.');return}
- // Mellomrom: tilbake til Velg, som i planen. Esc: avbryt punktene som er klikket, deretter verktøyet.
- if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();annMode(null);return}
- if(e.key==='Escape'&&ANN.mode){e.preventDefault();e.stopImmediatePropagation();if(ANN.pts.length){ANN.pts=[];ANN.vk=null;paintSheets();renderProps()}else annMode(null)}},true);
-function showSheets(on){sheetOn=on;$('#sheetWrap').hidden=!on;$('#bSheet').classList.toggle('on',on);if(!on){ANN.mode=null;ANN.pts=[];SEL=SEL.filter(id=>!ANN_(id))}
- if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();renderProps()}
-$('#bSheet').onclick=()=>showSheets(!sheetOn);
-const DIM_MODES={a:'Langs punktene',h:'Vannrett',v:'Loddrett'};
+addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKey||e.altKey||dlgOpen())return;
+ // en åpen meny lukkes av Esc i den vanlige tastaturbehandlingen, uten at verktøyet bak avsluttes
+ if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open))return;
+ const k=e.key.toLowerCase(),stop=()=>{e.preventDefault();e.stopImmediatePropagation()},sh=e.shiftKey?-1:1;
+ // Backspace tar bort siste klikkede punkt (eller basispunktet i Flytt). Midt i en påtegning sletter verken Backspace eller Delete noe,
+ // og Backspace med et verktøy valgt sletter ikke (bruk Delete, eller Velg).
+ if(e.key==='Backspace'||e.key==='Delete'){
+  if(ANN.pts.length||ANN.mv){stop();if(e.key==='Backspace'){if(ANN.mv)ANN.mv=null;else{ANN.pts.pop();if(!ANN.pts.length)ANN.vk=null}overlay(null,'');paintSheets();renderProps()}return}
+  if(annDrag||vDrag||(e.key==='Backspace'&&ANN.mode)){stop();return}}
+ // tall og Enter gjentar flyttinger i planen. På arket gjør de ingenting.
+ if(e.key==='Enter'||/^[0-9.,-]$/.test(e.key)){stop();return}
+ // samme verktøytast igjen beholder verktøyet. Merknad med pil er en variant av Tekst: X, og S bytter mellom dem.
+ const m={x:'text',t:'dim',m:'move'}[k];
+ if(m){stop();if(!(m==='text'&&ANN.mode==='note')&&ANN.mode!==m)annMode(m);return}
+ if(k==='s'){stop();if(ANN.mode==='text'||ANN.mode==='note'){annMode(ANN.mode==='text'?'note':'text');toast(ANN.mode==='note'?'Merknad med pil (S tilbake til tekst)':'Tekst (S for merknad med pil)')}else toast('S bytter mellom tekst og merknad med pil. Trykk X først.');return}
+ if(k==='p'){stop();toast('Merknad med pil: trykk X for tekst og så S');return}
+ if(k==='f'){stop();sheetFit();return}
+ // A går tilbake dit du var. Visningstastene V, G, B og R virker også fra arket.
+ if(k==='a'){stop();setMainView(prevView||'plan');return}
+ const mv={v:'plan',g:'found',b:'slab',r:'roof'}[k];if(mv){stop();setMainView(mv);return}
+ // Tab: retning på mål, og tekststørrelse på tekst og merknad. Uten verktøy: på den valgte påtegningen.
+ if(e.key==='Tab'){if($('#props').contains(document.activeElement))return;stop();const SZS=[2.5,3.5,5,7],mm=v=>String(v).replace('.',',')+' mm';
+  if(ANN.mode==='dim'){ANN.dimMode=nextOf(['auto','h','v','a'],ANN.dimMode,sh);toast('Mål: '+DIM_WORDS[ANN.dimMode].toLowerCase()+' (Tab for neste)');renderProps();annPreview(null);return}
+  if(ANN.mode==='text'||ANN.mode==='note'){ANN.h=nextOf(SZS,ANN.h,sh);toast('Tekststørrelse '+mm(ANN.h)+' (Tab for neste)');renderProps();return}
+  const sa=SEL.length===1&&ANN_(SEL[0]);
+  if(sa&&sa.kind==='dim'){const v=nextOf(['h','v','a'],sa.mode||'a',sh);run('updateAnnot',{id:sa.id,mode:v});toast('Mål: '+DIM_WORDS[v].toLowerCase()+' (Tab for neste)');return}
+  if(sa){const v=nextOf(SZS,sa.h,sh);run('updateAnnot',{id:sa.id,h:v});toast('Tekststørrelse '+mm(v)+' (Tab for neste)');return}
+  toast('Tab bytter retning på mål og størrelse på tekst. Velg Mål (T) eller Tekst (X), eller en påtegning.');return}
+ if(k.length===1&&'wldnioq'.includes(k)){stop();toast('Det verktøyet tegner i modellen. Trykk V for planen, G for fundament, B for dekker eller R for tak.');return}
+ // Mellomrom: tilbake til Velg. Esc: avbryt det som pågår (dra, punktene som er klikket), så verktøyet, så markeringen.
+ if(e.key===' '){stop();annMode(null);return}
+ if(e.key==='Escape'){stop();
+  if(annDrag||vDrag){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
+  if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
+  if(ANN.mode){annMode(null);return}
+  if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}}},true);
+function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';$('#sheetWrap').hidden=!on;if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
+ // på arket kan bare påtegninger velges og slettes: det som var valgt i modellen, slippes
+ else SEL=SEL.filter(id=>ANN_(id));
+ if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();syncPal();renderProps()}
+syncPal();
+const DIM_MODES={h:DIM_WORDS.h,v:DIM_WORDS.v,a:DIM_WORDS.a};
 function annEditor(n){return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
  ${n.kind!=='dim'?'<div class="row"><label>Tekst</label><input data-f="s"></div>':rowS('Retning','mode',opts(DIM_MODES,n.mode||'a'))}${rowN('Tekststørrelse (mm)','h',0.5)}${n.kind==='dim'?rowN('Avstand mållinje (mm)','off',50):''}
  <div class="btns"><button class="danger" data-a="annDel">Slett</button></div>
  <p class="muted">${n.kind==='note'?'Dra i pilspissen for å flytte bare spissen, i teksten for å flytte bare teksten, eller i streken for å flytte hele merknaden. ':n.kind==='dim'?'Dra målet for å flytte mållinjen. ':'Dra teksten for å flytte den. '}Mellomrom går tilbake til Velg.</p>`}
 // Feltene for neste påtegning som lages
-function annNewFields(){return ANN.mode==='dim'?`<div class="row" style="margin-top:8px"><label>Retning</label><select id="annD">${opts({auto:'Automatisk (etter hvor du klikker)',...DIM_MODES},ANN.dimMode)}</select></div>`:
+function annNewFields(){return ANN.mode==='dim'?`<div class="row" style="margin-top:8px"><label>Retning</label><select id="annD">${opts({auto:DIM_WORDS.auto+' (etter hvor du klikker)',...DIM_MODES},ANN.dimMode)}</select></div>`:
  `<div class="row" style="margin-top:8px"><label>${ANN.mode?'Tekst':'Tekst for ny'}</label><input id="annS" value="${esc(ANN.s)}"></div>`}
 function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.dir!=='along',nDir=across?ax.u:ax.v,sa=SEL.length===1?ANN_(SEL[0]):null;
  // Er en påtegning valgt (og man ikke holder på å lage en ny), viser feltene den valgte. Ellers feltene for ny påtegning.
@@ -505,8 +645,9 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="btns" style="margin-top:0">${Object.entries(ANN_MODES).map(([k,t])=>`<button data-m="${k}"${ANN.mode===k?' class="on"':''} title="${t} (${ANN_KEYS[k]})">${t}<kbd>${ANN_KEYS[k]}</kbd></button>`).join('')}</div>
  ${editSel?'':annNewFields()+`<div class="row"><label>Tekststørrelse (mm)</label><input id="annH" class="num" type="number" step="0.5" min="1" value="${ANN.h}"></div>`}
  <div id="annEd">${editSel?annEditor(sa):''}</div>
- <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. Esc avbryter, mellomrom går tilbake til Velg.':editSel?'':'Velg Tekst (X), Merknad med pil (P) eller Mål (T) og klikk i en tegning. Mål blir vannrette eller loddrette etter hvor du legger mållinjen. Klikk på en påtegning for å velge og endre den, og dra for å flytte. Flytt (M) flytter med basispunkt, som i planen. Delete sletter.'}</p>
- <p class="muted">Musehjulet zoomer, høyreklikk og dra panorerer, F tilpasser arket til vinduet.</p>
+ <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':editSel?'':'Velg Tekst (X) eller Mål (T) og klikk i en tegning. S bytter mellom tekst og merknad med pil. Mål blir vannrette eller loddrette etter hvor du legger mållinjen (Tab bytter). Klikk på en påtegning for å velge og endre den, og dra for å flytte. Dobbeltklikk på tekst, romnavn eller tegningshodet for å skrive. Flytt (M) flytter påtegninger og hele tegninger med basispunkt, som i planen. Delete sletter.'}</p>
+ <p class="muted">Musehjulet zoomer, høyreklikk og dra panorerer, F tilpasser arket til vinduet. V går til planen, A tilbake dit du var.</p>
+ ${viewList()}
  <div id="sheetForm"><h3>Tegningshode</h3>
  <div class="row"><label>Tiltak</label><input data-f="name"></div>
  <div class="row"><label>Tiltakshaver</label><input data-f="owner"></div>
@@ -518,7 +659,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="row"><label>Tegningsnr</label><input data-f="nr" placeholder="A"></div>
  <div class="row"><label>Revisjon</label><input data-f="rev" placeholder="-"></div>
  ${rowS('Arkformat','format',Object.keys(SHEET_FORMATS).map(f=>`<option value="${f}">${f} liggende</option>`).join(''))}
- ${rowS('Målestokk','scale',SHEET_SCALES.map(s=>`<option value="${s}">1:${s}</option>`).join(''))}
+ ${rowS('Målestokk (standard)','scale',SHEET_SCALES.map(s=>`<option value="${s}">1:${s}</option>`).join(''))}
  <div class="row"><label>Kote gulv (moh)</label><input class="num" data-f="kote" placeholder="tom: ±0 ved gulv"></div>
  <h3>Snitt A-A</h3>
  ${rowS('Retning','cut.dir','<option value="across">På tvers av mønet</option><option value="along">Langs mønet</option>')}
@@ -534,6 +675,10 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="btns"><button data-a="pdf">Eksporter PDF …</button><button data-a="dxf">Eksporter DXF …</button><button data-a="back">Tilbake til planen</button></div>
  <p class="muted">Tegningene lages fra modellen og oppdateres når du endrer den. DXF-en er i mm på papiret (1:${S.scale}), med lag for kontur, mål, tekst og skravur.</p></div>`;
  P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();annMode(b.dataset.m)});
+ P.querySelectorAll('select[data-vs]').forEach(s=>s.onchange=()=>{s.blur();run('setSheet',{vp:{[s.dataset.vs]:{scale:s.value}}})});
+ P.querySelectorAll('[data-vauto]').forEach(b=>b.onclick=()=>{b.blur();run('setSheet',{vp:{[b.dataset.vauto]:{x:''}}})});
+ P.querySelectorAll('[data-vsel]').forEach(td=>td.onclick=()=>{selVk=td.dataset.vsel;renderProps();paintSheets()});
+ const va=P.querySelector('[data-a=vautoall]');if(va)va.onclick=()=>{va.blur();const vp={};for(const[vk,o]of Object.entries(M.sheet.vp||{}))if(o.x!=null)vp[vk]={x:''};run('setSheet',{vp})};
  if($('#annS'))$('#annS').oninput=e=>{ANN.s=e.target.value};if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
@@ -550,7 +695,15 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  // level(id): bytt etasje som vises og tegnes i (nye elementer havner der). Uten id: gir etasjen som vises.
  level:id=>{if(id)setLevel(id);return curLvl},levels:()=>clone(M.levels),
  slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const o=slabSolids(s)[0];return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(ringArea(o.outer)/1e6*100)/100}:null},
- // foundation(id): antall prismer, ytre og indre mål (bredde, dybde) på første prisme, overkant og underkant
+ // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
-  return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},
+  return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),m2:S[0]?Math.round(ringArea(S[0].outer)/1e4)/100:null,corners:S[0]?S[0].outer.length:0,top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},
  furniture:()=>Object.fromEntries(Object.entries(FURN).map(([k,f])=>[k,{name:f.name,cat:f.cat,w:f.w,d:f.d,h:f.h}]))});
+// Lista over tegningene på arket: målestokk per tegning, og om den har fast plass
+function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ark:i+1}))),S=M.sheet;if(!P.length)return'';
+ const anyFixed=P.some(p=>p.fixed);
+ return`<h3>Tegninger på arket</h3><table><tbody>${P.map(p=>`<tr${p.vk===selVk?' style="color:var(--red);font-weight:650"':''}><td data-vsel="${esc(p.vk)}" style="cursor:pointer">${esc(p.title)}${SHEETS.length>1?` <span class="muted">ark ${p.ark}</span>`:''}</td>
+  <td style="width:150px"><select data-vs="${esc(p.vk)}" aria-label="Målestokk for ${esc(p.title)}" style="width:100%;min-height:28px;padding:2px 4px"><option value="">Som arket (1:${S.scale})</option>${SHEET_SCALES.map(s=>`<option value="${s}"${vpOf(p.vk).scale===s?' selected':''}>1:${s}</option>`).join('')}</select></td>
+  <td style="width:58px;text-align:right">${p.fixed?`<button data-vauto="${esc(p.vk)}" title="La programmet plassere tegningen igjen" style="min-height:28px;padding:2px 6px">Auto</button>`:''}</td></tr>`).join('')}</tbody></table>
+  ${anyFixed?'<div class="btns"><button data-a="vautoall">Plasser alle automatisk</button></div>':''}
+  <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem.</p>`}

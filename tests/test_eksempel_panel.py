@@ -36,6 +36,8 @@ async def main():
         # dobbeltklikk på mål og endre lengde 8000 -> 8600
         dims=m['dims']; d=dims[0]
         await click(4000,-1300,dbl=True); await pg.wait_for_timeout(150)
+        # tekstvinduet åpnes. Lukk det med Esc og bruk feltet i panelet (et klikk i planen ville bare lukket vinduet)
+        ok(await pg.locator('#txEd').count()==1,'dobbeltklikk på målet åpner tekstvinduet'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50)
         await pg.fill('#dimVal','8600'); await pg.press('#dimVal','Enter'); await pg.wait_for_timeout(150)
         m=await Mo(); east=[w for w in m['walls'] if abs(w['a']['x']-w['b']['x'])<1 and w['a']['x']>7000 and w['type']=='yv96'][0]
         ok(abs(east['a']['x']-8550)<1, f"målet styrer modellen: østvegg x={east['a']['x']}")

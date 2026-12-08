@@ -37,6 +37,8 @@ async def main():
         await R('moveWall',{'id':e1['id'],'dx':300}); m=await Mo()
         ok(all(w['a']['x']<=7950 and w['b']['x']<=7950 for w in m['walls'] if w['lvl']==l2), 'flytting av østveggen i 1. etasje drar ikke med veggene i 2. etasje')
         await pg.keyboard.press('Control+z')
+        ok(await pg.evaluate('DNTTegn.level()')==l1, 'angre viser 1. etasje, der endringen ble angret')
+        await pg.evaluate('id=>DNTTegn.level(id)',l2)
         # bare elementer i etasjen som vises kan velges
         await pg.keyboard.press('Control+a'); sel=await pg.evaluate('DNTTegn.selection()'); m=await Mo()
         ids2={e['id'] for k in ['walls','rooms'] for e in m[k] if e.get('lvl')==l2}

@@ -10,7 +10,7 @@ function labelPoint(ring,isl){let a=0,cx=0,cy=0;for(let i=0,j=ring.length-1;i<ri
  if(bd<Math.min(x1-x0,y1-y0)*0.3)for(let i=1;i<24;i++)for(let j=1;j<24;j++){const p={x:x0+(x1-x0)*i/24,y:y0+(y1-y0)*j/24};if(!inside(p))continue;const d=edgeDist(p,ring);if(d>bd){bd=d;best=p}}
  return rp(best)}
 // Alle lukkede områder i en etasje: hullene i unionen av veggene i etasjen
-function roomRegions(lv=curLvl){const ws=M.walls.filter(w=>lvlOf(w)===lv);if(!window.polygonClipping||!ws.length)return[];
+function roomRegions(lv=curLvl){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!T(w).skjerm);if(!window.polygonClipping||!ws.length)return[];
  const key=lv+JSON.stringify(ws.map(w=>[w.a,w.b,w.type]))+JSON.stringify(M.types);if(roomCache[lv]&&roomCache[lv].key===key)return roomCache[lv].list;
  const polys=ws.filter(w=>wlen(w)>1).map(w=>{const d=V.mul(wdir(w),1),P=wallPoly(w),Q=[V.sub(P[0],d),V.add(P[1],d),V.add(P[2],d),V.sub(P[3],d)];return[[...Q.map(p=>[p.x,p.y]),[Q[0].x,Q[0].y]]]});
  let Un=[];try{Un=polygonClipping.union(...polys)}catch(e){return[]}

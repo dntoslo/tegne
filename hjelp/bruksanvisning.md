@@ -8,8 +8,8 @@ Ny i programmet? Start med [tutorialen: tegn en utebod](tutorial-utebod.md).
 
 ## Skjermbildet
 
-- **Øverst:** Fil-menyen, angre og gjør om, verktøyene, Zoom til alt og Tegningsark.
-- **Til venstre:** planen. Det er her du tegner.
+- **Øverst:** Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.
+- **Til venstre:** planen. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.
 - **Til høyre:** 3D og fasader øverst, og under det panelet med innstillinger for verktøyet eller det du har valgt.
 - **Nederst til venstre:** statuslinjen forteller hva verktøyet venter på.
 
@@ -29,15 +29,31 @@ Mål er alltid i millimeter. x går mot øst, y mot nord, og høyder regnes fra 
 
 Programmet husker også siste tegning i nettleseren, men bare i den nettleseren på den maskinen. Lagre som fil når du er ferdig.
 
+## Hovedvisninger
+
+Programmet har fem hovedvisninger. Du bytter med fanene øverst, eller med hurtigtastene. Hver visning har sine egne verktøy i stolpen til venstre.
+
+| Visning | Tast | Verktøy til venstre |
+|---|---|---|
+| Plan | V | Velg, vegg, dør, vindu, stolpe og pipe, rom, inventar, tekst, mål, flytt og roter. |
+| Fundament | G | Velg eller legg til, ringmur, stripemur, såle, peler, frihånd og flytt. Resten av planen er gråtonet. |
+| Dekker | B | Velg eller legg til, bjelkelag, betong, frihånd og flytt. |
+| Tak | R | Velg, legg til, saltak, pulttak, flatt tak, stolpe og pipe, og flytt. Her velger du bare tak og piper, så du ikke treffer vegger og rom ved et uhell. |
+| Tegningsark | A | Velg, tekst, merknad med pil, mål, flytt, tilpass, PDF og DXF. |
+
+Visningstastene V, G, B, R og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.
+
+Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på med, og fjerner markeringen når det ikke er noe mer å avbryte.
+
 ## Verktøy og hurtigtaster
 
 | Tast | Verktøy | Slik bruker du det |
 |---|---|---|
 | Mellomrom | Velg | Klikk for å velge. Dra mot høyre for alt som er helt innenfor, mot venstre for alt som berøres. Shift-klikk legger til eller fjerner. |
-| W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc avslutter. |
-| D | Dør | Klikk på en vegg. |
+| W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc, Enter, høyreklikk eller dobbeltklikk avslutter. Tab bytter veggtype. Bruk **Levegg, gjerde, halvvegg** for levegger, gjerder og halvvegger innendørs: de lukker aldri et bygg eller et rom. |
+| D | Dør | Klikk på en vegg. Du ser døra med hengsel og slag under musa før du klikker. |
 | N | Vindu | Klikk på en vegg. Velg ferdig type, hengsling, antall fag og sprosser i panelet. |
-| R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. |
+| R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. |
 | P | Stolpe og pipe | Klikk der den skal stå. |
 | O | Rom | Klikk i et rom for å gi det nummer og navn. |
 | G | Fundament | Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen. |
@@ -48,19 +64,43 @@ Programmet husker også siste tegning i nettleseren, men bare i den nettleseren 
 | M | Flytt | Klikk et basispunkt og så der det skal. Skriv avstand og trykk Enter. Klikk på et vegghjørne for å flytte bare hjørnet. |
 | Q | Roter | Velg noe, klikk dreiepunkt, retning og vinkel. Klikk på en dør for å snu den. Med møbler valgt dreier Q dem 90°. |
 | T | Mål | Klikk to punkter og så der mållinjen skal ligge. Klikk inne i en vegg, dør eller et vindu for automatisk mål. |
-| F | Zoom til alt | |
-| Ctrl+Z / Ctrl+Y | Angre / gjør om | |
-| Ctrl+A, Delete | Velg alt, slett valgte | |
-| Ctrl+S | Lagre | |
+| F | Zoom til alt | På tegningsarket: tilpass arket til vinduet. |
+| K | 3D og fasader | Går gjennom 3D, nord, øst, sør og vest i vinduet øverst til høyre. Shift+K går motsatt vei. |
+| Ctrl+Z / Ctrl+Y | Angre / gjør om | Mens du tegner vegger, tar Ctrl+Z bort siste vegg i kjeden. Midt i en flytting, et mål eller mens du drar noe, avbryter Ctrl+Z bare det. Er endringen bare i en annen etasje enn den du ser, bytter programmet til den etasjen. Gjør om venter til du er ferdig med det du tegner. Det som ikke endret noe, blir ikke angresteg. |
+| Ctrl+A, Delete | Velg alt i visningen, slett valgte | I fundamentvisningen velges bare fundament, i dekkevisningen bare dekker, i takvisningen bare tak og piper. Bytter du visning, slippes det som ikke hører til visningen. |
+| Ctrl+S, Ctrl+Shift+S | Lagre, lagre som | |
+| Ctrl+O | Åpne fil | |
+| Ctrl+P | PDF av tegningsarket | |
+| F1 | Hjelp | |
 
-Rull med musehjulet for å zoome. Hold inne høyre museknapp og dra for å panorere.
+**Samme taster i alle verktøy.** Disse tastene gjør det samme i alle verktøy der det gir mening:
+
+| Tast | Hva den gjør |
+|---|---|
+| Tab | Bytter type: veggtype, dørtype, ferdig vindustype, taktype, stolpe eller pipe, fundamenttype, dekketype, målretning og møbel. Shift+Tab går motsatt vei. Er noe valgt, bytter Tab typen på det (kan angres). |
+| S | Bytter side eller måte: klikklinje for vegg (senter, venstre, høyre), hengsel og slag for dør, hengselside for vindu, mønets retning for tak, rund eller firkantet stolpe og pipe, inntil vegg for inventar, og frihånd av og på for fundament og dekke. Med en dør, et vindu, et tak, en stolpe eller et møbel valgt snur S det som er valgt. |
+| U | Under det største bygget: fundament i fundamentvisningen, dekke i dekkevisningen, tak over det i takvisningen. De andre byggene får det samme når du klikker på en av veggene deres. Har bygget det fra før, blir det valgt. Knappen i panelet gjør det samme. |
+| Q | Roter. Med møbler valgt dreier Q dem 90° (Shift+Q motsatt vei). |
+| Piltastene | Låser retningen mens du tegner eller flytter: høyre og venstre gir vannrett, opp og ned gir loddrett. Samme tast igjen låser opp. |
+| Enter | Avslutter det du tegner (veggkjede, frihånd), eller bruker tallet du har skrevet. |
+| Esc | Avslutter eller avbryter det du holder på med. En frihåndsfigur blir fullført (har den for få punkter, forkastes den med en melding). Deretter går Esc til Velg og fjerner markeringen. |
+| Backspace | Tar bort siste punkt mens du tegner (siste vegg i kjeden, siste frihåndspunkt, siste målpunkt), eller siste siffer i tallet du skriver. Backspace sletter det som er valgt bare i Velg. Delete sletter i alle verktøy. |
+| Høyreklikk | Avslutter som Esc når du ikke drar. Hold inne og dra for å panorere. |
+| Dobbeltklikk | Avslutter veggkjeden og frihånd. På tekst, romnavn, mål og takvinkel åpnes et lite vindu der du skriver ny verdi. |
+
+Bytter du visning, etasje eller verktøy midt i en frihåndsfigur, blir figuren fullført. Mens du drar noe med musa, venter bokstavtastene, mellomrom, Tab og PgUp/PgDn til du slipper (du får en melding). Rull med musehjulet for å zoome. Hold inne høyre museknapp og dra for å panorere.
+
+**Felt i panelet:** Enter lagrer verdien og Esc setter tilbake den forrige. Begge slipper feltet, så hurtigtastene virker igjen med en gang, uten at Enter eller Esc avslutter det du tegner eller fjerner markeringen. Tab går til neste felt som vanlig, også til avkrysningsbokser og knapper, og en knapp virker med første klikk rett etter at du har skrevet i et felt. Esc etter piltaster i et tallfelt setter tilbake verdien uten å legge igjen angresteg. Står et tallfelt tomt, eller er tallet ugyldig, settes det tilbake med meldingen «Skriv et tall». En verdi som avvises (for eksempel underkant over høyden), settes tilbake med en gang. Desimaler kan skrives med komma eller punktum. Nedtrekkslister og knapper slipper også fokus når du har valgt eller klikket.
 
 ## Tegne presist
 
-- **Festepunkter:** Musa fester seg til endepunkter, midtpunkter, vegger og linjer. Et symbol og en tekst ved musa viser hva den har festet seg til.
+- **Festepunkter:** Musa fester seg til endepunkter på senterlinjen, hjørner på utsiden og innsiden av veggene, midtpunkter, vegger (senterlinje og flater) og linjer. Et symbol og en tekst ved musa viser hva den har festet seg til: firkant for endepunkt, rombe for hjørne, trekant for midtpunkt. Mål du setter mellom hjørner, følger veggen når den flyttes.
+- **Snapp-menyen** øverst bestemmer hva musa skal feste seg til. Slå av det som er i veien, eller slå på **Rutenett** og velg avstanden (for eksempel 600 mm). Da tegnes rutenettet i planen, og punkter som ikke fester seg til noe annet, havner på rutenettet. Lengder du tegner langs en rett vinkel, rundes også til rutenettet. **Bare rutenett** slår av alt annet. Valgene huskes i nettleseren.
+- **Mål i planen:** Mållinjen legger seg på linje med andre mål i samme retning når du er nær, så flere mål blir liggende på én linje. Med målverktøyet fester musa seg også til punktene andre mål måler mellom (også kantene på dører og vinduer), så du kan sette mål i kjede.
 - **Skrevne tall:** Mens du tegner, flytter eller roterer, kan du skrive et tall og trykke Enter. Retningen er der musa peker.
-- **Endre forrige operasjon:** Skriver du et nytt tall og trykker Enter uten å gjøre noe annet, endres den forrige operasjonen. Det gjelder lengden på forrige vegg, avstanden du flyttet og vinkelen du roterte.
-- **Shift låser retningen** mens du tegner eller flytter, så du kan feste til et punkt langt unna uten å miste retningen.
+- **Endre forrige operasjon:** Skriver du et nytt tall og trykker Enter uten å gjøre noe annet, endres den forrige operasjonen. Det gjelder lengden på forrige vegg, avstanden du flyttet og vinkelen du roterte. Endret den forrige operasjonen ingenting (for eksempel Flytt 0), gjøres det nye tallet fra der du står. En vegg kan ikke få lengde 0.
+- **Shift låser retningen** mens du holder den inne, når du tegner eller flytter, så du kan feste til et punkt langt unna uten å miste retningen. **Piltastene** låser også retningen, uten at du må holde inne: høyre eller venstre gir vannrett, opp eller ned gir loddrett. Samme tast igjen låser opp, og låsen slippes etter neste punkt.
+- **Retning på mål:** Tab bytter mellom automatisk, vannrett, loddrett og langs punktene, både når du tegner et mål og når et mål er valgt.
 - **Klikklinje** for vegger: tegn etter senterlinjen, venstre flate eller høyre flate. Tegner du rundt bygget mot klokka, er høyre flate utsiden.
 
 ## Endre det du har tegnet
@@ -70,38 +110,46 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 - **Vegger:** Dra en vegg for å flytte den på tvers. Velg en vegg og dra et av endepunktene (de runde håndtakene) for å flytte hjørnet. Vegger som henger sammen, følger med. Dører, vinduer og vegger som står inntil, blir stående. Det er veggstykket mellom hjørnet og nærmeste åpning som strekkes.
 - **Dører og vinduer:** Dra dem langs veggen, også over til en annen vegg.
 - **Mål styrer modellen:** Dobbeltklikk et mål og skriv ny verdi. Da flyttes veggen, døra eller vinduet.
-- **Tak og fundament** følger veggene de ligger på.
+- **Skriv rett i tegningen:** Dobbeltklikk på en tekst, et romnavn eller et tak (i takvisningen) for å endre tekst, romnummer, romnavn eller takvinkel. Det samme virker på tegningsarket, også for tegningshodet. Endrer du ingenting, blir det ikke noe angresteg (2,5 og 2.5 er det samme tallet). Enter eller et klikk utenfor vinduet lagrer, og klikket gjør ikke noe annet. Esc lukker uten å lagre. Tab går mellom feltene i vinduet. Et tomt tallfelt gir meldingen «Skriv et tall». Ctrl+S, Ctrl+O og Ctrl+P lagrer teksten først.
+- **Bytt type eller side:** Velg noe og trykk Tab for neste type (veggtype, dørtype, taktype og så videre), eller S for å snu (dør, vindu, tak, stolpe, møbel). Begge kan angres.
+- **Levegg, gjerde og halvvegg:** tegn dem med veggtypen **Levegg, gjerde, halvvegg** (Tab i veggverktøyet). Den lukker aldri et bygg eller et rom, så en levegg mellom hytta og uthuset binder dem ikke sammen, og en halvvegg deler ikke rommet. Høyden settes i panelet.
+- **Tak og fundament** følger veggene de ligger på. Klikker du med takverktøyet på en vegg der bygget allerede har tak, velges taket i stedet for at det lages et til. Et tak som følger veggene, flyttes ved å flytte veggene (M på taket gir en melding).
 - **Rom** finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.
 
 ## Etasjer
 
 Lista øverst til venstre (ved Fil) viser etasjen du ser og tegner i. **PgUp** og **PgDn** bytter etasje.
 
-- **Ny etasje:** velg **+ Ny etasje over** i lista (eller **Ny etasje over** under Prosjekt). Den nye etasjen legges over den øverste, får en etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene i etasjen under. Gulvhøyden blir toppen av veggene under pluss etasjeskilleren.
+- **Ny etasje:** velg **+ Ny etasje over** i lista (eller **Ny etasje over** under Prosjekt). Den nye etasjen legges over den øverste, får første ledige navn (2. etasje, 3. etasje …), en etasjeskiller (bjelkelag 250 mm) for hvert bygg og en kopi av ytterveggene i etasjen under. En vegg med fri ende (skjermvegg), en vegg som stikker forbi hjørnet, laftehoder der veggene krysser hverandre (også svalgang), eller en liten glipe i et hjørne hindrer ikke at bygget regnes som lukket. Ringmur, såle og dekke følger da selve bygget, uten laftehodene og stumpene. En levegg mellom to bygg gjør dem ikke til ett bygg. Gulvhøyden blir toppen av veggene under pluss etasjeskilleren.
 - **Etasjen under** vises som grå, stiplet skisse, og hjørnene i den kan festes til. Da er det enkelt å sette nye vegger rett over de gamle.
 - **Høyder** på vegger, dører, vinduer, stolper og møbler er fra gulvet i sin etasje. Rom nummereres per etasje: 101, 102 i 1. etasje og 201, 202 i 2. etasje.
-- **Endre etasjer** under **Prosjekt → Etasjer** (klikk på tomt område i planen): navn og gulvhøyde (over gulvet i 1. etasje). Der kan du også slette etasjen som vises, med alt i den. Angre henter den tilbake.
-- **Taket** legges på etasjen du står i. Har du lagt til en etasje over, slett taket i etasjen under og legg et nytt i den øverste.
+- **Endre etasjer** under **Prosjekt → Etasjer** (klikk på tomt område i planen): navn og gulvhøyde (over gulvet i 1. etasje). Endrer du gulvhøyden, flyttes etasjene over like mye, og veggene og stolpene i etasjen under som står under etasjeskilleren og når opp til den, strekkes (eller kortes inn), så det ikke blir glipe. Har etasjen bare en hems eller noen vegger, følger bare byggene som har noe av etasjen over seg. Et uthus eller en terrassestolpe ved siden av blir stående. Piper som går opp gjennom gulvet, forlenges like mye. En frittstående pipe eller en pipe i et annet bygg blir stående. Etasjen må ligge minst 500 mm over etasjen under. Gulvet i 1. etasje er nullpunktet for alle høyder og kan ikke flyttes (bruk kote for gulv på tegningsarket for høyden over havet). Der kan du også slette etasjen som vises, med alt i den. Angre henter den tilbake.
+- **Slette en etasje:** Dekker i etasjen over som lå på veggene som slettes, blir liggende som frihåndsdekker med samme omriss. Taket i etasjen flyttes ned til etasjen under hvis den har vegger på samme sted og de ikke har tak fra før (du får en melding). Et uthus med eget tak i etasjen under hindrer ikke dette. Piper som stikker opp gjennom taket, kortes inn like mye. Et tak som ikke kan flyttes ned, slettes med etasjen, og du får en melding om det. Påtegningene og plasseringen på arket følger planen til hver etasje, også når 1. etasje slettes.
+- **Tykkelsen på etasjeskilleren:** Endrer du tykkelsen eller overkanten på et dekke, følger veggene og stolpene i etasjen under som står under dekket og når opp til det, med. Vegger i etasjen under som ikke ligger under dekket, blir stående. Det gjelder også når overkanten på dekket er over gulvet.
+- **Taket** legges på etasjen du står i. Legger du til en etasje over en etasje med tak, flyttes taket opp til den nye etasjen og følger de kopierte ytterveggene. Piper som stikker opp gjennom taket, forlenges like mye. I takvisningen vises tak i andre etasjer stiplet, og du får en melding hvis du legger et nytt tak mens det finnes tak i en annen etasje.
+- **Fundamentet** hører til 1. etasje. Trykker du G fra en annen etasje, viser programmet 1. etasje.
+- **Piper og stolper** som går opp gjennom etasjene over, vises og kan velges i planen for hver etasje de går gjennom. En pipe du setter i en etasje, får høyde nok til å gå over taket.
 - På **tegningsarket** får hver etasje sin egen plan, og kotene viser gulvet i hver etasje. I **IFC** blir hver etasje en egen IfcBuildingStorey.
 
 ## Dekker: bjelkelag og etasjeskiller
 
 Trykk **B** (Dekke). Planen blir gråtonet, og dekkene i etasjen tegnes med bjelkene.
 
-- **Klikk på en yttervegg** for å legge et dekke under bygget, eller klikk **Under alle yttervegger i etasjen**. Du kan også krysse av for **Tegn på frihånd** og klikke hjørnene.
+- **Klikk på en yttervegg** for å legge et dekke under bygget, eller klikk **Under det største bygget** (U). Andre bygg får dekke når du klikker på en av veggene deres. Tab bytter mellom bjelkelag og betong. Har bygget dekke fra før, blir det valgt i stedet (også når du klikker på en skjermvegg inntil bygget).
+- **Frihånd:** trykk S (eller kryss av for **Tegn på frihånd**) og klikk hjørnene. Klikk på første punkt, Enter, Esc, høyreklikk eller dobbeltklikk avslutter. Backspace tar bort siste punkt. Skrevne lengder og piltastene virker som for vegger.
 - **Kant:** i 1. etasje legges dekket mellom ytterveggene (gulvbjelkelag), i etasjene over legges det under veggene (etasjeskiller som hviler på veggene under). Det kan endres i panelet.
 - **Bjelkelag (tre):** bjelkehøyde, bjelkebredde, senteravstand (c/c), bjelkeretning og gulvplate. Bjelkene legges over korteste spenn hvis du ikke oppgir retning. **Betongdekke** har bare tykkelse.
 - **Overkant** er fra gulvet i etasjen (normalt 0), og tykkelsen går nedover.
 - I **snittet** vises bjelkene skåret der snittet går på tvers av dem. Går snittet langs bjelkene, vises bjelkesonen som et lyst felt. Når 1. etasje har eget dekke, tegnes det i stedet for gulvstreken.
-- Klikk på et dekke for å endre det, eller velg det i lista. **M** flytter, Delete sletter, Esc går tilbake. I IFC blir dekker IfcSlab (FLOOR).
+- Klikk på et dekke for å endre det, eller velg det i lista. **M** flytter, Delete sletter. Esc fjerner markeringen. **V** går tilbake til planen. I IFC blir dekker IfcSlab (FLOOR).
 
 ## Fundament
 
 Trykk **G**. Resten av planen blir gråtonet, og fundamentene tegnes fylt.
 
-- **Ringmur, såle og peler:** Klikk på en yttervegg for å legge fundamentet under bygget, eller klikk **Under alle yttervegger**.
-- **Stripemur:** Klikk på veggen den skal ligge under.
-- **Frihånd:** Kryss av for **Tegn på frihånd** og klikk hjørnene. Klikk på første punkt eller trykk Enter for å avslutte. Skrevne lengder virker som for vegger.
+- **Ringmur, såle og peler:** Klikk på en yttervegg for å legge fundamentet under bygget, eller klikk **Under det største bygget** (U). Andre bygg får fundament når du klikker på en av veggene deres. Tab bytter type. Veggene må lukke et bygg (en skjermvegg som stikker ut, tas ikke med). Lukker de ikke, for eksempel en carport med tre vegger, bruker du stripemur eller tegner på frihånd. Har bygget fundament av samme type fra før, blir det valgt i stedet. Ringmur, såle og peler kan alltid byttes seg imellom med Tab.
+- **Stripemur:** Klikk på veggen den skal ligge under. En stripemur under vegger som ikke lukker et bygg (for eksempel én innervegg), kan ikke byttes til ringmur, såle eller peler. Legg dem under ytterveggene i stedet.
+- **Frihånd:** Trykk S (eller kryss av for **Tegn på frihånd**) og klikk hjørnene. Klikk på første punkt, Enter, Esc, høyreklikk eller dobbeltklikk avslutter. Backspace tar bort siste punkt. Skrevne lengder og piltastene virker som for vegger.
 - **Endre:** Klikk på et fundament, eller velg det i lista i panelet. Bredde, dybde under terreng, overkant og pelavstand endres i panelet.
 - **Flytte:** Velg fundamentet, trykk **M**, klikk basispunkt og nytt punkt. Du kan også dra det. Et fundament som flyttes alene, løsner fra veggene.
 
@@ -123,36 +171,45 @@ Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øve
 
 ## 3D og fasader
 
-Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene. Du kan klikke på ting i 3D for å velge dem.
+Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene, og **K** går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.
 
 ## Tegningsark
 
-Klikk **Tegningsark** øverst. Programmet lager plan, snitt A-A og fire fasader med:
+Klikk **Tegningsark** øverst, eller trykk **A**. Programmet lager plan, snitt A-A og fire fasader med:
 
 - automatiske målkjeder rundt bygget i planen
 - romnavn og areal, snittmarkering og nordpil
 - koter for gulv, gesims, møne og terreng
-- tegningshode med DNT Oslo og Omegn-logo, og målestokkstrek
+- et kompakt tegningshode (120 × 46 mm) med DNT Oslo og Omegn-logo
 
-I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, kommune, tegnet av, dato, tegningsnummer og revisjon). Der velger du også arkformat (A3, A2, A1), målestokk (1:50, 1:100, 1:200), kote for gulv og hvor snittet skal gå. Får ikke tegningene plass på ett ark, fordeles de på flere.
+I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, kommune, tegnet av, dato, tegningsnummer og revisjon). Der velger du også arkformat (A3, A2, A1), standard målestokk, kote for gulv og hvor snittet skal gå. Får ikke tegningene plass på ett ark, fordeles de på flere.
+
+**Flytte tegningene og velge målestokk per tegning:** Dra en tegning (plan, snitt eller fasade) dit du vil ha den på arket. Den fester seg på linje med kantene til de andre tegningene, og røde stiplede linjer viser hva den er på linje med. En tegning du har flyttet, står fast. De andre fordeles rundt den. Under **Tegninger på arket** i panelet velger du målestokk for hver tegning (1:20, 1:50, 1:100, 1:200 eller 1:500, eller som arket), og **Auto** lar programmet plassere en flyttet tegning igjen. Har tegningene på et ark ulik målestokk, står det «Som vist» i tegningshodet, og målestokken står ved hver tegning.
 
 **Påtegning på arket** (ligger bare på arket, ikke i modellen):
 
 | Tast | Påtegning |
 |---|---|
-| X | Tekst |
-| P | Merknad med pil: klikk der pilen skal peke, så der teksten skal stå |
-| T | Mål: klikk to punkter og så mållinjen. Over eller under punktene blir målet vannrett, til siden blir det loddrett. |
-| M | Flytt med basispunkt |
+| X | Tekst. S bytter mellom tekst og merknad med pil (klikk der pilen skal peke, så der teksten skal stå). Tab bytter tekststørrelse. |
+| T | Mål: klikk to punkter og så mållinjen. Over eller under punktene blir målet vannrett, til siden blir det loddrett. Tab bytter retning. |
+| M | Flytt med basispunkt: en påtegning, eller en hel tegning (klikk i tegningen) |
 | Mellomrom | Tilbake til Velg |
+| Esc, høyreklikk | Avbryt punktene du har klikket, så verktøyet, så markeringen. Er Fil- eller Snapp-menyen åpen, lukker Esc bare den. |
+| Backspace | Tar bort siste punkt du har klikket. Midt i en påtegning sletter verken Backspace eller Delete noe. I Velg sletter Delete og Backspace den valgte påtegningen. |
 | F | Tilpass arket til vinduet |
+| A | Tilbake til visningen du var i. V, G, B og R går til plan, fundament, dekker og tak. |
+| Ctrl+P | Lag PDF |
 
-Du ser påtegningen under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen eller til et annet mål. Mållinjen legger seg på linje med andre mål når du er nær. Klikk på en påtegning for å endre den. Dra for å flytte den. På en merknad flytter du pilspissen, teksten eller hele merknaden etter hvor du tar tak. Musehjulet zoomer arket.
+Samme verktøytast to ganger beholder verktøyet, som i planen. Er en påtegning valgt, bytter Tab retning på målet eller størrelse på teksten.
+
+Dobbeltklikk på en påtegning, et romnavn, en tekst fra planen eller tegningshodet for å skrive ny tekst. Med Tekst (X) aktiv holder det å klikke på en påtegning eller en tekst fra planen som finnes (romnavn endres med dobbeltklikk). Med merknad aktiv gjelder det påtegningene. Ctrl+Z midt i en påtegning eller en flytting tar bare bort punktene, og Ctrl+Z mens du drar en påtegning eller en tegning avbryter draget. Musehjulet zoomer rundt punktet under musa. Tall og Enter gjør ingenting på arket. Romnavn og tekst fra planen endres i modellen, så de blir riktige overalt. Dobbeltklikk i en tegning for å velge målestokk for den.
+
+Klikk i en tom del av en tegning for å velge og flytte tegningen. Du ser påtegningen under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen eller til et annet mål. Mållinjen legger seg på linje med andre mål når du er nær. Klikk på en påtegning for å endre den. Dra for å flytte den. På en merknad flytter du pilspissen, teksten eller hele merknaden etter hvor du tar tak. Musehjulet zoomer arket, og punktet under musa står i ro, også når arket er mindre enn vinduet. F (Tilpass) setter arket tilbake midt i vinduet.
 
 **Eksport:** Eksporter PDF (vektor, A3 eller større) eller DXF (i mm på papiret, med lag for kontur, mål, tekst og skravur).
 
 ## Om programmet
 
-- Programmet er en prototype. Kjente begrensninger: ingen trapper eller åpninger i dekker, terreng bare som bakkelinje, og tak legges i én etasje om gangen.
+- Programmet er en prototype. Kjente begrensninger: ingen trapper eller åpninger i dekker (planen for dem ligger i `docs/plan-trapper-utsparinger.md`), terreng bare som bakkelinje, og tak legges i én etasje om gangen.
 - Kildekoden ligger på <https://github.com/dntoslo/tegne>.
 - Alt du gjør med musa, finnes også som kommandoer (se **Kommandoer** nederst i panelet til høyre). Claude bruker de samme kommandoene.

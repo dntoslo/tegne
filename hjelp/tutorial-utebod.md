@@ -58,7 +58,7 @@ Trykk **mellomrom** for å gå tilbake til Velg. Klikk på døra eller vinduet f
 
 ## 5. Legg på taket
 
-Trykk **R** (Tak). Velg **Taktype: Pulttak**, **Takvinkel** 10 og 300 mm utstikk på takfot og begge gavler. Klikk på en av ytterveggene. Taket legges over hele bygget og følger veggene hvis du endrer dem senere.
+Trykk **R**, eller fanen **Tak** øverst. Takvisningen åpnes med takverktøyene i stolpen til venstre. Velg **Pulttak** der (eller **Taktype** i panelet), **Takvinkel** 10 og 300 mm utstikk på takfot og begge gavler. Klikk på en av ytterveggene. Taket legges over hele bygget og følger veggene hvis du endrer dem senere.
 
 ![Takverktøyet](bilder/07-takverktoy.jpg)
 
@@ -74,11 +74,11 @@ Trykk **O** (Rom) og klikk inne i boden. Skriv **Utebod** og trykk Enter. Navnet
 
 ## 7. Legg inn fundament
 
-Trykk **G** (Fundament). Planen blir gråtonet, så du ser fundamentet tydelig. Velg **Type: Peler**, sett **Største c/c** til 1500 og **Fra ytterkant til senter** til 300, og klikk **Under alle yttervegger**. Boden får ni peler.
+Trykk **G** (Fundament). Planen blir gråtonet, så du ser fundamentet tydelig. Velg **Type: Peler**, sett **Største c/c** til 1500 og **Fra ytterkant til senter** til 300, og klikk **Under det største bygget** (eller trykk **U**). Boden får ni peler.
 
 ![Fundamentvisningen](bilder/10-fundament.jpg)
 
-Klikk på et fundament for å endre det. Du kan også krysse av for **Tegn på frihånd** og klikke hjørnene selv. Trykk **Esc** for å gå tilbake til planen.
+Klikk på et fundament for å endre det. Du kan også trykke **S** (frihånd) og klikke hjørnene selv. Trykk **V** for å gå tilbake til planen.
 
 ## 8. Sett inn en hylle
 
@@ -90,11 +90,11 @@ Velg et møbel og trykk **Q** for å dreie det 90°. Mål og vinkel endres i pan
 
 ## 9. Lag tegningsarket
 
-Klikk **Tegningsark** øverst. Programmet lager plan, snitt og fasader i 1:100 på et A3-ark, med mål, koter og tegningshode. Fasadene viser laften som liggende streker og takpappen som baner, fordi kledningen følger veggtypen og tekkingen følger taket. Fyll inn tegningshodet i panelet til høyre, for eksempel **Adresse**.
+Klikk fanen **Tegningsark** øverst, eller trykk **A**. Påtegningsverktøyene og eksport til PDF og DXF ligger i stolpen til venstre. Programmet lager plan, snitt og fasader i 1:100 på et A3-ark, med mål, koter og tegningshode. Fasadene viser laften som liggende streker og takpappen som baner, fordi kledningen følger veggtypen og tekkingen følger taket. Fyll inn tegningshodet i panelet til høyre, for eksempel **Adresse**.
 
 Klikk **Lag materialtekster på fasadene** under Kledning og tekking. Hver fasade får en merknad for kledningen («Laft») og en for tekkingen («Takpapp, 10°»).
 
-Legg til en egen merknad: trykk **P** (Merknad med pil), skriv teksten i feltet **Tekst**, klikk der pilen skal peke, og klikk der teksten skal stå. Du ser merknaden under musa før du klikker.
+Legg til en egen merknad: trykk **X** (Tekst) og så **S** for merknad med pil, skriv teksten i feltet **Tekst**, klikk der pilen skal peke, og klikk der teksten skal stå. Du ser merknaden under musa før du klikker.
 
 ![Merknad på arket](bilder/12-merknad.jpg)
 

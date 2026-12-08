@@ -61,11 +61,14 @@ async def main():
         fr=await R('addFound',{'kind':'ring','pts':[{'x':9500,'y':0},{'x':12500,'y':0},{'x':12500,'y':2000},{'x':9500,'y':2000}]})
         fi=await pg.evaluate('id=>DNTTegn.foundation(id)',fr); ok(fi['outer']==[3000,2000] and fi['inner']==[2600,1600], f"frihånds ringmur 3000×2000: {fi}")
         # frihånd med musa: såle, fire klikk og klikk på første punkt
+        # bare endepunkter, så punktene havner der vi klikker og ikke på vegger i nærheten
+        await pg.evaluate("DNTTegn.snap({hjorne:0,midt:0,vegg:0,linje:0,grid:0})")
         await pg.evaluate('DNTTegn.select([])'); await pg.keyboard.press('g'); await pg.select_option('#props select[data-f=kind]','slab'); await pg.check('#fFree'); await pg.wait_for_timeout(100)
         for X,Y in [(1000,1000),(3000,1000),(3000,2500),(1000,2500),(1000,1000)]:
             q=await S(X,Y); await pg.mouse.move(q['x'],q['y'],steps=2); await pg.mouse.click(q['x'],q['y']); await pg.wait_for_timeout(60)
         m=await Mo(); sl=m['found'][-1]; si=await pg.evaluate('id=>DNTTegn.foundation(id)',sl['id'])
         ok(sl['kind']=='slab' and sl.get('paths') and si['outer']==[2000,1500], f"såle tegnet på frihånd med musa: {si}")
+        await pg.evaluate("DNTTegn.snap({hjorne:1,midt:1,vegg:1,linje:1})")
         # skrevne lengder i frihånd (stripemur): klikk start, pek østover, skriv 2500 Enter, Enter avslutter
         await pg.click('#props [data-a=newfound]'); await pg.select_option('#props select[data-f=kind]','stripe'); await pg.wait_for_timeout(50)
         q=await S(1000,3500); await pg.mouse.move(q['x'],q['y'],steps=2); await pg.mouse.click(q['x'],q['y']); q2=await S(2000,3500); await pg.mouse.move(q2['x'],q2['y'],steps=3)

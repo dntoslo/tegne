@@ -57,7 +57,7 @@ function fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.
  M.walls.forEach(w=>{add(w.a);add(w.b)});M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(add));M.posts.forEach(add);M.texts.forEach(add);M.dims.forEach(d=>{if(d.kind==='lin'){const g=linGeom(d);add(g.e1);add(g.e2)}});
  if(U&&U.on)for(let j=0;j<U.pts.length;j+=2)add({x:U.pts[j],y:U.pts[j+1]});
  if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
- view.s=Math.min(CW/w,CH/h)*0.85;view.ox=CW/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
+ const L=CW>500?90:0;view.s=Math.min((CW-L)/w,CH/h)*0.85;view.ox=(CW+L)/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
 
 /* ================= IFC4-eksport ================= */
 function ifcGuid(){const c='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$',b=crypto.getRandomValues(new Uint8Array(16));let n=0n;for(const x of b)n=(n<<8n)|BigInt(x);let s='';for(let i=0;i<22;i++){s=c[Number(n%64n)]+s;n/=64n}return s}
@@ -132,7 +132,8 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
 
 /* ================= Filer: lagres lokalt på PC-en ================= */
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2800)}
+// lange meldinger står lenger
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),ms||Math.min(7000,Math.max(2800,String(m).length*45)))}
 function showText(title,text){$('#dlgT').textContent=title;$('#dlgTx').value=text;$('#dlg').style.display='flex'}
 $('#dlgClose').onclick=()=>$('#dlg').style.display='none';$('#dlgCopy').onclick=()=>{navigator.clipboard.writeText($('#dlgTx').value).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'))};
 function fileData(){const out=clone(M);if(U)out.underlay={name:U.name,k:U.k,alpha:U.alpha,dxf:U.raw||null};return JSON.stringify(out,null,1)}
@@ -144,7 +145,9 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){}
  showText('Lagring er sperret her. Kopier innholdet og lagre det som '+name,data);return false}
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
-function loadModel(d,handle){const ul=d.underlay;delete d.underlay;hist.push(clone(M));fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
+ // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
+ setTool('select');if(drag){drag=null}if(txSnap)cancelTx();hist.push(clone(M));fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
@@ -158,14 +161,16 @@ $('#bIfc').onclick=async()=>{closeMenu();const s=toIFC();if(await writeFile(M.na
 $('#bNew').onclick=()=>{closeMenu();loadModel(emptyModel());toast('Nytt blankt prosjekt. Angre (Ctrl+Z) henter tilbake det forrige.')};
 $('#bExample').onclick=()=>{closeMenu();if(!EXAMPLE){toast('Eksempelet mangler i denne versjonen');return}loadModel(clone(EXAMPLE));toast('Åpnet eksempel: '+EXAMPLE.name)};
 $('#bExample2').onclick=()=>{closeMenu();loadModel(clone(EXAMPLE_UTEBOD));toast('Åpnet eksempel: Utebod')};
-$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bFit').onclick=fit;
+// knappene slipper fokus, så mellomrom og Enter ikke trykker dem en gang til
+$('#bUndo').onclick=e=>{e.currentTarget.blur();undo()};$('#bRedo').onclick=e=>{e.currentTarget.blur();redo()};$('#bFit').onclick=e=>{e.currentTarget.blur();sheetOn?sheetFit():fit()};
 $('#bRun').onclick=()=>{try{let c=JSON.parse($('#cmdIn').value);if(!Array.isArray(c))c=[c];c.forEach(x=>run(x.cmd,x.args||{}));toast(c.length+' kommando(er) kjørt');fit()}catch(e){toast(e.message)}};
 $('#bCopyLog').onclick=()=>showText('Kommandologg',JSON.stringify(LOG,null,1));
 document.addEventListener('pointerdown',e=>{if(!$('#fileMenu').contains(e.target))closeMenu()});
 
 /* ================= API for Claude og testing ================= */
-window.DNTTegn={run,commands:Object.keys(CMD),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
- load:d=>loadModel(clone(d)),roomAt:(x,y)=>{const g=regionAt({x,y}),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+window.DNTTegn={run:(c,a)=>{apiTouch++;return run(c,a)},commands:Object.keys(CMD),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
+ load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y)=>{const g=regionAt({x,y}),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+ mainView:v=>{if(v)setMainView(v);return mainView},snap:o=>{if(o)setSnap(o);return{...SNAP}},
  _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
 
 /* ================= Oppstart ================= */

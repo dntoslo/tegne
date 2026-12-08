@@ -5,7 +5,7 @@
  Bare deklarasjoner her: filen lastes før 02_core.js. */
 const CLAD={ingen:{name:'Ingen'},liggende:{name:'Liggende kledning',w:150},staaende:{name:'Stående dobbelfals',w:200},
  tommermann:{name:'Tømmermannskledning',w:200},laft:{name:'Laft',w:200},plater:{name:'Plater',w:1200},puss:{name:'Pusset mur'}};
-const CLAD_TYPE_DEF={yv:'liggende',lv:'laft',iv:'ingen',gm:'puss'};
+const CLAD_TYPE_DEF={yv:'liggende',lv:'laft',iv:'ingen',gm:'puss',lg:'staaende'};
 const cladOf=w=>w.clad||T(w).clad||'ingen';
 const cladW=w=>+(T(w).cladW||CLAD[cladOf(w)]?.w||150);
 // Skjæring mellom en rett strek (x = c eller z = c) og ringer (even-odd): gir intervallene som ligger inne i flaten

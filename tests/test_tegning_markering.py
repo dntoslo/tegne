@@ -74,7 +74,7 @@ async def main():
         await pg.evaluate("ids=>DNTTegn.run('moveSelection',{ids,dx:500,dy:0})", [w2['id']])
         m=await Mo(); ok(abs(m['roofs'][0]['rect']['L']-L0-500)<1, f"tak fulgte veggen: L {L0} -> {m['roofs'][0]['rect']['L']}")
         # 6) rotere gruppe 90 grader med Q, gjentak med 45
-        await pg.keyboard.press(' '); await pg.keyboard.press('Control+a')
+        await pg.keyboard.press('v'); await pg.keyboard.press('Control+a')   # V: tilbake til planen (mellomrom blir i takvisningen)
         n_all=len(await pg.evaluate('DNTTegn.selection()'))
         await pg.keyboard.press('q'); await click(0,0); await click(3000,0); s=await S(0,3000); await pg.mouse.move(s['x'],s['y'],steps=5)
         await pg.keyboard.type('90'); await pg.keyboard.press('Enter')
