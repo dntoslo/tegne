@@ -694,6 +694,22 @@ $('#bPlanDxf').onclick=async()=>{closeMenu();if(await writeFile(M.name+' plan.dx
 Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF:()=>toDXF(),planDXF,showSheets,example:()=>clone(EXAMPLE),
  // level(id): bytt etasje som vises og tegnes i (nye elementer havner der). Uten id: gir etasjen som vises.
  level:id=>{if(id)setLevel(id);return curLvl},levels:()=>clone(M.levels),
+ // Til MCP-serveren: meldingen fra siste kommando, angre og gjør om, flere kommandoer som ett angresteg, filinnhold og oversikt
+ _feedback:o=>Object.assign(FEEDBACK,o),
+ // busy(): melding når brukeren holder på med noe i vinduet (flytting, draging, veggkjede, frihånd, mål, påtegning), ellers ''.
+ // MCP-serveren venter med kommandoer da, så Esc eller angre hos brukeren ikke tar med seg det Claude gjorde.
+ busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',note:()=>cmdNote,blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
+ batch:list=>{apiTouch++;const snap=clone(M);cmdNote='';const out=[];let i=0;
+  try{for(;i<list.length;i++){const s=list[i];if(!CMD[s.cmd])throw new Error('Ukjent kommando: '+s.cmd);out.push(CMD[s.cmd](s.args||{})??null)}}
+  catch(e){M=snap;changed();throw new Error(`Steg ${i+1} (${list[i]&&list[i].cmd}): ${e.message}. Ingenting er endret.`)}
+  syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;list.forEach(s=>logCmd(s.cmd,s.args||{}))}lastOp=null;changed();if(cmdNote)toast(cmdNote,5000);return out},
+ summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
+   return{id:l.id,name:l.name,z:l.z,walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
+    rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
+    roofs:on('roofs').length,slabs:on('slabs').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
+  const xs=M.walls.flatMap(w=>[w.a.x,w.b.x]),ys=M.walls.flatMap(w=>[w.a.y,w.b.y]);
+  return{name:M.name,levels:per,found:M.found.length,shown:curLvl,view:mainView,box:xs.length?{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}:null,
+   types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
  slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const o=slabSolids(s)[0];return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(ringArea(o.outer)/1e6*100)/100}:null},
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};

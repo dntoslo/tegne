@@ -1,0 +1,1 @@
+"""DNT Tegn MCP-server."""

@@ -108,6 +108,11 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 #txEd input{min-width:120px;color:var(--ink)}
 #dlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
 #dlg>div{background:var(--panel);padding:16px;border-radius:8px;width:min(640px,92vw)}
+#fbDlg{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
+#fbDlg>div{background:var(--panel);padding:16px;border-radius:8px;width:min(560px,92vw);display:flex;flex-direction:column;gap:8px}
+#fbDlg label{display:flex;flex-direction:column;gap:3px;font-size:13px}#fbDlg label.row{flex-direction:row;align-items:center;gap:6px}
+#fbDlg textarea{min-height:140px}#fbDlg details{font-size:12px;color:var(--mute)}#fbDlg pre{white-space:pre-wrap;max-height:140px;overflow:auto;margin:4px 0}
+#fbMsg{font-size:13px;min-height:1em}
 @media(max-width:1560px){header button kbd{display:none}}
 @media(max-width:1250px){#modes .lbl,#snapMenu .lbl{display:none}#modes button .ico{margin-right:0}}
 @media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,60vh) auto}body{overflow:auto}aside{border-left:0;border-top:1px solid var(--line)}}
@@ -152,6 +157,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <details class="menu" id="snapMenu"><summary title="Hva punktene fester seg til"><svg class="ico" viewBox="0 0 22 22"><path d="M5 3v8a6 6 0 0 0 12 0V3"/><path d="M5 7h4M13 7h4"/></svg><span class="lbl">Snapp</span><svg class="ico" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg></summary>
       <div class="menuList" id="snapList" style="left:auto;right:0"></div>
     </details>
+    <button id="bFeedback" title="Send forbedringsforslag, feil eller spørsmål om DNT Tegn"><svg class="ico" viewBox="0 0 22 22"><path d="M3 4h16v11H9l-4 4v-4H3z"/><path d="M7 8h8M7 11h5"/></svg><span class="lbl">Innspill</span></button>
     <a id="bHelp" href="hjelp/" target="_blank" rel="noopener" title="Bruksanvisning og tutorial (åpnes i ny fane)" style="color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;display:inline-flex;align-items:center;gap:4px"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M11 15.5v.2"/></svg><span class="lbl">Hjelp</span></a>
   </div>
 </header>
@@ -213,6 +219,14 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
   </aside>
 </main>
 <div id="toast"></div>
+<div id="fbDlg" role="dialog" aria-modal="true" aria-labelledby="fbT"><div><h2 id="fbT" style="margin:0">Innspill til DNT Tegn</h2>
+<label>Hva gjelder det?<select id="fbKind"><option value="forslag">Forbedringsforslag</option><option value="feil">Feil</option><option value="sporsmal">Spørsmål</option><option value="annet">Annet</option></select></label>
+<label>Beskriv det kort<textarea id="fbText" maxlength="4000" placeholder="Hva ville du gjøre, hva skjedde, og hva hadde du ventet?"></textarea></label>
+<label>Navn (valgfritt, så vi kan spørre deg)<input id="fbName" maxlength="100" autocomplete="name"></label>
+<label class="row"><input type="checkbox" id="fbModel">Legg ved tegningen (hjelper når noe ble feil i den, DXF-underlag sendes ikke)</label>
+<details><summary>Dette sendes med automatisk</summary><pre id="fbCtx"></pre>Ingen e-postadresse eller IP-adresse lagres.</details>
+<div id="fbMsg" role="status"></div>
+<div class="btns"><button id="fbSend">Send</button><button id="fbCopy">Kopier tekst</button><button id="fbCancel">Avbryt</button></div></div></div>
 <div id="dlg"><div><h2 id="dlgT"></h2><textarea id="dlgTx" readonly style="min-height:220px"></textarea><div class="btns"><button id="dlgCopy">Kopier</button><button id="dlgClose">Lukk</button></div></div></div>
 <input type="file" id="fOpen" accept=".json,application/json" hidden>
 <input type="file" id="fDxf" accept=".dxf" hidden>

@@ -229,7 +229,10 @@ const CMD={
   if(p.hand)o.hand=p.hand;if(p.kind){o.kind=p.kind;migrate({openings:[o]})}
   if(p.win){o.win=Object.assign({},WIN_DEF,o.win||{},p.win);for(const k of['sashes','mx','my','frame'])o.win[k]=Math.max(0,+o.win[k]);o.win.sashes=Math.max(1,Math.min(6,Math.round(o.win.sashes)))}
   if(p.door)o.door=Object.assign({style:'tett'},o.door||{},p.door);clampOpenings(W(o.wall))},
- addDim(m){const d={id:uid('m'),...clone(m),lvl:newLvl(m.lvl)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
+ addDim(m){const d={id:uid('m'),...clone(m),lvl:newLvl(m.lvl)};need(d.kind==='lin'||d.kind==='ang','kind må være lin eller ang');
+  // målepunktene må finnes (ellers kan ikke planen tegnes): p1 og p2, og c for vinkelmål
+  for(const k of d.kind==='ang'?['c','p1','p2']:['p1','p2']){need(d[k]&&typeof d[k]==='object',`Målet mangler punktet ${k} ({x, y})`);let q=null;try{q=RP(d[k])}catch(e){}need(q&&isFinite(q.x)&&isFinite(q.y),`Punktet ${k} i målet er ugyldig`)}
+  if(d.kind==='lin'){d.mode=d.mode||'a';d.off=num(d.off,500)}M.dims.push(d);return d.id},
  updateDim({id,off,mode,r}){const d=need(DIM(id),'Fant ikke mål '+id);if(off!=null)d.off=+off;if(mode)d.mode=mode;if(r!=null)d.r=+r},
  setDimValue({id,value}){const m=need(DIM(id),'Fant ikke mål '+id);value=+value;need(isFinite(value)&&value>0,'Ugyldig målverdi');
   if(m.kind==='lin'){const g=linGeom(m),sg=V.dot(V.sub(g.p2,g.p1),g.d)>=0?1:-1,v=V.mul(g.d,sg*(value-g.val)),r1_=m.p1.ref,r2_=m.p2.ref;

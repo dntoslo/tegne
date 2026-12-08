@@ -44,7 +44,7 @@ function propsSoon(){const a=document.activeElement;if(a&&a!==document.body&&$('
 addEventListener('focusout',e=>{if(propsStale&&$('#props').contains(e.target))propsLater()},true);
 addEventListener('pointerdown',e=>{if($('#props').contains(e.target))propsPtr=true},true);
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>{if(!propsPtr)return;propsPtr=false;propsLater()},true);
-addEventListener('keydown',e=>{const t=document.activeElement;if(!t||t===document.body||t.closest('#txEd,#dlg'))return;
+addEventListener('keydown',e=>{const t=document.activeElement;if(!t||t===document.body||t.closest('#txEd,#dlg,#fbDlg'))return;
  const halt=()=>{e.preventDefault();e.stopImmediatePropagation()};
  // Enter på en knapp med fokus (Tab dit) trykker knappen, og går ikke til hurtigtastene (som ellers avslutter veggkjeden eller svelges på arket)
  if(t.tagName==='BUTTON'&&e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.stopImmediatePropagation();return}

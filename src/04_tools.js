@@ -520,7 +520,7 @@ function selectAllInView(){if(sheetOn){SEL=M.annots.map(n=>n.id);renderProps();p
  if(fdraw||chain||act||dimSt)return;const v=mainView;
  const L=v==='found'?M.found:v==='slab'?here('slabs'):v==='roof'?[...here('roofs'),...postsOn(curLvl)]:[...Object.values(LISTS).filter(l=>!['annots','slabs','found','posts'].includes(l)).flatMap(l=>M[l].filter(onLvl)),...postsOn(curLvl)];
  if((v==='plan'||v==='roof')&&tool!=='select')setTool('select');SEL=L.map(x=>x.id);changed(false)}
-const dlgOpen=()=>$('#dlg').style.display==='flex';
+const dlgOpen=()=>$('#dlg').style.display==='flex'||fbOpen();
 addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.metaKey,K=e.key.toLowerCase();
  // vinduet med tekst (IFC, logg) og menyene: Esc lukker, og tastene går ikke til verktøyene bak
  if(dlgOpen()){if(e.key==='Escape'){e.preventDefault();$('#dlg').style.display='none'}return}

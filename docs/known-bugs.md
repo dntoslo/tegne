@@ -54,6 +54,25 @@ U og takknappen gjelder bare det største bygget. Andre bygg får fundament, dek
 | 25 | `setType {key:'lg', ext:true}` gir en type som lukker et bygg, men ikke et rom. | API. | Lav (bare API) | Avvis `ext` på en skjermtype, eller sett `skjerm` til false. |
 | 26 | Velges levegg-typen i panelet for en vegg som deler to rom, slås rommene sammen og det ene navnet forsvinner. Tab på en valgt vegg hopper derfor over typen. | Hus med innervegg og to navngitte rom, velg lg i panelet. | Lav | La `syncRooms` huske navn, funksjon og nummer når et område slås sammen og deles igjen. |
 
+## MCP-server og innspillknappen (kontrollrunde 8. desember 2026)
+
+Rettet i samme runde (kritisk): `addDim` med `a`/`b` i stedet for `p1`/`p2` gjorde at planen ikke kunne tegnes (api.md var feil, og kommandoen avviser nå mål uten punkter), Claude kunne endre modellen midt i en flytting eller veggkjede hos brukeren (`DNTTegn.busy()`, MCP-serveren venter), siden ble stående uten DNT Tegn etter mislykket lasting, filstien med Windows-brukernavnet og DXF-underlaget ble sendt med innspill, og Supabase-tabellen tok imot rader på nesten 2 MB uten tak på antall (nå 300 kB, 30 i timen, 200 i døgnet).
+
+| # | Feil | Gjenskaping | Alvor | Forslag |
+|---|------|-------------|-------|---------|
+| 27 | Feil som ikke er `ToolError` (fil låst av Acrobat eller OneDrive, skjermbilde som feiler), blir bare «Error executing tool …» uten årsak. | Ha PDF-en åpen i Acrobat og eksporter på nytt. | Middels | Fang `OSError` i `dnt_tegn_lagre` og `dnt_tegn_eksporter` og gi `ToolError` med sti og årsak. Send `evaluate` i skjermbildet gjennom samme feilbehandling som `js()`. |
+| 28 | Edge-vinduet lukkes når MCP-serveren stopper (Claude startes på nytt). Arbeidet ligger da bare i utkastet i MCP-profilen og kommer tilbake neste gang. | Tegn for hånd i vinduet og start Claude Desktop på nytt. | Middels | Beskriv det i README (lagre til fil først), eller start Edge som egen prosess og koble til med `connect_over_cdp`. |
+| 29 | `dnt_tegn_apne` godtar enhver JSON-fil og erstatter tegningen uten advarsel om ulagrede endringer. | `dnt_tegn_apne('pakke.json')`. | Lav | Avvis data uten `walls` og `types` (som `openModel`), og lagre en kopi `forrige.dnt.json` før åpning. |
+| 30 | `dnt_tegn_angre` melder antallet som ble bedt om, ikke antallet som faktisk ble angret. | `dnt_tegn_angre(antall=50)` med ett angresteg. | Lav | Les `hist.length` før og etter hvert steg, og stopp når den ikke endres. |
+| 31 | `dnt_tegn_js` velger funksjonskropp ut fra ordet `return`, så et uttrykk med `return` inne i en pilfunksjon gir `null`. | `DNTTegn.levels().map(l=>{return l.id})`. | Lav | Prøv som uttrykk først, og som funksjonskropp ved `SyntaxError`. |
+| 32 | Relative stier lagres i `%USERPROFILE%\Documents`, ikke i Dokumenter-mappen når den er flyttet til OneDrive. | PC med Known Folder Move. | Lav | Hent mappen med `SHGetKnownFolderPath(FOLDERID_Documents)`. |
+| 33 | `dnt_tegn_etasje` med ukjent id eller etasjenavnet gjør ingenting og melder ikke feil. | `dnt_tegn_etasje('2. etasje')`. | Lav | Gi `ToolError` når id-en ikke finnes, og godta navnet. |
+| 34 | Ctrl+Enter i innspillskjemaet, eller Send etter Avbryt og ny åpning, kan sende samme innspill flere ganger mens det første er underveis. | Treg forbindelse, Ctrl+Enter tre ganger. | Lav | Flagg `fbBusy` i `sendFeedback`. |
+| 35 | Esc lukker ikke innspillskjemaet når fokus står på body (etter klikk på overskriften). | Klikk på overskriften i skjemaet og trykk Esc. | Lav | La Esc-grenen i 04 lukke skjemaet med `closeFeedback()` når `fbOpen()`. |
+| 36 | Ctrl+S, Ctrl+O og Ctrl+P i innspillskjemaet åpner nettleserens egne vinduer. | Ctrl+S i tekstfeltet. | Lav | `preventDefault` for disse i lytteren på `#fbDlg`. |
+| 37 | Chrome rapporteres som Safari i konteksten til innspill. | Send innspill fra Chrome. | Lav | Velg Edg, Firefox, Chrome, Safari i fast rekkefølge. |
+| 38 | Over 4000 tegn der tegn nr. 4000 er halve emojien, avvises hele innspillet av Postgres. | Lang tekst med emoji på grensen. | Lav | Kutt på kodepunkter: `Array.from(tekst).slice(0,4000).join('')`. |
+
 ## Andre kjente begrensninger
 
 Se «Kjente begrensninger» i `CLAUDE.md` (trapper, åpninger i dekker, terreng, IFC-import, DXF R12 uten strektykkelser, romtekster i små rom).
