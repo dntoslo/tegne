@@ -405,7 +405,7 @@ function cycleSel(one,dir){const e=one.e,id=e.id,say=t=>toast(t+' (Tab for neste
   case'open':if(e.kind==='door'){v=nextOf(Object.keys(DOOR_STYLES),e.door?.style||'tett',dir);run('updateOpening',{id,door:{style:v}});say(DOOR_STYLES[v]);return true}
    {const cur=WIN_PRESETS.findIndex(p=>Object.entries(p.win).every(([k,x])=>e.win&&e.win[k]===x)),i=(((cur<0?(dir>0?-1:0):cur)+dir)%WIN_PRESETS.length+WIN_PRESETS.length)%WIN_PRESETS.length;
     run('updateOpening',{id,win:clone(WIN_PRESETS[i].win)});say(WIN_PRESETS[i].name);return true}
-  case'roof':v=nextOf(Object.keys(ROOF_KINDS),e.kind,dir);run('updateRoof',{id,kind:v});say(ROOF_KINDS[v]);return true;
+  case'roof':v=nextOf(Object.keys(ROOF_KINDS),e.kind,dir);run('updateRoof',{id,kind:v});say(ROOF_KINDS[v]+(cmdNote?'. '+cmdNote.replace(/[.\s]+$/,''):''));return true;
   case'slab':v=nextOf(Object.keys(SLAB_KINDS),e.kind,dir);run('updateSlab',{id,kind:v});say(SLAB_KINDS[v]);return true;
   case'found':if(isFree(e)&&e.kind==='stripe'&&e.paths.every(p=>p.length<3)){toast('En stripemur med to punkter kan ikke bli en annen type. Tegn den på nytt på frihånd.');return true}
    v=nextOf(Object.keys(FOUND_KINDS),e.kind,dir);run('updateFound',{id,kind:v});say(FOUND_KINDS[v]);return true;

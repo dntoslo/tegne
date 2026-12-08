@@ -634,6 +634,22 @@ BRA etter NS 3940, som er neste punkt på prioriteringslista, bør komme etter f
 11. Skal arket vise tekst ved trappen, for eksempel «13 opptr. 181/260»?
 12. Skal rekkverk rundt trappeåpningen tegnes automatisk på de frie kantene?
 
+### Svar fra JLo 8. desember 2026
+
+1. Ja: E for Trapp og H for Utsparing (godtatt med resten av anbefalingene).
+2. Regelprofil `generell` (0,90 m bredde og 2,1 m fri høyde) som standard, én innstilling per prosjekt som kan overstyres per trapp.
+3. Pilen peker alltid opp trappen, med «OPP» i nedre og «NED» i øvre etasje.
+4. Plansnittet ligger 1,2 m over gulvet.
+5. Trinn over plansnittet vises stiplet, med skrå bruddlinje.
+6. Standard trappebredde 900 mm (følger profilen `generell`).
+7. 50 mm klaring rundt pipe er godtatt.
+8. Trappen lager hullet i dekket automatisk.
+9. og 10. Etter rett trapp kommer stige eller bratt trapp til hems, trapp med repos (90° og 180°) og utvendig trapp med plattform. Svingt trapp kommer senere.
+11. Ja, tekst ved trappen på arket, for eksempel «13 opptr. 181/260».
+12. Rekkverk rundt trappeåpningen lages ikke nå (føres på forbedringslisten).
+
+Hull inne i dekket skal kunne endres med de samme grepene som kantene på dekket (dra hjørner og kanter, legge til hjørner).
+
 ## 15. Kilder
 
 - DiBK: [§ 12-14. Trapp, byggteknisk forskrift med veiledning](https://dibk.no/regelverk/byggteknisk-forskrift-tek17/12/iii/12-14/), lest som DiBKs utskrift datert 30.09.2021 (versjonen fra 01.10.2020). Terminologien følger NS-EN 14076:2013. SINTEF Byggforsk 324.301, som DiBK viser til, er ikke lest.

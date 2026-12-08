@@ -65,7 +65,7 @@ async def main():
         await fresh(); L=await ring(L_PTS)
         r1=await wing((125,3000),(11875,3000)); r2=await wing((9000,11875),(9000,3000))
         A=await RF(r1); B=await RF(r2); m=await Mo()
-        ok(A['ends']=={'a':'vegg','b':'vegg'} and B['ends']=={'a':'vegg','b':'inne'}, f"L: endene {A['ends']} {B['ends']}")
+        ok(A['at']=={'a':'vegg','b':'vegg'} and B['at']=={'a':'vegg','b':'inne'} and A['ends']=={'a':'gavl','b':'gavl'} and B['ends']=={'a':'gavl','b':'inne'}, f"L: endene {A['at']} {B['at']} {A['ends']} {B['ends']}")
         ok(A['frame']['W']==6000 and B['frame']['W']==6000 and near(A['frame']['top'],B['frame']['top']), f"L: bredde og mønehøyde {A['frame']} {B['frame']}")
         ok(B['frame']['ridge']['b']['y']==3000, f"L: fløyens møne forlenget til hovedmønet {B['frame']['ridge']}")
         K=lines(A,'kil'); KB=lines(B,'kil')
@@ -232,7 +232,7 @@ async def main():
         rh=await R('addRoof',{'kind':'gable','pitch':27,'ridge':{'a':{'x':125,'y':3000},'b':{'x':11875,'y':3000}}})
         rb=await R('addRoof',{'kind':'gable','pitch':27,'ridge':{'a':{'x':15875,'y':3000},'b':{'x':11875,'y':3000}}})
         A=await RF(rh); B=await RF(rb)
-        ok(near(A['frame']['ridge']['b']['x'],12000) and A['ends']=={'a':'vegg','b':'vegg'} and B['area']>20, f"bod inntil gavlen: hovedtaket {A['frame']['ridge']} {A['ends']}, boden {B['area']} m2")
+        ok(near(A['frame']['ridge']['b']['x'],12000) and A['at']=={'a':'vegg','b':'vegg'} and B['area']>20, f"bod inntil gavlen: hovedtaket {A['frame']['ridge']} {A['at']}, boden {B['area']} m2")
         # F3: tykkere fløy med slakere vinkel gir ikke hull i innerhjørnet
         for nm,P,rr,kw in (('L',L_PTS,((125,3000),(11875,3000),(9000,11875),(9000,3000)),{'pitch':20,'thick':400}),
                            ('smalt L',[(125,125),(11875,125),(11875,11875),(8125,11875),(8125,5875),(125,5875)],((125,3000),(11875,3000),(10000,11875),(10000,3000)),{'thick':400})):
@@ -263,10 +263,10 @@ async def main():
         # F4 og F18: ny etasje over flytter fløyene opp og fester mønet til de kopierte veggene
         await fresh(); L=await ring(L_PTS); r1=await wing((125,3000),(11875,3000)); r2=await wing((9000,11875),(9000,3000))
         await R('addLevel',{'copyWalls':1,'slab':1}); m=await Mo(); l2=(await pg.evaluate('DNTTegn.levels()'))[1]['id']; w2={w['id'] for w in m['walls'] if w['lvl']==l2}
-        refs=[r['ridge'][e]['ref']['wm'] for r in m['roofs'] for e in ('a','b') if r['ridge'][e].get('ref')]
+        refs=[r['ridge'][e]['ref'].get('wm') or r['ridge'][e]['ref'].get('wl') for r in m['roofs'] for e in ('a','b') if r['ridge'][e].get('ref')]
         ok(refs and all(x in w2 for x in refs) and all(r['lvl']==l2 for r in m['roofs']), f'ny etasje: mønet er festet til veggene i 2. etasje {refs}')
         g2=[w for w in m['walls'] if w['lvl']==l2 and near(w['a']['y'],11875) and near(w['b']['y'],11875)][0]
-        await R('moveSelection',{'ids':[g2['id']],'dx':0,'dy':1000}); B=await RF(r2); ok(near(B['frame']['L'],10000) and B['ends']['a']=='vegg', f"gavlveggen i 2. etasje flyttes: fløyen følger {B['frame']['L']} {B['ends']}")
+        await R('moveSelection',{'ids':[g2['id']],'dx':0,'dy':1000}); B=await RF(r2); ok(near(B['frame']['L'],10000) and B['at']['a']=='vegg', f"gavlveggen i 2. etasje flyttes: fløyen følger {B['frame']['L']} {B['at']}")
         await pg.evaluate('DNTTegn.undo()'); await R('moveSelection',{'ids':[L[2]],'dx':0,'dy':1000}); B=await RF(r2)
         ok(near(B['frame']['L'],9000), f"gavlveggen i 1. etasje flyttes: fløyen i 2. etasje står i ro {B['frame']['L']}")
         # F23: sletting av etasjen med en fløy gir ikke meldingen om bredden
@@ -323,7 +323,7 @@ async def main():
         await key(' '); t=await toast(); ok(await pg.evaluate('DNTTegn.busy()')=='' and 'forkastet' in t, f'mellomrom forkaster mønelinjen med melding: {t}')
         await fresh(); await ring(L_PTS); await fit(); await key('r'); await ridge_on()
         await pg.evaluate("DNTTegn.snap({midt:0})"); await clk(125,3040); await clk(11875,3040); await key('Enter'); m=await Mo(); w=m['roofs'][-1]
-        ok(len(m['roofs'])==1 and not w['ridge']['a'].get('ref') and not w['ridge']['b'].get('ref') and near(w['ridge']['a']['y'],3040,10), f"uten festing til midtpunkt festes ikke punktet til veggen {w['ridge']}")
+        ok(len(m['roofs'])==1 and not w['ridge']['a'].get('ref',{}).get('wm') and not w['ridge']['b'].get('ref',{}).get('wm') and near(w['ridge']['a']['y'],3040,10), f"uten festing til midtpunkt festes ikke punktet til midtpunktet av veggen (men følger gavlveggen, ref wl) {w['ridge']}")
         await pg.evaluate("DNTTegn.snap({midt:1})"); await pg.evaluate('DNTTegn.undo()')
         # S på en valgt fløy med pulttak snur høy side fram og tilbake
         await clk(2000,11000); await clk(2000,7000); await clk(3000,9000); m=await Mo(); sid=m['roofs'][-1]['id']

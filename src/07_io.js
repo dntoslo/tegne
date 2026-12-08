@@ -106,10 +106,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0),RS=SO(r),rz=-RS.z,cg=roofCutOf(r);
   // en fløy som er skåret mot andre fløyer, får flatene som IfcFacetedBrep (samme flater som i 3D). Ellers ekstrudering som før.
   const rpl=cg?place(RS.pl,pt(0,0,rz),Z,X):place(RS.pl,pt(P0.x,P0.y,rz),ax,rf),rsh=cg?brep(roofFaces3(cg)):shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2));
-  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${rpl},${rsh},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);RS.c.push(roof);
+  const hip=F.va||F.vb,roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°')+(hip?' med valm':''))},$,$,${rpl},${rsh},$,${hip?'.HIP_ROOF.':r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);RS.c.push(roof);
   pset([roof],'Pset_RoofCommon',[['IsExternal',B(true)],['Reference',`IFCIDENTIFIER(${ifcStr(ROOF_MATS[r.mat]?.name||'Tak')})`]]);
   const gables=[];
-  if(S.gable)for(const end of[false,true]){if(cg&&!freeEnds(r,F)[end?1:0])continue;const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(RS.pl,pt(Pg.x,Pg.y,rz),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
+  if(S.gable)for(const end of[false,true]){if(cg&&!gableEnds(r,F)[end?1:0])continue;const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(RS.pl,pt(Pg.x,Pg.y,rz),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
   if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(RS.pl,pt(Ph.x,Ph.y,rz),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
   if(gables.length){RS.c.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
  for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(SO(p).pl,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));

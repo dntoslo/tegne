@@ -20,7 +20,7 @@ Utenfor planen:
 - Sperrer og åser.
 - Tak som går over flere etasjer i samme objekt.
 
-Valm og halvvalm på endene av en fløy kommer i fase 3 (avsnitt 12).
+Valm og halvvalm på endene av en fløy kom i fase 3 (avsnitt 12). Valm ble flyttet fram og laget 8. desember 2026, både på fløyer og på vanlige saltak (`ends`, se avsnitt 12). Halvvalm gjenstår.
 
 ## 2. Valg av løsning
 
@@ -97,7 +97,7 @@ Alle feltene er valgfrie. Et tak uten `ridge` er et vanlig tak som i dag.
 { id:'r7', kind:'gable'|'shed'|'flat', lvl, pitch, over:{eave,g1,g2}, thick, mat, hi, autoH, eaveH,
   ridge:{a:{x,y,ref?}, b:{x,y,ref?}},   // ny: tegnet mønelinje (pulttak og flatt tak: lengdeaksen)
   w:6400,                               // ny: fast bredde mellom raftene, ytterkant vegg, uten utstikk
-  ends:{a:'gavl'|'valm'|'halvvalm', b:...}, // ny i fase 3, standard gavl
+  ends:{a:'gavl'|'valm', b:...},       // valm laget 8. desember 2026, standard gavl, halvvalm gjenstår
   walls, ang, rect }                    // cache: settes av roofFrame når ridge finnes
 ```
 
@@ -165,7 +165,7 @@ Ny fil `src/0297_roof.js` med bare funksjonsdeklarasjoner, slik som 028 og 0295.
 For fløy k er `top_k(x,y)` den laveste av takplanene på oversiden innenfor omrisset `E_k` (rammen med utstikk). `bot_k` er det samme for undersiden:
 - saltak: to plan
 - pulttak og flatt tak: ett plan
-- valm i fase 3: ett plan til per valmende
+- valm (laget 8. desember 2026): ett plan til per valmende
 - halvvalm: valmplanet forskjøvet til å starte i høyden `h` på gavlen
 
 Hver takflate f har et konvekst område `R_f` der planet er lavest. Formelen er den samme som `roofSection` i dag, så en uskåret fløy gir nøyaktig dagens tverrsnitt.
@@ -356,7 +356,7 @@ Tastene følger de felles reglene fra 4. desember 2026:
 - Tekking klippet, koter og materialtekster.
 
 **Fase 3. Valm, halvvalm og forslag (cirka 3 dager)**
-- `ends` med ekstra plan per ende, også i 3D, ark og IFC.
+- `ends` med ekstra plan per ende, også i 3D, ark og IFC. Valm er laget 8. desember 2026, flyttet fram fra fase 3 etter ønske fra JLo (L-huset hans). Det gjelder fløyer og vanlige saltak: `ends:{a,b}` med gavl eller valm, valmflaten med samme vinkel som sidene og raftet rundt enden, grater (`grat`), flater i samme plan fra to fløyer uten strek mellom seg (sømmer), endeveggen under valmen uten gavltrekant, tekking på valmflatene, IFC `HIP_ROOF` med brep, og lister i panelet. Test i `tests/test_valm.py`. Halvvalm gjenstår.
 - Automatisk forslag til fløyer når man klikker eller trykker U på et hus som ikke er rektangulært. Rettvinklet fotavtrykk deles langs den lengste veggen, og fløyene får gavl på endene.
 
 **Fase 4. IFC-aggregat og pynt (cirka 2 til 3 dager)**
@@ -396,6 +396,8 @@ Sum: cirka 14 til 17 dager. Erfaringen fra testrundene tilsier at man bør regne
 4. Ja til begge: takopplett lages automatisk, ark i flukt tegnes med en delt fasadevegg.
 5. Ikke besvart, anbefalingen følges: én `IfcRoof` per fløy i fase 1.
 6. Rett i `main` nå (ikke egen gren). Arbeidet starter med fase 1.
+
+Svar 8. desember 2026, senere samme dag: av det som gjenstår av fase 2 og 3 skal sprang i veggtoppen og grep for å dra mønet lages nå. Arker og takopplett og forslag til fløyer ved U venter. Halvvalm skal ikke lages.
 
 ## 15. Kilder
 

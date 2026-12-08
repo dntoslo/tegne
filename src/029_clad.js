@@ -32,7 +32,9 @@ function roofTopEdges(r,S){return r.kind==='gable'?[[S.sec[5],S.sec[4]],[S.sec[4
 // Tekkingsstreker oppå taket
 function roofPatternSegs(r,mode){if(!mode||mode==='off')return[];const F=roofFrame(r),S=roofSection(r,F),u0=-F.g1,u1=F.L+F.g2,segs=[],cw=900;
  const inU=u=>mode!=='corner'||u<u0+cw||u>u1-cw;
- for(const[A,B]of roofTopEdges(r,S)){const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L<1)continue;
+ // skårne tak (fløyer og valm): stripene regnes fra raftet på begge sider, så de møtes i samme høyde ved grater og sømmer
+ const cg=roofCutOf(r),byN=[];let ei=0;
+ for(const E2 of roofTopEdges(r,S)){const[A,B]=cg&&ei===1?[E2[1],E2[0]]:E2,n0=segs.length,L=Math.hypot(B[0]-A[0],B[1]-A[1]);ei++;if(L<1)continue;
   const P=(u,dd)=>{const v=A[0]+(B[0]-A[0])*dd/L,z=A[1]+(B[1]-A[1])*dd/L+1,p=P2(F,u,v);return[p.x,p.y,z]};
   const along=(dd,ua=u0,ub=u1)=>{if(mode==='corner'){if(ua<u0+cw)segs.push([P(ua,dd),P(Math.min(ub,u0+cw),dd)]);if(ub>u1-cw)segs.push([P(Math.max(ua,u1-cw),dd),P(ub,dd)])}else segs.push([P(ua,dd),P(ub,dd)])};
   const fall=(u,da=0,db=L)=>{if(inU(u))segs.push([P(u,da),P(u,db)])};
@@ -40,9 +42,25 @@ function roofPatternSegs(r,mode){if(!mode||mode==='off')return[];const F=roofFra
   if(r.mat==='papp')for(let dd=900;dd<L-1;dd+=900)along(dd);
   if(r.mat==='stein'){for(let dd=350;dd<L-1;dd+=350)along(dd);for(let u=u0+300;u<u1-1;u+=300)fall(u)}
   if(r.mat==='skifer'){let k=0;for(let dd=0;dd<L-1;dd+=250,k++){if(dd>0)along(dd);for(let u=u0+(k%2?150:300);u<u1-1;u+=300)fall(u,dd,Math.min(L,dd+250))}}
-  if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let u=u0+(k%2?200:400);u<u1-1;u+=400)fall(u,dd,Math.min(L,dd+90))}}
+  if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let u=u0+(k%2?200:400);u<u1-1;u+=400)fall(u,dd,Math.min(L,dd+90))}
+  byN.push({n:ei,segs:segs.slice(n0)})}
  // fløy skåret mot andre fløyer: strekene klippes mot det som er igjen av flatene
- const cg=roofCutOf(r);return cg?clipSegsPlan(segs,cg.faces.map(f=>f.rings)):segs}
+ if(!cg)return segs;if(!(F.va||F.vb))return clipSegsPlan(segs,cg.faces.map(f=>f.rings));
+ // valm: hver takflate klippes mot sine egne områder, og valmflatene får eget mønster (langs raftet og fallet i enden)
+ if(F.va)byN.push({n:3,segs:valmPattern(r,F,3,mode)});if(F.vb)byN.push({n:4,segs:valmPattern(r,F,4,mode)});
+ return byN.flatMap(({n,segs})=>clipSegsPlan(segs,cg.faces.filter(f=>f.plane===n).map(f=>f.rings)))}
+// Tekkingsstreker på en valmflate (n = 3 ved u = 0, 4 ved u = L): x langs raftet i enden (v), dd langs takflaten fra raftet
+function valmPattern(r,F,n,mode){const a=(+r.pitch)*D2R,ca=Math.cos(a),t=Math.tan(a),th=(+r.thick)/ca,L=(F.W/2+F.eo)/ca,x0=-F.eo,x1=F.W+F.eo,cw=900,segs=[];
+ const P=(x,dd)=>{const b=dd*ca,p=n===3?P2(F,-F.eo+b,x):P2(F,F.L+F.eo-b,x);return[p.x,p.y,F.H+th+t*(b-F.eo)+1]};
+ const inX=x=>mode!=='corner'||x<x0+cw||x>x1-cw;
+ const along=dd=>{if(mode==='corner'){segs.push([P(x0,dd),P(Math.min(x1,x0+cw),dd)]);segs.push([P(Math.max(x0,x1-cw),dd),P(x1,dd)])}else segs.push([P(x0,dd),P(x1,dd)])};
+ const fall=(x,da=0,db=L)=>{if(inX(x))segs.push([P(x,da),P(x,db)])};
+ if(r.mat==='stal')for(let x=x0+300;x<x1-1;x+=300)fall(x);
+ if(r.mat==='papp')for(let dd=900;dd<L-1;dd+=900)along(dd);
+ if(r.mat==='stein'){for(let dd=350;dd<L-1;dd+=350)along(dd);for(let x=x0+300;x<x1-1;x+=300)fall(x)}
+ if(r.mat==='skifer'){let k=0;for(let dd=0;dd<L-1;dd+=250,k++){if(dd>0)along(dd);for(let x=x0+(k%2?150:300);x<x1-1;x+=300)fall(x,dd,Math.min(L,dd+250))}}
+ if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let x=x0+(k%2?200:400);x<x1-1;x+=400)fall(x,dd,Math.min(L,dd+90))}
+ return segs}
 // Klipp streker [[x,y,z],[x,y,z]] mot områder i plan (ringer med hull): delene som ligger inne i et område
 function clipSegsPlan(segs,areas){const out=[];for(const[a,b]of segs){const ts=[0,1],dx=b[0]-a[0],dy=b[1]-a[1];
   for(const rs of areas)for(const r of rs)for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],sx=q.x-p.x,sy=q.y-p.y,den=dx*sy-dy*sx;if(Math.abs(den)<1e-12)continue;

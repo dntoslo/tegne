@@ -51,9 +51,20 @@ function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.per
  for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
 // Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
-function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(r=>r.ridge);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(cutRoof);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+  // endeveggen under en valm er en raftvegg: overkanten i samme høyde som veggene langs raftet, uten gavltrekant
+  if((F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.2){const uc=V.dot(V.sub(V.mul(V.add(w.a,w.b),.5),F.o),F.u),tt=T(w).t+RIDGE_TOL,atA=F.va&&uc>=-tt&&uc<=tt,atB=F.vb&&uc>=F.L-tt&&uc<=F.L+tt;
+   if(atA||atB){const z0=F.H+tn*Math.max(0,atA?uc:F.L-uc);tops.push({z:()=>z0,brk:[]});if(!wing)break;continue}}
   const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
-  const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];tops.push({z:s=>zv(v0+dv*s),brk});
+  let brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];
+  // valm: undersiden av valmplanene kapper gavlen (et kort tak med valm i den andre enden, eller en endevegg som er dreid litt)
+  // (ikke veggene langs raftet: der ligger valmplanet over sideplanet)
+  if(r.kind==='gable'&&(F.va||F.vb)&&Math.abs(V.dot(d,F.u))<0.9){const u0=V.dot(V.sub(w.a,F.o),F.u),du=V.dot(d,F.u),uk=Math.abs(du)>1e-9?[0,F.L/2,F.L].map(uu=>(uu-u0)/du):[];
+   const cap=s=>{const uu=u0+du*s;return Math.min(F.va?F.H+tn*Math.max(0,uu):Infinity,F.vb?F.H+tn*Math.max(0,F.L-uu):Infinity)},g=s=>zv(v0+dv*s);
+   const bs=[...new Set([-5000,wlen(w)+5000,...brk,...uk])].sort((a,b)=>a-b),x=[];
+   for(let i=0;i+1<bs.length;i++){const fa=g(bs[i])-cap(bs[i]),fb=g(bs[i+1])-cap(bs[i+1]);if(fa*fb<0)x.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
+   brk=[...brk,...uk,...x];tops.push({z:s=>Math.min(g(s),cap(s)),brk})}
+  else tops.push({z:s=>zv(v0+dv*s),brk});
   // uten fløyer på veggen gjelder det første taket som før. Med fløyer: den høyeste undersiden blant takene som har veggen.
   if(!wing)break}
  if(tops.length<2)return tops[0]||null;
@@ -120,7 +131,7 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
   roofOutline(F).forEach(add);
   // fløy som er skåret mot andre fløyer: egne flater fra roofGeo
-  const cg=roofCutOf(r);if(cg){roofMesh3(cg,m,r.id);if(!(r.walls||[]).some(W)&&S.gable){const gm=mat(on?red:roofColorWall(r,F)),E=freeEnds(r,F);
+  const cg=roofCutOf(r);if(cg){roofMesh3(cg,m,r.id);if(!(r.walls||[]).some(W)&&S.gable){const gm=mat(on?red:roofColorWall(r,F)),E=gableEnds(r,F);
    for(const end of[false,true]){if(!E[end?1:0])continue;const tw=150,X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
     placeBasis(addMesh(new THREE.ExtrudeGeometry(new THREE.Shape(S.gable.map(([a,b])=>new THREE.Vector2(a/1000,b/1000))),{depth:tw/1000,bevelEnabled:false}),gm,r.id),X,Y,Z,M3(P2(F,end?F.L-tw:0,0),0))}}continue}
   const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
@@ -154,12 +165,13 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
  render3()}
 // Skåret fløy som ett nett: flatene trianguleres i sitt eget plan, med egne kantlinjer (bare kantene i flatene)
 function roofMesh3(g,m,id){const pos=[],L=[],seen=new Set(),kk=p=>p.map(v=>Math.round(v*10)).join(',');
- for(const f of roofFaces3(g)){const R=f.rings.filter(r=>r.length>=3);if(!R.length)continue;let nx=0,ny=0,nz=0;const o=R[0];
+ // sidene langs en søm (seam) ligger inne i taket: de er med i IFC, men ikke i 3D (ellers en mørk strek i sømmen)
+ for(const f of roofFaces3(g)){if(f.seam)continue;const R=f.rings.filter(r=>r.length>=3);if(!R.length)continue;let nx=0,ny=0,nz=0;const o=R[0];
   for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])}
   const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),pr=az>=ax&&az>=ay?p=>new THREE.Vector2(p[0],p[1]):ax>=ay?p=>new THREE.Vector2(p[1],p[2]):p=>new THREE.Vector2(p[0],p[2]);
   const flat=R.flat();let tri=[];try{tri=THREE.ShapeUtils.triangulateShape(R[0].map(pr),R.slice(1).map(h=>h.map(pr)))}catch(e){tri=[]}
   for(const t of tri)for(const i of t){const p=flat[i];if(p){const v=M3({x:p[0],y:p[1]},p[2]);pos.push(v.x,v.y,v.z)}}
-  for(const r of R)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],k1=kk(a),k2=kk(b),k=k1<k2?k1+'|'+k2:k2+'|'+k1;if(k1===k2||seen.has(k))continue;seen.add(k);
+  for(const r of R)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],k1=kk(a),k2=kk(b),k=k1<k2?k1+'|'+k2:k2+'|'+k1;if(k1===k2||seen.has(k))continue;seen.add(k);if(onSoft(a,b,g.soft))continue;
    const va=M3({x:a[0],y:a[1]},a[2]),vb=M3({x:b[0],y:b[1]},b[2]);L.push(va.x,va.y,va.z,vb.x,vb.y,vb.z)}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();
  const mm=m.side===THREE.DoubleSide?m:mat('#'+m.color.getHexString(),{side:THREE.DoubleSide}),mesh=addMesh(geo,mm,id,false);

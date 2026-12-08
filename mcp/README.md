@@ -12,7 +12,15 @@ Enklest: i DNT Tegn, velg **Fil → Koble Claude til DNT Tegn** og følg veiledn
 irm https://raw.githubusercontent.com/dntoslo/tegne/main/mcp/installer.ps1 | iex
 ```
 
-Skriptet ([installer.ps1](installer.ps1)) installerer MCP-serveren med [uv](https://docs.astral.sh/uv/) (det samme som SketchUp-MCP-en bruker, og det spør før uv installeres hvis det mangler), legger `dnt-tegn` inn i Claude Desktop-oppsettet og i Claude Code hvis det finnes. Andre MCP-servere blir stående, og oppsettet får en sikkerhetskopi (`.bak`). Kjør samme kommando igjen for å oppdatere. Start Claude Desktop på nytt etterpå.
+Skriptet ([installer.ps1](installer.ps1)) følger samme mønster som installasjonen av SketchUp MCP:
+
+1. Ber deg lukke Claude-appen (ellers kan appen skrive over oppsettet når den avsluttes).
+2. Installerer MCP-serveren med [uv](https://docs.astral.sh/uv/) og Python 3.12 (spør før uv installeres hvis det mangler, og prøver på nytt med Windows sine sertifikater på bedriftsnett).
+3. Legger `dnt-tegn` inn i alle oppsettfilene til Claude-appen som finnes, og i Claude Code i terminalen hvis det er installert. Andre MCP-servere blir stående, og hver fil får en sikkerhetskopi (`claude_desktop_config.json.backup-ÅÅÅÅMMDD-TTMMSS`).
+
+Kjør samme kommando igjen for å oppdatere. Start Claude-appen igjen etterpå.
+
+Claude-appen har brukt ulike steder for oppsettfila. Nyere versjoner (også Code-fanen) leser `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`, eldre `%APPDATA%\Claude\` og Microsoft Store-varianten `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Roaming\Claude\`. Skriptet skriver til alle som finnes.
 
 ### For hånd
 
@@ -20,7 +28,7 @@ Skriptet ([installer.ps1](installer.ps1)) installerer MCP-serveren med [uv](http
 uv tool install "git+https://github.com/dntoslo/tegne#subdirectory=mcp"
 ```
 
-Det gir `dnt-tegn-mcp.exe` i `%USERPROFILE%\.local\bin`. Legg den til under `mcpServers` i `%APPDATA%\Claude\claude_desktop_config.json` (ved siden av `sketchup`), og start Claude Desktop på nytt:
+Det gir `dnt-tegn-mcp.exe` i `%USERPROFILE%\.local\bin`. Lukk Claude-appen, legg den til under `mcpServers` i oppsettfila (se stedene over, ved siden av `sketchup`), og start appen igjen:
 
 ```json
 "dnt-tegn": {

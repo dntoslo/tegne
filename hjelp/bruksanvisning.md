@@ -121,15 +121,19 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 Et hus som ikke er rektangulært, får tak med én fløy per del av huset. Klikker du på en vegg eller trykker U på et slikt hus, får du et vanlig tak over hele huset og en melding om å tegne mønelinjer.
 
 1. Trykk R for takvisningen, og trykk S til statuslinjen sier **Mønelinje** (eller klikk **Mønelinje** i verktøystolpen).
-2. Klikk start og slutt på mønet. Punktene fester seg til midtpunktet av en vegg (og følger veggen når den flyttes), til endene og midten av andre mønelinjer og til mønet på et annet tak. Du kan skrive lengden og trykke Enter, og piltaster eller Shift låser retningen.
+2. Klikk start og slutt på mønet. Punktene fester seg til midtpunktet av en vegg (og følger veggen når den flyttes), til endene og midten av andre mønelinjer og til mønet på et annet tak. Et punkt på en yttervegg på tvers av mønet følger også veggen når den flyttes, selv om det ikke er midt på veggen. Du kan skrive lengden og trykke Enter, og piltaster eller Shift låser retningen.
 3. Finner programmet vegger på begge sider av mønet, lages fløyen med en gang. Ellers klikker du på raftet (eller skriver bredden), eller trykker Enter for å bruke bredden fra veggene.
 
 **L-hus:** to mønelinjer. Den første går fra gavl til gavl over hovedhuset. Den andre går fra gavlen på fløyen og inn til mønet på hovedtaket. Fløyene skjæres mot hverandre, så kilrennene kommer av seg selv. En smalere fløy får lavere møne, og mønet stopper der det treffer hovedtaket.
 
 - Tab bytter taktype, også midt i en mønelinje. Backspace tar bort siste punkt, Esc og Ctrl+Z avbryter punktene, og bytte av visning, etasje eller verktøy forkaster dem.
-- Panelet for en fløy viser hvor mange fløyer taket har, endene (gavl mot vegg, inne i et annet tak, fri gavl), bredden og meldinger. Kryss av for **Fast bredde** for å skrive bredden selv.
+- Panelet for en fløy viser hvor mange fløyer taket har, endene (mot vegg, inne i et annet tak, fri), gavl eller valm på endene, bredden og meldinger. Kryss av for **Fast bredde** for å skrive bredden selv.
 - Vil du flytte eller dreie mønet, sletter du fløyen og tegner mønelinjen på nytt.
-- Arker, takopplett, valm og å dra i endene av mønet kommer senere.
+- Arker, takopplett, halvvalm og å dra i endene av mønet kommer senere.
+
+**Valm:** velg et saltak (en fløy eller et vanlig tak), og velg **Gavl** eller **Valm** i lista **Ende mot** nord, sør, øst eller vest i panelet. Valmflaten får samme vinkel som sidene, og raftet med utstikket ved takfoten går rundt enden. Utstikket ved gavlen vises bare for ender med gavl. Ender inne i et annet tak har verken gavl eller valm, og panelet viser **Inne i et annet tak**. Bare saltak kan ha valm, og bytter du til pulttak eller flatt tak, blir endene gavl igjen. Valm angres med Ctrl+Z som alt annet.
+
+**L-hus med valm på hjørnet:** tegn mønet på fløyen fra midten av gavlveggen og helt fram til veggen på den andre siden av huset, og mønet på hoveddelen fra midten av den andre gavlveggen og inn til mønet på fløyen. Velg fløyen og sett enden mot veggen den går helt fram til, til **Valm**. Da ligger valmflaten i samme plan som siden av hoveddelen, uten strek mellom dem, og kilrenna går fra mønet på hoveddelen til innerhjørnet. Mønet på hoveddelen blir lavere når den er smalere enn fløyen.
 
 ## Etasjer
 

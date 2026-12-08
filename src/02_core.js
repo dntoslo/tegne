@@ -48,7 +48,9 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  m.types=m.types||clone(TYPES);if(!m.types.lg)m.types.lg=clone(TYPES.lg);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
- for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
+ for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1;
+  // valm: bare gavl eller valm, og bare på saltak. To gavler er det samme som ingen ends.
+  if(r.ends!=null){const e=r.ends&&typeof r.ends==='object'?{a:r.ends.a==='valm'?'valm':'gavl',b:r.ends.b==='valm'?'valm':'gavl'}:{a:'gavl',b:'gavl'};if(r.kind!=='gable'||e.a==='gavl'&&e.b==='gavl')delete r.ends;else r.ends=e}}
  // en mønelinje uten gyldige punkter a og b: taket blir et vanlig tak når det har rektangel og retning, ellers tas det bort
  const okPt=p=>p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
  m.roofs=m.roofs.filter(r=>{if(r.ridge==null)return true;if(okPt(r.ridge.a)&&okPt(r.ridge.b))return true;delete r.ridge;return!!(r.rect&&isFinite(+r.ang)&&isFinite(+r.rect.L)&&isFinite(+r.rect.W))});
@@ -138,12 +140,16 @@ function roofFrame(r){if(r.ridge)return wingFrame(r);const u={x:Math.cos(r.ang),
  // F.H er høyden over 1. etasjes gulv: eaveH (fra takets egen etasje) pluss etasjens høyde
  let F={o:R0.o,u,v,L:R0.L,W:R0.W,H:(r.eaveH||2400)+lvlZ(r),g1:+r.over.g1,g2:+r.over.g2,eo:+r.over.eave};
  if(r.kind==='shed'&&!r.hi)F={...F,o:V.add(V.add(F.o,V.mul(u,F.L)),V.mul(v,F.W)),u:V.mul(u,-1),v:V.mul(v,-1),g1:F.g2,g2:F.g1};
- return F}
+ return frameValm(r,F)}
 const P2=(F,uu,vv)=>V.add(V.add(F.o,V.mul(F.u,uu)),V.mul(F.v,vv));
 const roofOutline=F=>[P2(F,-F.g1,-F.eo),P2(F,F.L+F.g2,-F.eo),P2(F,F.L+F.g2,F.W+F.eo),P2(F,-F.g1,F.W+F.eo)];
 // Tverrsnitt (v, z) som ekstruderes langs u, pluss gavltrekanter
 function roofSection(r,F){const a=(r.kind==='flat'?0:r.pitch)*D2R,t=Math.tan(a),th=r.thick/Math.cos(a),H=F.H,Wd=F.W,eo=F.eo;
- if(r.kind==='gable'){const zr=H+t*Wd/2;return{sec:[[-eo,H-t*eo],[Wd/2,zr],[Wd+eo,H-t*eo],[Wd+eo,H-t*eo+th],[Wd/2,zr+th],[-eo,H-t*eo+th]],gable:[[0,H],[Wd/2,zr],[Wd,H]],top:zr+th,ridge:Wd/2}}
+ // valm: toppen er lavere når fløyen er kortere enn bredden (pyramide, mønet på tvers)
+ if(r.kind==='gable'){const zr=H+t*Wd/2,top=F.va||F.vb?H+t*Math.min(Wd/2,F.va&&F.vb?F.L/2:F.L+(F.va?F.g2:F.g1))+th:zr+th;
+  // valm i den andre enden av et kort tak: valmplanet skjærer toppen av gavlen (trapes), så gavlen ikke stikker opp gjennom taket
+  const c=(F.va||F.vb)&&!(F.va&&F.vb)?F.L:Infinity,gable=c<Wd/2?[[0,H],[c,H+t*c],[Wd-c,H+t*c],[Wd,H]]:[[0,H],[Wd/2,zr],[Wd,H]];
+  return{sec:[[-eo,H-t*eo],[Wd/2,zr],[Wd+eo,H-t*eo],[Wd+eo,H-t*eo+th],[Wd/2,zr+th],[-eo,H-t*eo+th]],gable,top,ridge:Wd/2}}
  if(r.kind==='shed'){const zh=H+t*Wd;return{sec:[[-eo,H-t*eo],[Wd+eo,H+t*(Wd+eo)],[Wd+eo,H+t*(Wd+eo)+th],[-eo,H-t*eo+th]],gable:[[0,H],[Wd,zh],[Wd,H]],high:[[0,H],[F.L,H],[F.L,zh],[0,zh]],top:H+t*(Wd+eo)+th}}
  return{sec:[[-eo,H],[Wd+eo,H],[Wd+eo,H+r.thick],[-eo,H+r.thick]],top:H+r.thick}}
 // Tykkelsen på veggen som gavltrekanten står på (u = 0 eller L), eller høy vegg for pulttak (v = W)
@@ -193,7 +199,7 @@ function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
  for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
  // fløyer: punktene på mønelinjen følger med (ender festet til en vegg følger veggen sin)
- for(const f of G.rfs){if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref){const n=Tf(f.rd[e]);f.r.ridge[e]={x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
+ for(const f of G.rfs){if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref||f.r.ridge[e].ref.wl){const n=Tf(f.rd[e]);f.r.ridge[e]={...f.r.ridge[e],x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
  M.walls.forEach(clampOpenings)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
@@ -246,29 +252,34 @@ const CMD={
   const g=angGeom(m),dl=value-g.val;if(Math.abs(dl)<0.01)return;
   for(const[p,sgn]of[[m.p2,g.swap?-1:1],[m.p1,g.swap?1:-1]]){const r=p.ref,w=r&&(W(r.w)||W(r.wp));if(w){CMD.rotateWall({id:w.id,angle:sgn*dl,pivot:RP(m.c)});return}}
   throw new Error('Vinkelmålet er ikke festet til en vegg')},
- addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1,lvl,w,eave}){
+ addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1,lvl,w,eave,ends}){
   // fløy: mønelinjen er tegnet (ridge {a, b}). Bredden fra veggene på hver side, fast (w), eller fra et punkt på raftet (eave).
-  if(ridge&&typeof ridge==='object')return addWing({kind,pitch,ridge,over,thick,mat,eaveH,hi,lvl,w,eave});
+  if(ridge&&typeof ridge==='object')return addWing({kind,pitch,ridge,over,thick,mat,eaveH,hi,lvl,w,eave,ends});
   // klikk på en vegg: ytterveggene i bygget den hører til (uten skjermvegger), ellers alle veggene som henger sammen med den.
   // Uten vegg: det største bygget i etasjen (alle ytterveggene når ingen lukker et bygg). lvl: etasjen (ellers den som vises).
   const lv=newLvl(lvl),ws=walls?walls.map(W).filter(Boolean):wall?roofWallsFor(need(W(wall),'Fant ikke vegg '+wall)):pickBuilding(lv,'Taket er lagt over')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===lv);
   need(ws.length,'Fant ingen vegger å legge tak på');need(ROOF_KINDS[kind],'Ukjent taktype '+kind);
   const r={id:uid('r'),kind,walls:ws.map(w=>w.id),lvl:lvlOf(ws[0]),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
-  if(eaveH!=null)r.eaveH=+eaveH;
+  if(eaveH!=null)r.eaveH=+eaveH;if(ends!=null)endsIn(r,ends);
   if(ang!=null)r.ang=(+ang)*D2R;else{const b=(wall&&W(wall))||ws.reduce((a,w)=>wlen(w)>wlen(a)?w:a),d=wdir(b);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((ridge==='long'&&F.W>F.L)||(ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2}
   r.ang=Math.atan2(Math.sin(r.ang),Math.cos(r.ang));if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI;if(r.ang<=-Math.PI/2+1e-6)r.ang+=Math.PI;
   roofFrame(r);M.roofs.push(r);
   // et hus som ikke er rektangulært, får tak over boksen rundt veggene som før, med råd om å tegne fløyer
   if(notRect(ws))cmdNote=(cmdNote?cmdNote+' ':'')+NOT_RECT;
   return r.id},
- updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave}){const r=need(ROOF(id),'Fant ikke tak '+id);
+ updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends}){const r=need(ROOF(id),'Fant ikke tak '+id);
   if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');
-  if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b}}
+  if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b};ridgeAttach(r)}
   if(w!=null){need(r.ridge,'Fast bredde gjelder bare fløyer med mønelinje');if(w==='')delete r.w;else{need(isFinite(+w)&&+w>=300,'Bredden må være minst 300 mm');r.w=r1(+w)}}
   if(eave){need(r.ridge,'Raftet gjelder bare fløyer med mønelinje');r.w=eaveW(r.ridge,eave)}
-  if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind}if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
+  // pulttak og flatt tak har ikke valm: bytte fra saltak tar bort ends
+  const hv0=hasValm(r);if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind;if(kind!=='gable')delete r.ends}if(ends!=null)endsIn(r,ends);if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
   if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=+over[k];if(mat&&ROOF_MATS[mat])r.mat=mat;if(hi!=null)r.hi=+hi?1:0;
-  if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r)},
+  if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r);
+  // meldinger: valm tatt bort ved bytte av taktype, og valm på en ende som ligger inne i et annet tak (virker ikke)
+  const nt=[];if(hv0&&!hasValm(r)&&kind&&kind!=='gable')nt.push('Valmen er tatt bort, fordi valm bare gjelder saltak');
+  if(r.ridge&&hasValm(r)&&(ends!=null||ridge!=null||kind))for(const n of wingSolve(r).notes)if(n.code==='valm_inne')nt.push(n.text.replace(/[.\s]+$/,''));
+  if(nt.length)cmdNote=(cmdNote?cmdNote+' ':'')+nt.join('. ')+'.'},
  addPost({kind='post',x,y,w,d,dia,z0,z1,ang=0,round=0,sq=0}){postOk({kind,round,w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400)});const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0,lvl:newLvl(arguments[0].lvl)};
   M.posts.push(p);return p.id},
  updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall');q[k]=+p[k]}

@@ -112,12 +112,18 @@ function winForm(o){const w=o.win||WIN_DEF;
  <p class="muted">Sprosser gjelder hvert fag. Åpningssymbolet er som på fasadetegninger: spissen peker mot hengslene.</p>`}
 function bindPreset(P,apply){const s=P.querySelector('[data-a=preset]');if(s)s.onchange=()=>{const p=WIN_PRESETS[+s.value];if(p)apply(clone(p.win))}}
 function roofForm(r,F,isTool){const u={x:Math.cos(r.ang||0),y:Math.sin(r.ang||0)},v=V.perp(u),named=!isTool;
+ // endene på et saltak i panelet: gavl eller valm, eller inne i et annet tak (uten valg). Gavlutstikket vises bare for gavlender.
+ const S=named&&r.ridge?wingSolve(r):null,inne=e=>!!S&&S.ends[e]==='inne',endOf=e=>(r.ends&&r.ends[e])||'gavl',ends=named&&r.kind==='gable',gv=e=>!inne(e)&&!(ends&&endOf(e)==='valm');
+ // en ende inne i et annet tak har ikke gavlutstikk og ikke valm. Er valm lagret der (API-et), vises lista så den kan tas bort.
+ const endRow=e=>{const lbl=`Ende mot ${compass(e==='a'?V.mul(u,-1):u)}`;return inne(e)&&endOf(e)!=='valm'?`<div class="row"><label>${lbl}</label><span class="muted">Inne i et annet tak</span></div>`:rowS(lbl,'ends.'+e,opts(ROOF_ENDS,endOf(e)))};
  return`${rowS('Taktype','kind',opts(ROOF_KINDS,r.kind))}
  ${r.kind!=='flat'?rowN('Takvinkel (°)','pitch',0.5):''}
  ${isTool?rowS('Mønet går','ridge','<option value="long">Langs lengste side</option><option value="short">Langs korteste side</option><option value="draw">Tegn mønelinje</option>'):''}
  ${r.kind==='shed'?rowS('Høy side','hi',named?`<option value="1">Mot ${compass(v)}</option><option value="0">Mot ${compass(V.mul(v,-1))}</option>`:'<option value="1">Side 1</option><option value="0">Side 2</option>'):''}
+ ${ends?endRow('a')+endRow('b'):''}
  ${rowN('Utstikk takfot (mm)','over.eave',10)}
- ${rowN(named?`Utstikk gavl ${compass(V.mul(u,-1))}`:'Utstikk gavl 1','over.g1',10)}${rowN(named?`Utstikk gavl ${compass(u)}`:'Utstikk gavl 2','over.g2',10)}
+ ${gv('a')?rowN(named?`Utstikk gavl ${compass(V.mul(u,-1))}`:'Utstikk gavl 1','over.g1',10):''}${gv('b')?rowN(named?`Utstikk gavl ${compass(u)}`:'Utstikk gavl 2','over.g2',10):''}
+ ${ends&&['a','b'].some(e=>endOf(e)==='valm'&&!inne(e))?'<p class="muted">Valm bruker utstikket ved takfoten rundt enden.</p>':''}
  ${rowN('Tykkelse (mm)','thick',10)}
  ${rowS('Tekking','mat',opts(ROOF_MATS,r.mat))}`}
 function roofStats(r){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,Lx=(F.L+F.g1+F.g2)/1000,cg=roofCutOf(r);
@@ -263,16 +269,16 @@ function panelRoof(P,r){const F=roofFrame(r),wg=r.ridge?wingInfo(r):null;
   <div class="lay"><input type="checkbox" id="rAuto"${r.autoH!==false?' checked':''}><label for="rAuto">Raftehøyde følger veggene</label></div>
   ${roofStats(r)}
   <div class="btns">${wg?'':'<button data-a="turn">Drei mønet 90°</button>'}<button class="danger" data-a="del">Slett</button></div>
-  ${wg?wg.notes:'<p class="muted">Taket følger ytterveggene: flytter du en vegg, endres taket. Gavltrekantene lages automatisk.</p>'}`;
- bindForm(P,{...r,eaveH:Math.round(F.H),w:r.w||''},(path,v)=>run('updateRoof',{id:r.id,...argsFor(path,v)}));
+  ${wg?wg.notes:'<p class="muted">Taket følger ytterveggene: flytter du en vegg, endres taket. Gavltrekantene lages automatisk'+(hasValm(r)?' der enden er gavl':'')+'.</p>'}`;
+ bindForm(P,{...r,eaveH:Math.round(F.H),w:r.w||'',ends:{a:(r.ends&&r.ends.a)||'gavl',b:(r.ends&&r.ends.b)||'gavl'}},(path,v)=>run('updateRoof',{id:r.id,...argsFor(path,v)}));
  const wf=$('#rWfix');if(wf)wf.onchange=e=>{try{run('updateRoof',{id:r.id,w:e.target.checked?Math.round(F.W):''})}catch(er){renderProps()}};
  $('#rAuto').onchange=e=>run('updateRoof',{id:r.id,autoH:e.target.checked});
  const tb=P.querySelector('[data-a=turn]');if(tb)tb.onclick=()=>run('updateRoof',{id:r.id,turn:true});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
 // Fløy med mønelinje: hvor mange fløyer taket har, bredde fra veggene eller fast, endene og meldingene
-function wingInfo(r){const lv=lvlOf(r),g=roofGeo(lv).groups.find(q=>q.includes(r.id))||[r.id],n=g.length,inf=roofInfo(r.id),E={vegg:'gavl mot vegg',inne:'inne i et annet tak',fri:'fri gavl'};
+function wingInfo(r){const lv=lvlOf(r),g=roofGeo(lv).groups.find(q=>q.includes(r.id))||[r.id],n=g.length,inf=roofInfo(r.id),E=e=>{const x=inf.ends[e]==='valm'?'valm':'gavl';return inf.ends[e]==='inne'?'inne i et annet tak':inf.at[e]==='vegg'?x+' mot vegg':'fri '+x};
  const fixed=+r.w>0;
- return{head:`<p class="muted" style="margin-top:0">${n>1?`Del av tak med ${n} fløyer.`:'Fløy med mønelinje.'} Endene: ${E[inf.ends.a]||inf.ends.a} og ${E[inf.ends.b]||inf.ends.b}.</p>`,
+ return{head:`<p class="muted" style="margin-top:0">${n>1?`Del av tak med ${n} fløyer.`:'Fløy med mønelinje.'} Endene: ${E('a')} og ${E('b')}.</p>`,
   rows:`<div class="lay"><input type="checkbox" id="rWfix"${fixed?' checked':''}><label for="rWfix">Fast bredde (ellers fra veggene)</label></div>${fixed?rowN('Bredde (mm)','w',10):`<p class="muted">Bredde fra veggene: ${fmt(roofFrame(r).W)} mm</p>`}`,
   notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Tegn mønelinjen på nytt (Mønelinje i takverktøyet) for å flytte eller dreie den.</p>`}}
 function panelPost(P,p){const pipe=p.kind==='pipe';
