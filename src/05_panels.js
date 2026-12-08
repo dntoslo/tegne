@@ -189,10 +189,14 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <div class="lay"><input type="checkbox" id="sFree"${t.free?' checked':''}><label for="sFree">Tegn på frihånd</label></div>
   <div class="btns">${t.free?'':'<button data-a="allslab">Under det største bygget <kbd>U</kbd></button>'}</div>
   <p class="muted">${t.free?fdHelp(3):'Klikk på en yttervegg for å legge dekket under bygget den hører til.'+(lvlIdx(curLvl)>0&&t.edge==='inner'?' Innenfor ytterveggene: ytterveggene i etasjen under går opp til overkant av dekket.':'')} Tab bytter type, S slår frihånd av og på. Velg et dekke og trykk M for å flytte det. V går tilbake til planen.</p>${slabList()}`;
- if(tool==='stair'){const up=lvlAbove(curLvl),r=stairRule({rule:t.rule});
-  h+=`${rowN('Bredde (mm)','w')}${rowS('Klikket er','just','<option value="C">Midt på første opptrinn</option><option value="L">Venstre kant (sett oppover)</option><option value="R">Høyre kant (sett oppover)</option>')}
-  ${rowS('Regelprofil','rule',`<option value="">Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})</option>`+opts(STAIR_RULES,t.rule))}
-  <p class="muted">${up?`Trappen går fra ${esc(LVL(curLvl).name)} opp til ${esc(LVL(up).name)} (${fmt(LVL(up).z-LVL(curLvl).z)} mm). Klikk foten (første opptrinn), og så retningen opp, eller skriv lengden på løpet. Opptrinn og inntrinn regnes ut (ønsket opptrinn 180 mm, 2R+G = 620), og trappen lager hullet i dekket over.`:'Det er ingen etasje over. Legg til en etasje i Prosjekt-panelet først.'} Kravene er fra ${esc(r.name.toLowerCase())}: bredde minst ${fmt(r.w||0)} mm, fri høyde ${fmt(r.hr)} mm. S bytter hvor klikket ligger, Q dreier en valgt trapp 90°, og S på en valgt trapp snur den.</p>`}
+ if(tool==='stair'){const up=lvlAbove(curLvl),K=t.kind||'straight',r=stairRule({rule:t.rule,kind:K}),ute=K==='ute',turn=K==='L'||K==='U',kr=STAIR_KIND[K].rule;
+  const how=ute?`Trappen går fra terrenget (${fmt(M.site.ground)} mm, Prosjekt) opp til en plattform i ${esc(LVL(curLvl).name)}. Klikk ved døra, på plattformens kant mot veggen, og så retningen ut fra veggen (ned trappen), eller skriv lengden på trappeløpet. Plattformen er 1500 × 1200 mm (endres i panelet etterpå).`
+   :!up?'Det er ingen etasje over. Legg til en etasje i Prosjekt-panelet først, eller velg utvendig trapp (Tab).'
+   :`Trappen går fra ${esc(LVL(curLvl).name)} opp til ${esc(LVL(up).name)} (${fmt(LVL(up).z-LVL(curLvl).z)} mm). Klikk foten (første opptrinn), og så `+(turn?`der reposet begynner (eller skriv lengden på første løp), og til slutt siden andre løp skal gå til.`:'retningen opp, eller skriv lengden på løpet.')
+    +(STAIR_KIND[K].open?` Åpen trapp med vanger, stigning ${STAIR_KIND[K].deg}° (inntrinnet regnes ut fra den), og trappen lager hullet i dekket over.`:' Opptrinn og inntrinn regnes ut (ønsket opptrinn 180 mm, 2R+G = 620), og trappen lager hullet i dekket over.');
+  h+=`${rowS('Type','kind',opts(STAIR_KINDS,K))}${rowN('Bredde (mm)','w')}${rowS('Klikket er','just',ute?'<option value="C">Midt på plattformen</option><option value="L">Venstre kant (sett mot veggen)</option><option value="R">Høyre kant (sett mot veggen)</option>':'<option value="C">Midt på første opptrinn</option><option value="L">Venstre kant (sett oppover)</option><option value="R">Høyre kant (sett oppover)</option>')}
+  ${rowS('Regelprofil','rule',`<option value="">${kr?'Unntatt (stige og bratt trapp)':`Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})`}</option>`+opts(STAIR_RULES,t.rule))}
+  <p class="muted">${how} ${r.info?'Regelprofilen unntatt gir bare opplysninger, ingen avvik (TEK17 § 12-14 (5) b: til hems eller bare for drift, ikke i rømningsvei).':`Kravene er fra ${esc(r.name.toLowerCase())}: bredde minst ${fmt(r.w||0)} mm, fri høyde ${fmt(r.hr)} mm.`} Tab bytter type, S bytter hvor klikket ligger, Q dreier en valgt trapp 90°, og S på en valgt trapp snur den.</p>`}
  if(tool==='sopen'){h=`<h2>Utsparing: ny</h2><p class="muted" style="margin-top:0">Hull i dekket i <b>${esc(LVL(curLvl).name)}</b></p>${rowS('Formål','purpose',opts(SOPEN_PURPOSE,t.purpose))}
   <div class="lay"><input type="checkbox" id="oFree"${t.free?' checked':''}><label for="oFree">Tegn på frihånd</label></div>
   <p class="muted">${t.free?fdHelp(3):'Klikk to hjørner, eller klikk det første og skriv bredde;dybde (for eksempel 1200;900) og trykk Enter. Klikk på en pipe for hull rundt den (50 mm klaring).'} En trapp lager sitt eget hull. Tab bytter formål, S slår frihånd av og på. Hullet kan endres med grepene i hjørnene, og flyttes med M. V går tilbake til planen.</p>${sopenList()}`}
@@ -223,7 +227,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  // stolpe og pipe: mål over 0 og overkant over underkant, som for en valgt stolpe (en avvist verdi settes tilbake)
  const postBad=(path,v)=>{if(tool!=='post')return'';if(['w','d','dia'].includes(path)&&!(+v>0))return'Målene på stolpen eller pipa må være over 0';
   if(t.kind!=='pipe'&&(path==='z0'||path==='z1')&&!((path==='z1'?+v:+t.z1)>(path==='z0'?+v:+t.z0)+10))return'Overkant må være over underkant';return''};
- P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
+ P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);if(tool==='stair'&&path==='kind'){const c=CYCLE.stair();c.set(v);syncPal();renderProps();draw();return}const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
  P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>pickFurn(b.dataset.g));
  bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
  P.querySelector('[data-a=allfound]')?.addEventListener('click',()=>underAll());
@@ -386,30 +390,38 @@ function panelSlab(P,s){const sol=slabSolids(s)[0];
 /* ---------- Trapp og utsparing (0298_stair.js) ---------- */
 // Kontrollen mot TEK17 som liste: OK, Avvik (rødt) eller Info, med kilden som verktøytips
 function stairCheckList(C){return`<table class="checks"><tbody>${C.map(c=>`<tr title="${esc(c.src)}"><td style="width:54px;font-weight:650;color:${c.level==='avvik'?'var(--red)':c.level==='ok'?'#2a7a2a':'var(--mute)'}">${c.level==='avvik'?'Avvik':c.level==='ok'?'OK':'Info'}</td><td>${esc(c.msg)}</td></tr>`).join('')}</tbody></table>`}
-function panelStair(P,st){const g=stairGeom(st),C=stairChecks(st,g),av=C.filter(c=>c.level==='avvik').length,h=stairHoleOf(st);
- P.innerHTML=`<h2>${esc(STAIR_KINDS[st.kind]||'Trapp')}</h2>
-  <p class="muted" style="margin-top:0">Fra ${esc(LVL(st.lvl).name)} til ${esc(LVL(st.to).name)}. <b>${esc(stairInfoText(g))}</b>${av?`, <span style="color:var(--red)">${av} avvik</span>`:''}</p>
+function panelStair(P,st){const g=stairGeom(st),C=stairChecks(st,g),av=C.filter(c=>c.level==='avvik').length,h=stairHoleOf(st),K=g.kind,turn=g.F.length>1,ute=K==='ute',kr=STAIR_KIND[K].rule;
+ const row=(a,b)=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`,ph=(f,lbl,v)=>`<div class="row"><label>${lbl}</label><input class="num" data-f="${f}" placeholder="auto (${v})"></div>`;
+ const holeTxt=h&&g.hole?(g.hole.poly?dec(g.hole.area/1e6,2)+' m²':fmt(g.hole.s1-g.hole.s0)+' × '+fmt(2*g.hole.u)+' mm'):+st.hole===0?'nei':'ikke noe dekke over';
+ P.innerHTML=`<h2>${esc(STAIR_KINDS[K]||'Trapp')}</h2>
+  <p class="muted" style="margin-top:0">${ute?`Fra terrenget opp til plattformen i ${esc(LVL(st.lvl).name)}`:`Fra ${esc(LVL(st.lvl).name)} til ${esc(LVL(st.to).name)}`}. <b>${esc(stairInfoText(g))}</b>${av?`, <span style="color:var(--red)">${av} avvik</span>`:''}</p>
+  ${rowS('Type','kind',opts(STAIR_KINDS,K))}
   ${rowN('Bredde (mm)','w')}
   <div class="row"><label>Antall opptrinn</label><input class="num" data-f="n" placeholder="auto (${g.n})"></div>
   <div class="row"><label>Inntrinn (mm)</label><input class="num" data-f="going" placeholder="auto (${fmt(g.G)})"></div>
   ${rowN('Ønsket opptrinn (mm)','rt',5)}
+  ${turn?`${rowS('Andre løp svinger','side',opts(STAIR_SIDE,st.side||'L'))}${ph('n1','Opptrinn før reposet',g.n1)}${ph('land','Reposets dybde (mm)',fmt(g.land))}${K==='L'?ph('lw','Reposets bredde (mm)',fmt(g.lw)):''}${K==='U'?rowN('Trappeøye (mm)','gap',10):''}`:''}
+  ${ute?`${ph('land','Plattformens dybde (mm)',fmt(g.land))}${ph('lw','Plattformens bredde (mm)',fmt(g.lw))}<div class="row"><label>Plattformen (mm over gulvet)</label><input class="num" type="number" step="10" data-f="z1"></div><div class="row"><label>Foten (mm over gulvet)</label><input class="num" data-f="z0" placeholder="terreng (${fmt(g.z0)})"></div>`:''}
   ${rowS('Håndløper','rail',opts(STAIR_RAIL,st.rail))}
-  ${rowS('Regelprofil','rule',`<option value="">Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})</option>`+opts(STAIR_RULES,st.rule))}
-  <div class="lay"><input type="checkbox" data-f="hole" id="stHole"><label for="stHole">Lag hull i dekket over</label></div>
-  ${+st.hole!==0?rowN('Klaring rundt trappen (mm)','clear',5):''}
-  ${rowN('Retning opp (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
+  ${rowS('Regelprofil','rule',`<option value="">${kr?'Unntatt (stige og bratt trapp)':`Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})`}</option>`+opts(STAIR_RULES,st.rule))}
+  ${ute?'':`<div class="lay"><input type="checkbox" data-f="hole" id="stHole"><label for="stHole">Lag hull i dekket over</label></div>
+  ${+st.hole!==0?rowN('Klaring rundt trappen (mm)','clear',5):''}`}
+  ${rowN(ute?'Retning opp, mot veggen (°)':'Retning opp (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
   <div class="row"><label>Tekst ved foten</label><input data-f="label" placeholder="OPP"></div>
-  <table><tbody><tr><td>Høyde fra gulv til gulv</td><td class="num">${fmt(g.H)} mm</td></tr><tr><td>Opptrinn × antall</td><td class="num">${dec(g.R,1)} × ${g.n}</td></tr>
-  <tr><td>Inntrinn × antall</td><td class="num">${fmt(g.G)} × ${g.n-1}</td></tr><tr><td>2R+G</td><td class="num">${dec(g.rg,0)} mm</td></tr><tr><td>Lengde på løpet</td><td class="num">${fmt(g.Ls)} mm</td></tr>
-  <tr><td>Minste fri høyde</td><td class="num">${g.headroom==null?'ikke noe dekke over':fmt(g.headroom)+' mm'}</td></tr><tr><td>Hull i dekket</td><td class="num">${h&&g.hole?fmt(g.hole.s1-g.hole.s0)+' × '+fmt(2*g.hole.u)+' mm':+st.hole===0?'nei':'ikke noe dekke over'}</td></tr></tbody></table>
+  <table><tbody>${row(ute?'Høyde fra foten til plattformen':'Høyde fra gulv til gulv',fmt(g.H)+' mm')}${row('Opptrinn × antall',dec(g.R,1)+' × '+g.n)}
+  ${row('Inntrinn × antall',fmt(g.G)+' × '+g.F.reduce((a,f)=>a+f.n-1,0))}${row('2R+G',dec(g.rg,0)+' mm')}${row('Stigning',dec(g.deg,0)+'°')}
+  ${turn?g.F.map((f,i)=>row(`Løp ${i+1}`,`${f.n} opptrinn, ${fmt(f.L)} mm`)).join('')+row('Reposet',`${K==='L'?fmt(g.lw)+' × ':''}${fmt(g.land)} mm${K==='L'?'':' dypt'}, ${fmt(g.lnd.zt)} mm opp`):row('Lengde på løpet',fmt(g.Ls)+' mm')}
+  ${ute?row('Plattformen',`${fmt(g.lw)} × ${fmt(g.land)} mm`):row('Minste fri høyde',g.headroom==null?'ikke noe dekke over':fmt(g.headroom)+' mm')+row('Hull i dekket',holeTxt)}</tbody></table>
   <h3>Kontroll mot TEK17 § 12-14</h3>${stairCheckList(C)}
   <p class="muted">${STAIR_TEK.kontrollert?'':'Tallene er ikke kontrollert mot gjeldende TEK17. '}Kilde: ${esc(STAIR_TEK.src)}. Kontrollen er en hjelp, ikke en godkjenning.</p>
-  <div class="btns"><button data-a="turn">Snu <kbd>S</kbd></button><button data-a="cut">Legg snittet gjennom trappen</button><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Trappen og hullet følger etasjehøyden og dekket over. Dra for å flytte, Q dreier 90°. Tomt felt for opptrinn og inntrinn regnes ut. Rekkverk er ikke tegnet.</p>`;
- bindForm(P,{...st,n:isAuto(st.n)?'':st.n,going:isAuto(st.going)?'':st.going},(path,v)=>run('updateStair',{id:st.id,[path]:(path==='n'||path==='going')&&String(v).trim()===''?'auto':v}));
- P.querySelector('[data-a=turn]').onclick=e=>{e.currentTarget.blur();run('updateStair',{id:st.id,turn:1})};
- P.querySelector('[data-a=cut]').onclick=e=>{e.currentTarget.blur();const c=stairCut(st);if(!c){toast('Fant ikke bygget å legge snittet i');return}run('setSheet',{cut:{dir:c.dir,pos:c.pos}});toast('Snitt A-A går nå gjennom trappen (se tegningsarket, A)')};
- P.querySelector('[data-a=del]').onclick=e=>{e.currentTarget.blur();run('delete',{id:st.id})}}
+  <div class="btns">${ute?'':'<button data-a="turn">Snu <kbd>S</kbd></button>'}${turn?'<button data-a="flip">Speilvend</button>':''}<button data-a="cut">Legg snittet gjennom trappen</button><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">${ute?'Trappen og plattformen følger terrenget (Prosjekt). Plattformen står inntil veggen der du klikket, og trappen går ut fra den.':'Trappen og hullet følger etasjehøyden og dekket over.'} Dra for å flytte, Q dreier 90°, Tab bytter type. Tomme felt med auto regnes ut. Rekkverk er ikke tegnet.</p>`;
+ const auto=['n','going','n1','land','lw'];
+ bindForm(P,{...st,kind:K,...Object.fromEntries(auto.map(k=>[k,isAuto(st[k])?'':st[k]])),z0:st.z0==='terreng'?'':st.z0},(path,v)=>run('updateStair',{id:st.id,[path]:auto.includes(path)&&String(v).trim()===''?'auto':path==='z0'&&String(v).trim()===''?'terreng':v}));
+ const on=(a,f)=>{const b=P.querySelector(`[data-a=${a}]`);if(b)b.onclick=e=>{e.currentTarget.blur();try{f()}catch(er){}}};
+ on('turn',()=>run('updateStair',{id:st.id,turn:1}));on('flip',()=>run('updateStair',{id:st.id,flip:1}));
+ on('cut',()=>{const c=stairCut(st);if(!c){toast('Fant ikke bygget å legge snittet i');return}run('setSheet',{cut:{dir:c.dir,pos:c.pos}});toast('Snitt A-A går nå gjennom trappen (se tegningsarket, A)')});
+ on('del',()=>run('delete',{id:st.id}))}
 function panelSopen(P,o){const r=openingRing(o),S=openingSlabs(o),st=o.stair&&STAIR(o.stair),pp=o.post&&POST(o.post),free=!o.stair&&!o.post,gp=gripEl(),gs=gp&&gripSel();
  P.innerHTML=`<h2>${esc(SOPEN_PURPOSE[o.purpose]||'Utsparing')}</h2><p class="muted" style="margin-top:0">Hull i dekket i ${esc(LVL(lvlOf(o)).name)}</p>
   ${rowS('Formål','purpose',opts(SOPEN_PURPOSE,o.purpose))}

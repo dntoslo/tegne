@@ -126,7 +126,12 @@ async def typede(s, tmp):
     sjekk("dnt_tegn_utsparing: loftsluke i dekket", r["utsparing"]["m2"] == 0.48 and len(r["utsparing"]["slabs"]) == 1, r)
     f = await s.call_tool("dnt_tegn_utsparing", {"w": 800})
     sjekk("utsparing uten plassering gir feil", f.is_error and "Gi x og y" in tekst(f), tekst(f))
-    await s.call_tool("dnt_tegn_angre", {"antall": 3})
+    # trapp med repos (punkt 6 andre del): to løp og et repos, sving til høyre
+    r = J(await s.call_tool("dnt_tegn_trapp", {"x": 3000, "y": 1000, "ang": 0, "kind": "L", "side": "R", "n1": 5}))
+    t = r["trapp"]
+    sjekk("dnt_tegn_trapp kind L: to løp og repos", t["kind"] == "L" and len(t["flights"]) == 2 and t["flights"][0]["n"] == 5
+          and t["landing"]["kind"] == "repos" and t["side"] == "R", r)
+    await s.call_tool("dnt_tegn_angre", {"antall": 4})
 
     # dnt_tegn_rom: rommet finnes (laget av seg selv), og endres
     r = J(await s.call_tool("dnt_tegn_rom", {"x": 3000, "y": 2000, "name": "Stue", "func": "Oppholdsrom"}))
@@ -228,7 +233,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.3", init.server_info.version == "0.2.3", init.server_info)
+        sjekk("versjon 0.2.4", init.server_info.version == "0.2.4", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)

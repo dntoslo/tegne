@@ -6,9 +6,9 @@ const TS={wall:{type:'yv',height:2400,base:0,just:'C',len:3000,ang:0},
  post:{kind:'post',round:0,sq:0,w:98,d:98,dia:150,z0:0,z1:2400,ang:0,pipeTop:600},
  text:{s:'Rom',h:250},furn:{type:'koye2',ang:0,wall:1,w:800,d:2000,h:1700},slab:{kind:'bjelkelag',free:0,...SLAB_DEF},found:{kind:'ring',free:0,...FOUND_DEF},
  room:{},move:{dx:0,dy:0},rotate:{ang:90,pivot:'a'},dim:{kind:'lin',mode:'auto'},
- // trapp (E): bredde og hvor klikket ligger på første opptrinn (C midt, L venstre kant, R høyre kant sett oppover). Utsparing (H): formål og frihånd.
- stair:{w:900,just:'C',rule:''},sopen:{free:0,purpose:'annet'}};
-// stdraw: foten av en ny trapp er klikket ({p}). sodraw: første hjørne av en ny utsparing ({a}).
+ // trapp (E): type (Tab), bredde og hvor klikket ligger på første opptrinn (C midt, L venstre kant, R høyre kant sett oppover). Utsparing (H): formål og frihånd.
+ stair:{kind:'straight',w:900,just:'C',rule:''},sopen:{free:0,purpose:'annet'}};
+// stdraw: foten av en ny trapp er klikket ({p}), for trapp med repos også punktet der reposet begynner ({q}, n1). sodraw: første hjørne av en ny utsparing ({a}).
 let stdraw=null,sodraw=null;
 // verktøyene med frihånd (fundament, dekke, utsparing)
 const fdOn=()=>tool==='found'||tool==='slab'||tool==='sopen';
@@ -233,20 +233,39 @@ function sopenClick(s,pm){const p=hitPost(pm);
 function sopenRect(a,b){const w=Math.abs(b.x-a.x),d=Math.abs(b.y-a.y);if(w<50||d<50){toast('Utsparingen må være minst 50 × 50 mm. Klikk det motsatte hjørnet, eller skriv bredde;dybde.');return}
  sodraw=null;typed='';let id;try{id=run('addSlabOpening',{x:r1((a.x+b.x)/2),y:r1((a.y+b.y)/2),w:r1(w),d:r1(d),purpose:TS.sopen.purpose})}catch(er){draw();return}SEL=[id];changed(false)}
 // Trapp (E): første klikk er foten (midt på første opptrinn, eller kanten med S), andre klikk eller en skrevet lengde gir retningen opp
-const stairBase=()=>{const t=TS.stair,lv=newLvl();return{...clone(STAIR_DEF),w:t.w,rule:t.rule,lvl:lv,to:lvlAbove(lv)}};
-function stairDraft(foot,to){const b=stairBase();if(!b.to)return null;const v=to?V.sub(to,foot):{x:1,y:0};if(V.len(v)<1)return null;const d=V.norm(v),ang=Math.atan2(d.y,d.x)/D2R,j=TS.stair.just,off=j==='L'?-b.w/2:j==='R'?b.w/2:0;
- const c=V.add(foot,V.mul(V.perp(d),off));return{...b,x:r1(c.x),y:r1(c.y),ang:r1(ang),id:'_'}}
-function stairClick(s){const t=TS.stair;if(!lvlAbove(newLvl())){toast('Det er ingen etasje over. Legg til en etasje først (Ny etasje i panelet), så går trappen opp til den.');return}
+const stairBase=()=>{const t=TS.stair,lv=newLvl(),K=STAIR_KIND[t.kind]?t.kind:'straight';return{...clone(STAIR_DEF),kind:K,w:t.w,rt:STAIR_KIND[K].rt,rule:t.rule,z0:K==='ute'?'terreng':0,lvl:lv,to:K==='ute'?lv:lvlAbove(lv)}};
+const stairTurnK=()=>TS.stair.kind==='L'||TS.stair.kind==='U';
+// a: første klikk, to: et punkt i retningen. For utvendig trapp er a midt på plattformens kant mot veggen, og retningen er ut fra veggen (ned trappen).
+function stairDraft(a,to,ex={}){const b=stairBase();if(!b.to)return null;const v=to?V.sub(to,a):{x:1,y:0};if(V.len(v)<1)return null;let d=V.norm(v);if(b.kind==='ute')d=V.mul(d,-1);
+ const ang=Math.atan2(d.y,d.x)/D2R,j=TS.stair.just,hw=(b.kind==='ute'?Math.max(1500,b.w):b.w)/2,off=j==='L'?-hw:j==='R'?hw:0;
+ let c=V.add(a,V.mul(V.perp(d),off));if(b.kind==='ute')c=stairWallFace(c,d,b.lvl)||c;return{...b,...ex,x:r1(c.x),y:r1(c.y),ang:r1(ang),id:'_'}}
+// Trapp med repos: siden andre løp går til, etter hvilken side av første løp musa står på
+function stairSideAt(m){const p=stdraw.p,d=V.norm(V.sub(stdraw.q,p));return d.x*(m.y-p.y)-d.y*(m.x-p.x)>=0?'L':'R'}
+// Trapp med repos: lengden L på første løp gir antall opptrinn før reposet (n1)
+function stairN1(dr,L){const g=stairGeom(dr);return Math.min(Math.max(2,Math.round(L/g.G)+1),Math.max(2,g.n-2))}
+// Trappen under musa (spøkelset): før første klikk mot øst, så i retningen musa peker. Med repos: n1 etter avstanden, så siden.
+function stairHover(m){if(!stdraw)return stairDraft(m,V.add(m,{x:1,y:0}));
+ if(stdraw.q)return stairDraft(stdraw.p,stdraw.q,{n1:stdraw.n1,side:stairSideAt(m)});
+ const dr=stairDraft(stdraw.p,m);if(!dr||!stairTurnK())return dr;return{...dr,n1:stairN1(dr,V.dot(V.sub(m,stdraw.p),stairDir(dr)))}}
+function stairClick(s){if(TS.stair.kind!=='ute'&&!lvlAbove(newLvl())){toast('Det er ingen etasje over. Legg til en etasje først (Ny etasje i panelet), så går trappen opp til den. Tab bytter til utvendig trapp med plattform.');return}
  if(!stdraw){stdraw={p:snap(s).p};typed='';draw();return}
- const r=snap(s,{from:stdraw.p});if(V.dist(r.p,stdraw.p)<1)return;stairMake(stairDraft(stdraw.p,r.p))}
-function stairMake(d,going){if(!d)return;stdraw=null;typed='';const a={x:d.x,y:d.y,ang:d.ang,w:d.w};if(d.rule)a.rule=d.rule;if(going)a.going=going;
+ if(stdraw.q){stairMake(stairHover(snap(s).p));return}
+ const r=snap(s,{from:stdraw.p});if(V.dist(r.p,stdraw.p)<1)return;
+ if(stairTurnK()){stairLeg(r.p);return}stairMake(stairDraft(stdraw.p,r.p))}
+// Trapp med repos: andre klikk (eller skrevet lengde L) gir retningen og lengden på første løp. Så velger tredje klikk siden.
+function stairLeg(q,L){const p=stdraw.p,dr=stairDraft(p,q);if(!dr)return;const g=stairGeom(dr);
+ if(g.n<4){toast(`En trapp med repos trenger minst 4 opptrinn, her blir det ${g.n}. Tab bytter type.`);return}
+ const n1=stairN1(dr,L!=null?L:V.dot(V.sub(q,p),g.d));stdraw.q=V.add(p,V.mul(stairDir(dr),100));stdraw.n1=n1;typed='';unlockArrow();
+ toast(`Første løp: ${n1} opptrinn, ${fmt((n1-1)*g.G)} mm. Klikk på siden andre løp skal gå til.`);refreshHover()}
+function stairMake(d,going){if(!d)return;stdraw=null;typed='';const a={kind:d.kind,x:d.x,y:d.y,ang:d.ang,w:d.w};if(d.rule)a.rule=d.rule;if(going)a.going=going;
+ if(d.kind==='L'||d.kind==='U'){a.n1=d.n1;a.side=d.side||'L'}
  let id;try{id=run('addStair',a)}catch(er){draw();return}setTool('select');SEL=[id];changed(false)}
 // Statuslinjen for trappen under musa: opptrinn, inntrinn, løpet og kontrollen (grønt uten avvik, rødt med)
 function stairHudTxt(d){if(!d)return'';const g=stairGeom(d),av=stairChecks(d,g).filter(c=>c.level==='avvik');
  return` · <b>${stairInfoText(g)}</b>, løp ${fmt(g.Ls)} mm, ${dec(g.H/1000,2)} m opp · `+(av.length?`<span style="color:var(--red)"><b>${av.length} avvik:</b> ${esc(av.map(c=>c.msg).join('. '))}</span>`:'<span style="color:#2a7a2a">ingen avvik fra TEK17 § 12-14</span>')}
-// Drei trapper og møbler 90° (Q): møbler om sitt midtpunkt, trapper om midten av løpet
+// Drei trapper og møbler 90° (Q): møbler om sitt midtpunkt, trapper om midten av trappen (boksen rundt den)
 function turnEls(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;if(findEl(id).k==='furn')return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}];
- const g=stairGeom(f),c=g.P(g.Ls/2,0),a=deg*D2R,v=V.sub(f,c),n={x:c.x+v.x*Math.cos(a)-v.y*Math.sin(a),y:c.y+v.x*Math.sin(a)+v.y*Math.cos(a)};
+ const g=stairGeom(f),c=g.mid,a=deg*D2R,v=V.sub(f,c),n={x:c.x+v.x*Math.cos(a)-v.y*Math.sin(a),y:c.y+v.x*Math.sin(a)+v.y*Math.cos(a)};
  return['updateStair',{id,x:r1(n.x),y:r1(n.y),ang:r1((((+f.ang||0)+deg)%360+360)%360)}]}))}
 function downSelect(e,s,pm,mod){const one=selOne();
  if(!e.shiftKey&&!mod){const g=hitRidgeGrip(s);if(g){ridgeGripDown(g,s);return}}
@@ -396,7 +415,7 @@ function fdClick(s){if(!fdraw&&fdDone&&performance.now()-fdDone.t<450&&V.dist(s,
 function hoverFor(s,pm){
  // grep i endene av mønet på en valgt fløy (takvisningen)
  const rg=hitRidgeGrip(s);if(rg){hover={rgrip:rg};cv.style.cursor='move';return}if(hover&&hover.rgrip){hover=null;cv.style.cursor=tool==='select'?'default':tool==='move'?'move':'crosshair'}
- if(tool==='stair'){cv.style.cursor='crosshair';const r=snap(s,{from:stdraw?stdraw.p:null});hover=r;const d=stdraw?stairDraft(stdraw.p,r.p):stairDraft(r.p,V.add(r.p,{x:1,y:0}));if(d)hover.stair=d;return}
+ if(tool==='stair'){cv.style.cursor='crosshair';const r=snap(s,{from:stdraw&&!stdraw.q?stdraw.p:null});hover=r;const d=stairHover(r.p);if(d)hover.stair=d;return}
  if(tool==='sopen'&&(sodraw||TS.sopen.free||foundMovePick)){cv.style.cursor='crosshair';const last=sodraw?sodraw.a:fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
  if(tool==='sopen'){const gh=hitGrip(s);if(gh){hover={grip:gh,sopenId:gh.id};cv.style.cursor=gh.t==='v'?'move':'copy';return}const so=hitSopen(pm);if(so){hover={sopenId:so.id};cv.style.cursor='move';return}const p=hitPost(pm);cv.style.cursor=p?'copy':'crosshair';hover=snap(s);return}
  if(tool==='slab'&&(TS.slab.free||foundMovePick)){cv.style.cursor='crosshair';const last=fdraw&&fdraw.pts[fdraw.pts.length-1];hover=snap(s,{from:last});return}
@@ -512,7 +531,7 @@ const CYCLE={
  slab:()=>({get:()=>TS.slab.kind,set:v=>{TS.slab.kind=v},vals:Object.keys(SLAB_KINDS),name:v=>SLAB_KINDS[v]}),
  dim:()=>({get:()=>TS.dim.kind==='ang'?'ang':TS.dim.mode,set:v=>{if((v==='ang')!==(TS.dim.kind==='ang'))dimSt=null;if(v==='ang')TS.dim.kind='ang';else{TS.dim.kind='lin';TS.dim.mode=v}},vals:Object.keys(DIM_CYCLE),name:v=>DIM_CYCLE[v]}),
  furn:()=>({get:()=>TS.furn.type,set:v=>pickFurn(v),vals:Object.keys(FURN),name:v=>FURN[v].name}),
- stair:()=>({get:()=>'straight',set:()=>{},vals:Object.keys(STAIR_KINDS),name:v=>STAIR_KINDS[v]+' (svingte trapper kommer senere)'}),
+ stair:()=>({get:()=>TS.stair.kind,set:v=>{const o=STAIR_KIND[TS.stair.kind]||STAIR_KIND.straight;if(+TS.stair.w===o.w)TS.stair.w=STAIR_KIND[v].w;TS.stair.kind=v;stdraw=null;typed=''},vals:Object.keys(STAIR_KINDS),name:v=>STAIR_KINDS[v]+', bredde '+fmt(TS.stair.kind===v?TS.stair.w:STAIR_KIND[v].w)+' mm'}),
  sopen:()=>({get:()=>TS.sopen.purpose,set:v=>{TS.sopen.purpose=v},vals:Object.keys(SOPEN_PURPOSE),name:v=>SOPEN_PURPOSE[v]}),
  text:()=>({get:()=>String(TS.text.h),set:v=>{TS.text.h=+v},vals:['150','250','350','500'],name:v=>'Teksthøyde '+v+' mm'})};
 function cycleType(dir=1){
@@ -538,6 +557,8 @@ function cycleSel(one,dir){const e=one.e,id=e.id,say=t=>toast(t+' (Tab for neste
   case'post':v=e.kind==='pipe'?'post':'pipe';run('updatePost',{id,kind:v});say(v==='pipe'?'Pipe':'Stolpe');return true;
   case'text':v=nextOf([150,250,350,500],e.h,dir);run('updateText',{id,h:v});say('Teksthøyde '+v+' mm');return true;
   case'furn':v=nextOf(Object.keys(FURN),e.type,dir);run('updateFurn',{id,type:v});say(FURN[v].name);return true;
+  // trapp: neste type som går (en utvendig trapp i 2. etasje eller en trapp med repos med for få opptrinn hoppes over)
+  case'stair':{const K=Object.keys(STAIR_KINDS);v=e.kind;for(let i=0;i<K.length;i++){v=nextOf(K,v,dir);if(v===e.kind)break;try{run('updateStair',{id,kind:v});say(STAIR_KINDS[v]);return true}catch(er){}}toast('Fant ingen annen trappetype som passer her');return true}
   case'stair':toast('Bare rett trapp finnes ennå. Svingte trapper kommer senere.');return true;
   case'sopen':v=nextOf(Object.keys(SOPEN_PURPOSE),e.purpose||'annet',dir);run('updateSlabOpening',{id,purpose:v});say(SOPEN_PURPOSE[v]);return true}
  return false}
@@ -553,7 +574,7 @@ function sideKey(){const one=selOne();
    if(e.ridge){if(e.kind==='shed'){run('updateRoof',{id:e.id,hi:e.hi?0:1});toast('Pulttaket er snudd (S for neste)')}else toast('Mønet på en fløy følger mønelinjen. Dra endene av mønet, eller drei fløyen med Q.');return}if(e.kind==='shed'&&e.hi)run('updateRoof',{id:e.id,hi:0});else run('updateRoof',{id:e.id,turn:true,...(e.kind==='shed'?{hi:1}:{})});toast(e.kind==='shed'?'Pulttaket er snudd (S for neste)':'Mønet er dreid 90°');return}
   if(one.k==='post'){if(e.kind==='pipe')run('updatePost',{id:e.id,sq:e.sq?0:1});else run('updatePost',{id:e.id,round:e.round?0:1});const p=POST(e.id);toast((p.kind==='pipe'?'Pipe':'Stolpe')+': '+((p.kind==='pipe'?p.sq:!p.round)?'firkantet':'rund'));return}
   if(one.k==='furn'){turnFurn([e.id],180);toast('Møbelet er snudd 180°');return}
-  if(one.k==='stair'){run('updateStair',{id:e.id,turn:1});toast('Trappen er snudd, samme fotavtrykk (S for neste)');return}
+  if(one.k==='stair'){if(e.kind==='ute'){toast('En utvendig trapp kan ikke snus, plattformen ligger alltid øverst. Q dreier den.');return}try{run('updateStair',{id:e.id,turn:1})}catch(er){return}toast('Trappen er snudd, samme fotavtrykk (S for neste)');return}
   toast('S snur dør, vindu, tak, stolpe, pipe, møbel og trapp som er valgt');return}
  switch(tool){
   case'wall':TS.wall.just=nextOf(['C','L','R'],TS.wall.just);toast('Klikklinje: '+JUST_NAMES[TS.wall.just]+' (S for neste)');break;
@@ -656,7 +677,11 @@ function applyTyped(){
   if(!(L>=300)){toast('Bredden må være minst 300 mm');draw();return}finishRidge(L);return}
  // trapp: lengden på løpet (fra første til øverste opptrinn) i retningen musa peker. Inntrinnet blir lengden delt på antall inntrinn.
  if(tool==='stair'&&stdraw){const d=dirTo(stdraw.p,hover&&hover.p?hover.p:mouseM);if(V.len(d)<0.5){toast('Pek i retningen trappen skal gå opp, og skriv lengden');return}
-  const dr=stairDraft(stdraw.p,V.add(stdraw.p,d)),g=dr&&stairGeom(dr);if(!g)return;if(!(L>=100*(g.n-1))){toast('Lengden er for kort for '+g.n+' opptrinn');return}stairMake(dr,r1(L/(g.n-1)));return}
+  if(stdraw.q){typed='';toast('Klikk på siden andre løp skal gå til, eller trykk Enter');draw();return}
+  const dr=stairDraft(stdraw.p,V.add(stdraw.p,d)),g=dr&&stairGeom(dr);if(!g)return;
+  // trapp med repos: tallet er lengden på første løp (gir antall opptrinn før reposet)
+  if(stairTurnK()){if(!(L>0)){toast('Lengden må være over 0');return}stairLeg(V.add(stdraw.p,d),L);return}
+  const gl=g.KD.open?30:100;if(!(L>=gl*(g.n-1))){toast('Lengden er for kort for '+g.n+' opptrinn');return}stairMake(dr,r1(L/(g.n-1)));return}
  if(fdOn()&&fdraw&&fdraw.pts.length){const last=fdraw.pts[fdraw.pts.length-1],d=dirTo(last,hover&&hover.p?hover.p:mouseM);if(L>0&&V.len(d)>0.5){fdraw.pts.push(rp(V.add(last,V.mul(d,L))));unlockArrow()}refreshHover();return}
  if(drag&&drag.type==='end'&&drag.moved){if(!(L>0)){toast('Lengden må være over 0');return}const d=dirTo(drag.other,drag.to||mouseM);if(V.len(d)<0.5)return;const p=rp(V.add(drag.other,V.mul(d,L)));setEnd(drag.o,p);const D=drag;drag=null;
   endTx('moveEndpoint',{id:D.w.id,end:D.e,to:p});setLastOp(opEndLen(D.w.id,D.e,D.other,d));lockDir=null;lockFrom=null;lockBy=null;changed(false);return}
@@ -735,11 +760,12 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(e.key==='Backspace'&&!mod){if(fdraw&&fdraw.pts.length){e.preventDefault();fdraw.pts.pop();if(!fdraw.pts.length)fdraw=null;unlockArrow();refreshHover();return}
   if(chain){e.preventDefault();chainBack();return}
   if(rdraw){e.preventDefault();ridgeBack();return}
+  if(stdraw&&stdraw.q){e.preventDefault();delete stdraw.q;delete stdraw.n1;refreshHover();return}
   if(stdraw||sodraw){e.preventDefault();stdraw=sodraw=null;unlockArrow();refreshHover();return}
   if(dimSt){e.preventDefault();if(dimSt.p2)dimSt.p2=null;else if(dimSt.p1&&dimSt.c)dimSt.p1=null;else dimSt=null;draw();return}}
  if(e.key==='Enter'&&typed){e.preventDefault();applyTyped();return}
  // Enter uten tall avslutter: veggkjeden, og Flytt og Roter der musa er
- if(e.key==='Enter'&&!mod){if(rdraw){e.preventDefault();if(rdraw.b)finishRidge(null);else ridgeDrop();return}if(chain){e.preventDefault();chain=null;unlockArrow();draw();return}if(act&&act.type!=='rotPick'){e.preventDefault();finishAct();syncPal();return}}
+ if(e.key==='Enter'&&!mod){if(tool==='stair'&&stdraw&&stdraw.q){e.preventDefault();stairMake(stairHover(mouseM));return}if(rdraw){e.preventDefault();if(rdraw.b)finishRidge(null);else ridgeDrop();return}if(chain){e.preventDefault();chain=null;unlockArrow();draw();return}if(act&&act.type!=='rotPick'){e.preventDefault();finishAct();syncPal();return}}
  // mellomrom: avslutt det som tegnes og gå til Velg i visningen du er i
  if(e.key===' '){e.preventDefault();toSelect();return}
  // Esc: avbryt det som pågår (frihånd fullføres), så Velg i visningen, så fjern markeringen
@@ -806,8 +832,13 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
   case'post':h=`Klikk for å sette ${TS.post.kind==='pipe'?'en pipe':'en stolpe'}. Tab: stolpe eller pipe, S: rund eller firkantet.`;break;
   case'text':h=`Klikk der teksten skal stå (høyde ${TS.text.h} mm, Tab bytter). Klikk eller dobbeltklikk på en tekst for å endre den.`;break;
   case'slab':h=TS.slab.free?fdHud('dekket'):drag&&drag.type==='grip'?gripHud(ty):gripEl()?gripHelp():`Dekkevisning for ${esc(LVL(curLvl).name)}. Klikk på et dekke for å endre det, Delete sletter. Klikk på en yttervegg for nytt dekke under bygget, eller trykk U. S: frihånd.`;break;
-  case'stair':{const d=hover&&hover.stair;h=!lvlAbove(newLvl())?'Trapp: det er ingen etasje over. Legg til en etasje først, så går trappen opp til den.':
-   (!stdraw?`Klikk foten av trappen (${{C:'midt på første opptrinn',L:'venstre kant',R:'høyre kant'}[TS.stair.just]}, S bytter). Bredde ${fmt(TS.stair.w)} mm.`:`Klikk retningen opp${ty||', eller skriv lengden på løpet og trykk Enter'} · Shift eller piltast låser retningen · Esc avbryter`)+stairHudTxt(d);break}
+  case'stair':{const d=hover&&hover.stair,K=TS.stair.kind,J={C:'midt',L:'venstre kant',R:'høyre kant'}[TS.stair.just],lk=' · Shift eller piltast låser retningen · Esc avbryter';
+   h=K!=='ute'&&!lvlAbove(newLvl())?'Trapp: det er ingen etasje over. Legg til en etasje først, så går trappen opp til den. Tab bytter til utvendig trapp med plattform.':
+   `<b>${esc(STAIR_KINDS[K])}</b> (Tab bytter) · `+(!stdraw?(K==='ute'?`Klikk ved døra, på plattformens kant mot veggen (${J}, S bytter).`:`Klikk foten av trappen (${{C:'midt på første opptrinn',L:'venstre kant',R:'høyre kant'}[TS.stair.just]}, S bytter).`)+` Bredde ${fmt(TS.stair.w)} mm.`
+    :stdraw.q?'Klikk på siden andre løp skal gå til, eller trykk Enter · Backspace går tilbake · Esc avbryter'
+    :stairTurnK()?`Klikk der reposet begynner${ty||', eller skriv lengden på første løp og trykk Enter'}`+lk
+    :K==='ute'?`Klikk retningen ut fra veggen, ned trappen${ty||', eller skriv lengden på trappeløpet og trykk Enter'}`+lk
+    :`Klikk retningen opp${ty||', eller skriv lengden på løpet og trykk Enter'}`+lk)+stairHudTxt(d);break}
   case'sopen':h=TS.sopen.free?fdHud('utsparingen'):drag&&drag.type==='grip'?gripHud(ty):sodraw?`Klikk det motsatte hjørnet${ty||', eller skriv bredde;dybde og trykk Enter'} · Esc avbryter`:gripEl()?gripHelp():`Utsparing (${esc(SOPEN_PURPOSE[TS.sopen.purpose].toLowerCase())}, Tab bytter) i dekket i ${esc(LVL(curLvl).name)}: klikk to hjørner, eller klikk på en pipe for hull rundt den. S: frihånd.`;break;
   case'found':h=TS.found.free?fdHud(FOUND_KINDS[TS.found.kind].toLowerCase()):'Fundamentvisning. Klikk på et fundament for å endre det, Delete sletter. '+(TS.found.kind==='stripe'?'Klikk på en vegg for ny stripemur.':`Klikk på en yttervegg for ny ${FOUND_KINDS[TS.found.kind].toLowerCase()}, eller trykk U.`)+' Tab bytter type, S: frihånd.';break;
   case'furn':h=`Klikk for å sette inn ${esc(FURN[TS.furn.type].name.toLowerCase())}.${TS.furn.wall?' Nær en vegg legges baksiden inntil veggen.':''} Tab bytter møbel, S inntil vegg av/på. Q dreier valgte møbler.`;break;

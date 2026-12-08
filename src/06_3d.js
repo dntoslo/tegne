@@ -223,9 +223,11 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
    // utsparingene (0298_stair.js) er hull i plata
    for(const h of o.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));
    placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:(o.z1-o.z0)/1000,bevelEnabled:false}),m,s.id),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,o.z0/1000,0))}}
- // trapper: sideprofilen (trinnene og undersiden) trukket ut over bredden, fra venstre kant ved foten. X langs løpet, Y opp, Z mot høyre (høyrehendt).
- for(const st of M.stairs){const S=stairSolid(st);if(!S)continue;const sh=new THREE.Shape(S.prof.map(([u,z])=>new THREE.Vector2(u/1000,z/1000)));
-  placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:S.w/1000,bevelEnabled:false}),mat(selHas(st.id)?red:'#b48c5c'),st.id),new THREE.Vector3(S.d.x,0,-S.d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(S.d.y,0,S.d.x),M3(S.left,S.z))}
+ // trapper: hver del (løp, repos, plattform, vanger og trinn) er en profil i (s, z) trukket ut over bredden, fra venstre kant (u1).
+ // X langs delens retning, Y opp, Z mot høyre (høyrehendt).
+ for(const st of M.stairs){const S=stairParts(st);if(!S)continue;const m=mat(selHas(st.id)?red:'#b48c5c');
+  for(const q of S.parts){const sh=new THREE.Shape(q.prof.map(([u,z])=>new THREE.Vector2(u/1000,z/1000)));
+   placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:(q.u1-q.u0)/1000,bevelEnabled:false}),m,st.id),new THREE.Vector3(q.d.x,0,-q.d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(q.d.y,0,q.d.x),M3(V.add(q.o,V.mul(q.nn,q.u1)),q.z))}}
  for(const f of M.found){const m=mat(selHas(f.id)?red:'#a4a7a9');
   for(const s of foundSolids(f)){const sh=new THREE.Shape(s.outer.map(p=>new THREE.Vector2(p.x/1000,p.y/1000)));
    for(const h of s.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));

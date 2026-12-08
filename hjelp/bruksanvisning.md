@@ -59,7 +59,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | G | Fundament | Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen. |
 | B | Dekke | Bjelkelag og etasjeskiller. Åpner dekkevisningen. |
 | H | Utsparing | Hull i dekket: klikk to hjørner, skriv bredde;dybde, tegn på frihånd (S) eller klikk på en pipe. Åpner dekkevisningen. |
-| E | Trapp | Rett trapp til etasjen over: klikk foten og retningen opp, eller skriv lengden. Trappen lager hullet i dekket selv. |
+| E | Trapp | Trapp til etasjen over: klikk foten og retningen opp, eller skriv lengden. Tab bytter type (rett, med repos 90° og 180°, bratt trapp, stige, utvendig med plattform). Trappen lager hullet i dekket selv. |
 | PgUp / PgDn | Etasje | Bytt til etasjen over eller under. |
 | I | Inventar | Møbler og sanitær fra galleriet. |
 | X | Tekst | Klikk der teksten skal stå. |
@@ -186,16 +186,21 @@ Trykk **H** (Utsparing). Dekkevisningen åpnes, og hullene vises med kryss.
 
 ## Trapper (E)
 
-Trykk **E** (Trapp) i planen. Trappen går fra etasjen du står i til etasjen over, så legg til etasjen over først.
+Trykk **E** (Trapp) i planen. Trappen går fra etasjen du står i til etasjen over, så legg til etasjen over først. **Tab** bytter type (også på en valgt trapp), og typen kan velges i panelet:
+
+- **Rett trapp**: ett løp.
+- **Trapp med repos, 90°** og **180°**: to løp med et repos mellom. Klikk foten, så der første løp slutter (eller skriv lengden på første løp), og til slutt på den siden andre løp skal gå til. Enter bruker siden musa står på. Backspace tar bort siste klikk. I panelet velger du svingretningen, antall opptrinn før reposet, dybden på reposet, bredden på reposet (90°, det som er bredere enn trappen ligger på siden andre løp går til) og trappeøyet (180°). **Speilvend** bytter svingretning.
+- **Bratt trapp til hems** (60°, 700 mm bred) og **Stige til hems** (75°, 500 mm bred): åpne trinn mellom vanger. De er unntatt de vanlige kravene i TEK17 § 12-14, så kontrollen gir bare opplysninger (velg en annen regelprofil i panelet hvis trappen skal kontrolleres).
+- **Utvendig trapp med plattform**: fra terrenget opp til en plattform foran inngangen, i samme etasje (trenger ingen etasje over). Klikk på veggen der inngangen er, og pek ut fra huset. Plattformen legges inntil ytterflaten av veggen, også når du klikker midt i veggen. Plattformen er 1200 mm dyp og minst 1500 mm bred, og høyden er gulvet i etasjen (endre i panelet). Terrenget settes under Prosjekt, og kan ikke legges så høyt at trappen går mindre enn 300 mm opp. Bytter du til en annen type, settes plattformens mål og høyder tilbake.
 
 - **Klikk foten** (midt på første opptrinn) og så **retningen opp**. Du kan også peke i retningen og skrive lengden på løpet og trykke Enter. Shift og piltastene låser retningen. **S** bytter hvor klikket er: midt, venstre kant eller høyre kant av første opptrinn (sett oppover trappen). Esc avbryter.
 - Statuslinja viser trappen under musa, for eksempel «13 opptr. 181/260, løp 3 120 mm», og om den har avvik fra TEK17 § 12-14.
 - **Opptrinn og inntrinn** regnes ut fra etasjehøyden: antall opptrinn rundt 180 mm, og inntrinnet fra 2R + G = 620. Du kan overstyre antallet, inntrinnet og bredden (standard 900 mm) i panelet. Endres etasjehøyden eller overkanten av dekket over, regnes trappen ut på nytt. En trapp går bare én etasje opp, så lag én trapp per etasje.
 - **Hullet i dekket over** lages av trappen, så langt det trengs for fri høyde over trappen (20 mm klaring på hver side). Det følger trappen og kan ikke dras for seg. Sletter du hullet, lager trappen ikke hull før du krysser av for «Lag hull i dekket over» i panelet igjen.
 - **Kontrollen** i panelet viser hva som er i orden og hva som er avvik: inntrinn, 2R + G, bredde, fri høyde, høydeforskjell uten repos, håndløper og om foten står i et hull i gulvet (hullet til trappen fra etasjen under). Regelprofilen velges for hele prosjektet under Prosjekt (standard: generell, 0,9 m bredde og 2,1 m fri høyde), og kan overstyres for hver trapp. Tallene er ikke kontrollert mot gjeldende TEK17, og kontrollen er en hjelp, ikke en godkjenning. Rekkverk rundt trappeåpningen tegnes ikke.
-- **Q** dreier en valgt trapp 90°, **S** snur den (samme fotavtrykk, opp blir ned). **M** flytter, og hullet følger. Delete sletter trappen med hullet.
+- **Q** dreier en valgt trapp 90°, **S** snur den (opp blir ned, en trapp med repos svinger da motsatt vei, og trappen dekker det samme som før). En utvendig trapp kan ikke snus. **M** flytter, og hullet følger. Delete sletter trappen med hullet.
 - **I planen og på arket** peker pilen alltid opp. Den står med OPP i etasjen der trappen starter og NED i etasjen over. Trinnene over plansnittet (1,2 m) er stiplet, med skrå bruddlinje. Arket har tekst som «13 opptr. 181/260». Knappen **Legg snittet gjennom trappen** i panelet legger snitt A-A langs trappen.
-- I 3D, snitt og IFC er trappen et løp med trinn (IfcStair med IfcStairFlight). Bare rett trapp finnes ennå. Trapp med repos, svingt trapp, utvendig trapp og stige til hems kommer senere.
+- I 3D, snitt og IFC er trappen løp med trinn (IfcStair med IfcStairFlight), og reposet og plattformen er IfcSlab (LANDING). Bratt trapp og stige har vanger (IfcMember) og trinn. Svingt trapp (vindeltrinn) og rekkverk finnes ikke.
 
 ## Fundament
 
@@ -267,7 +272,7 @@ Klikk i en tom del av en tegning for å velge og flytte tegningen. Du ser påteg
 
 ## Om programmet
 
-- Programmet er en prototype. Kjente begrensninger: ingen trapper eller åpninger i dekker (planen for dem ligger i `docs/plan-trapper-utsparinger.md`), terreng bare som bakkelinje, og tak legges i én etasje om gangen.
+- Programmet er en prototype. Kjente begrensninger: ingen svingt trapp og ikke rekkverk, terreng bare som bakkelinje, og tak legges i én etasje om gangen.
 - Kildekoden ligger på <https://github.com/dntoslo/tegne>.
 - Alt du gjør med musa, finnes også som kommandoer (se **Kommandoer** nederst i panelet til høyre). Claude bruker de samme kommandoene.
 - **Innspill:** Knappen Innspill øverst til høyre sender et forbedringsforslag, en feil eller et spørsmål rett til oss. Navn er valgfritt. Det som sendes med automatisk (visning, verktøy, nettleser, siste feilmeldinger), ser du i skjemaet før du sender. Tegningen sendes bare med hvis du krysser av for det. Ctrl+Enter sender, Esc lukker.

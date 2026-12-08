@@ -1,6 +1,6 @@
 # Plan: trapper og utsparinger i dekker
 
-**Status 8. desember 2026:** fase 1 (utsparing) og fase 2 (rett trapp) er laget i `src/0298_stair.js` (ikke `0296_stair.js`, det navnet var tatt av grepene), med test i `tests/test_trapp.py` og `tests/test_utsparing.py`. Avvik fra planen og valg underveis står i `docs/arbeidsko.md` under «Avgjørelser tatt underveis». Fase 3 til 5 gjenstår, se `docs/known-bugs.md`.
+**Status 8. desember 2026:** fase 1 (utsparing) og fase 2 (rett trapp) er laget i `src/0298_stair.js` (ikke `0296_stair.js`, det navnet var tatt av grepene), med test i `tests/test_trapp.py` og `tests/test_utsparing.py`. Avvik fra planen og valg underveis står i `docs/arbeidsko.md` under «Avgjørelser tatt underveis». Fase 3 og 4 (trapp med repos 90° og 180°, bratt trapp og stige til hems, utvendig trapp med plattform) er laget samme dag som typer (`kind`) på trappen, med test i `tests/test_trapp_typer.py`. Fase 5 (svingt trapp) og rekkverk gjenstår, se `docs/known-bugs.md`.
 
 Utkast 3. desember 2026, hurtigtastene oppdatert 4. desember 2026 etter hurtigtastrevisjonen. Dette er en plan for implementeringen, ikke kode. Planen bygger på `src/` slik koden ser ut etter at flere etasjer og dekker kom på plass (se CLAUDE.md). TEK17-tallene er hentet fra DiBKs utskrift av § 12-14 (se Kilder). Tall som må sjekkes mot gjeldende versjon før bruk, er merket **må kontrolleres**.
 
@@ -108,6 +108,7 @@ Ny fil `src/0296_stair.js` inneholder `STAIR_KINDS`, `STAIR_DEF`, `STAIR_RULES` 
 | `turn` | `L`, `R` | `L` | Svingretning for `L` og `U`. Venstre er mot klokka. |
 | `n1` | `auto` eller heltall | `auto` | Opptrinn i første løp, inkludert opptrinnet opp til reposet. |
 | `land` | `auto` eller mm | `auto` | Reposdybde. `auto` er lik `w`. |
+| `lw` | `auto` eller mm | `auto` | L: reposets bredde på tvers av første løp (laget 8. desember 2026, så S kan snu trappen med samme fotavtrykk). `auto` er lik `w`, det som er bredere ligger på svingsiden. Utvendig trapp: plattformens bredde. |
 | `gap` | mm | 100 | Avstanden mellom løpene i `U` (trappeøye). |
 | `rail` | `both`, `L`, `R`, `none` | `both` | Sidene som har håndløper og rekkverk. |
 | `rule` | nøkkel i `STAIR_RULES` | se spørsmål 2 | Regelprofil for kontrollen. |
@@ -133,7 +134,7 @@ Trappetyper:
 - **Rett trapp:** `n - 1` inntrinn og løpslengde `Ls = (n - 1) × G`. Øverste «trinn» er gulvet i etasjen over.
 - **`L`:**
   - Første løp har `n1` opptrinn og `n1 - 1` inntrinn.
-  - Reposet er `land × w` i høyden `n1 × R`.
+  - Reposet er `land × lw` (standard `w × w`) i høyden `n1 × R`.
   - Andre løp har `n - n1` opptrinn og `n - n1 - 1` inntrinn og er dreid ±90°.
   - `n1 auto` er `round(n / 2)`.
 - **`U`:** som `L`, men andre løp er dreid 180° og forskjøvet `w + gap` sideveis. Reposet er `land × (2w + gap)`.

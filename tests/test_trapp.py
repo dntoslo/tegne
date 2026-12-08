@@ -171,7 +171,8 @@ async def main():
         ok(len(m['stairs'])==1 and abs(m['stairs'][0]['ang']-90)<0.5 and abs(float(m['stairs'][0]['going'])-300)<0.1, f"skrevet lengde 3600 mot nord gir inntrinn 300: {[(x['ang'],x['going']) for x in m['stairs']]}")
         await pg.evaluate('DNTTegn.undo()')
         # Tab og S i verktøyet
-        await key('e'); await key('Tab'); t=await toast(); ok('svingte trapper kommer senere' in t, f'Tab: {t}')
+        await key('e'); await key('Tab'); t=await toast(); ok('Trapp med repos, 90' in t, f'Tab bytter type: {t}')
+        await key('Shift+Tab'); t=await toast(); ok('Rett trapp' in t, f'Shift+Tab tilbake: {t}')
         await key('s'); t=await toast(); ok('venstre kant' in t, f'S bytter hvor klikket er: {t}')
         await pg.mouse.click(a['x'],a['y']); await pg.mouse.click(c['x'],c['y']); m=await Mo()
         ok(len(m['stairs'])==1 and abs(m['stairs'][0]['y']-(2500-450))<1, f"klikket er venstre kant (nord, sett oppover mot øst): midten ligger 450 mm til høyre for klikket: y {m['stairs'][0]['y']}")

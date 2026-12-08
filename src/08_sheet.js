@@ -37,7 +37,9 @@ function mainAxis(){const wr=M.roofs.filter(r=>r.ridge),r=wr.length?wr.reduce((p
 // Ytterkanter for bygget, eventuelt bare én etasje (lv)
 function bldExtents(ax,lv){const inL=e=>!lv||lvlOf(e)===lv,ws=M.walls.filter(w=>inL(w)&&T(w).ext&&wlen(w)>1),pts=(ws.length?ws:M.walls.filter(w=>inL(w)&&wlen(w)>1)).flatMap(wallPoly);if(!pts.length)return null;
  const E={a0:1e18,a1:-1e18,b0:1e18,b1:-1e18};const add=(p,o)=>{const a=V.dot(p,ax.u),b=V.dot(p,ax.v);o.a0=Math.min(o.a0,a);o.a1=Math.max(o.a1,a);o.b0=Math.min(o.b0,b);o.b1=Math.max(o.b1,b)};
- pts.forEach(p=>add(p,E));const R={...E};M.roofs.filter(inL).forEach(r=>roofOutline(roofFrame(r)).forEach(p=>add(p,R)));M.posts.filter(inL).forEach(p=>add(p,R));return{...E,R}}
+ pts.forEach(p=>add(p,E));const R={...E};M.roofs.filter(inL).forEach(r=>roofOutline(roofFrame(r)).forEach(p=>add(p,R)));M.posts.filter(inL).forEach(p=>add(p,R));
+ // utvendige trapper (plattformen og løpet utenfor veggen): de automatiske målkjedene legges utenfor dem
+ (M.stairs||[]).filter(st=>inL(st)&&st.kind==='ute').forEach(st=>stairGeom(st).outline.forEach(p=>add(p,R)));return{...E,R}}
 
 /* ---------- Modellen som flater i 3D (for fasader og snitt) ---------- */
 // look: retningen man ser i (plan). Runde stolper og piper tegnes som bokser vendt mot betrakteren.
@@ -74,8 +76,8 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
  // kledning og tekking som tynne streker på flatene (skjules der andre deler ligger foran)
  const pm=opt.pattern||'off';if(pm!=='off'){for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))lines.push({a,b,ly:'MONSTER'});
   for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
- // trapper: sideprofilen (s langs løpet, z opp) trukket ut over bredden
- for(const st of M.stairs){const S=stairSolid(st);if(!S)continue;const g=S.g;prism(S.prof.map(([u,z])=>[u,z]),g.w/2,-g.w/2,(v,[u,z])=>P3(g.P(u,v),S.z+z),{id:st.id,grp:'stair',solid:true})}
+ // trapper: hver del (løp, repos, plattform, vanger, trinn) er profilen (s langs delen, z opp) trukket ut over bredden
+ for(const st of M.stairs){const S=stairParts(st);if(!S)continue;for(const q of S.parts)prism(q.prof.map(([u,z])=>[u,z]),q.u1,q.u0,(v,[u,z])=>P3(V.add(V.add(q.o,V.mul(q.d,u)),V.mul(q.nn,v)),q.z+z),{id:st.id,grp:'stair',solid:true})}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
   prism(cn,lvlZ(p)+p.z0,lvlZ(p)+p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}

@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.3"
+VERSJON = "0.2.4"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -82,7 +82,8 @@ lg levegg/gjerde/halvvegg 100 (lukker aldri bygg eller rom). Filen kan ha egne t
 Arbeidsmåte
 1. dnt_tegn_oversikt først (etasjer, antall elementer, rom, veggtyper). dnt_tegn_modell gir id-er og koordinater.
 2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom,
-   dnt_tegn_trapp (lager også hullet i dekket over) og dnt_tegn_utsparing (hull i et dekke).
+   dnt_tegn_trapp (rett, med repos, bratt trapp eller stige til hems, utvendig med plattform, lager også hullet i dekket over)
+   og dnt_tegn_utsparing (hull i et dekke).
    Andre kommandoer (flytte, endre, slette, etasjer, tekst, mål, ark) med dnt_tegn_kjor.
 3. Et helt hus som ett angresteg: dnt_tegn_flere. "$n" i et argument byttes med resultatet fra steg n i samme kall,
    talt fra 1, f.eks. {"wall": "$1"} = id-en til veggen fra første steg.
@@ -671,14 +672,24 @@ async def dnt_tegn_dekke(
 
 @mcp.tool()
 async def dnt_tegn_trapp(
-        x: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot øst")],
-        y: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot nord")],
-        ang: Annotated[float | None, Field(description="retningen opp trappen i grader mot klokka fra øst (0 = går opp mot øst, standard)")] = None,
+        x: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot øst. Utvendig trapp (ute): midt på plattformens kant mot veggen")],
+        y: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot nord. Utvendig trapp (ute): midt på plattformens kant mot veggen")],
+        kind: Annotated[Literal["straight", "L", "U", "bratt", "stige", "ute"] | None, Field(description=(
+            "type: straight (rett, standard), L (repos og sving 90°), U (repos og sving 180°), bratt (bratt trapp til hems, 60°, åpen), "
+            "stige (stige til hems, 75°) eller ute (utvendig trapp fra terrenget opp til en plattform foran inngangen, i samme etasje)"))] = None,
+        ang: Annotated[float | None, Field(description="retningen opp trappen (første løp) i grader mot klokka fra øst (0 = går opp mot øst, standard). Utvendig trapp: retningen opp mot veggen")] = None,
         lvl: Lvl = None,
-        to: Annotated[str | None, Field(description="etasjen trappen kommer opp i: etasjen rett over (standard). En trapp forbi en etasje avvises, lag én trapp per etasje")] = None,
-        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard 900)")] = None,
+        to: Annotated[str | None, Field(description="etasjen trappen kommer opp i: etasjen rett over (standard). En trapp forbi en etasje avvises, lag én trapp per etasje. Utvendig trapp: samme etasje (lvl)")] = None,
+        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard 900, bratt trapp 700, stige 500)")] = None,
+        side: Annotated[Literal["L", "R"] | None, Field(description="L og U: svingen sett oppover, L = til venstre (standard), R = til høyre")] = None,
+        n1: Annotated[int | Literal["auto"] | None, Field(description="L og U: opptrinn i første løp før reposet, eller auto (halvparten)")] = None,
+        land: Annotated[float | Literal["auto"] | None, Field(description="dybden på reposet (L, U, auto = bredden) eller plattformen (ute, auto = 1200) i gangretningen, mm")] = None,
+        gap: Annotated[Mm, Field(ge=0, description="U: trappeøyet mellom løpene, mm (standard 100)")] = None,
+        lw: Annotated[float | Literal["auto"] | None, Field(description="ute: bredden på plattformen langs veggen, mm, eller auto (minst 1500). L: bredden på reposet på tvers av første løp, minst bredden (auto), det som er bredere ligger på siden andre løp går til")] = None,
+        z0: Annotated[float | Literal["terreng"] | None, Field(description="foten over gulvet i etasjen, mm (standard 0). ute: terreng (standard, setSite ground) eller et tall")] = None,
+        z1: Annotated[float | None, Field(description="toppen i forhold til gulvet den kommer opp på, mm (standard 0). ute: plattformen i forhold til gulvet i etasjen")] = None,
         n: Annotated[int | Literal["auto"] | None, Field(description="antall opptrinn, eller auto (standard: høyden delt på ønsket opptrinn rt)")] = None,
-        going: Annotated[float | Literal["auto"] | None, Field(description="inntrinn i mm, eller auto (standard: 620 minus 2 ganger opptrinnet, minst 250)")] = None,
+        going: Annotated[float | Literal["auto"] | None, Field(description="inntrinn i mm, eller auto (rett trapp, repos og ute: 620 minus 2 ganger opptrinnet, minst 250. Bratt trapp og stige: fra stigningen 60° og 75°, ned til 30 mm)")] = None,
         rt: Annotated[Mm, Field(gt=0, description="ønsket opptrinn i mm når n er auto (standard 180)")] = None,
         rail: Annotated[Literal["both", "L", "R", "none"] | None, Field(description="håndløper: both (standard), L, R eller none")] = None,
         rule: Annotated[Literal["", "boenhet", "generell", "flere", "uu", "unntatt"] | None, Field(description=(
@@ -687,9 +698,10 @@ async def dnt_tegn_trapp(
         clear: Annotated[Mm, Field(ge=0, description="klaring rundt trappen i hullet, mm (standard 20)")] = None,
         label: Annotated[str | None, Field(description="teksten ved foten i planen (standard OPP)")] = None,
 ) -> str:
-    """Legg en rett trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over. Opptrinn, inntrinn, lengden på løpet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {n, rise, going, run, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den). Uten etasje over: lag en etasje først (addLevel)."""
-    a = args_av(x=x, y=y, ang=ang, lvl=lvl, to=to, w=w, n=n, going=going, rt=rt, rail=rail, rule=rule,
-                hole=None if hole is None else (1 if hole else 0), clear=clear, label=label)
+    """Legg en trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over: rett, med repos (L 90°, U 180°), bratt trapp eller stige til hems. kind ute lager en utvendig trapp fra terrenget opp til en plattform foran inngangen i samme etasje (trenger ingen etasje over). Opptrinn, inntrinn, løpene, reposet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {kind, n, rise, going, run, pitch, flights, landing, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning; bratt trapp og stige er unntatt de vanlige kravene). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den, flip: 1 speilvender svingen, kind bytter type). Uten etasje over: lag en etasje først (addLevel). Svingt trapp og rekkverk finnes ikke."""
+    a = args_av(x=x, y=y, kind=kind, ang=ang, lvl=lvl, to=to, w=w, n=n, going=going, rt=rt, rail=rail, rule=rule,
+                hole=None if hole is None else (1 if hole else 0), clear=clear, label=label, side=side, n1=n1, land=land,
+                gap=gap, lw=lw, z0=z0, z1=z1)
     r = await NB.js("(a)=>{const id=DNTTegn.run('addStair',a);return{id,...DNTTegn.last(),trapp:DNTTegn.stair(id)}}", a, endrer=True)
     return svar(r)
 

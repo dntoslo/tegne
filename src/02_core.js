@@ -60,7 +60,8 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
  // trapper og utsparinger (8. desember 2026): standardverdier, etasjen trappen går opp til, og hull som viser til noe som er borte, tas bort
  m.stairs=m.stairs.filter(st=>STAIR_KINDS[st.kind||'straight']&&isFinite(+st.x)&&isFinite(+st.y)).map(st=>{const q=Object.assign({},STAIR_DEF,st);q.ang=+q.ang||0;
-  const i=m.levels.findIndex(l=>l.id===q.lvl),j=m.levels.findIndex(l=>l.id===q.to);if(!ids.has(q.to)||(j!==i&&j!==i+1))q.to=m.levels[i+1]?m.levels[i+1].id:q.lvl;return q});
+  const i=m.levels.findIndex(l=>l.id===q.lvl),j=m.levels.findIndex(l=>l.id===q.to);if(!ids.has(q.to)||(j!==i&&j!==i+1))q.to=m.levels[i+1]?m.levels[i+1].id:q.lvl;
+  if(q.kind==='ute')q.to=q.lvl;if(q.side!=='R')q.side='L';return q});
  const sids=new Set(m.stairs.map(st=>st.id)),pids=new Set(m.posts.map(p=>p.id));
  m.slabOpenings=m.slabOpenings.filter(o=>o&&(o.stair?sids.has(o.stair):o.post?pids.has(o.post):true)).map(o=>Object.assign({},SOPEN_DEF,o));
  for(const o of m.slabOpenings)if(o.stair){const st=m.stairs.find(x=>x.id===o.stair);o.lvl=st.to}
@@ -420,7 +421,10 @@ const CMD={
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
    if(cut.pos!=null){const v=String(cut.pos).trim().replace(',','.');need(v===''||isFinite(+v),'Snittets plassering må være et tall i mm eller tom');S.cut.pos=v===''?'':+v}if(cut.flip!=null)S.cut.flip=+cut.flip&&cut.flip!=='0'?1:0}},
- setSite({ground,autoRooms,stairRule}){if(stairRule!=null){need(STAIR_RULES[stairRule],`Ukjent regelprofil ${JSON.stringify(stairRule)}. Gyldige: ${Object.keys(STAIR_RULES).join(', ')}`);M.site.stairRule=stairRule}if(ground!=null){need(ground!==''&&typeof ground!=='boolean'&&isFinite(+ground),`ground må være et tall (mm i forhold til gulvet i 1. etasje, negativ under), fikk ${JSON.stringify(ground)}`);M.site.ground=+ground}if(autoRooms!=null)M.site.autoRooms=!!flag(autoRooms,1)},
+ setSite({ground,autoRooms,stairRule}){if(stairRule!=null){need(STAIR_RULES[stairRule],`Ukjent regelprofil ${JSON.stringify(stairRule)}. Gyldige: ${Object.keys(STAIR_RULES).join(', ')}`);M.site.stairRule=stairRule}if(ground!=null){need(ground!==''&&typeof ground!=='boolean'&&isFinite(+ground),`ground må være et tall (mm i forhold til gulvet i 1. etasje, negativ under), fikk ${JSON.stringify(ground)}`);M.site.ground=+ground;
+   // trapper med foten på terrenget (utvendig trapp) må fortsatt gå minst 300 mm opp
+   for(const st of M.stairs)if(st.z0==='terreng'){try{stairOk(st)}catch(e){throw new Error(`Terrenget på ${fmt(+ground)} mm passer ikke med ${st.kind==='ute'?'den utvendige trappen':'trappen'} ${st.id}: ${e.message}`)}}}
+  if(autoRooms!=null)M.site.autoRooms=!!flag(autoRooms,1)},
  addRoom({x,y,nr,name,func,lvl}){need(isPt({x,y}),'addRoom trenger x og y (et punkt inne i rommet, mm)');const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
   const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr(lv)),name:String(name??''),func:String(func??''),lvl:lv};M.rooms.push(r);return r.id},
  // Etasjer. z = gulvhøyde over 1. etasjes gulv. Ny etasje over den øverste kan få etasjeskiller og kopi av ytterveggene under.
@@ -557,24 +561,46 @@ const CMD={
   if(o.shape==='rect'&&!o.post&&!o.stair)need(+o.w>=50&&+o.d>=50,'Utsparingen må være minst 50 × 50 mm')},
  // Trapp: x, y = midt på første opptrinn (foten), ang = retningen opp (grader mot klokka fra øst). lvl = etasjen den starter i, to = etasjen den kommer opp i
  // (standard: etasjen rett over). n og going er auto eller tall. Trappen lager hullet i dekket over (hole 1) og regnes ut på nytt når etasjene endres.
+ // Typene: straight, L og U (repos), bratt og stige (til hems), ute (fra terrenget til en plattform, x, y = midt på plattformens kant mot veggen).
  addStair({kind='straight',x,y,ang=0,lvl,to,...p}){need(STAIR_KINDS[kind],`Ukjent trapp ${JSON.stringify(kind)}. Gyldige: ${Object.keys(STAIR_KINDS).join(', ')} (svingte trapper kommer senere)`);
-  need(isPt({x,y}),'addStair trenger x og y (midt på første opptrinn, mm)');const lv=newLvl(lvl);
-  const st={id:uid('e'),...clone(STAIR_DEF),kind,x:r1(+x),y:r1(+y),ang:r1(numArg(ang,'ang',0,'grader')),lvl:lv,to:null};
-  if(to!=null&&to!=='')st.to=newLvl(to);else{st.to=lvlAbove(lv);if(!st.to){need(p.z1!=null&&p.z1!=='','Det er ingen etasje over. Legg til en etasje først (addLevel), eller oppgi z1 (høyden trappen går opp til, mm over gulvet)');st.to=lv}}
+  need(isPt({x,y}),kind==='ute'?'addStair trenger x og y (utvendig trapp: midt på plattformens kant mot veggen, mm)':'addStair trenger x og y (midt på første opptrinn, mm)');const lv=newLvl(lvl),KD=STAIR_KIND[kind];
+  const st={id:uid('e'),...clone(STAIR_DEF),kind,w:KD.w,rt:KD.rt,z0:kind==='ute'?'terreng':0,x:r1(+x),y:r1(+y),ang:r1(numArg(ang,'ang',0,'grader')),lvl:lv,to:null};
+  if(kind==='ute'){need(to==null||to===''||newLvl(to)===lv,'En utvendig trapp går fra terrenget opp til en plattform i samme etasje. Utelat to.');st.to=lv}
+  else if(to!=null&&to!=='')st.to=newLvl(to);else{st.to=lvlAbove(lv);if(!st.to){need(p.z1!=null&&p.z1!=='','Det er ingen etasje over. Legg til en etasje først (addLevel), eller oppgi z1 (høyden trappen går opp til, mm over gulvet). En utvendig trapp til en plattform er kind ute.');st.to=lv}}
+  // utvendig trapp med punktet inne i veggen (senterlinjen): plattformen legges inntil ytterflaten
+  const fp=kind==='ute'&&stairWallFace(st,stairDir(st),lv);if(fp){st.x=r1(fp.x);st.y=r1(fp.y)}
   CMD.updateStair({id:null,_s:st,...p});M.stairs.push(st);stairSync(st);
-  const g=stairGeom(st),av=stairAvvik(st);cmdNote=`Trappen har ${g.n} opptrinn à ${dec(g.R,1)} mm og inntrinn ${fmt(g.G)} mm.`+(av.length?' Avvik: '+av.map(c=>c.msg).join('. ')+'.':'');
+  const g=stairGeom(st),av=stairAvvik(st);cmdNote=`Trappen har ${g.n} opptrinn à ${dec(g.R,1)} mm og inntrinn ${fmt(g.G)} mm.`+(fp?' Punktet lå inne i veggen, så plattformen står inntil ytterflaten.':'')+(av.length?' Avvik: '+av.map(c=>c.msg).join('. ')+'.':'');
   return st.id},
- // turn: 1 snur trappen (foten flyttes til toppen og retningen snus, samme fotavtrykk)
- updateStair({id,_s,turn,...p}){const st=_s||need(STAIR(id),'Fant ikke trapp '+id);
-  if(p.kind!=null){need(STAIR_KINDS[p.kind],`Ukjent trapp ${JSON.stringify(p.kind)}. Gyldige: ${Object.keys(STAIR_KINDS).join(', ')}`);st.kind=p.kind}
+ // turn: 1 snur trappen (foten flyttes til toppen og retningen snus, samme fotavtrykk). flip: 1 speilvender en trapp med repos (side).
+ // Ny type tar med standard bredde og opptrinn for typen når de ikke er endret, og ute setter to = lvl og foten på terrenget. Bytte til
+ // eller fra ute setter z0, z1, land og lw tilbake (de betyr noe annet der).
+ updateStair({id,_s,turn,flip,...p}){const st=_s||need(STAIR(id),'Fant ikke trapp '+id);
   const has=v=>v!=null&&v!=='',N=(v,k,u='mm')=>numArg(typeof v==='string'?v.replace(',','.'):v,k,null,u);
-  for(const k of['x','y','ang','w','rt','nose','waist','clear','z0','z1'])if(has(p[k]))st[k]=r1(N(p[k],k,k==='ang'?'grader':'mm'));
-  for(const k of['n','going'])if(p[k]!=null){if(isAuto(p[k]))st[k]='auto';else st[k]=r1(N(p[k],k,k==='n'?'stk':'mm'))}
+  if(p.kind!=null&&p.kind!==st.kind){need(STAIR_KINDS[p.kind],`Ukjent trapp ${JSON.stringify(p.kind)}. Gyldige: ${Object.keys(STAIR_KINDS).join(', ')}`);
+   const o=STAIR_KIND[st.kind]||STAIR_KIND.straight,nk=STAIR_KIND[p.kind];if(!has(p.w)&&+st.w===o.w)st.w=nk.w;if(!has(p.rt)&&+st.rt===o.rt)st.rt=nk.rt;
+   // z0, z1, land og lw betyr noe annet i en utvendig trapp (foten på terrenget, plattformen i forhold til eget gulv, plattformens mål),
+   // så de settes tilbake når typen byttes til eller fra ute, med mindre de oppgis i samme kall
+   const cross=(p.kind==='ute')!==(st.kind==='ute');
+   if(cross){for(const k of['land','lw'])if(p[k]==null)st[k]='auto';if(!has(p.z1))st.z1=0;if(!has(p.z0))st.z0=p.kind==='ute'?'terreng':0}
+   if(p.kind==='ute')st.to=st.lvl;else if(st.kind==='ute'&&!has(p.to))st.to=lvlAbove(st.lvl)||st.lvl;
+   st.kind=p.kind}
+  for(const k of['x','y','ang','w','rt','nose','waist','clear','z0','z1','gap'])if(has(p[k])){if(k==='z0'&&String(p[k]).trim()==='terreng')st.z0='terreng';else st[k]=r1(N(p[k],k,k==='ang'?'grader':'mm'))}
+  for(const k of['n','going','n1','land','lw'])if(p[k]!=null){if(isAuto(p[k]))st[k]='auto';else st[k]=r1(N(p[k],k,k==='n'||k==='n1'?'stk':'mm'))}
+  if(p.side!=null){need(STAIR_SIDE[p.side],`Ukjent side ${JSON.stringify(p.side)}. Gyldige: L (svinger til venstre) og R (til høyre)`);st.side=p.side}
+  if(flag(flip,0)){need(stairTurns(st),'flip (speilvend) gjelder bare trapp med repos (kind L eller U)');st.side=st.side==='R'?'L':'R'}
   if(has(p.lvl)){st.lvl=newLvl(p.lvl);if(!has(p.to)&&!_s)st.to=lvlAbove(st.lvl)||st.lvl}if(has(p.to))st.to=newLvl(p.to);
+  if(st.kind==='ute'){need(!has(p.to)||st.to===st.lvl,'En utvendig trapp går fra terrenget opp til en plattform i samme etasje (to må være lik lvl)');st.to=st.lvl}
   if(p.rail!=null){need(STAIR_RAIL[p.rail],`Ukjent håndløper ${JSON.stringify(p.rail)}. Gyldige: ${Object.keys(STAIR_RAIL).join(', ')}`);st.rail=p.rail}
   if(p.rule!=null){need(p.rule===''||STAIR_RULES[p.rule],`Ukjent regelprofil ${JSON.stringify(p.rule)}. Gyldige: ${Object.keys(STAIR_RULES).join(', ')}, eller '' (prosjektets)`);st.rule=p.rule}
   if(p.hole!=null)st.hole=flag(p.hole,1);if(p.label!=null)st.label=String(p.label);
-  if(flag(turn,0)){const g=stairGeom(st),e=g.P(g.Ls,0);st.x=r1(e.x);st.y=r1(e.y);st.ang=r1(((+st.ang||0)+180)%360)}
+  if(flag(turn,0)){const g=stairGeom(st);need(g.kind!=='ute','En utvendig trapp kan ikke snus, plattformen ligger alltid øverst. Drei den med Q (rotateSelection), eller flytt den.');
+   const lf=g.F[g.F.length-1],e=lf.P(lf.L,0);st.x=r1(e.x);st.y=r1(e.y);
+   if(g.F.length===1)st.ang=r1(((+st.ang||0)+180)%360);
+   else{st.ang=r1(((Math.atan2(-lf.d.y,-lf.d.x)/D2R)%360+360)%360);st.side=st.side==='R'?'L':'R';
+    // opptrinn før reposet: det andre løpet blir det første (auto igjen når det er det auto gir), og i L bytter reposets dybde og bredde plass
+    const n1=g.n-g.n1;st.n1=n1===Math.min(Math.max(2,Math.round(g.n/2)),Math.max(2,g.n-2))?'auto':n1;
+    if(g.kind==='L'){const ld=st.land,lb=st.lw;st.land=isAuto(lb)?'auto':lb;st.lw=isAuto(ld)?'auto':ld}}}
   stairOk(st);if(!_s)stairSync(st)},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
@@ -597,7 +623,7 @@ const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height
  addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',
  editShape:'id!,op!,i!,ring,to,d',
  addSlabOpening:'shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl',updateSlabOpening:'id!,x,y,w,d,ang,pts,clear,purpose,slab,free',
- addStair:'x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label',updateStair:'id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,turn'};
+ addStair:'x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw',updateStair:'id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip'};
 const unknownCmd=c=>`Ukjent kommando: ${c}. Gyldige: ${Object.keys(CMD).join(', ')}`;
 // Kontroll før kommandoen kjøres fra API-et: kommandoen finnes, args er et objekt, de påkrevde argumentene er med. Gir advarsler om ukjente argumenter.
 function apiCheck(cmd,args){need(CMD[cmd],unknownCmd(cmd));need(args&&typeof args==='object'&&!Array.isArray(args),`Argumentene til ${cmd} må være et objekt {…}`);

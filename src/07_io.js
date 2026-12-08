@@ -142,15 +142,26 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   for(const h of o.holes){const c={x:h.reduce((a,p)=>a+p.x,0)/h.length,y:h.reduce((a,p)=>a+p.y,0)/h.length},op=M.slabOpenings.find(x=>lvlOf(x)===s.lvl&&(()=>{const r=openingRing(x);return r&&h.some(p=>inPoly(p,r)||r.some(q=>V.dist(p,q)<1))||r&&inPoly(c,r)})()),pu=SOPEN_PURPOSE[op?.purpose]||'Utsparing';
    const oe=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr(pu)},$,$,${place(pl,pt(0,0,-10),Z,X)},${shape(extrude(E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${polyline(ccw(h))})`),o.z1-o.z0+20))},${op?ifcStr(op.id):'$'},.OPENING.)`);
    E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${el},${oe})`);pset([oe],'Pset_OpeningElementCommon',[['Purpose',LB(pu)]])}}}
- // trapper: IfcStair (samler, uten egen geometri) med ett IfcStairFlight (sideprofilen trukket ut over bredden). Kontrollen mot TEK17 i DNT_Trapp.
- for(const st of M.stairs){const S=stairSolid(st);if(!S)continue;const g=S.g,SS=SO(st),stp=place(SS.pl,pt(g.O.x,g.O.y,+st.z0||0),Z,dir(g.d.x,g.d.y,0)),nm=STAIR_KINDS[st.kind]||'Trapp';
-  const stair=E(`IFCSTAIR(${G()},$,${ifcStr(nm)},$,$,${stp},$,${ifcStr(st.id)},.STRAIGHT_RUN_STAIR.)`);SS.c.push(stair);
-  const fpl=place(stp,pt(0,g.w/2,0),dir(0,-1,0),X),fl=E(`IFCSTAIRFLIGHT(${G()},$,'Trappeløp',$,$,${fpl},${shape(extrude(polyProf(S.prof),g.w))},$,${g.n},${g.n-1},${f(g.R)},${f(g.G)},.STRAIGHT.)`);
-  E(`IFCRELAGGREGATES(${G()},$,$,$,${stair},(${fl}))`);
-  const len=v=>`IFCPOSITIVELENGTHMEASURE(${f(v)})`,cnt=n=>`IFCCOUNTMEASURE(${f(n)})`,av=stairAvvik(st);
-  pset([stair],'Pset_StairCommon',[['NumberOfRiser',cnt(g.n)],['NumberOfTreads',cnt(g.n-1)],['RiserHeight',len(g.R)],['TreadLength',len(g.G)],['RequiredHeadroom',len(g.hr)],['IsExternal',B(false)]]);
-  pset([fl],'Pset_StairFlightCommon',[['NumberOfRiser',cnt(g.n)],['NumberOfTreads',cnt(g.n-1)],['RiserHeight',len(g.R)],['TreadLength',len(g.G)],...(g.headroom!=null&&g.headroom>0?[['Headroom',len(g.headroom)]]:[])]);
-  pset([stair],'DNT_Trapp',[['Regelprofil',LB(g.rule.name)],['Avvik',IN(av.length)],['Avvik_tekst',LB(av.map(c=>c.msg).join('. ')||'Ingen')],['Kontrollert_mot_gjeldende_TEK17',B(STAIR_TEK.kontrollert)],['Kilde',LB(STAIR_TEK.src)]])}
+ // trapper: IfcStair (samler, uten egen geometri) med delene: IfcStairFlight per løp (sideprofilen trukket ut over bredden), repos og plattform
+ // som IfcSlab .LANDING., og i en åpen trapp (bratt trapp, stige) vangene som IfcMember .STRINGER. og trinnene samlet i ett IfcStairFlight.
+ // Stige har ingen egen type i IFC4 (USERDEFINED med ObjectType Stige). Kontrollen mot TEK17 i DNT_Trapp.
+ const ST_PRE={straight:'STRAIGHT_RUN_STAIR',bratt:'STRAIGHT_RUN_STAIR',ute:'STRAIGHT_RUN_STAIR',L:'QUARTER_TURN_STAIR',U:'HALF_TURN_STAIR',stige:'USERDEFINED'};
+ for(const st of M.stairs){const S=stairParts(st);if(!S)continue;const g=S.g,SS=SO(st),stp=place(SS.pl,pt(g.O.x,g.O.y,g.z0),Z,dir(g.d.x,g.d.y,0)),nm=STAIR_KINDS[g.kind]||'Trapp';
+  const stair=E(`IFCSTAIR(${G()},$,${ifcStr(nm)},$,${g.kind==='stige'?ifcStr('Stige'):'$'},${stp},$,${ifcStr(st.id)},.${ST_PRE[g.kind]||'NOTDEFINED'}.)`);SS.c.push(stair);
+  // delens plassering i trappens ramme: origo på venstre kant ved starten, lokal X langs delen, lokal Z (Axis) mot høyre, lokal Y opp
+  const loc=q=>{const p=V.sub(V.add(q.o,V.mul(q.nn,q.u1)),g.O),dl={x:V.dot(q.d,g.d),y:V.dot(q.d,g.nn)};return place(stp,pt(V.dot(p,g.d),V.dot(p,g.nn),q.z-g.footZ),dir(dl.y,-dl.x,0),dir(dl.x,dl.y,0))};
+  const body=q=>extrude(polyProf(q.prof),q.u1-q.u0),len=v=>`IFCPOSITIVELENGTHMEASURE(${f(v)})`,cnt=n=>`IFCCOUNTMEASURE(${f(n)})`,av=stairAvvik(st),kids=[],fls=[];
+  const fcom=(n)=>[['NumberOfRiser',cnt(n)],['NumberOfTreads',cnt(n-1)],['RiserHeight',len(g.R)],['TreadLength',len(g.G)],...(g.headroom!=null&&g.headroom>0?[['Headroom',len(g.headroom)]]:[])];
+  for(const q of S.parts.filter(q=>q.kind==='flight')){const fr=g.F[q.fi],fl=E(`IFCSTAIRFLIGHT(${G()},$,${ifcStr(g.F.length>1?'Trappeløp '+(q.fi+1):'Trappeløp')},$,$,${loc(q)},${shape(body(q))},$,${fr.n},${fr.n-1},${f(g.R)},${f(g.G)},.STRAIGHT.)`);kids.push(fl);fls.push([fl,fr.n])}
+  const tr=S.parts.filter(q=>q.kind==='tread');
+  if(tr.length){const fl=E(`IFCSTAIRFLIGHT(${G()},$,${ifcStr(g.kind==='stige'?'Trinn i stigen':'Trinn')},$,$,${loc(tr[0])},${shape(tr.map(body).join(','))},$,${g.n},${g.n-1},${f(g.R)},${f(g.G)},.STRAIGHT.)`);kids.push(fl);fls.push([fl,g.n])}
+  for(const q of S.parts.filter(q=>q.kind==='stringer'))kids.push(E(`IFCMEMBER(${G()},$,'Vange',$,$,${loc(q)},${shape(body(q))},$,.STRINGER.)`));
+  for(const q of S.parts.filter(q=>q.kind==='landing'||q.kind==='platform'))kids.push(E(`IFCSLAB(${G()},$,${ifcStr(q.kind==='platform'?'Plattform':'Repos')},$,$,${loc(q)},${shape(body(q))},$,.LANDING.)`));
+  E(`IFCRELAGGREGATES(${G()},$,$,$,${stair},(${kids.join(',')}))`);
+  const nt=g.F.reduce((a,x)=>a+x.n-1,0);
+  pset([stair],'Pset_StairCommon',[['NumberOfRiser',cnt(g.n)],['NumberOfTreads',cnt(nt)],['RiserHeight',len(g.R)],['TreadLength',len(g.G)],...(+st.nose>0?[['NosingLength',len(+st.nose)]]:[]),['RequiredHeadroom',len(g.hr)],['IsExternal',B(g.kind==='ute')]]);
+  for(const[fl,n]of fls)pset([fl],'Pset_StairFlightCommon',fcom(n));
+  pset([stair],'DNT_Trapp',[['Type',LB(nm)],['Regelprofil',LB(g.rule.name)],['Avvik',IN(av.length)],['Avvik_tekst',LB(av.map(c=>c.msg).join('. ')||'Ingen')],['Kontrollert_mot_gjeldende_TEK17',B(STAIR_TEK.kontrollert)],['Kilde',LB(STAIR_TEK.src)]])}
  for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const lw=M.walls.filter(w=>lvlOf(w)===lvlOf(r)),li=lvlIdx(lvlOf(r)),lz=lvlZ(lvlOf(r));
   // høyden: laveste vegg i etasjen, men ikke over underkant av et dekke på vegger (eller endret fra vegger, under) i etasjen over som ligger over rommet
   // (med kant inner går ytterveggene opp til overkant av dekket)
