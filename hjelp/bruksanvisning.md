@@ -37,7 +37,7 @@ Programmet har fem hovedvisninger. Du bytter med fanene øverst, eller med hurti
 |---|---|---|
 | Plan | V | Velg, vegg, dør, vindu, stolpe og pipe, rom, inventar, tekst, mål, flytt og roter. |
 | Fundament | G | Velg eller legg til, ringmur, stripemur, såle, peler, frihånd og flytt. Resten av planen er gråtonet. |
-| Dekker | B | Velg eller legg til, bjelkelag, betong, frihånd og flytt. |
+| Dekker | B | Velg eller legg til, bjelkelag, betong, frihånd og flytt. Dra hjørner og kanter på et valgt dekke. |
 | Tak | R | Velg, legg til, saltak, pulttak, flatt tak, stolpe og pipe, og flytt. Her velger du bare tak og piper, så du ikke treffer vegger og rom ved et uhell. |
 | Tegningsark | A | Velg, tekst, merknad med pil, mål, flytt, tilpass, PDF og DXF. |
 
@@ -161,6 +161,12 @@ Trykk **B** (Dekke). Planen blir gråtonet, og dekkene i etasjen tegnes med bjel
 - **Overkant** er fra gulvet i etasjen (normalt 0), og tykkelsen går nedover.
 - I **snittet** vises bjelkene skåret der snittet går på tvers av dem. Går snittet langs bjelkene, vises bjelkesonen som et lyst felt. Når 1. etasje har eget dekke, tegnes det i stedet for gulvstreken.
 - Klikk på et dekke for å endre det, eller velg det i lista. **M** flytter, Delete sletter. Esc fjerner markeringen. **V** går tilbake til planen. I IFC blir dekker IfcSlab (FLOOR).
+- **Hjørner og kanter:** et valgt dekke får en firkant i hvert hjørne og et lite punkt midt på hver kant.
+  - **Dra et hjørne** for å flytte det. Klikk et hjørne for å velge det (det fylles rødt), og trykk **Delete** for å ta det bort. Dekket må ha minst tre hjørner. Esc slipper hjørnet. Rett etter at et hjørne er tatt bort, gir Delete bare en melding, så du ikke sletter hele dekket ved et uhell. Trykk Delete en gang til for å slette dekket.
+  - **Dra punktet midt på en kant** for å lage et nytt hjørne der musa slipper (for eksempel et innhakk). Et klikk uten å dra legger hjørnet midt på kanten.
+  - **Ctrl og dra punktet midt på en kant** flytter hele kanten parallelt. Nabokantene beholder retningen. Kanten går alltid rett ut eller inn, så piltastene låser ingenting her. Du kan holde Ctrl nede mens du skriver tallet.
+  - Punktene fester seg som ellers (hjørner, vegger, linjer, rutenett). Piltast eller Shift låser retningen, og et tall og Enter flytter akkurat så langt (for en kant: utover når du drar utover, innover når du drar innover). Esc eller Ctrl+Z avbryter draget, og hvert drag er ett angresteg. Etter at du har sluppet, kan du skrive et nytt tall og trykke Enter for å endre avstanden, som etter Flytt.
+  - Et dekke som følger veggene, blir tegnet på frihånd når et hjørne eller en kant endres. Veggene under endres ikke. I 2. etasje og over ligger dekket fortsatt på ytterveggene under: de følger ny overkant, bytte av kant og sletting som før. Et drag som gir et dekke som krysser seg selv, har hjørner eller kanter oppå hverandre, eller der en kant flyttes forbi motsatt side, forkastes med en melding. Et hjørne som dras oppå nabohjørnet, slås sammen med det.
 
 ## Fundament
 

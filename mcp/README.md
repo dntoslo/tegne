@@ -63,7 +63,7 @@ Claude Code: `claude mcp add --scope user dnt-tegn -- dnt-tegn-mcp`
 
 Relative filstier lagres i `Dokumenter\DNT Tegn`.
 
-Versjon 0.2.1 (8. desember 2026, kveld) lagrer utkastet med en gang etter hver endring og lukker nettleseren pent når Claude lukker serveren, så det siste som ble tegnet, er med neste gang. Uten vindu (`DNT_TEGN_SKJULT=1`) har siden fast størrelse, `DNT_TEGN_VINDU` (standard `1400x900`). Fra versjon 0.2.0 (8. desember 2026) har verktøyene typede skjemaer med standardverdier og fortegn, feil som sier hva som er gyldig, og advarsler om ukjente argumenter. Den faste regelen er at yttervegger tegnes mot klokka (dører følger tegneretningen). Instruksjonene til Claude står i `INSTRUKSJONER` i `server.py`, og hele hjelpen i `dnt_tegn_mcp/api.md`. `testplan.md` er en testplan for en ny Claude-økt uten forkunnskaper.
+Versjon 0.2.2 (8. desember 2026, kveld) har kommandoen `editShape` (hjørner og kanter på et dekke). Versjon 0.2.1 lagrer utkastet med en gang etter hver endring og lukker nettleseren pent når Claude lukker serveren, så det siste som ble tegnet, er med neste gang. Uten vindu (`DNT_TEGN_SKJULT=1`) har siden fast størrelse, `DNT_TEGN_VINDU` (standard `1400x900`). Fra versjon 0.2.0 (8. desember 2026) har verktøyene typede skjemaer med standardverdier og fortegn, feil som sier hva som er gyldig, og advarsler om ukjente argumenter. Den faste regelen er at yttervegger tegnes mot klokka (dører følger tegneretningen). Instruksjonene til Claude står i `INSTRUKSJONER` i `server.py`, og hele hjelpen i `dnt_tegn_mcp/api.md`. `testplan.md` er en testplan for en ny Claude-økt uten forkunnskaper.
 
 ## Innstillinger (miljøvariabler, valgfritt)
 

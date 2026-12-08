@@ -2,7 +2,7 @@
 
 Til JLo: lim inn teksten under «Oppdrag» i en ny Claude-økt (Claude-appen eller Claude Code) der `dnt-tegn` er koblet til (Fil → Koble Claude til DNT Tegn). Økta skal ikke få annen hjelp enn verktøybeskrivelsene, instruksjonene fra serveren og `dnt_tegn_hjelp`. Målet er å finne ut om de er gode nok: hva Claude får til, hva som blir feil, og hva Claude må gjette.
 
-Versjon: dnt-tegn-mcp 0.2.1 (8. desember 2026). Sjekk at versjonen stemmer (oppdater med `irm …/installer.ps1 | iex` og start appen på nytt).
+Versjon: dnt-tegn-mcp 0.2.2 (8. desember 2026). Sjekk at versjonen stemmer (oppdater med `irm …/installer.ps1 | iex` og start appen på nytt).
 
 ## Oppdrag (lim inn i den nye økta)
 

@@ -15,7 +15,7 @@ function drawNow(){
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
  if(tool==='slab'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
-  for(const s of here('slabs')){const on=selHas(s.id)||(hover&&hover.slabId===s.id);drawSlabSolid(s,on?C.red:C.ink,on?C.soft:'#d9c9a8')}}
+  for(const s of here('slabs')){const on=selHas(s.id)||(hover&&hover.slabId===s.id);drawSlabSolid(s,on?C.red:C.ink,on?C.soft:'#d9c9a8')}drawGrips()}
  // Fundamentvisning: resten av planen gråtones, fundamentene tegnes fylt og kan velges
  if(tool==='found'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
   for(const f of here('found')){const on=selHas(f.id)||(hover&&hover.foundId===f.id);ctx.globalAlpha=0.9;drawFoundSolid(f,on?C.red:C.ink,on?C.soft:'#a4a7a9');ctx.globalAlpha=1}}
@@ -120,6 +120,7 @@ function drawOverlays(){
   if(act.type==='rot'){ctx.beginPath();ctx.arc(p.x,p.y,40,-act.ang0,-act.ang0-(act.ang||0),(act.ang||0)>0);ctx.stroke();ctx.setLineDash([4,3]);
    line(act.pivot,V.add(act.pivot,V.mul({x:Math.cos(act.ang0),y:Math.sin(act.ang0)},60/view.s)));ctx.setLineDash([])}
   else{ctx.setLineDash([4,3]);line(act.pivot,hover?hover.p:mouseM);ctx.setLineDash([])}}
+ if(drag&&drag.type==='grip'&&drag.moved&&drag.to){ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([6,4]);line(drag.p0,drag.to);ctx.setLineDash([])}
  const one=selOne();
  if(one&&one.k==='wall'&&tool==='select'){const w=one.e;ctx.fillStyle=C.paper;ctx.strokeStyle=C.red;ctx.lineWidth=2;
   for(const p of[w.a,w.b]){const s=toS(p);ctx.beginPath();ctx.arc(s.x,s.y,6,0,7);ctx.fill();ctx.stroke()}dimLabel(w.a,w.b,T(w).t/2+250)}

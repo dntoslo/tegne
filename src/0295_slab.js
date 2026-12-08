@@ -9,6 +9,10 @@ const SLAB_DEF={thick:250,top:0,edge:'inner',jh:198,jb:48,cc:600,dir:'auto',floo
 // Omrisset i plan (mot klokka)
 function slabOutline(s){if(isFree(s))return s.paths[0].length>=3?ccw(s.paths[0]):null;const ws=fwalls(s);if(!ws.length)return null;
  const fp=footprint(ws);if(!fp)return null;if(s.edge!=='inner')return fp;const t=Math.max(...ws.filter(w=>T(w).ext).map(w=>T(w).t),...ws.map(w=>T(w).t).slice(0,1));return insetRing(fp,t)}
+// Et dekke som følger veggene, blir frihånd med samme omriss (flyttes alene, eller et hjørne eller en kant dras).
+// I 2. etasje og over hviler det fortsatt på ytterveggene under (under:1): med kant inner går de opp til overkant og får hakk,
+// følger ny overkant og går ned igjen når dekket slettes, som før (slabInner, slabEdgeWalls i 02). Dekker tegnet på frihånd (hems) har ikke under.
+function slabDetach(s){if(isFree(s))return;const o=slabOutline(s);s.paths=o?[o.map(rp)]:[];s.walls=[];if(lvlIdx(lvlOf(s))>0)s.under=1}
 // Høyder over 1. etasjes gulv
 const slabTop=s=>lvlZ(s.lvl)+(+s.top||0);
 function slabSolids(s){const o=slabOutline(s);if(!o)return[];const z1=slabTop(s);return[{outer:o,holes:[],z0:z1-(+s.thick),z1}]}

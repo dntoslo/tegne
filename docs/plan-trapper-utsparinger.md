@@ -648,7 +648,7 @@ BRA etter NS 3940, som er neste punkt på prioriteringslista, bør komme etter f
 11. Ja, tekst ved trappen på arket, for eksempel «13 opptr. 181/260».
 12. Rekkverk rundt trappeåpningen lages ikke nå (føres på forbedringslisten).
 
-Hull inne i dekket skal kunne endres med de samme grepene som kantene på dekket (dra hjørner og kanter, legge til hjørner).
+Hull inne i dekket skal kunne endres med de samme grepene som kantene på dekket (dra hjørner og kanter, legge til hjørner). Grepene finnes fra 8. desember 2026 (`src/0296_grip.js`): legg til `GRIP.sopen` med `rings` fra `openingRing`, `detach` som gjør en rect om til poly (`pts`), `write` til `pts` og `view:'slab'`, og la `gripEl` og `editShape` ta utsparinger.
 
 ## 15. Kilder
 

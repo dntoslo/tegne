@@ -136,9 +136,9 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   const nm=s.kind==='bjelkelag'?`Bjelkelag ${s.jb}x${s.jh} c/c ${s.cc}`:SLAB_KINDS[s.kind],el=E(`IFCSLAB(${G()},$,${ifcStr(nm)},$,$,${pl},${shp},$,.FLOOR.)`);SS.c.push(el);
   pset([el],'Pset_SlabCommon',[['IsExternal',B(false)],['Reference',`IFCIDENTIFIER(${ifcStr(SLAB_KINDS[s.kind])})`]])}}
  for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const lw=M.walls.filter(w=>lvlOf(w)===lvlOf(r)),li=lvlIdx(lvlOf(r)),lz=lvlZ(lvlOf(r));
-  // høyden: laveste vegg i etasjen, men ikke over underkant av et dekke på vegger i etasjen over som ligger over rommet
+  // høyden: laveste vegg i etasjen, men ikke over underkant av et dekke på vegger (eller endret fra vegger, under) i etasjen over som ligger over rommet
   // (med kant inner går ytterveggene opp til overkant av dekket)
-  const ub=M.slabs.filter(s=>!isFree(s)&&lvlIdx(lvlOf(s))===li+1).map(s=>{let o=null;try{o=slabOutline(s)}catch(e){}return o&&polysOverlap(o,g.ring)?slabTop(s)-(+s.thick)-lz:null}).filter(z=>z!=null&&z>1);
+  const ub=M.slabs.filter(s=>(!isFree(s)||s.under)&&lvlIdx(lvlOf(s))===li+1).map(s=>{let o=null;try{o=slabOutline(s)}catch(e){}return o&&polysOverlap(o,g.ring)?slabTop(s)-(+s.thick)-lz:null}).filter(z=>z!=null&&z>1);
   const hmin=Math.min(lw.length?Math.min(...lw.map(w=>w.height)):2400,...ub);
   const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(SO(r).pl,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);SO(r).sp.push(sp);
   pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);

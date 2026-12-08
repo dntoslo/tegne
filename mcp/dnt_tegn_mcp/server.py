@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.1"
+VERSJON = "0.2.2"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -56,7 +56,7 @@ KOMMANDOER = (
     "addPost", "updatePost", "addText", "updateText", "addFurn", "updateFurn", "addFound", "updateFound",
     "addMaterialNotes", "addAnnot", "updateAnnot", "delete", "setName", "setType", "deleteType",
     "setSheet", "setSite", "addRoom", "addLevel", "updateLevel", "deleteLevel", "addSlab", "updateSlab",
-    "updateRoom", "findRooms",
+    "editShape", "updateRoom", "findRooms",
 )
 Kommando = Literal[KOMMANDOER]  # type: ignore[valid-type]
 
@@ -824,7 +824,7 @@ async def dnt_tegn_eksporter(
 
 @mcp.tool()
 async def dnt_tegn_js(kode: Annotated[str, Field(description="et JavaScript-uttrykk, eller en funksjonskropp med return")]) -> str:
-    """Kjør JavaScript i DNT Tegn-siden og få resultatet som JSON. Bare for å LESE det kommandoene og de andre verktøyene ikke gir. Lesefunksjonene på DNTTegn: summary(), model(), levels(), level(), selection(), roomAt(x, y, lvl), roof(id) (ramme, flater, areal, linjer, ender, meldinger), slab(id), foundation(id), sheets() (visningene på arket med koordinatområde, til addAnnot), furniture() (møbeltypene), commands, args() (argumentene til hver kommando, ! = påkrevd), note(), last(), busy(), file(), toIFC(), toDXF(), planDXF(). ADVARSEL: endre aldri modellen direkte her (DNTTegn.load eller endringer i objektene). Bruk kommandoene, ellers virker ikke angre, rom og tegningene."""
+    """Kjør JavaScript i DNT Tegn-siden og få resultatet som JSON. Bare for å LESE det kommandoene og de andre verktøyene ikke gir. Lesefunksjonene på DNTTegn: summary(), model(), levels(), level(), selection(), roomAt(x, y, lvl), roof(id) (ramme, flater, areal, linjer, ender, meldinger), slab(id) (høyder, areal, hjørnene pts til editShape), foundation(id), sheets() (visningene på arket med koordinatområde, til addAnnot), furniture() (møbeltypene), commands, args() (argumentene til hver kommando, ! = påkrevd), note(), last(), busy(), file(), toIFC(), toDXF(), planDXF(). ADVARSEL: endre aldri modellen direkte her (DNTTegn.load eller endringer i objektene). Bruk kommandoene, ellers virker ikke angre, rom og tegningene."""
     async def prov(fn: str) -> Any:
         return await NB.js(fn)
     try:
