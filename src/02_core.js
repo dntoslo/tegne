@@ -213,7 +213,7 @@ function delElement(id){const f=findEl(id);if(!f)return;
  if(f.k==='wall'){wingWallGone(id);M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
   for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f));
   for(const s of M.slabs)s.walls=s.walls.filter(x=>x!==id);M.slabs=M.slabs.filter(s=>s.walls.length||isFree(s))}
- else M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id);SEL=SEL.filter(x=>x!==id)}
+ else{if(f.k==='slab')slabLower(f.e);M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id)}SEL=SEL.filter(x=>x!==id)}
 
 /* ================= Kommandolaget: mus, panel og Claude går alle hit ================= */
 const need=(x,msg)=>{if(!x)throw new Error(msg);return x};
@@ -408,7 +408,8 @@ const CMD={
   const l={id:uid('L'),name:String(name||n+'. etasje'),z:r1(eave+th)};M.levels.push(l);
   const ext=below.filter(w=>T(w).ext),map={};
   // ett dekke per bygg (ytterveggene som lukker hvert bygg, uten vegger med fri ende), ellers ett dekke under alle ytterveggene
-  if(+slab&&ext.length){const gs=buildingsOn(top.id);for(const g of gs.length?gs:[ext])M.slabs.push({id:uid('s'),kind:'bjelkelag',lvl:l.id,...clone(SLAB_DEF),thick:th,edge:'outer',walls:g.map(w=>w.id)})}
+  // etasjeskilleren ligger innenfor ytterveggene (kant inner, 8. desember 2026, før under veggene)
+  const nsl=[];if(+slab&&ext.length){const gs=buildingsOn(top.id);for(const g of gs.length?gs:[ext]){const s={id:uid('s'),kind:'bjelkelag',lvl:l.id,...clone(SLAB_DEF),thick:th,edge:'inner',walls:g.map(w=>w.id)};M.slabs.push(s);nsl.push(s)}}
   if(+copyWalls)for(const w of ext){const id=uid('v');map[w.id]=id;M.walls.push({id,a:{...w.a},b:{...w.b},type:w.type,height:w.height,base:0,lvl:l.id,...(w.clad?{clad:w.clad}:{})})}
   // et tak på etasjen under flyttes opp til den nye etasjen og følger de kopierte ytterveggene
   // innervegger taket var lagt på (for eksempel en innervegg fra et innvendig hjørne), kopieres ikke, så taket følger bare ytterveggene
@@ -417,6 +418,10 @@ const CMD={
   // piper som gikk opp gjennom taket, forlenges like mye som taket flyttes
   let piped=0;if(moved.length){const dz=l.z-top.z;for(const p of M.posts)if(p.kind==='pipe'&&lvlIdx(lvlOf(p))<=lvlIdx(top.id)&&lvlZ(p)+(+p.z1)>eave+1&&moved.some(r=>{try{return inPoly(p,roofOutline(roofFrame(r)))}catch(e){return false}})){p.z1=r1(+p.z1+dz);piped++}}
   if(moved.length)cmdNote=`Taket er flyttet opp til ${l.name}.`+(piped?` ${piped>1?'Pipene er':'Pipa er'} forlenget opp gjennom taket.`:'');else if(M.roofs.some(r=>lvlOf(r)===top.id))cmdNote=`Taket på ${top.name} ble stående. Flytt det eller slett det om det skal ligge over ${l.name}.`;
+  // ytterveggene under går opp til overkant av etasjeskilleren (etter kopieringen, så veggene i den nye etasjen får samme høyde som før)
+  // men ikke veggene under et tak som ble stående i etasjen under (taket skal ligge der det lå)
+  {const done=new Set(),stay=new Set(M.roofs.filter(r=>lvlOf(r)===top.id).flatMap(r=>r.walls||[]));let held=0;for(const s of nsl){slabRaise(s,done,stay);held+=slabEdgeWalls(s).filter(w=>stay.has(w.id)).length}
+   if(held)cmdNote+=` Ytterveggene under taket står også i ro, så de når ikke opp til overkant av etasjeskilleren.`}
   if(z!=null&&isFinite(+z)&&Math.abs(+z-l.z)>=1)setLevelZ(l,+z);
   return l.id},
  updateLevel({id,name,z}){const l=need(M.levels.find(x=>x.id===id),'Fant ikke etasje '+id);if(name!=null)l.name=String(name);
@@ -427,6 +432,8 @@ const CMD={
   const i=M.levels.findIndex(l=>l.id===id),lb=M.levels[i-1],ws=M.walls.filter(w=>lvlOf(w)===id).map(w=>w.id);
   // dekker i andre etasjer som ligger på veggene som slettes, blir frihånd med samme omriss
   for(const s of M.slabs)if(lvlOf(s)!==id&&!isFree(s)&&s.walls.some(x=>ws.includes(x))){const o=slabOutline(s);if(o&&o.length>=3){s.paths=[o.map(q=>({x:r1(q.x),y:r1(q.y)}))];s.walls=[]}}
+  // dekker innenfor ytterveggene i etasjen som slettes: ytterveggene under som gikk opp til overkant, går ned til underkant igjen (som før «Ny etasje»)
+  if(lb){const done=new Set(),gone=new Set(M.slabs.filter(s=>lvlOf(s)===id));for(const s of gone)slabLower(s,done,gone)}
   // tak i etasjen flyttes ned når etasjen under har vegger på samme sted (og ikke har tak fra før)
   // piper som gikk opp gjennom taket, kortes inn like mye som taket flyttes ned
   // per tak: det flyttes ned når veggene under finnes og ikke har tak fra før (et uthus med eget tak i etasjen under hindrer ikke)
@@ -449,17 +456,21 @@ const CMD={
   M.levels=M.levels.filter(l=>l.id!==id);if(curLvl===id)curLvl=lb?lb.id:L0();
   if(down)cmdNote=`Taket er flyttet ned til ${lb.name}.`+(piped?` ${piped>1?'Pipene er':'Pipa er'} kortet inn like mye.`:'');
   if(lost)cmdNote+=(cmdNote?' ':'')+(lost>1?`${lost} tak ble slettet med etasjen.`:'Et tak ble slettet med etasjen.')+' Ctrl+Z henter tilbake.'},
- // Dekker: bjelkelag (tre) eller betongdekke. Under veggene i en bygning (edge inner: mellom veggene, outer: under veggene) eller på frihånd.
+ // Dekker: bjelkelag (tre) eller betongdekke. Under veggene i en bygning (edge inner: mellom ytterveggene, standard, outer: oppå veggene under) eller på frihånd.
  addSlab({kind='bjelkelag',wall,walls,pts,paths,lvl,...p}){need(SLAB_KINDS[kind],'Ukjent dekke '+kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));
   const s={id:uid('s'),kind,lvl:newLvl(lvl),walls:[],...clone(SLAB_DEF)};
   if(pts||paths)s.paths=checkPaths(paths||[pts],'ring','Dekket');
   else{const ws=walls?wallsIn(walls):wall?foundWallsFor(need(W(wall),'Fant ikke vegg '+wall),'ring'):pickBuilding(s.lvl,'Dekket er lagt under')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===s.lvl);need(ws.length,'Fant ingen vegger å legge dekket under');s.walls=ws.map(w=>w.id)}
-  if(p.edge==null&&lvlIdx(s.lvl)>0&&!s.paths)s.edge='outer';
-  CMD.updateSlab({id:null,_s:s,...p});M.slabs.push(s);return s.id},
+  CMD.updateSlab({id:null,_s:s,...p});M.slabs.push(s);
+  // innenfor ytterveggene (standard i alle etasjer fra 8. desember 2026): ytterveggene i etasjen under som når opp i dekket, går opp til overkant
+  if(slabRaise(s))cmdNote+=(cmdNote?' ':'')+'Ytterveggene i etasjen under går opp til overkant av dekket.';
+  return s.id},
  updateSlab({id,_s,...p}){const s=_s||need(SL(id),'Fant ikke dekke '+id);
   // vegger og stolper i etasjen under som når opp til dekket og ligger under det (før endringen)
-  let u0=null,ws=[],ps=[];if(!_s){const li=lvlIdx(lvlOf(s)),lb=li>0?M.levels[li-1]:null;if(lb){u0=slabTop(s)-(+s.thick);
-   ws=M.walls.filter(w=>lvlOf(w)===lb.id&&Math.abs(lb.z+w.height-u0)<=1&&wallUnder(w,s));ps=M.posts.filter(q=>lvlOf(q)===lb.id&&q.kind!=='pipe'&&q.z1!=null&&Math.abs(lb.z+(+q.z1)-u0)<=1&&underSlab(q,s))}}
+  // med kant inner også ytterveggene som går opp til overkant (wt). E0: ytterveggene langs kanten (før endringen).
+  let u0=null,t0=null,in0=false,E0=null,wt=[],lb=null,ws=[],ps=[];if(!_s){const li=lvlIdx(lvlOf(s));lb=li>0?M.levels[li-1]:null;if(lb){t0=slabTop(s);u0=t0-(+s.thick);in0=slabInner(s);E0=new Set(slabEdgeWalls(s));
+   wt=in0?[...E0].filter(w=>Math.abs(lb.z+w.height-t0)<=1):[];
+   ws=M.walls.filter(w=>lvlOf(w)===lb.id&&!wt.includes(w)&&Math.abs(lb.z+w.height-u0)<=1&&wallUnder(w,s));ps=M.posts.filter(q=>lvlOf(q)===lb.id&&q.kind!=='pipe'&&q.z1!=null&&Math.abs(lb.z+(+q.z1)-u0)<=1&&underSlab(q,s))}}
   if(p.kind){need(SLAB_KINDS[p.kind],'Ukjent dekke '+p.kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));s.kind=p.kind}
   for(const k of['thick','jh','jb','cc','floor']){if(p[k]==null)continue;const v=+String(p[k]).replace(',','.');need(isFinite(v)&&v>0,'Ugyldig verdi for '+k);s[k]=v}
   if(p.top!=null){const v=+String(p.top).replace(',','.');need(isFinite(v),'Ugyldig overkant');s.top=v}
@@ -467,7 +478,14 @@ const CMD={
   if(p.dir!=null){const v=String(p.dir).trim();need(v===''||v==='auto'||isFinite(+v),`Retning (dir) må være auto eller grader mot klokka fra øst, fikk ${JSON.stringify(p.dir)}`);s.dir=v===''||v==='auto'?'auto':+v}
   if(p.paths||p.pts){s.paths=checkPaths(p.paths||[p.pts],'ring','Dekket');s.walls=[]}else if(p.walls&&!_s){s.walls=wallsIn(p.walls).map(w=>w.id);need(s.walls.length,'walls kan ikke være tom');delete s.paths}
   // ny underkant: vegger og stolper i etasjen under som nådde opp til dekket, følger med, så det ikke blir glipe
-  if(u0!=null){const du=r1(slabTop(s)-(+s.thick)-u0);if(du){for(const w of ws){need(w.height+du>(w.base||0)+100,'Veggene i etasjen under blir for lave');w.height=r1(w.height+du)}for(const q of ps)q.z1=r1(+q.z1+du)}}},
+  // kant byttet til inner: ytterveggene langs kanten går opp til overkant. Byttet til outer: de går ned til underkant, som innerveggene.
+  if(u0!=null){const t1=slabTop(s),u1=t1-(+s.thick),in1=isFree(s)?in0:slabInner(s),du=r1(u1-u0);let up=0,down=0;
+   const setTop=(w,z)=>{const h=r1(z-lb.z);if(Math.abs(h-w.height)<0.05)return false;need(h>(w.base||0)+100,'Veggene i etasjen under blir for lave');w.height=h;return true};
+   for(const w of ws){if(in1&&!in0&&E0.has(w)){if(setTop(w,t1))up++}else setTop(w,u1)}
+   for(const w of wt){if(in1)setTop(w,t1);else if(!slabHeld(w,new Set([s]))&&setTop(w,u1))down++}
+   if(du)for(const q of ps)q.z1=r1(+q.z1+du);
+   if(up)cmdNote=`${up>1?up+' yttervegger':'En yttervegg'} i etasjen under går nå opp til overkant av dekket.`;
+   if(down)cmdNote=`${down>1?down+' yttervegger':'En yttervegg'} i etasjen under stopper nå under dekket.`}},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
 };
@@ -600,6 +618,44 @@ function polysOverlap(o,P){if(!o||!P||o.length<3||P.length<3)return false;
  const inside=(p,R)=>inPoly(p,R)&&R.every((q,k)=>segDist(p,q,R[(k+1)%R.length]).d>1);
  return[...o,...insidePts(o)].some(p=>inside(p,P))||[...P,...insidePts(P)].some(p=>inside(p,o))}
 const wallUnder=(w,s)=>underSlab(V.mul(V.add(w.a,w.b),0.5),s,(T(w).t||0)/2);
+// Dekke innenfor ytterveggene (kant inner, på vegger, i 2. etasje eller over): ytterveggene i etasjen under går opp til overkant av dekket,
+// innerveggene stopper under det. Kant outer: dekket ligger oppå veggene under. Frihånd og 1. etasje: ingen vegger under.
+const slabInner=s=>s.edge==='inner'&&!isFree(s)&&lvlIdx(lvlOf(s))>0;
+// Veggens senterlinje delt i biter mot omrisset o (s = avstand fra a): kant (langs en kant av omrisset, innen pad og nesten parallell),
+// naer (innen pad, på tvers), inne (inne i omrisset, lenger enn pad fra kanten) eller ute
+function wallSpans(w,o,pad){const L=wlen(w),d=wdir(w),bs=[0,L];
+ for(let k=0;k<o.length;k++){const q=o[k],e=V.sub(o[(k+1)%o.length],q),qa=V.sub(q,w.a),den=d.x*e.y-d.y*e.x;bs.push(V.dot(qa,d));
+  if(Math.abs(den)>1e-9){const u=(qa.x*d.y-qa.y*d.x)/den;if(u>=-1e-9&&u<=1+1e-9)bs.push((qa.x*e.y-qa.y*e.x)/den)}}
+ const S=[...new Set(bs.filter(x=>x>=0&&x<=L).map(x=>Math.round(x*100)/100))].sort((a,b)=>a-b),out=[];
+ for(let i=0;i+1<S.length;i++){const a=S[i],b=S[i+1];if(b-a<0.5)continue;const m=V.add(w.a,V.mul(d,(a+b)/2));let dm=Infinity,par=false;
+  for(let k=0;k<o.length;k++){const q=o[k],r=o[(k+1)%o.length],sd=segDist(m,q,r).d;if(sd<dm){dm=sd;const e=V.sub(r,q),le=Math.hypot(e.x,e.y);par=le>0&&Math.abs(d.x*e.y-d.y*e.x)/le<0.2}}
+  const k=dm<=pad?(par?'kant':'naer'):inPoly(m,o)?'inne':'ute',l=out[out.length-1];if(l&&l.k===k&&Math.abs(l.b-a)<0.01)l.b=b;else out.push({a,b,k})}
+ return out}
+// Ytterveggene i etasjen under som står langs kanten av et dekke på vegger: midtpunktet innen halv veggtykkelse + 20 mm fra omrisset,
+// eller en del av veggen langs kanten som er lengre enn veggtykkelsen + 40 mm (en vegg som bare delvis er yttervegg, mot en bod eller i et L)
+function slabEdgeWalls(s){if(!s||isFree(s))return[];const li=lvlIdx(lvlOf(s));if(li<1)return[];const lb=M.levels[li-1];let o=null;try{o=slabOutline(s)}catch(e){}if(!o||o.length<3)return[];
+ return M.walls.filter(w=>{if(lvlOf(w)!==lb.id||!T(w).ext||wlen(w)<=1)return false;const m=V.mul(V.add(w.a,w.b),0.5),pad=(T(w).t||0)/2+20;
+  if(o.some((q,k)=>segDist(m,q,o[(k+1)%o.length]).d<=pad))return true;
+  return wallSpans(w,o,pad).filter(x=>x.k==='kant').reduce((n,x)=>n+x.b-x.a,0)>2*pad})}
+// Hakk i toppen av ytterveggene som går opp til overkant av et dekke med kant inner: den delen av veggen som ligger inne under dekket
+// (ikke langs kanten), stopper under dekket, som en innervegg. Gir {veggid: [[s0, s1, z over 1. etasjes gulv], ...]}. Brukes av wallProfile (3D, ark) og IFC.
+let NOTCH_CACHE={key:null,val:null};
+function slabNotches(){if(!M.slabs.some(slabInner))return{};const key=JSON.stringify([M.slabs,M.walls,M.levels,M.types]);if(NOTCH_CACHE.key===key)return NOTCH_CACHE.val;
+ const out={};for(const s of M.slabs){if(!slabInner(s))continue;let o=null;try{o=slabOutline(s)}catch(e){}if(!o||o.length<3)continue;
+  const lb=M.levels[lvlIdx(lvlOf(s))-1],t1=slabTop(s),u=t1-(+s.thick);
+  for(const w of slabEdgeWalls(s)){if(Math.abs(lb.z+w.height-t1)>1)continue;const pad=(T(w).t||0)/2+20;
+   for(const x of wallSpans(w,o,pad))if(x.k==='inne'&&x.b-x.a>=1)(out[w.id]||(out[w.id]=[])).push([x.a,x.b,u])}}
+ for(const k in out){const l=out[k].sort((p,q)=>p[0]-q[0]),m=[];for(const x of l){const p=m[m.length-1];if(p&&x[0]<=p[1]+0.5){p[1]=Math.max(p[1],x[1]);p[2]=Math.min(p[2],x[2])}else m.push([...x])}out[k]=m}
+ NOTCH_CACHE={key,val:out};return out}
+// Kant inner: ytterveggene langs kanten som når opp i dekket (mellom underkant og overkant), går opp til overkant. Gir antallet. done: vegger som er tatt.
+function slabRaise(s,done=new Set(),skip){if(!slabInner(s))return 0;const lb=M.levels[lvlIdx(lvlOf(s))-1],t1=slabTop(s),u=t1-(+s.thick);let n=0;
+ for(const w of slabEdgeWalls(s)){if(done.has(w)||skip&&skip.has(w.id))continue;const z=lb.z+w.height;if(z>=u-1&&z<t1-0.5){done.add(w);w.height=r1(t1-lb.z);n++}}return n}
+// Holder et annet dekke med kant inner (ikke i gone) veggen oppe til overkant? Da står den når dette dekket slettes eller endres.
+const slabHeld=(w,gone)=>M.slabs.some(x=>!gone.has(x)&&slabInner(x)&&lvlIdx(lvlOf(x))===lvlIdx(lvlOf(w))+1&&Math.abs(lvlZ(w)+w.height-slabTop(x))<=1&&slabEdgeWalls(x).includes(w));
+// Motsatt (dekket slettes, alene eller med etasjen): ytterveggene langs kanten som går opp til overkant, går ned til underkant
+// (ikke når et annet dekke med kant inner som blir liggende, holder veggen oppe)
+function slabLower(s,done=new Set(),gone=new Set([s])){if(!slabInner(s))return 0;const lb=M.levels[lvlIdx(lvlOf(s))-1],t1=slabTop(s),u=t1-(+s.thick);let n=0;
+ for(const w of slabEdgeWalls(s)){if(done.has(w))continue;if(Math.abs(lb.z+w.height-t1)<=1&&u-lb.z>(w.base||0)+100&&!slabHeld(w,gone)){done.add(w);w.height=r1(u-lb.z);n++}}return n}
 function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li');li.textContent=JSON.stringify({cmd,args});$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
 // cmdNote: en melding fra kommandoen, som vises når den er kjørt. lastNoop: kommandoen endret ingenting (da blir det ikke noe angresteg eller logglinje).
 // apiWarn: advarsler fra siste kommando i API-et (ukjente argumenter, vegger med klokka), med i DNTTegn.note() og DNTTegn.last()

@@ -105,11 +105,11 @@ async def main():
         ok(m['roofs'][0]['lvl']==l2 and [q for q in m['posts'] if q['id']==pid][0]['z1']==4400+2650 and 'Pipa' in await toast(), f"pipa forlenges når taket flyttes opp: {[q for q in m['posts'] if q['id']==pid][0]['z1']}, {await toast()}")
         sl=[s for s in m['slabs'] if s['lvl']==l2][0]
         await R('updateSlab',{'id':sl['id'],'thick':300}); m=await Mo(); H={w['id']:w['height'] for w in m['walls']}
-        ok(all(H[i]==2350 for i in hus) and all(H[i]==2400 for i in bod), f'tykkere dekke: bare veggene under dekket kortes inn (hytta {H[hus[0]]}, boden {H[bod[0]]})')
+        ok(all(H[i]==2650 for i in hus) and all(H[i]==2400 for i in bod), f'tykkere dekke innenfor ytterveggene: ytterveggene i hytta står ved overkant, boden (dekket slettet) er tilbake på 2400 (hytta {H[hus[0]]}, boden {H[bod[0]]})')
         await pg.evaluate('id=>DNTTegn.level(id)',l2); await key('Control+z'); await pg.wait_for_timeout(50)
         ok(await pg.evaluate('DNTTegn.level()')==l2, 'angre av dekketykkelse i 2. etasje blir stående i 2. etasje')
         await R('updateLevel',{'id':l2,'z':3000}); m=await Mo(); H={w['id']:w['height'] for w in m['walls']}
-        ok(all(H[i]==2750 for i in hus) and all(H[i]==2400 for i in bod) and [q for q in m['posts'] if q['id']==pid][0]['z1']==4400+3000, f"høyere 2. etasje: hytta {H[hus[0]]}, boden {H[bod[0]]}, pipa {[q for q in m['posts'] if q['id']==pid][0]['z1']}")
+        ok(all(H[i]==3000 for i in hus) and all(H[i]==2400 for i in bod) and [q for q in m['posts'] if q['id']==pid][0]['z1']==4400+3000, f"høyere 2. etasje: hytta {H[hus[0]]}, boden {H[bod[0]]}, pipa {[q for q in m['posts'] if q['id']==pid][0]['z1']}")
         await key('Control+z')
         # samme høyde gir ikke angresteg
         await R('addText',{'x':1000,'y':1000,'s':'Sist','h':200}); await R('updateLevel',{'id':l2,'z':(await Mo())['levels'][1]['z']}); await key('Control+z')

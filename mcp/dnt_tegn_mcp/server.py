@@ -652,7 +652,8 @@ async def dnt_tegn_dekke(
         thick: Annotated[Mm, Field(gt=0, description="tykkelse i mm, målt fra overkant og ned (standard 250)")] = None,
         top: Annotated[Mm, Field(description="overkant i mm over etasjens gulv (standard 0)")] = None,
         edge: Annotated[Literal["inner", "outer"] | None, Field(description=(
-            "inner: mellom innsidene av ytterveggene, outer: under veggene. Standard inner i 1. etasje, outer over"))] = None,
+            "inner (standard): innenfor ytterveggene, i 2. etasje og over går ytterveggene under opp til overkant av dekket. "
+            "outer: oppå veggene under"))] = None,
         jh: Annotated[Mm, Field(gt=0, description="bjelkehøyde i mm (standard 198)")] = None,
         jb: Annotated[Mm, Field(gt=0, description="bjelkebredde i mm (standard 48)")] = None,
         cc: Annotated[Mm, Field(gt=0, description="senteravstand mellom bjelkene i mm (standard 600)")] = None,

@@ -83,8 +83,9 @@ async def main():
         ok([r['lvl'] for r in m['roofs']]==[l2], 'taket flyttes opp til 2. etasje')
         sl=[s for s in m['slabs'] if s['lvl']==l2][0]
         await R('updateSlab',{'id':sl['id'],'thick':300}); m=await Mo()
-        hs=sorted(set(w['height'] for w in m['walls'] if w.get('lvl',L1)==L1))
-        ok(hs==[2350], f'tykkere etasjeskiller: veggene under kortes inn til underkanten, ingen overlapp: {hs}')
+        he=sorted(set(w['height'] for w in m['walls'] if w.get('lvl',L1)==L1 and m['types'][w['type']].get('ext')))
+        hi=sorted(set(w['height'] for w in m['walls'] if w.get('lvl',L1)==L1 and not m['types'][w['type']].get('ext')))
+        ok(he==[2650] and hi in ([],[2350]), f'tykkere etasjeskiller innenfor ytterveggene: ytterveggene under står ved overkant, innerveggene kortes inn til underkanten: {he}, {hi}')
         await key('Control+z')
 
         # --- pipe fra 1. etasje i Ctrl+A og vindusmarkering i 2. etasje ---

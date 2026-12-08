@@ -185,7 +185,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  if(tool==='slab')h+=`<p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(curLvl).name)}</b></p>${slabFields(t)}
   <div class="lay"><input type="checkbox" id="sFree"${t.free?' checked':''}><label for="sFree">Tegn på frihånd</label></div>
   <div class="btns">${t.free?'':'<button data-a="allslab">Under det største bygget <kbd>U</kbd></button>'}</div>
-  <p class="muted">${t.free?fdHelp(3):'Klikk på en yttervegg for å legge dekket under bygget den hører til.'} Tab bytter type, S slår frihånd av og på. Velg et dekke og trykk M for å flytte det. V går tilbake til planen.</p>${slabList()}`;
+  <p class="muted">${t.free?fdHelp(3):'Klikk på en yttervegg for å legge dekket under bygget den hører til.'+(lvlIdx(curLvl)>0&&t.edge==='inner'?' Innenfor ytterveggene: ytterveggene i etasjen under går opp til overkant av dekket.':'')} Tab bytter type, S slår frihånd av og på. Velg et dekke og trykk M for å flytte det. V går tilbake til planen.</p>${slabList()}`;
  if(tool==='found')h+=`${rowS('Type','kind',opts(FOUND_KINDS,t.kind))}
   <div class="lay"><input type="checkbox" id="fFree"${t.free?' checked':''}><label for="fFree">Tegn på frihånd</label></div>${foundFields(t)}
   <div class="btns">${t.kind!=='stripe'&&!t.free?'<button data-a="allfound">Under det største bygget <kbd>U</kbd></button>':''}</div>
@@ -355,12 +355,15 @@ function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l
 $('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'){newLevel();return}setLevel(v)};
 // Dekke: verktøy og valgt dekke
 function slabFields(s){return`${rowS('Type','kind',opts(SLAB_KINDS,s.kind))}${rowN('Tykkelse (mm)','thick')}${rowN('Overkant fra gulvet (mm)','top')}
- ${rowS('Kant',  'edge',(s.edge==='auto'?'<option value="auto">Automatisk (mellom veggene i 1. etasje, under veggene ellers)</option>':'')+'<option value="inner">Mellom veggene (innside)</option><option value="outer">Under veggene (utside)</option>')}
+ ${rowS('Kant','edge','<option value="inner">Innenfor ytterveggene</option><option value="outer">Oppå veggene under</option>')}
  ${s.kind==='bjelkelag'?`${rowN('Bjelkehøyde (mm)','jh')}${rowN('Bjelkebredde (mm)','jb')}${rowN('Senteravstand c/c (mm)','cc',50)}<div class="row"><label>Bjelkeretning (°)</label><input class="num" data-f="dir" placeholder="auto"></div>${rowN('Gulvplate (mm)','floor')}`:''}`}
 function slabList(){const L=here('slabs');return L.length?`<h3>Dekker i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>`<tr data-sl="${esc(s.id)}" style="cursor:pointer${selHas(s.id)?';color:var(--red);font-weight:650':''}"><td>${esc(SLAB_KINDS[s.kind])}</td><td class="num">${s.thick} mm${s.kind==='bjelkelag'?`, ${s.jb}×${s.jh} c/c ${s.cc}`:''}</td></tr>`).join('')}</tbody></table>`:''}
+// kant inner, men ytterveggene langs kanten stopper under dekket (en eldre tegning, eller veggene under et tak som ble stående ved «Ny etasje»)
+function slabLow(s){const t1=slabTop(s),n=slabEdgeWalls(s).filter(w=>lvlZ(w)+w.height<t1-1).length;
+ return n?` Men ${n>1?n+' yttervegger':'én yttervegg'} i etasjen under stopper under dekket (en eldre tegning, eller veggene under et tak). Bytt til «Oppå veggene under» og tilbake for å føre dem opp til overkant.`:''}
 function panelSlab(P,s){const sol=slabSolids(s)[0];
  P.innerHTML=`<h2>${esc(SLAB_KINDS[s.kind])}</h2>${slabFields(s)}
   <table><tbody><tr><td>Overkant / underkant</td><td class="num">${sol?fmt(sol.z1)+' / '+fmt(sol.z0):'–'} mm</td></tr>${s.kind==='bjelkelag'?`<tr><td>Antall bjelker</td><td class="num">${joistLines(s).length}</td></tr>`:''}<tr><td>Plassering</td><td class="num">${isFree(s)?'Frihånd':'Følger '+s.walls.length+' vegger'}</td></tr></tbody></table>
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Høydene er over gulvet i 1. etasje. Dekket følger veggene. Bjelkeretning tom = over korteste spenn.${tool!=='slab'?' Trykk B for dekkevisningen.':''}</p>`;
+  <p class="muted">Høydene er over gulvet i 1. etasje. ${isFree(s)?'Dekket er tegnet på frihånd.':'Dekket følger veggene.'+(lvlIdx(lvlOf(s))>0?(s.edge==='inner'?' Innenfor ytterveggene: ytterveggene i etasjen under går opp til overkant av dekket, innerveggene stopper under det.'+slabLow(s):' Oppå veggene under: alle veggene i etasjen under stopper under dekket.')+' Bytter du kant, følger ytterveggene under med.':'')} Bjelkeretning tom = over korteste spenn.${tool!=='slab'?' Trykk B for dekkevisningen.':''}</p>`;
  bindForm(P,{...s,dir:s.dir==='auto'?'':s.dir},(path,v)=>{try{run('updateSlab',{id:s.id,[path]:path==='dir'&&v===''?'auto':v})}catch(e){}});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:s.id})}

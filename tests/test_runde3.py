@@ -111,15 +111,15 @@ async def main():
         ok(len(sl2)==2, f'ny etasje over to bygg gir ett dekke per bygg: {len(sl2)}')
         await pg.evaluate('id=>DNTTegn.level(id)',l2)
         await R('updateLevel',{'id':l2,'z':3000}); m=await Mo()
-        ok(all(wall(m,i)['height']==2750 for i in hus+bod+[IV]), f'begge byggene følger etasjehøyden: hytta {wall(m,hus[0])["height"]}, boden {wall(m,bod[0])["height"]}, innervegg {wall(m,IV)["height"]}')
+        ok(all(wall(m,i)['height']==3000 for i in hus+bod) and wall(m,IV)['height']==2750, f'begge byggene følger etasjehøyden (ytterveggene til overkant av dekket, innerveggen til underkant): hytta {wall(m,hus[0])["height"]}, boden {wall(m,bod[0])["height"]}, innervegg {wall(m,IV)["height"]}')
         ok(post(m,P1)['z1']==4750 and post(m,P2)['z1']==3500, f"bare pipa i bygget forlenges: {post(m,P1)['z1']}, frittstående {post(m,P2)['z1']}")
         await key('Control+z'); await pg.wait_for_timeout(50)
-        ok(await pg.evaluate('DNTTegn.level()')==l2 and wall(await Mo(),hus[0])['height']==2400, 'angre av etasjehøyden mens 2. etasje vises, blir stående i 2. etasje')
+        ok(await pg.evaluate('DNTTegn.level()')==l2 and wall(await Mo(),hus[0])['height']==2650, 'angre av etasjehøyden mens 2. etasje vises, blir stående i 2. etasje')
         # dekke med overkant ulik 0
         hs=[s for s in sl2 if any(x in hus for x in s['walls'])][0]
         await R('updateSlab',{'id':hs['id'],'top':100}); h1=wall(await Mo(),hus[0])['height']
         await R('updateLevel',{'id':l2,'z':3000}); h2=wall(await Mo(),hus[0])['height']
-        ok(h1==2500 and h2==2850, f'dekke med overkant 100: veggene følger både dekket og etasjehøyden: {h1}, {h2}')
+        ok(h1==2750 and h2==3100, f'dekke med overkant 100: ytterveggene følger både overkanten av dekket og etasjehøyden: {h1}, {h2}')
         await key('Control+z'); await key('Control+z'); await R('deleteLevel',{'id':l2}); await pg.evaluate('id=>DNTTegn.level(id)',(await Mo())['levels'][0]['id'])
 
         # --- pipa forlenges med taket og kortes inn når etasjen slettes ---

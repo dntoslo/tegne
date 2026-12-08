@@ -95,7 +95,7 @@ async def main():
         hs=[s for s in sl if set(s['walls'])==set(hus)]
         ok(len(sl)==2 and len(hs)==1, f"skjermvegg: huset og uthuset får hvert sitt dekke, uten skjermveggen: {[len(s['walls']) for s in sl]}")
         await R('updateLevel',{'id':l2,'z':3000}); m=await Mo()
-        ok(all(wall(m,i)['height']==2750 for i in hus+bod), f"huset med skjermvegg følger etasjehøyden: {wall(m,hus[0])['height']}, uthuset {wall(m,bod[0])['height']}")
+        ok(all(wall(m,i)['height']==3000 for i in hus+bod), f"huset med skjermvegg følger etasjehøyden (ytterveggene går til overkant av dekket): {wall(m,hus[0])['height']}, uthuset {wall(m,bod[0])['height']}")
         await R('deleteLevel',{'id':l2})
         # ringmur under huset med skjermvegg: uten skjermveggen, og Tab går rundt alle typene
         fid=await R('addFound',{'kind':'ring','wall':hus[0]}); fo=[f for f in (await Mo())['found'] if f['id']==fid][0]

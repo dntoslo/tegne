@@ -92,7 +92,13 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  for(const w of M.walls){const Lw=wlen(w);if(Lw<1)continue;const d=wdir(w),t=T(w).t,base=w.base||0,n0=V.perp(d);
   const pl=place(SO(w).pl,pt(w.a.x,w.a.y,base),Z,dir(d.x,d.y,0));
   const loc=wallPoly(w).map(p=>{const v=V.sub(p,w.a);return[V.dot(v,d),V.dot(v,n0)]});
-  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);SO(w).c.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
+  // hakk der veggen ligger inne under et dekke med kant inner (slabNotches): biter med hver sin høyde i samme form
+  const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?-1e9:a,b>=Lw-0.5?1e9:b,z-lvlZ(w)-base]).filter(x=>x[2]>1);let body=null;
+  if(nt.length){const cut=(P,s,keep)=>{const r=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=keep(p[0]),iq=keep(q[0]);if(ip)r.push(p);if(ip!==iq){const k=(s-p[0])/(q[0]-p[0]);r.push([s,p[1]+(q[1]-p[1])*k])}}return r};
+   const strip=(a,b)=>cut(cut(loc,a,x=>x>=a),b,x=>x<=b),xs=[-1e9,...nt.flatMap(([a,b])=>[a,b]),1e9],items=[];
+   for(let i=0;i+1<xs.length;i++){const a=xs[i],b=xs[i+1],n=nt.find(x=>x[0]===a&&x[1]===b),h=n?n[2]:w.height-base,P=strip(a,b);if(b-a>0.5&&P.length>=3&&h>1)items.push(extrude(polyProf(P),h))}
+   body=items.join(',')}
+  const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(body||extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);SO(w).c.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
   pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
   for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
    const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
@@ -129,7 +135,11 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  for(const s of M.slabs){const SS=STO[s.lvl]||S0;for(const o of slabSolids(s)){const pl=place(SS.pl,pt(0,0,o.z0-SS.z),Z,X),shp=shape(extrude(E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${polyline(o.outer)})`),o.z1-o.z0));
   const nm=s.kind==='bjelkelag'?`Bjelkelag ${s.jb}x${s.jh} c/c ${s.cc}`:SLAB_KINDS[s.kind],el=E(`IFCSLAB(${G()},$,${ifcStr(nm)},$,$,${pl},${shp},$,.FLOOR.)`);SS.c.push(el);
   pset([el],'Pset_SlabCommon',[['IsExternal',B(false)],['Reference',`IFCIDENTIFIER(${ifcStr(SLAB_KINDS[s.kind])})`]])}}
- for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const lw=M.walls.filter(w=>lvlOf(w)===lvlOf(r)),hmin=lw.length?Math.min(...lw.map(w=>w.height)):2400;
+ for(const r of M.rooms){const g=roomRegion(r);if(!g)continue;const lw=M.walls.filter(w=>lvlOf(w)===lvlOf(r)),li=lvlIdx(lvlOf(r)),lz=lvlZ(lvlOf(r));
+  // høyden: laveste vegg i etasjen, men ikke over underkant av et dekke på vegger i etasjen over som ligger over rommet
+  // (med kant inner går ytterveggene opp til overkant av dekket)
+  const ub=M.slabs.filter(s=>!isFree(s)&&lvlIdx(lvlOf(s))===li+1).map(s=>{let o=null;try{o=slabOutline(s)}catch(e){}return o&&polysOverlap(o,g.ring)?slabTop(s)-(+s.thick)-lz:null}).filter(z=>z!=null&&z>1);
+  const hmin=Math.min(lw.length?Math.min(...lw.map(w=>w.height)):2400,...ub);
   const sp=E(`IFCSPACE(${G()},$,${ifcStr(r.nr||'Rom')},$,$,${place(SO(r).pl,O0,Z,X)},${shape(extrude(polyProf(g.ring.map(p=>[p.x,p.y])),hmin))},${ifcStr(r.name||r.func||'')},.ELEMENT.,.INTERNAL.,$)`);SO(r).sp.push(sp);
   pset([sp],'Pset_SpaceCommon',[['Reference',`IFCIDENTIFIER(${ifcStr(r.func||r.name||'Rom')})`],['IsExternal',B(false)]]);
   const q=E(`IFCELEMENTQUANTITY(${G()},$,'Qto_SpaceBaseQuantities',$,$,(${E(`IFCQUANTITYAREA('NetFloorArea',$,$,${f(g.area/1e6)},$)`)},${E(`IFCQUANTITYLENGTH('NetPerimeter',$,$,${f(g.perim)},$)`)}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${sp}),${q})`)}

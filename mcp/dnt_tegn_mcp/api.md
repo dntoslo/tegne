@@ -152,16 +152,16 @@ Felles:
 | wall / walls / pts | det største bygget i etasjen | frihånd som for fundament (en hems) |
 | thick | 250 | mm, fra overkant og ned |
 | top | 0 | overkant i mm over etasjens gulv |
-| edge | inner i 1. etasje, outer over | inner: mellom innsidene av ytterveggene, outer: under veggene |
+| edge | inner | inner: innenfor ytterveggene. I 2. etasje og over går ytterveggene i etasjen under opp til overkant av dekket (innerveggene stopper under). outer: oppå veggene under (alle veggene under stopper under dekket) |
 | jh, jb, cc, floor | 198, 48, 600, 22 | bjelkehøyde, bjelkebredde, senteravstand, gulvtykkelse |
 | dir | `'auto'` | bjelkenes lengderetning i grader mot klokka fra øst (0 = øst-vest), eller auto (over korteste spenn) |
 
-- `updateSlab {`**`id`**`, kind, walls, pts, paths, thick, top, edge, jh, jb, cc, floor, dir}` → null. Ny underkant i 2. etasje og over strekker veggene under som nådde dekket. `DNTTegn.slab(id)` gir overkant, underkant, antall bjelker og areal.
+- `updateSlab {`**`id`**`, kind, walls, pts, paths, thick, top, edge, jh, jb, cc, floor, dir}` → null. Ny underkant i 2. etasje og over strekker veggene under som nådde dekket (med edge inner: ytterveggene følger overkanten). Bytte av edge flytter ytterveggene under til overkant (inner) eller underkant (outer). `DNTTegn.slab(id)` gir overkant, underkant, antall bjelker og areal.
 
 ### Etasjer
-- `addLevel {name, z, copyWalls, slab, thick}` → id `L…`. Ny etasje over den øverste. Standard: navnet «n. etasje», `z` = øverste gulv + høyeste vegg der + `thick` (2650 over et tomt eller vanlig hus), `copyWalls:true` (kopi av ytterveggene), `slab:true` (etasjeskiller, ett bjelkelag per bygg, `thick` 250). Tak på etasjen under flyttes opp. Etasjen som vises byttes ikke: bruk `dnt_tegn_etasje` før du tegner der.
+- `addLevel {name, z, copyWalls, slab, thick}` → id `L…`. Ny etasje over den øverste. Standard: navnet «n. etasje», `z` = øverste gulv + høyeste vegg der + `thick` (2650 over et tomt eller vanlig hus), `copyWalls:true` (kopi av ytterveggene), `slab:true` (etasjeskiller innenfor ytterveggene, ett bjelkelag per bygg, `thick` 250: ytterveggene under går opp til overkant av den, innerveggene stopper under, og en yttervegg som bare delvis står langs kanten, stopper under dekket der den ligger inne under det). Tak på etasjen under flyttes opp. Et tak som ikke kan flyttes (for eksempel med `copyWalls:false`), blir stående, og da står også ytterveggene under det i ro. Etasjen som vises byttes ikke: bruk `dnt_tegn_etasje` før du tegner der.
 - `updateLevel {`**`id`**`, name, z}` → null. `z` må ligge minst 500 mm over etasjen under. Gulvet i 1. etasje kan ikke flyttes.
-- `deleteLevel {`**`id`**`}` → null. Tak flyttes ned når etasjen under har vegger på samme sted.
+- `deleteLevel {`**`id`**`}` → null. Tak flyttes ned når etasjen under har vegger på samme sted. Ytterveggene under som gikk til overkant av et dekke med edge inner, går ned til underkant.
 
 ### Rom, tekst, mål og møbler
 - `addRoom {`**`x`**`, `**`y`**`, nr, name, func, lvl}` → id `q…`. Punktet må ligge i et lukket område uten rom. Rom lages av seg selv, så bruk heller `dnt_tegn_rom` (som endrer rommet som finnes) eller `addRoom` i samme `dnt_tegn_flere` som veggene. Nummer: 101, 102 … i 1. etasje, 201 … i 2. etasje.

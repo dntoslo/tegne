@@ -23,8 +23,8 @@ async def main():
         l2=await R('addLevel',{}); m=await Mo(); L2=[l for l in m['levels'] if l['id']==l2][0]
         ok(len(m['levels'])==2 and L2['z']==2350 and L2['name']=='2. etasje', f"2. etasje på +2350 (vegg 2100 + etasjeskiller 250): {L2}")
         w2=[w for w in m['walls'] if w['lvl']==l2]; ok(len(w2)==4, f'ytterveggene kopiert til 2. etasje: {len(w2)}')
-        es=[s for s in m['slabs'] if s['lvl']==l2]; ok(len(es)==1 and es[0]['edge']=='outer', 'etasjeskiller under 2. etasje, lagt på veggene under')
-        esi=await pg.evaluate('id=>DNTTegn.slab(id)',es[0]['id']); ok(esi['top']==2350 and esi['bot']==2100, f"etasjeskilleren ligger på veggene under (2100..2350): {esi}")
+        es=[s for s in m['slabs'] if s['lvl']==l2]; ok(len(es)==1 and es[0]['edge']=='inner', 'etasjeskiller under 2. etasje, innenfor ytterveggene (8. desember 2026)')
+        esi=await pg.evaluate('id=>DNTTegn.slab(id)',es[0]['id']); ok(esi['top']==2350 and esi['bot']==2100, f"etasjeskilleren ligger der den gjorde (2100..2350): {esi}")
         r2=[r for r in m['rooms'] if r['lvl']==l2]; ok(len(r2)==1 and r2[0]['nr']=='201', f"rom i 2. etasje får nummer 201: {[r['nr'] for r in r2]}")
         ok(await pg.evaluate('DNTTegn.level()')==l1, 'kommandoen bytter ikke etasje på skjermen')
         await pg.evaluate('id=>DNTTegn.level(id)',l2); ok(await pg.evaluate('DNTTegn.level()')==l2, 'DNTTegn.level bytter til 2. etasje')

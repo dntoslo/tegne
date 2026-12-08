@@ -114,7 +114,7 @@ async def main():
         l2=await R('addLevel',{'z':2700})
         m=await Mo(); L1=m['levels'][0]['id']
         h1=[x['height'] for x in m['walls'] if (x.get('lvl') or L1)==L1 and x['a']['y']>=0 and x['b']['y']>=0]
-        ok(all(abs(h-2450)<1 for h in h1), f'veggene i 1. etasje strekkes opp til dekket (2700 minus 250): {h1}')
+        ok(all(abs(h-2700)<1 for h in h1), f'ytterveggene i 1. etasje strekkes opp til overkant av dekket (2700, dekket ligger innenfor): {h1}')
         r=[x for x in m['roofs'] if x['id']==ro][0]
         ok(r.get('lvl')==l2, f"taket er flyttet opp til den nye etasjen ({r.get('lvl')} / {l2})")
         l3=await R('addLevel',{})
@@ -123,7 +123,7 @@ async def main():
         m=await Mo(); z3b=[l['z'] for l in m['levels'] if l['id']==l3][0]
         ok(abs(z3b-z3-300)<1, f'etasjen over følger med når gulvhøyden endres ({z3} til {z3b})')
         h1=[x['height'] for x in m['walls'] if (x.get('lvl') or L1)==L1 and x['a']['y']>=0 and x['b']['y']>=0]
-        ok(all(abs(h-2750)<1 for h in h1), f'veggene under strekkes når gulvhøyden endres: {h1}')
+        ok(all(abs(h-3000)<1 for h in h1), f'ytterveggene under strekkes når gulvhøyden endres: {h1}')
         try: await R('updateLevel',{'id':l2,'z':100}); ok(False,'etasjen kan ikke legges under etasjen under')
         except Exception: ok(True,'etasjen kan ikke legges under etasjen under')
 

@@ -1,7 +1,7 @@
 /* ================= Dekker: bjelkelag og etasjeskillere =================
  Et dekke hører til en etasje (lvl). Overkant (top) er fra etasjens gulv (normalt 0), tykkelse (thick) går nedover.
- Omrisset er fotavtrykket til veggene (edge outer: under veggene, som etasjeskiller på veggene under; inner: mellom
- veggenes innsider, som gulvbjelkelag mellom ytterveggene) eller frihånd (paths[0]).
+ Omrisset er fotavtrykket til veggene (edge outer: under veggene, som etasjeskiller oppå veggene under; inner: mellom
+ veggenes innsider, standard i alle etasjer fra 8. desember 2026, se slabRaise i 02) eller frihånd (paths[0]).
  Bjelkelag: bjelker jb × jh (mm) med senteravstand cc, retning dir (grader, eller auto = over korteste spenn), gulvplate floor.
  Bare deklarasjoner her: filen lastes før 02_core.js. */
 const SLAB_KINDS={bjelkelag:'Bjelkelag (tre)',betong:'Betongdekke'};

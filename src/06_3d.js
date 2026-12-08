@@ -77,12 +77,15 @@ function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).i
 // Høyder i 3D og på tegningsarket er over gulvet i 1. etasje: etasjens høyde legges til
 function wallProfile(w){const lz=lvlZ(w),B=lz+(w.base||0),H=lz+w.height,ops=M.openings.filter(o=>o.wall===w.id),t=T(w).t,d=wdir(w),P=wallPoly(w),sv=p=>V.dot(V.sub(p,w.a),d);
  const spa=sv(P[0]),sma=sv(P[3]),spb=sv(P[1]),smb=sv(P[2]),s0=Math.min(spa,sma),s1=Math.max(spb,smb);if(s1-s0<1)return null;
- const top=wallTop(w),zt=x=>top?Math.max(H,top.z(x)):H,flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
+ // hakk der en yttervegg som går opp til overkant av et dekke, ligger inne under dekket (slabNotches i 02): der stopper den under dekket
+ const nt=(slabNotches()[w.id]||[]).map(([a,b,z])=>[a<=0.5?s0:Math.max(s0,a),b>=wlen(w)-0.5?s1:Math.min(s1,b),z]).filter(([a,b,z])=>b-a>=1&&z>B+1);
+ const top=wallTop(w),zt0=x=>top?Math.max(H,top.z(x)):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1;
  const bot=[],topN=[],holes=[];
  for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(Math.min(zt(a),zt(b)),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
   const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zt(a)-2,zt(b)-2)])}
  const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
- const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].map(x=>({s:x,p:[[x,zt(x)]]}));
+ const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>({s:x,p:[[x,zt0(x)]]}));
+ for(const[a,b,z]of nt)tops.push({s:b,p:b>=s1-0.01?[[s1,z]]:[[b,zt0(b)],[b,z]]},{s:a,p:a<=s0+0.01?[[s0,z]]:[[a,z],[a,zt0(a)]]});
  topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
  tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
  const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
