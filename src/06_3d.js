@@ -13,7 +13,7 @@ function init3D(){if(!window.THREE){$('#v3 .tip').textContent='3D-biblioteket la
   if(R.mode!=='3d'){const wpp=(R.ocam.right-R.ocam.left)/Math.max(1,c.clientWidth);R.pan.x-=dx*wpp;R.pan.y+=dy*wpp;render3();return}
   const o=R.orb;if(d3.b===0){o.th-=dx*0.008;o.ph=Math.max(0.1,Math.min(1.55,o.ph-dy*0.008))}else{const k=o.r*0.0015,fw=new THREE.Vector3(Math.cos(o.th),0,Math.sin(o.th)),rt=new THREE.Vector3(-fw.z,0,fw.x);o.t.addScaledVector(rt,dx*k);o.t.y+=dy*k}render3()});
  c.addEventListener('pointerup',e=>{if(d3&&!d3.moved&&d3.b===0)pick3(e,d3.shift);d3=null});
- c.addEventListener('wheel',e=>{e.preventDefault();if(R.mode!=='3d'){R.zoom=Math.max(0.3,Math.min(30,R.zoom*Math.exp(-e.deltaY*0.0015)));render3();return}R.orb.r=Math.max(1,Math.min(300,R.orb.r*Math.exp(e.deltaY*0.0012)));render3()},{passive:false})}
+ c.addEventListener('wheel',e=>{e.preventDefault();if(R.mode!=='3d'){R.zoom=Math.max(0.3,Math.min(30,R.zoom*Math.exp(-e.deltaY*0.0015)));render3();return}R.orb.r=Math.max(1,Math.min(300,R.orb.r*Math.exp(e.deltaY*0.0012)));render3()},{passive:false});warm3D()}
 function setView(m){if(!R)return;R.mode=m;R.zoom=1;R.pan={x:0,y:0};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));$('#vlab').textContent=VIEW[m]?.t||'';$('#v3 .tip').hidden=m!=='3d';render3()}
 document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 // Panelet flyter til høyre og kan skjules, 3D kan skjules eller forstørres over planen (avtalt med JLo 8. desember 2026). Lagres i localStorage dnttegn.vis.
@@ -120,6 +120,28 @@ function buildOpening(o,w,red){const{t,os,fd,nC,sOf}=openGeom(o,w),on=selHas(o.i
   if(st==='glass'&&Wd>400)box(f+120,Wd-f-120,Hd*0.5,Hd-f-150,nC-lt/2-3,nC+lt/2+3,glassM);
   if(st==='snipp'&&Wd>400){const lock=o.hand==='R'?o.offset-Wd/2:o.offset+Wd/2,dir=o.hand==='R'?1:-1,a=lock+dir*(f+110),b=a+dir*150;wallBox(w,Math.min(a,b),Math.max(a,b),z0+350,z0+Hd-f-250,nC-lt/2-3,nC+lt/2+3,glassM,o.id)}
   if(st==='fylling'&&Wd>400){box(f+110,Wd-f-110,180,Hd*0.45,nC-lt/2-3,nC+lt/2+3,leafM);box(f+110,Wd-f-110,Hd*0.52,Hd-f-160,nC-lt/2-3,nC+lt/2+3,leafM)}}}
+// Gulvplaten under 1. etasje i 3D (150 mm, overkant i gulvet, 10 mm innenfor ytterkanten): én plate per bygg (buildingsOn) som følger
+// ytterkanten (footprint), så innerhjørnet i et L-hus står åpent. Et bygg uten fotavtrykk får boksen rundt veggene sine. Uten lukkede bygg:
+// boksen rundt ytterveggene i 1. etasje (eller alle veggene) som før. Platene har userData.floor (testkroken _geo holder dem utenfor mesh).
+function floorPlates3D(){const lv=L0(),m=mat('#cfcac2');
+ const box=ws=>{const pts=ws.flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
+  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),m,null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000);slab.userData.floor=true}};
+ const sgn=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j].x-r[i].x)*(r[j].y+r[i].y);return s};
+ const plate=fp=>{let r=sgn(fp)<0?fp.slice().reverse():fp;const ins=insetRing(r,10);
+  // inntrukket ring bare når den er ren (ingen spisse hjørner som skyter ut, samme omløpsretning, mindre areal)
+  if(ins.length===r.length&&ins.every((p,i)=>p&&isFinite(p.x)&&isFinite(p.y)&&V.dist(p,r[i])<60)&&sgn(ins)>0&&ringArea(ins)<ringArea(r))r=ins;
+  const sh=new THREE.Shape(r.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))),g=addMesh(new THREE.ExtrudeGeometry(sh,{depth:0.15,bevelEnabled:false}),m,null,false);g.userData.floor=true;
+  placeBasis(g,new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,-0.15,0))};
+ let gs=[];try{gs=buildingsOn(lv)}catch(e){gs=[]}
+ for(const g of gs){let fp=null;try{fp=footprint(g)}catch(e){fp=null}if(fp&&fp.length>=3&&ringArea(fp)>1)plate(fp);else box(g)}
+ // frittstående yttervegger som ikke lukker et bygg (en gapahuk): boksen rundt hver veggruppe som ikke henger i et bygg, så den får
+ // samme plate med og uten et hus ved siden av. Vegger som henger i et bygg (carport, levegg), får ingen.
+ const w0=M.walls.filter(w=>lvlOf(w)===lv),ext=w0.filter(w=>T(w).ext&&wlen(w)>1),inB=new Set(gs.flat());let n=0;
+ try{for(const g of wallGroups(ext))if(g.length>=2&&!g.some(w=>inB.has(w))){box(g);n++}}catch(e){}
+ if(!gs.length&&!n)box(ext.length?ext:w0)}
+// Kjent feil 41: bilder som tegnes før lerretet er vist første gang (det første sekundet etter at siden er lastet), går tapt i noen
+// nettlesere, og 3D blir stående tom til neste endring. Derfor tegnes 3D på nytt i hvert bilde de første 5 sekundene.
+function warm3D(){const t0=performance.now(),tick=()=>{if(!R)return;render3();if(performance.now()-t0<5000)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose());R.grp.clear();const red=css('--red');
  let mn={x:1e18,y:1e18},mx={x:-1e18,y:-1e18};const add=p=>{mn.x=Math.min(mn.x,p.x);mn.y=Math.min(mn.y,p.y);mx.x=Math.max(mx.x,p.x);mx.y=Math.max(mx.y,p.y)};
  for(const w of M.walls){const L=wlen(w);if(L<1)continue;const d=wdir(w),H=w.height,B=w.base||0,m=mat(selHas(w.id)?red:T(w).c);add(w.a);add(w.b);
@@ -156,8 +178,7 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
   for(const s of foundSolids(f)){const sh=new THREE.Shape(s.outer.map(p=>new THREE.Vector2(p.x/1000,p.y/1000)));
    for(const h of s.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));
    placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:(s.z1-s.z0)/1000,bevelEnabled:false}),m,f.id),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,s.z0/1000,0))}}
- if(mx.x>mn.x){const w0=M.walls.filter(w=>lvlOf(w)===L0()),ext=w0.filter(w=>T(w).ext),pts=(ext.length?ext:w0).flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
-  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),mat('#cfcac2'),null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000)}
+ if(mx.x>mn.x){floorPlates3D();
   const gw=(mx.x-mn.x)/1000+16,gd=(mx.y-mn.y)/1000+16,gp=new THREE.PlaneGeometry(gw,gd),gr=new THREE.Mesh(gp,mat('#c9cfb6',{side:THREE.DoubleSide}));
   gr.rotation.x=-Math.PI/2;gr.position.set((mn.x+mx.x)/2000,M.site.ground/1000,-(mn.y+mx.y)/2000);gr.userData.ground=true;
   const ge=new THREE.LineSegments(new THREE.EdgesGeometry(gp),edgeMat());ge.userData.edge=true;ge.visible=R.mode!=='3d';gr.add(ge);R.grp.add(gr);

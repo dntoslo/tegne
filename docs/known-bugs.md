@@ -83,7 +83,7 @@ Rettet i samme runde (kritisk): `addDim` med `a`/`b` i stedet for `p1`/`p2` gjor
 | 36 | Ctrl+S, Ctrl+O og Ctrl+P i innspillskjemaet åpner nettleserens egne vinduer. | Ctrl+S i tekstfeltet. | Lav | `preventDefault` for disse i lytteren på `#fbDlg`. |
 | 37 | Chrome rapporteres som Safari i konteksten til innspill. | Send innspill fra Chrome. | Lav | Velg Edg, Firefox, Chrome, Safari i fast rekkefølge. |
 | 38 | Over 4000 tegn der tegn nr. 4000 er halve emojien, avvises hele innspillet av Postgres. | Lang tekst med emoji på grensen. | Lav | Kutt på kodepunkter: `Array.from(tekst).slice(0,4000).join('')`. |
-| 41 | Kommer kommandoer i det første sekundet etter at siden er lastet (API eller MCP), blir 3D-visningen stående tom til neste endring eller bytte av visning. Fasadene og planen er riktige. Med vanlig tegning med mus skjer det ikke. Gjelder også tak uten mønelinje. | Last siden, `addWall` fire ganger med en gang, vent 2 s: 3D er tom. Én kommando til, så vises huset. | Lav | Bygg 3D (`build3D`, med `first3`) når `R` lages, hvis modellen er endret før det. |
+| 41 | Rettet 8. desember 2026: bildene som ble tegnet før 3D-lerretet var vist første gang, gikk tapt (det var ikke `R` som manglet). 3D tegnes nå på nytt i hvert bilde de første 5 sekundene (`warm3D`), test i `tests/test_gulvplate_3d.py`. | | | |
 
 ## Tak i vinkel, fase 1 (8. desember 2026)
 

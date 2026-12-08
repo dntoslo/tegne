@@ -2,7 +2,8 @@
 Referansen (tests/ref/tak_regresjon.json) ble laget med koden før endringen: python tests/test_tak_regresjon.py --lag
 Sammenligner flatene fra sceneFaces, de synlige linjene (hlr) mot fire retninger, 3D-nettene, tegningsarkene (SVG og DXF) og IFC
 (uten GUID og tidsstempel) for Slettningsbu, Utebod og noen egne tak (saltak, pulttak, flatt, to tak som overlapper, tak uten vegger,
-tak i 2. etasje og et rotert hus)."""
+tak i 2. etasje og et rotert hus). Gulvplaten under 1. etasje i 3D er ikke med (endret 8. desember 2026, test i test_gulvplate_3d.py):
+mesh_uten_plate i referansen er regnet med koden før endringen, uten plata."""
 import asyncio, hashlib, json, os, re, sys
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -96,7 +97,7 @@ async def main():
             ref={'models':models,'snap':{}}
             for k,m in models.items():
                 await pg.evaluate('m=>DNTTegn.load(m)',m); await pg.wait_for_timeout(50)
-                ref['snap'][k]=await snap(pg)
+                ref['snap'][k]=await snap(pg); ref['snap'][k]['mesh_uten_plate']=ref['snap'][k]['mesh']; ref['snap'][k]['nmesh_uten_plate']=ref['snap'][k]['nmesh']
             os.makedirs(os.path.dirname(REF),exist_ok=True)
             json.dump(ref,open(REF,'w',encoding='utf-8'),ensure_ascii=False)
             print('Referanse lagret:',REF,{k:v['nmesh'] for k,v in ref['snap'].items()},errs)
@@ -112,7 +113,10 @@ async def main():
                         a=set(r['detail'][part][d]); bb=set(s['detail'][part][d])
                         print('   ',k,part,d,'mangler',list(a-bb)[:3],'nye',list(bb-a)[:3])
                     ok(same,f'{k}: {part} mot {d} som før ({r["n"+part][d]} stk)')
-            ok(s['mesh']==r['mesh'],f'{k}: 3D som før ({r["nmesh"]} deler, nå {s["nmesh"]})')
+            # gulvplaten under 1. etasje følger ytterkanten fra 8. desember 2026 (floorPlates3D) og ligger utenfor mesh i _geo.
+            # mesh_uten_plate ble regnet med koden før endringen, uten gulvplata (som er den eneste forskjellen fra mesh).
+            rm,rn=(r['mesh_uten_plate'],r['nmesh_uten_plate']) if 'mesh_uten_plate' in r else (r['mesh'],r['nmesh'])
+            ok(s['mesh']==rm,f'{k}: 3D som før, uten gulvplata ({rn} deler, nå {s["nmesh"]})')
             ok(s['sheets']==r['sheets'],f'{k}: tegningsarkene (SVG) som før')
             ok(s['dxf']==r['dxf'],f'{k}: DXF som før')
             ok(s['ifc']==r['ifc'],f'{k}: IFC som før (uten GUID)')

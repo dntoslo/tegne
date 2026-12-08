@@ -191,7 +191,7 @@ Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øve
 
 ## 3D og fasader
 
-Øverst i panelet til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene, og **K** går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.
+Øverst i panelet til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene, og **K** går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem. Under 1. etasje vises en grå gulvplate som følger ytterkanten av hvert bygg (et L-hus får en L-formet plate). Er ikke veggene lukket rundt et bygg (en gapahuk), blir platen et rektangel rundt veggene. Vegger som henger i et bygg uten å lukke det, som en carport eller en levegg, får ingen plate.
 
 Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til innstillingene), de to pilene forstørrer 3D over hele planen (trykk igjen for å gjøre det mindre), og pilen mot høyre skjuler hele panelet. Valgene huskes til neste gang.
 

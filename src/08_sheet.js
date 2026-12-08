@@ -740,8 +740,9 @@ function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ar
   <td style="width:58px;text-align:right">${p.fixed?`<button data-vauto="${esc(p.vk)}" title="La programmet plassere tegningen igjen" style="min-height:28px;padding:2px 6px">Auto</button>`:''}</td></tr>`).join('')}</tbody></table>
   ${anyFixed?'<div class="btns"><button data-a="vautoall">Plasser alle automatisk</button></div>':''}
   <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem.</p>`}
-// Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak)
-window.DNTTegn._geo=()=>{const q=x=>(Math.round(x*10)/10).toFixed(1),out={faces:{},hlr:{},mesh:[]};
+// Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak). Gulvplatene under 1. etasje
+// (floorPlates3D) ligger i floor, ikke i mesh.
+window.DNTTegn._geo=()=>{const q=x=>(Math.round(x*10)/10).toFixed(1),out={faces:{},hlr:{},mesh:[],floor:[]};
  const looks={N:{x:0,y:1},S:{x:0,y:-1},E:{x:1,y:0},W:{x:-1,y:0}};
  for(const[k,l]of Object.entries(looks)){const sc=sceneFaces(l,{pattern:'full'});
   out.faces[k]=sc.faces.map(f=>f.id+':'+f.grp+':'+f.rings.map(r=>r.map(p=>p.map(q).join(',')).join(' ')).join('|')).sort();
@@ -749,7 +750,7 @@ window.DNTTegn._geo=()=>{const q=x=>(Math.round(x*10)/10).toFixed(1),out={faces:
  if(R){build3D();R.grp.updateMatrixWorld(true);const v=new THREE.Vector3();
   R.grp.traverse(o=>{if(!o.geometry||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position,ix=o.geometry.index,pts=[];
    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);pts.push(q(v.x*1000)+','+q(v.y*1000)+','+q(v.z*1000))}
-   const tri=ix?Array.from(ix.array).map(i=>pts[i]):pts;out.mesh.push((o.isMesh?'M':'L')+':'+(o.userData.id||(o.parent&&o.parent.userData.id)||'')+':'+tri.join(' '))});out.mesh.sort()}
+   const tri=ix?Array.from(ix.array).map(i=>pts[i]):pts;(o.userData.floor||o.parent&&o.parent.userData.floor?out.floor:out.mesh).push((o.isMesh?'M':'L')+':'+(o.userData.id||(o.parent&&o.parent.userData.id)||'')+':'+tri.join(' '))});out.mesh.sort();out.floor.sort()}
  return out};
 // Taket til DNTTegn.roof: gruppe, flater (planflater med areal og 3D-punkter), linjer (møne, kilrenne, raft, gavl), ender og meldinger
 function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=roofParts(r),R=x=>Math.round(x*10)/10,a=(r.kind==='flat'?0:+r.pitch)*D2R,S=r.ridge?wingSolve(r):null;
