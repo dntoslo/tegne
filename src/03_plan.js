@@ -11,11 +11,16 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
- drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawFurn();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawSlabOpenings();drawStairs();drawFurn();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
- if(tool==='slab'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
-  for(const s of here('slabs')){const on=selHas(s.id)||(hover&&hover.slabId===s.id);drawSlabSolid(s,on?C.red:C.ink,on?C.soft:'#d9c9a8')}drawGrips()}
+ // (også med Utsparing, H). Utsparingene tegnes med omriss (valgt eller under musa: rødt), og pipene vises, så de kan klikkes.
+ if(mainView==='slab'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
+  for(const s of here('slabs')){const on=selHas(s.id)||(hover&&hover.slabId===s.id);drawSlabSolid(s,on?C.red:C.ink,on?C.soft:'#d9c9a8')}
+  for(const o of here('slabOpenings')){const r=openingRing(o);if(!r)continue;const on=selHas(o.id)||(hover&&hover.sopenId===o.id);path(r);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.2;ctx.setLineDash(o.stair?[6,4]:[]);ctx.stroke();ctx.setLineDash([]);
+   if(on){ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
+  for(const p of postsOn(curLvl))if(p.kind==='pipe'){const q=toS(p);ctx.strokeStyle=C.ink;ctx.lineWidth=1;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(3,p.dia/2*view.s),0,7);ctx.stroke()}
+  drawGrips()}
  // Fundamentvisning: resten av planen gråtones, fundamentene tegnes fylt og kan velges
  if(tool==='found'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
   for(const f of here('found')){const on=selHas(f.id)||(hover&&hover.foundId===f.id);ctx.globalAlpha=0.9;drawFoundSolid(f,on?C.red:C.ink,on?C.soft:'#a4a7a9');ctx.globalAlpha=1}}
@@ -69,10 +74,29 @@ const here=k=>M[k].filter(onLvl);
 function drawGhost(){const i=lvlIdx(curLvl);if(i<1)return;const lv=M.levels[i-1].id;ctx.save();ctx.strokeStyle=C.under;ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.globalAlpha=.8;
  for(const w of M.walls)if(lvlOf(w)===lv){path(wallPoly(w));ctx.stroke()}ctx.restore()}
 // Dekker: stiplet omriss i planen, i dekkevisningen fylt med bjelkene
-function drawSlabs(){if(tool==='slab')return;ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1;for(const s of here('slabs')){ctx.strokeStyle=selHas(s.id)?C.red:C.mute;for(const sol of slabSolids(s)){foundPath(sol);ctx.stroke()}}ctx.restore()}
-function drawSlabSolid(s,col,fill){ctx.save();ctx.globalAlpha=.9;for(const sol of slabSolids(s)){foundPath(sol);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.stroke()}
+function drawSlabs(){if(mainView==='slab')return;ctx.save();ctx.setLineDash([3,5]);ctx.lineWidth=1;for(const s of here('slabs')){ctx.strokeStyle=selHas(s.id)?C.red:C.mute;for(const sol of slabSolids(s)){foundPath(sol);ctx.stroke()}}ctx.restore()}
+function drawSlabSolid(s,col,fill){ctx.save();ctx.globalAlpha=.9;for(const sol of slabSolids(s)){foundPath(sol);ctx.fillStyle=fill;ctx.fill('evenodd');ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.stroke()}
  ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,s.jb*view.s);ctx.globalAlpha=.55;for(const[a,b]of joistLines(s))line(a,b);ctx.restore()}
-const hitSlab=pm=>[...here('slabs')].reverse().find(s=>slabSolids(s).some(o=>inPoly(pm,o.outer)));
+const hitSlab=pm=>[...here('slabs')].reverse().find(s=>slabSolids(s).some(o=>inPoly(pm,o.outer)&&!o.holes.some(h=>inPoly(pm,h))));
+// Utsparinger i planen: i etasjen (hull i gulvet) heltrukket med kryss (trappeåpningen uten kryss, trappen tegnes der), i etasjen under (i taket) stiplet.
+// Hullet rundt en pipe tegnes bare som omriss.
+function drawSlabOpenings(){if(mainView==='slab')return;const i=lvlIdx(curLvl),up=M.levels[i+1]&&M.levels[i+1].id;ctx.save();
+ for(const o of M.slabOpenings){const own=lvlOf(o)===curLvl;if(!own&&lvlOf(o)!==up)continue;if(!own&&o.stair)continue;const r=openingRing(o);if(!r)continue;const on=selHas(o.id);
+  ctx.strokeStyle=on?C.red:own?C.ink:C.mute;ctx.lineWidth=on?2:1;ctx.setLineDash(own?[]:[6,4]);path(r);ctx.stroke();
+  if(own&&!o.stair&&!o.post){ctx.lineWidth=on?1.4:.8;const n=r.length,a=r[0],c=r[Math.floor(n/2)];line(a,c);if(n===4)line(r[1],r[3])}}
+ ctx.restore()}
+// Trappene i etasjen (og trappene fra etasjen under, sett gjennom hullet). k: mm i modellen per «papir-mm», så piler og tekst får en fast størrelse på skjermen.
+function drawStairs(){for(const st of M.stairs){if(lvlOf(st)!==curLvl&&st.to!==curLvl)continue;drawStairSym(st,selHas(st.id)?C.red:C.ink,selHas(st.id))}}
+function drawStairSym(st,col,on){const g=stairGeom(st),k=Math.min(4.5/view.s,g.w/7),P=stairPlan(st,curLvl,k);ctx.save();ctx.strokeStyle=ctx.fillStyle=col;
+ if(on&&lvlOf(st)===curLvl){ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=C.soft;path(g.outline);ctx.fill();ctx.restore()}
+ for(const l of P.l){ctx.lineWidth=l.k==='vis'?(on?2:1.5):1;ctx.setLineDash(l.k==='hid'||l.k==='hidsym'?[6,4]:[]);line(l.a,l.b)}ctx.setLineDash([]);
+ for(const f of P.f){ctx.lineWidth=1;ctx.beginPath();f.pts.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});if(f.closed)ctx.closePath();if(f.fill)ctx.fill();else ctx.stroke()}
+ ctx.textAlign='center';ctx.textBaseline='middle';for(const t of P.t){const px=t.h*view.s;if(px<5)continue;const q=toS(t.p);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-t.ang*D2R);ctx.font=px+'px system-ui';ctx.fillText(t.s,0,0);ctx.restore()}
+ ctx.restore()}
+// Trappen under musa: hele løpet i etasjen den starter i, hullet i etasjen den kommer opp i
+const hitStair=pm=>M.stairs.slice().reverse().find(st=>{if(lvlOf(st)!==curLvl&&st.to!==curLvl)return false;const a=stairArea(st,curLvl);return a&&inPoly(pm,a)});
+// Utsparingen under musa (only: bare de som ikke følger en trapp eller pipe)
+const hitSopen=(pm,only)=>here('slabOpenings').slice().reverse().find(o=>{if(only&&(o.stair||o.post))return false;const r=openingRing(o);return r&&inPoly(pm,r)});
 function drawFound(){if(tool==='found')return;for(const f of here('found')){const on=selHas(f.id);drawFoundOne(f,on?C.red:C.mute,on?C.soft:null)}}
 const hitFound=pm=>[...here('found')].reverse().find(f=>foundSolids(f).some(s=>inPoly(pm,s.outer)&&!s.holes.some(h=>inPoly(pm,h))));
 function strokeFurn(f,col,lw){ctx.strokeStyle=col;ctx.lineWidth=lw;for(const q of furnPolys(f)){ctx.setLineDash(q.dash?[4,3]:[]);ctx.beginPath();q.pts.forEach((p,i)=>{const s=toS(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(q.closed)ctx.closePath();ctx.stroke()}ctx.setLineDash([])}
@@ -143,8 +167,8 @@ function drawOverlays(){
   for(const p of[rdraw.a,rdraw.b])if(p){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-4,q.y-4,8,8)}}
  if(tool==='found'&&hover&&hover.found){drawFoundOne(hover.found,C.red,null)}
  // frihåndsfundament under tegning: punktene, strek til musa og fundamentet slik det blir
- if((tool==='found'||tool==='slab')&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
-  if(tool==='slab'){if(pts.length>=3){ctx.save();ctx.globalAlpha=.45;path(pts);ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
+ if(fdOn()&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
+  if(tool!=='found'){if(pts.length>=3){ctx.save();ctx.globalAlpha=.45;path(pts);ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
   else if(pts.length>=(k==='stripe'?2:3))drawFoundOne({...foundArgs(),walls:[],paths:[pts]},C.red,C.soft);
   // ring rundt første punkt: klikk der for å lukke
   if(fdraw.pts.length>=2&&!(tool==='found'&&k==='stripe')){const a=toS(fdraw.pts[0]);ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.beginPath();ctx.arc(a.x,a.y,8,0,7);ctx.stroke()}
@@ -152,6 +176,11 @@ function drawOverlays(){
   for(const p of fdraw.pts){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-3,q.y-3,6,6)}
   if(hover&&hover.p)dimLabel(fdraw.pts[fdraw.pts.length-1],hover.p,250)}
  if(tool==='furn'&&hover&&hover.furn){ctx.globalAlpha=.8;strokeFurn(hover.furn,C.red,1.5);ctx.globalAlpha=1}
+ // trappen under musa (E): løpet slik det blir, rødt når det har avvik fra TEK17
+ if(tool==='stair'&&hover&&hover.stair){ctx.globalAlpha=.85;drawStairSym(hover.stair,C.red,false);ctx.globalAlpha=1;if(stdraw){const q=toS(stdraw.p);ctx.fillStyle=C.red;ctx.fillRect(q.x-4,q.y-4,8,8)}}
+ // utsparing (H): rektangelet fra første hjørne til musa
+ if(tool==='sopen'&&sodraw){const b=hover&&hover.p?hover.p:mouseM,a=sodraw.a,r=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}];ctx.save();ctx.globalAlpha=.45;path(r);ctx.fillStyle=C.soft;ctx.fill();ctx.restore();ctx.strokeStyle=C.red;ctx.lineWidth=1.5;path(r);ctx.stroke();
+  dimLabel(a,{x:b.x,y:a.y},b.y>a.y?-250:250);dimLabel({x:b.x,y:a.y},b,b.x>a.x?-250:250)}
  if(tool==='post'&&hover&&hover.p){const s=toS(hover.p),R=Math.max(3,(TS.post.kind==='pipe'?TS.post.dia/2:Math.max(TS.post.w,TS.post.d)/2)*view.s);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.beginPath();
   if(TS.post.kind==='pipe')ctx.arc(s.x,s.y,R,0,7);else ctx.rect(s.x-R,s.y-R,2*R,2*R);ctx.stroke()}
  if(tool==='dim'){const pv=dimPreview(mouseM);if(pv)drawDim(pv,true);else if(dimSt){const a=toS(RP(dimSt.c||dimSt.p1)),b=toS(hover?hover.p:mouseM);ctx.strokeStyle=C.red;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([])}}
@@ -185,6 +214,7 @@ function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(ro
  const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
  const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w&&w.w&&segDist(pm,w.w.a,w.w.b).d<T(w.w).t/2)return w.w.id;
  const fu=[...here('furn')].reverse().find(f=>inPoly(pm,furnRect(f)));if(fu)return fu.id;
+ const st=hitStair(pm);if(st)return st.id;const so=hitSopen(pm,true);if(so)return so.id;
  if(!w){const fo=hitFound(pm);if(fo&&(fo.kind!=='slab'||!regionAt(pm)))return fo.id}if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&here('rooms').find(x=>roomRegion(x)===g);return q?q.id:null}
 const selHas=id=>SEL.includes(id);
 function selOne(){return SEL.length===1?findEl(SEL[0]):null}
@@ -200,6 +230,9 @@ function shapesOf(k,e){
  if(k==='furn')return[{pts:furnRect(e),closed:true,area:true}];
  if(k==='found')return foundSolids(e).map(s=>({pts:s.outer,closed:true}));
  if(k==='slab')return slabSolids(e).map(s=>({pts:s.outer,closed:true}));
+ if(k==='stair')return[{pts:stairGeom(e).outline,closed:true,area:true}];
+ // en utsparing som følger en trapp eller pipe, velges sammen med den (ikke med vindu)
+ if(k==='sopen'){if(e.stair||e.post)return[];const r=openingRing(e);return r?[{pts:r,closed:true,area:true}]:[]}
  return[]}
 function segRect(a,b,R){let t0=0,t1=1;const dx=b.x-a.x,dy=b.y-a.y;
  for(const[p,q]of[[-dx,a.x-R.x0],[dx,R.x1-a.x],[-dy,a.y-R.y0],[dy,R.y1-a.y]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true}
@@ -207,7 +240,7 @@ const inRect=(p,R)=>p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1;
 // Venstre→høyre: alt som er helt omsluttet. Høyre→venstre: alt som berøres.
 // Piper fra etasjene under som går gjennom etasjen (postsOn), er med. Bare det som kan velges i visningen (selectableIn), tas med.
 function bandSelect(R,crossing){const out=[],pIds=new Set(postsOn(curLvl).map(p=>p.id));
- for(const[k,l]of Object.entries(LISTS))for(const e of M[l]){if(k==='annot'||k==='slab'||(k==='post'?!pIds.has(e.id):!onLvl(e)))continue;if(mainView==='roof'&&k!=='roof'&&k!=='post')continue;if(crossing&&k==='room')continue;const sh=shapesOf(k,e);if(!sh.length)continue;const pts=sh.flatMap(s=>s.pts);
+ for(const[k,l]of Object.entries(LISTS))for(const e of M[l]){if(k==='annot'||k==='slab'||(k==='post'?!pIds.has(e.id):!onLvl(e)))continue;if(mainView==='roof'&&k!=='roof'&&k!=='post')continue;if(mainView==='slab'&&k!=='sopen')continue;if(crossing&&k==='room')continue;const sh=shapesOf(k,e);if(!sh.length)continue;const pts=sh.flatMap(s=>s.pts);
   if(!crossing){if(pts.every(p=>inRect(p,R)))out.push(e.id);continue}
   let hit=pts.some(p=>inRect(p,R));
   for(const s of sh){if(hit)break;const n=s.pts.length;for(let i=0;i<(s.closed?n:n-1);i++)if(segRect(s.pts[i],s.pts[(i+1)%n],R)){hit=true;break}

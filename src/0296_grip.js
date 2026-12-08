@@ -11,7 +11,12 @@ const GRIP={slab:{name:'Dekket',view:'slab',min:3,
  // slabOutline er mot klokka, både for frihånd og for dekker som følger veggene, så indeksene er de samme før og etter detach
  rings:s=>{const o=slabOutline(s);return o&&o.length>=3?[{pts:o,closed:true}]:[]},
  detach:s=>slabDetach(s),
- write:(s,r,pts)=>{s.paths[r]=ccw(pts).map(rp);s.walls=[]}}};
+ write:(s,r,pts)=>{s.paths[r]=ccw(pts).map(rp);s.walls=[]}},
+ // utsparing i dekket (0298_stair.js): rektangel og frihånd, og hull rundt en pipe (løsnes fra pipa). Hullet til en trapp følger trappen og har ingen grep.
+ sopen:{name:'Utsparingen',view:'slab',tools:['sopen'],min:3,
+  rings:o=>{if(o.stair)return[];const r=openingRing(o);return r&&r.length>=3?[{pts:ccw(r),closed:true}]:[]},
+  detach:o=>{const r=openingRing(o);if(o.post)sopenDetach(o);if(r&&o.shape!=='poly'){o.shape='poly';o.pts=ccw(r).map(rp)}},
+  write:(o,r,pts)=>{o.shape='poly';o.pts=ccw(pts).map(rp)}}};
 const SHAPE_OPS=['move','add','edge','remove'];
 // Signert areal (positivt mot klokka)
 function sArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return a/2}
@@ -62,7 +67,7 @@ function shapeResult(P,closed,op,i,a,min,name){const raw=shapeEdit(P,closed,op,i
  return{Q}}
 // Figuren og grepene til elementet som er valgt i visningen, ellers null (bare ett valgt, visningens verktøy, ikke frihånd eller M)
 function gripEl(){if(sheetOn||act||fdraw||foundMovePick||SEL.length!==1)return null;const f=findEl(SEL[0]);if(!f)return null;const G=GRIP[f.k];
- if(!G||tool!==G.view||mainView!==G.view||TS[G.view].free)return null;const R=G.rings(f.e);return R.length?{id:f.e.id,k:f.k,e:f.e,G,R}:null}
+ if(!G||tool!==G.view&&!(G.tools||[]).includes(tool)||mainView!==G.view||TS[tool]&&TS[tool].free)return null;const R=G.rings(f.e);return R.length?{id:f.e.id,k:f.k,e:f.e,G,R}:null}
 // Grepene i skjermkoordinater: hjørnene, og midt på kantene som er lange nok på skjermen
 function gripList(g){const out=[];g.R.forEach((ring,r)=>{const P=ring.pts,n=P.length,m=ring.closed?n:n-1;
  P.forEach((p,i)=>out.push({r,i,t:'v',p}));

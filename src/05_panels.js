@@ -76,7 +76,7 @@ function renderProps(){const P=$('#props');syncPal();if(P.contains(document.acti
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab})[one.k](P,one.e);
+ if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen})[one.k](P,one.e);
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -159,7 +159,7 @@ function panelFound(P,f){const n=foundSolids(f).length;
  bindForm(P,f,(path,v)=>run('updateFound',{id:f.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Velg møbel i galleriet: standardmålene fra biblioteket blir målene for neste møbel
 function pickFurn(k){const L=FURN[k];if(!L)return;Object.assign(TS.furn,{type:k,w:L.w,d:L.d,h:L.h});renderProps();draw()}
-const TNAME={slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
+const TNAME={stair:'Trapp',sopen:'Utsparing',slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
 // Liste over fundamentene i modellen (fundamentvisningen)
 function foundList(){return M.found.length?`<h3>Fundament i modellen</h3><table><tbody>${M.found.map(f=>`<tr data-fo="${esc(f.id)}" style="cursor:pointer${selHas(f.id)?';color:var(--red);font-weight:650':''}"><td>${esc(FOUND_KINDS[f.kind])}</td><td class="num">${f.kind==='piles'?foundSolids(f).length+' peler':f.kind==='slab'?f.thick+' mm':f.w+' mm'}, ${isFree(f)?'frihånd':'under '+f.walls.length+' vegg'+(f.walls.length===1?'':'er')}</td></tr>`).join('')}</tbody></table>`:''}
 function bindFoundList(P){P.querySelectorAll('[data-fo]').forEach(tr=>tr.onclick=()=>{document.activeElement?.blur?.();SEL=[tr.dataset.fo];changed(false)})}
@@ -167,9 +167,11 @@ function bindFoundList(P){P.querySelectorAll('[data-fo]').forEach(tr=>tr.onclick
 const fdHelp=min=>(min===2?'Klikk punktene langs stripemuren.':'Klikk hjørnene. Klikk på første punkt for å lukke.')+' Enter, Esc, høyreklikk eller dobbeltklikk avslutter figuren. Backspace tar bort siste punkt. Punktene fester seg til hjørner og vegger, Shift eller en piltast låser retningen, og du kan skrive en lengde og trykke Enter.';
 const freeNote=(t,what)=>t.free?`<p class="muted">Frihånd er på (S slår av). Klikk i planen for å tegne ${what}. Esc avslutter figuren du tegner. Uten figur slår Esc av frihånd, og Esc en gang til slipper det som er valgt.</p>`:'';
 function renderTool(P){const t=TS[tool];if(!t)return false;
+ // en valgt utsparing i dekkevisningen (Dekke eller Utsparing): panelet for den, med lista over utsparingene
+ if(tool==='slab'||tool==='sopen'){const one=selOne();if(one&&one.k==='sopen'){panelSopen(P,one.e);P.insertAdjacentHTML('beforeend',`${tool==='sopen'?freeNote(t,'en ny utsparing'):''}${sopenList()}`);bindSopenList(P);return true}}
  if(tool==='slab'){const one=selOne();if(one&&one.k==='slab'){panelSlab(P,one.e);const gs=gripSel();P.insertAdjacentHTML('beforeend',`${gripEl()?`<h3>Hjørner og kanter</h3>${gs?`<p>Hjørne ${gs.i+1} er valgt (${fmt(gs.p.x)}, ${fmt(gs.p.y)}).</p><div class="btns"><button data-a="gripdel">Ta bort hjørnet <kbd>Delete</kbd></button></div>`:''}<p class="muted">${gripHelp()}${isFree(one.e)?'':' Dekket blir tegnet på frihånd når et hjørne eller en kant endres.'}</p>`:''}<div class="btns"><button data-a="newslab">Nytt dekke</button></div>${freeNote(t,'et nytt dekke')}${slabList()}`);
   const gd=P.querySelector('[data-a=gripdel]');if(gd)gd.onclick=e=>{e.currentTarget.blur();const g=gripSel();if(g){try{run('editShape',{id:g.id,ring:g.r,op:'remove',i:g.i})}catch(er){renderProps()}}};
-  P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});P.querySelector('[data-a=newslab]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
+  P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});P.querySelector('[data-a=newslab]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};P.insertAdjacentHTML('beforeend',sopenList());bindSopenList(P);return true}}
  if(tool==='found'){const one=selOne();if(one&&one.k==='found'){panelFound(P,one.e);P.insertAdjacentHTML('beforeend',`<div class="btns"><button data-a="newfound">Nytt fundament</button></div>${freeNote(t,'et nytt fundament')}${foundList()}`);
   bindFoundList(P);P.querySelector('[data-a=newfound]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
  let h=`<h2>${TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
@@ -187,6 +189,13 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <div class="lay"><input type="checkbox" id="sFree"${t.free?' checked':''}><label for="sFree">Tegn på frihånd</label></div>
   <div class="btns">${t.free?'':'<button data-a="allslab">Under det største bygget <kbd>U</kbd></button>'}</div>
   <p class="muted">${t.free?fdHelp(3):'Klikk på en yttervegg for å legge dekket under bygget den hører til.'+(lvlIdx(curLvl)>0&&t.edge==='inner'?' Innenfor ytterveggene: ytterveggene i etasjen under går opp til overkant av dekket.':'')} Tab bytter type, S slår frihånd av og på. Velg et dekke og trykk M for å flytte det. V går tilbake til planen.</p>${slabList()}`;
+ if(tool==='stair'){const up=lvlAbove(curLvl),r=stairRule({rule:t.rule});
+  h+=`${rowN('Bredde (mm)','w')}${rowS('Klikket er','just','<option value="C">Midt på første opptrinn</option><option value="L">Venstre kant (sett oppover)</option><option value="R">Høyre kant (sett oppover)</option>')}
+  ${rowS('Regelprofil','rule',`<option value="">Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})</option>`+opts(STAIR_RULES,t.rule))}
+  <p class="muted">${up?`Trappen går fra ${esc(LVL(curLvl).name)} opp til ${esc(LVL(up).name)} (${fmt(LVL(up).z-LVL(curLvl).z)} mm). Klikk foten (første opptrinn), og så retningen opp, eller skriv lengden på løpet. Opptrinn og inntrinn regnes ut (ønsket opptrinn 180 mm, 2R+G = 620), og trappen lager hullet i dekket over.`:'Det er ingen etasje over. Legg til en etasje i Prosjekt-panelet først.'} Kravene er fra ${esc(r.name.toLowerCase())}: bredde minst ${fmt(r.w||0)} mm, fri høyde ${fmt(r.hr)} mm. S bytter hvor klikket ligger, Q dreier en valgt trapp 90°, og S på en valgt trapp snur den.</p>`}
+ if(tool==='sopen'){h=`<h2>Utsparing: ny</h2><p class="muted" style="margin-top:0">Hull i dekket i <b>${esc(LVL(curLvl).name)}</b></p>${rowS('Formål','purpose',opts(SOPEN_PURPOSE,t.purpose))}
+  <div class="lay"><input type="checkbox" id="oFree"${t.free?' checked':''}><label for="oFree">Tegn på frihånd</label></div>
+  <p class="muted">${t.free?fdHelp(3):'Klikk to hjørner, eller klikk det første og skriv bredde;dybde (for eksempel 1200;900) og trykk Enter. Klikk på en pipe for hull rundt den (50 mm klaring).'} En trapp lager sitt eget hull. Tab bytter formål, S slår frihånd av og på. Hullet kan endres med grepene i hjørnene, og flyttes med M. V går tilbake til planen.</p>${sopenList()}`}
  if(tool==='found')h+=`${rowS('Type','kind',opts(FOUND_KINDS,t.kind))}
   <div class="lay"><input type="checkbox" id="fFree"${t.free?' checked':''}><label for="fFree">Tegn på frihånd</label></div>${foundFields(t)}
   <div class="btns">${t.kind!=='stripe'&&!t.free?'<button data-a="allfound">Under det største bygget <kbd>U</kbd></button>':''}</div>
@@ -223,6 +232,8 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   $('#sFree')?.addEventListener('change',e=>{if(fdraw)finishFdraw(true);t.free=e.target.checked?1:0;renderProps();draw()});
   P.querySelector('[data-a=allslab]')?.addEventListener('click',e=>{e.currentTarget.blur();underAll()})}
  $('#fFree')?.addEventListener('change',e=>{if(fdraw)finishFdraw(true);t.free=e.target.checked?1:0;renderProps();draw()});
+ $('#oFree')?.addEventListener('change',e=>{if(fdraw)finishFdraw(true);sodraw=null;t.free=e.target.checked?1:0;renderProps();draw()});
+ if(tool==='sopen')bindSopenList(P);
  $('#fWall')?.addEventListener('change',e=>{t.wall=e.target.checked?1:0;renderProps()});
  $('#rAutoRooms')?.addEventListener('change',e=>run('setSite',{autoRooms:e.target.checked}));
  P.querySelector('[data-a=findrooms]')?.addEventListener('click',()=>run('findRooms',{}));
@@ -326,10 +337,13 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
   <span class="tyN" title="Vegger med denne typen">${n||''}</span><button class="tyDel" data-tdel="${esc(k)}" ${n?`disabled title="Brukes av ${n} ${n===1?'vegg':'vegger'}"`:'title="Slett veggtypen"'} aria-label="Slett ${esc(t.name)}">×</button></div></div>`}).join('')}</div>
  <div class="btns"><button data-a="newtype">Ny veggtype</button></div>
  <p class="muted">Kledningen vises som mønster på fasadene og i tegningsarket, og kan overstyres på hver vegg. Ny veggtype kopierer typen veggverktøyet bruker. En type kan slettes når ingen vegger bruker den.</p>
+ <h3>Trapper</h3><div class="row"><label>Regelprofil</label><select data-srule="1">${opts(STAIR_RULES,M.site.stairRule||'generell')}</select></div>
+ <p class="muted">Kravene trappene kontrolleres mot (TEK17 § 12-14). En trapp kan ha egen profil. Kontrollen er en hjelp, ikke en godkjenning.</p>
  <h3>Tomt</h3>${rowN('Terreng (mm)','ground',10)}
  <p class="muted">Terreng er høyden på bakken i forhold til gulvet, og vises som bakkelinje på fasadene.</p>`;
  bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
  P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.ty,t:v})));
+ P.querySelector('[data-srule]').onchange=e=>{e.target.blur();try{run('setSite',{stairRule:e.target.value})}catch(er){renderProps()}};
  P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
  P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.tw,cladW:v})));
  P.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>{const k=i.dataset.tn;try{run('setType',{key:k,name:i.value})}catch(e){i.value=M.types[k].name}});
@@ -368,3 +382,46 @@ function panelSlab(P,s){const sol=slabSolids(s)[0];
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>
   <p class="muted">Høydene er over gulvet i 1. etasje. ${isFree(s)&&!s.under?'Dekket er tegnet på frihånd.':(isFree(s)?'Omrisset er endret for hånd, og dekket ligger fortsatt på veggene under.':'Dekket følger veggene.')+(lvlIdx(lvlOf(s))>0?(s.edge==='inner'?' Innenfor ytterveggene: ytterveggene i etasjen under går opp til overkant av dekket, innerveggene stopper under det.'+slabLow(s):' Oppå veggene under: alle veggene i etasjen under stopper under dekket.')+' Bytter du kant, følger ytterveggene under med.':'')} Bjelkeretning tom = over korteste spenn.${tool!=='slab'?' Trykk B for dekkevisningen.':''}</p>`;
  bindForm(P,{...s,dir:s.dir==='auto'?'':s.dir},(path,v)=>{try{run('updateSlab',{id:s.id,[path]:path==='dir'&&v===''?'auto':v})}catch(e){}});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:s.id})}
+
+/* ---------- Trapp og utsparing (0298_stair.js) ---------- */
+// Kontrollen mot TEK17 som liste: OK, Avvik (rødt) eller Info, med kilden som verktøytips
+function stairCheckList(C){return`<table class="checks"><tbody>${C.map(c=>`<tr title="${esc(c.src)}"><td style="width:54px;font-weight:650;color:${c.level==='avvik'?'var(--red)':c.level==='ok'?'#2a7a2a':'var(--mute)'}">${c.level==='avvik'?'Avvik':c.level==='ok'?'OK':'Info'}</td><td>${esc(c.msg)}</td></tr>`).join('')}</tbody></table>`}
+function panelStair(P,st){const g=stairGeom(st),C=stairChecks(st,g),av=C.filter(c=>c.level==='avvik').length,h=stairHoleOf(st);
+ P.innerHTML=`<h2>${esc(STAIR_KINDS[st.kind]||'Trapp')}</h2>
+  <p class="muted" style="margin-top:0">Fra ${esc(LVL(st.lvl).name)} til ${esc(LVL(st.to).name)}. <b>${esc(stairInfoText(g))}</b>${av?`, <span style="color:var(--red)">${av} avvik</span>`:''}</p>
+  ${rowN('Bredde (mm)','w')}
+  <div class="row"><label>Antall opptrinn</label><input class="num" data-f="n" placeholder="auto (${g.n})"></div>
+  <div class="row"><label>Inntrinn (mm)</label><input class="num" data-f="going" placeholder="auto (${fmt(g.G)})"></div>
+  ${rowN('Ønsket opptrinn (mm)','rt',5)}
+  ${rowS('Håndløper','rail',opts(STAIR_RAIL,st.rail))}
+  ${rowS('Regelprofil','rule',`<option value="">Prosjektets (${esc(STAIR_RULES[M.site.stairRule]?.name||'Generell')})</option>`+opts(STAIR_RULES,st.rule))}
+  <div class="lay"><input type="checkbox" data-f="hole" id="stHole"><label for="stHole">Lag hull i dekket over</label></div>
+  ${+st.hole!==0?rowN('Klaring rundt trappen (mm)','clear',5):''}
+  ${rowN('Retning opp (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
+  <div class="row"><label>Tekst ved foten</label><input data-f="label" placeholder="OPP"></div>
+  <table><tbody><tr><td>Høyde fra gulv til gulv</td><td class="num">${fmt(g.H)} mm</td></tr><tr><td>Opptrinn × antall</td><td class="num">${dec(g.R,1)} × ${g.n}</td></tr>
+  <tr><td>Inntrinn × antall</td><td class="num">${fmt(g.G)} × ${g.n-1}</td></tr><tr><td>2R+G</td><td class="num">${dec(g.rg,0)} mm</td></tr><tr><td>Lengde på løpet</td><td class="num">${fmt(g.Ls)} mm</td></tr>
+  <tr><td>Minste fri høyde</td><td class="num">${g.headroom==null?'ikke noe dekke over':fmt(g.headroom)+' mm'}</td></tr><tr><td>Hull i dekket</td><td class="num">${h&&g.hole?fmt(g.hole.s1-g.hole.s0)+' × '+fmt(2*g.hole.u)+' mm':+st.hole===0?'nei':'ikke noe dekke over'}</td></tr></tbody></table>
+  <h3>Kontroll mot TEK17 § 12-14</h3>${stairCheckList(C)}
+  <p class="muted">${STAIR_TEK.kontrollert?'':'Tallene er ikke kontrollert mot gjeldende TEK17. '}Kilde: ${esc(STAIR_TEK.src)}. Kontrollen er en hjelp, ikke en godkjenning.</p>
+  <div class="btns"><button data-a="turn">Snu <kbd>S</kbd></button><button data-a="cut">Legg snittet gjennom trappen</button><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Trappen og hullet følger etasjehøyden og dekket over. Dra for å flytte, Q dreier 90°. Tomt felt for opptrinn og inntrinn regnes ut. Rekkverk er ikke tegnet.</p>`;
+ bindForm(P,{...st,n:isAuto(st.n)?'':st.n,going:isAuto(st.going)?'':st.going},(path,v)=>run('updateStair',{id:st.id,[path]:(path==='n'||path==='going')&&String(v).trim()===''?'auto':v}));
+ P.querySelector('[data-a=turn]').onclick=e=>{e.currentTarget.blur();run('updateStair',{id:st.id,turn:1})};
+ P.querySelector('[data-a=cut]').onclick=e=>{e.currentTarget.blur();const c=stairCut(st);if(!c){toast('Fant ikke bygget å legge snittet i');return}run('setSheet',{cut:{dir:c.dir,pos:c.pos}});toast('Snitt A-A går nå gjennom trappen (se tegningsarket, A)')};
+ P.querySelector('[data-a=del]').onclick=e=>{e.currentTarget.blur();run('delete',{id:st.id})}}
+function panelSopen(P,o){const r=openingRing(o),S=openingSlabs(o),st=o.stair&&STAIR(o.stair),pp=o.post&&POST(o.post),free=!o.stair&&!o.post,gp=gripEl(),gs=gp&&gripSel();
+ P.innerHTML=`<h2>${esc(SOPEN_PURPOSE[o.purpose]||'Utsparing')}</h2><p class="muted" style="margin-top:0">Hull i dekket i ${esc(LVL(lvlOf(o)).name)}</p>
+  ${rowS('Formål','purpose',opts(SOPEN_PURPOSE,o.purpose))}
+  ${st?`<p>Følger trappen. Endre trappen, så følger hullet med.</p>`:pp?`<p>Følger ${pp.kind==='pipe'?'pipa':'stolpen'}.</p>${rowN('Klaring (mm)','clear',5)}`:o.shape==='poly'?`<p>Tegnet på frihånd, ${(o.pts||[]).length} hjørner.</p>`:`${rowN('Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Vinkel (°)','ang',1)}${rowN('x, midten (mm)','x')}${rowN('y, midten (mm)','y')}`}
+  <table><tbody><tr><td>Areal</td><td class="num">${r?dec(Math.abs(ringArea(r))/1e6,2):'–'} m²</td></tr><tr><td>Dekker</td><td class="num">${S.slabs.length?S.slabs.map(id=>esc(SLAB_KINDS[SL(id)?.kind]||id)).join(', '):'treffer ikke noe dekke'}</td></tr></tbody></table>
+  ${S.warn?`<p class="muted" style="color:var(--red)">${esc(S.warn)}</p>`:''}
+  ${gp?`<h3>Hjørner og kanter</h3>${gs?`<p>Hjørne ${gs.i+1} er valgt (${fmt(gs.p.x)}, ${fmt(gs.p.y)}).</p><div class="btns"><button data-a="gripdel">Ta bort hjørnet <kbd>Delete</kbd></button></div>`:''}<p class="muted">${gripHelp()}${free?'':' Hullet blir fritt (følger ikke lenger) når et hjørne eller en kant endres.'}</p>`:''}
+  <div class="btns">${free?'':`<button data-a="free">Gjør fri</button>`}<button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">${mainView==='slab'?'':'Trykk B for dekkevisningen, der hullet kan endres med grepene. '}${st?'Slettes hullet, lager trappen ikke nytt (slå det på igjen i panelet for trappen).':'Flytt med M eller dra.'}</p>`;
+ bindForm(P,o,(path,v)=>run('updateSlabOpening',{id:o.id,[path]:v}));
+ const gd=P.querySelector('[data-a=gripdel]');if(gd)gd.onclick=e=>{e.currentTarget.blur();const g=gripSel();if(g){try{run('editShape',{id:g.id,ring:g.r,op:'remove',i:g.i})}catch(er){renderProps()}}};
+ P.querySelector('[data-a=free]')?.addEventListener('click',e=>{e.currentTarget.blur();run('updateSlabOpening',{id:o.id,free:1})});
+ P.querySelector('[data-a=del]').onclick=e=>{e.currentTarget.blur();run('delete',{id:o.id})}}
+function sopenList(){const L=here('slabOpenings');return L.length?`<h3>Utsparinger i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(o=>{const r=openingRing(o);return`<tr data-so="${esc(o.id)}" style="cursor:pointer${selHas(o.id)?';color:var(--red);font-weight:650':''}"><td>${esc(SOPEN_PURPOSE[o.purpose]||'Utsparing')}</td><td class="num">${r?dec(Math.abs(ringArea(r))/1e6,2)+' m²':'–'}${o.stair?', følger trappen':o.post?', følger pipa':''}</td></tr>`}).join('')}</tbody></table>`:''}
+function bindSopenList(P){P.querySelectorAll('[data-so]').forEach(tr=>tr.onclick=()=>{document.activeElement?.blur?.();SEL=[tr.dataset.so];changed(false)})}

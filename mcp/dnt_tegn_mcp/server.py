@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.2"
+VERSJON = "0.2.3"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -56,7 +56,7 @@ KOMMANDOER = (
     "addPost", "updatePost", "addText", "updateText", "addFurn", "updateFurn", "addFound", "updateFound",
     "addMaterialNotes", "addAnnot", "updateAnnot", "delete", "setName", "setType", "deleteType",
     "setSheet", "setSite", "addRoom", "addLevel", "updateLevel", "deleteLevel", "addSlab", "updateSlab",
-    "editShape", "updateRoom", "findRooms",
+    "editShape", "addSlabOpening", "updateSlabOpening", "addStair", "updateStair", "updateRoom", "findRooms",
 )
 Kommando = Literal[KOMMANDOER]  # type: ignore[valid-type]
 
@@ -81,7 +81,8 @@ lg levegg/gjerde/halvvegg 100 (lukker aldri bygg eller rom). Filen kan ha egne t
 
 Arbeidsmåte
 1. dnt_tegn_oversikt først (etasjer, antall elementer, rom, veggtyper). dnt_tegn_modell gir id-er og koordinater.
-2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom.
+2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom,
+   dnt_tegn_trapp (lager også hullet i dekket over) og dnt_tegn_utsparing (hull i et dekke).
    Andre kommandoer (flytte, endre, slette, etasjer, tekst, mål, ark) med dnt_tegn_kjor.
 3. Et helt hus som ett angresteg: dnt_tegn_flere. "$n" i et argument byttes med resultatet fra steg n i samme kall,
    talt fra 1, f.eks. {"wall": "$1"} = id-en til veggen fra første steg.
@@ -669,6 +670,52 @@ async def dnt_tegn_dekke(
 
 
 @mcp.tool()
+async def dnt_tegn_trapp(
+        x: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot øst")],
+        y: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot nord")],
+        ang: Annotated[float | None, Field(description="retningen opp trappen i grader mot klokka fra øst (0 = går opp mot øst, standard)")] = None,
+        lvl: Lvl = None,
+        to: Annotated[str | None, Field(description="etasjen trappen kommer opp i: etasjen rett over (standard). En trapp forbi en etasje avvises, lag én trapp per etasje")] = None,
+        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard 900)")] = None,
+        n: Annotated[int | Literal["auto"] | None, Field(description="antall opptrinn, eller auto (standard: høyden delt på ønsket opptrinn rt)")] = None,
+        going: Annotated[float | Literal["auto"] | None, Field(description="inntrinn i mm, eller auto (standard: 620 minus 2 ganger opptrinnet, minst 250)")] = None,
+        rt: Annotated[Mm, Field(gt=0, description="ønsket opptrinn i mm når n er auto (standard 180)")] = None,
+        rail: Annotated[Literal["both", "L", "R", "none"] | None, Field(description="håndløper: both (standard), L, R eller none")] = None,
+        rule: Annotated[Literal["", "boenhet", "generell", "flere", "uu", "unntatt"] | None, Field(description=(
+            "regelprofil for kontrollen mot TEK17 § 12-14. Tom = prosjektets (setSite stairRule, standard generell)"))] = None,
+        hole: Annotated[bool | None, Field(description="lag hull i dekket over (standard true)")] = None,
+        clear: Annotated[Mm, Field(ge=0, description="klaring rundt trappen i hullet, mm (standard 20)")] = None,
+        label: Annotated[str | None, Field(description="teksten ved foten i planen (standard OPP)")] = None,
+) -> str:
+    """Legg en rett trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over. Opptrinn, inntrinn, lengden på løpet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {n, rise, going, run, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den). Uten etasje over: lag en etasje først (addLevel)."""
+    a = args_av(x=x, y=y, ang=ang, lvl=lvl, to=to, w=w, n=n, going=going, rt=rt, rail=rail, rule=rule,
+                hole=None if hole is None else (1 if hole else 0), clear=clear, label=label)
+    r = await NB.js("(a)=>{const id=DNTTegn.run('addStair',a);return{id,...DNTTegn.last(),trapp:DNTTegn.stair(id)}}", a, endrer=True)
+    return svar(r)
+
+
+@mcp.tool()
+async def dnt_tegn_utsparing(
+        x: Annotated[Mm, Field(description="rektangel: midten, mm mot øst")] = None,
+        y: Annotated[Mm, Field(description="rektangel: midten, mm mot nord")] = None,
+        w: Annotated[Mm, Field(gt=0, description="rektangel: bredde langs ang, mm (standard 600)")] = None,
+        d: Annotated[Mm, Field(gt=0, description="rektangel: dybde på tvers, mm (standard 600)")] = None,
+        ang: Annotated[float | None, Field(description="rektangel: vinkel i grader (standard 0)")] = None,
+        pts: Annotated[list[Punkt] | None, Field(description="frihånd: omrisset, minst 3 punkter")] = None,
+        post: Annotated[str | None, Field(description="rundt denne pipa eller stolpen (id), i etasjen den går opp gjennom gulvet i")] = None,
+        clear: Annotated[Mm, Field(ge=0, description="klaring rundt pipa i mm (standard 50)")] = None,
+        purpose: Annotated[Literal["trapp", "pipe", "luke", "annet"] | None, Field(description="formål: trapp, pipe, luke (loftsluke) eller annet (standard)")] = None,
+        lvl: Lvl = None,
+) -> str:
+    """Lag et hull i dekket i en etasje (addSlabOpening): rektangel (x, y, w, d), frihånd (pts) eller rundt en pipe (post). lvl er etasjen dekket hører til (gulvet i etasjen, standard etasjen som vises). En trapp lager sitt eget hull, så bruk ikke denne for trapper. Gir {id, melding, utsparing: {pts, m2, slabs}, advarsler}. Hullet trekkes fra dekket i plan, 3D, snitt og IFC (IfcOpeningElement)."""
+    if post is None and pts is None and (x is None or y is None):
+        raise ToolError("Gi x og y (rektangel), pts (frihånd) eller post (en pipe). Ingenting er endret.")
+    a = args_av(x=x, y=y, w=w, d=d, ang=ang, pts=pts, post=post, clear=clear, purpose=purpose, lvl=lvl)
+    r = await NB.js("(a)=>{const id=DNTTegn.run('addSlabOpening',a);return{id,...DNTTegn.last(),utsparing:DNTTegn.slabOpening(id)}}", a, endrer=True)
+    return svar(r)
+
+
+@mcp.tool()
 async def dnt_tegn_rom(
         id: Annotated[str | None, Field(description="id-en til rommet som skal endres")] = None,
         x: Annotated[Mm, Field(description="et punkt inne i rommet, mm mot øst (i stedet for id)")] = None,
@@ -824,7 +871,7 @@ async def dnt_tegn_eksporter(
 
 @mcp.tool()
 async def dnt_tegn_js(kode: Annotated[str, Field(description="et JavaScript-uttrykk, eller en funksjonskropp med return")]) -> str:
-    """Kjør JavaScript i DNT Tegn-siden og få resultatet som JSON. Bare for å LESE det kommandoene og de andre verktøyene ikke gir. Lesefunksjonene på DNTTegn: summary(), model(), levels(), level(), selection(), roomAt(x, y, lvl), roof(id) (ramme, flater, areal, linjer, ender, meldinger), slab(id) (høyder, areal, hjørnene pts til editShape), foundation(id), sheets() (visningene på arket med koordinatområde, til addAnnot), furniture() (møbeltypene), commands, args() (argumentene til hver kommando, ! = påkrevd), note(), last(), busy(), file(), toIFC(), toDXF(), planDXF(). ADVARSEL: endre aldri modellen direkte her (DNTTegn.load eller endringer i objektene). Bruk kommandoene, ellers virker ikke angre, rom og tegningene."""
+    """Kjør JavaScript i DNT Tegn-siden og få resultatet som JSON. Bare for å LESE det kommandoene og de andre verktøyene ikke gir. Lesefunksjonene på DNTTegn: summary(), model(), levels(), level(), selection(), roomAt(x, y, lvl), roof(id) (ramme, flater, areal, linjer, ender, meldinger), slab(id) (høyder, areal, hjørnene pts til editShape), stair(id) (trappen utregnet og kontrollen mot TEK17), slabOpening(id), stairRules(), foundation(id), sheets() (visningene på arket med koordinatområde, til addAnnot), furniture() (møbeltypene), commands, args() (argumentene til hver kommando, ! = påkrevd), note(), last(), busy(), file(), toIFC(), toDXF(), planDXF(). ADVARSEL: endre aldri modellen direkte her (DNTTegn.load eller endringer i objektene). Bruk kommandoene, ellers virker ikke angre, rom og tegningene."""
     async def prov(fn: str) -> Any:
         return await NB.js(fn)
     try:

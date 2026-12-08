@@ -74,6 +74,8 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
  // kledning og tekking som tynne streker på flatene (skjules der andre deler ligger foran)
  const pm=opt.pattern||'off';if(pm!=='off'){for(const w of M.walls)for(const[a,b]of wallPatternSegs(w,pm))lines.push({a,b,ly:'MONSTER'});
   for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
+ // trapper: sideprofilen (s langs løpet, z opp) trukket ut over bredden
+ for(const st of M.stairs){const S=stairSolid(st);if(!S)continue;const g=S.g;prism(S.prof.map(([u,z])=>[u,z]),g.w/2,-g.w/2,(v,[u,z])=>P3(g.P(u,v),S.z+z),{id:st.id,grp:'stair',solid:true})}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
   prism(cn,lvlZ(p)+p.z0,lvlZ(p)+p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
@@ -201,6 +203,15 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
  for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
+ // utsparinger: i gulvet i etasjen omriss med kryss (trappeåpningen og hullet rundt en pipe uten kryss), i taket (dekket over) stiplet
+ {const up=M.levels[lvlIdx(lv)+1]?.id;for(const o of M.slabOpenings){const own=lvlOf(o)===lv;if(!own&&(lvlOf(o)!==up||o.stair))continue;const r=openingRing(o);if(!r)continue;
+  if(!own){D.poly([r.map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});continue}D.poly([r.map(pt)],{w:LW.vis,ly:'SYNLIG'});
+  if(!o.stair&&!o.post&&r.length===4){D.line(pt(r[0]),pt(r[2]),LW.thin,'TYNN');D.line(pt(r[1]),pt(r[3]),LW.thin,'TYNN')}}}
+ // trapper: løpet til plansnittet (1,2 m) heltrukket, trinnene over stiplet med bruddlinje, ganglinje med pil opp, OPP og NED, og opptrinn/inntrinn
+ for(const st of M.stairs){if(lvlOf(st)!==lv&&st.to!==lv)continue;const P=stairPlan(st,lv,k);
+  for(const l of P.l)D.line(pt(l.a),pt(l.b),l.k==='vis'?LW.vis:LW.thin,l.k==='vis'?'SYNLIG':l.k==='thin'?'TYNN':l.k==='hid'?'SKJULT':'SYMBOL',l.k==='hid'||l.k==='hidsym'?'dash':undefined);
+  for(const f of P.f)D.poly([f.pts.map(pt)],f.fill?{fill:'#000',w:0,ly:'SYMBOL'}:{w:LW.thin,open:!f.closed,ly:'SYMBOL'});
+  for(const t of P.t)D.text([t.p.x+Math.sin(t.ang*D2R)*t.h*0.35,t.p.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,stair:st.id})}
  const kilSeen=new Set(),kilKey=l=>[l.a,l.b].map(p=>Math.round(p.x)+','+Math.round(p.y)).sort().join('|');
  for(const r of PL('roofs')){const F=roofFrame(r),cg=roofCutOf(r);
   // fløy skåret mot andre: ytterkanten (raft og gavl) stiplet, mønet der det synes, kilrenner og grater tynn heltrukket (én gang, begge fløyene har dem)
@@ -264,9 +275,9 @@ function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:
 // Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
 // Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
 function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
- for(const s of M.slabs){if(s.kind!=='bjelkelag')continue;const o=slabOutline(s);if(!o)continue;
-  // hvor snittlinjen går gjennom dekket (langs t, i snittets X)
-  const ts=[];for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length],I=inter(c.C,c.t,a,V.sub(b,a));if(!I)continue;const u=V.dot(V.sub(I,a),V.sub(b,a))/Math.max(1,V.dot(V.sub(b,a),V.sub(b,a)));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
+ for(const s of M.slabs){if(s.kind!=='bjelkelag')continue;const S=slabSolids(s);if(!S.length)continue;
+  // hvor snittlinjen går gjennom dekket (langs t, i snittets X), også kantene i utsparingene (partall/oddetall)
+  const ts=[];for(const o of S.flatMap(x=>[x.outer,...x.holes]))for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length],I=inter(c.C,c.t,a,V.sub(b,a));if(!I)continue;const u=V.dot(V.sub(I,a),V.sub(b,a))/Math.max(1,V.dot(V.sub(b,a),V.sub(b,a)));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
   ts.sort((a,b)=>a-b);if(ts.length<2)continue;const z1=slabTop(s),zf=z1-(+s.floor||0),zj=zf-s.jh,X=sv=>V.dot(V.add(c.C,V.mul(c.t,sv)),rt);
   for(let i=0;i+1<ts.length;i+=2){const xa=X(ts[i]),xb=X(ts[i+1]);D.line([Math.min(xa,xb),zf],[Math.max(xa,xb),zf],LW.thin,'KONTUR');
    const jd=joistDir(s),jn=V.perp(jd),dn=V.dot(c.t,jn);
@@ -278,7 +289,7 @@ function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  // gulvstrek ved ±0 bare når 1. etasje ikke har eget dekke
  const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
- for(const g of['found','slabC','wall','roof','post'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':POCHE,w:LW.cut,ly:'KONTUR'});
+ for(const g of['found','slabC','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
  if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
@@ -631,7 +642,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
   if(sa&&sa.kind==='dim'){const v=nextOf(['h','v','a'],sa.mode||'a',sh);run('updateAnnot',{id:sa.id,mode:v});toast('Mål: '+DIM_WORDS[v].toLowerCase()+' (Tab for neste)');return}
   if(sa){const v=nextOf(SZS,sa.h,sh);run('updateAnnot',{id:sa.id,h:v});toast('Tekststørrelse '+mm(v)+' (Tab for neste)');return}
   toast('Tab bytter retning på mål og størrelse på tekst. Velg Mål (T) eller Tekst (X), eller en påtegning.');return}
- if(k.length===1&&'wldnioq'.includes(k)){stop();toast('Det verktøyet tegner i modellen. Trykk V for planen, G for fundament, B for dekker eller R for tak.');return}
+ if(k.length===1&&'wldnioqeh'.includes(k)){stop();toast('Det verktøyet tegner i modellen. Trykk V for planen, G for fundament, B for dekker eller R for tak.');return}
  // Mellomrom: tilbake til Velg. Esc: avbryt det som pågår (dra, punktene som er klikket), så verktøyet, så markeringen.
  if(e.key===' '){stop();annMode(null);return}
  if(e.key==='Escape'){stop();
@@ -713,7 +724,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  _feedback:o=>Object.assign(FEEDBACK,o),
  // busy(): melding når brukeren holder på med noe i vinduet (flytting, draging, veggkjede, frihånd, mål, påtegning), ellers ''.
  // MCP-serveren venter med kommandoer da, så Esc eller angre hos brukeren ikke tar med seg det Claude gjorde.
- busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',
+ busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':stdraw?'tegner trapp':sodraw?'tegner utsparing':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',
  // note(): meldingen fra siste kommando eller batch, med advarslene fra API-et til slutt
  note:()=>[cmdNote,...apiWarn].filter(Boolean).join(' '),blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
  // batch([{cmd, args}]): alle stegene som ett angresteg, alt eller ingenting. "$n" (hele strengen) i args, også inne i objekter og lister,
@@ -734,7 +745,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
    return{id:l.id,name:l.name,z:l.z,walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
     rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
-    roofs:on('roofs').length,slabs:on('slabs').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
+    roofs:on('roofs').length,slabs:on('slabs').length,stairs:on('stairs').length,slabOpenings:on('slabOpenings').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
   // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
   const bx=ps=>ps.length?{x0:r1(Math.min(...ps.map(p=>p.x))),y0:r1(Math.min(...ps.map(p=>p.y))),x1:r1(Math.max(...ps.map(p=>p.x))),y1:r1(Math.max(...ps.map(p=>p.y)))}:null;
   const poly=w=>{try{return wallPoly(w)}catch(e){return[w.a,w.b]}};
@@ -742,7 +753,15 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
    types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
  // roof(id): taket som flater og linjer etter skjæringen mot de andre fløyene, med meldinger (faste koder) i notes
  roof:id=>roofInfo(id),
- slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const o=slabSolids(s)[0];return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(ringArea(o.outer)/1e6*100)/100,free:isFree(s),...(s.under?{under:true}:{}),pts:o.outer.map(rp)}:null},
+ // stair(id): trappen utregnet (opptrinn, inntrinn, løpet, fri høyde, hullet) og kontrollen mot TEK17 § 12-14 (checks, avvik)
+ stair:id=>stairInfo(id),
+ // slabOpening(id): omrisset (pts), arealet, hva den følger (trapp, pipe) og dekkene den treffer
+ slabOpening:id=>{const o=M.slabOpenings.find(x=>x.id===id);if(!o)return null;const r=openingRing(o),S=openingSlabs(o);
+  return{id:o.id,lvl:lvlOf(o),shape:o.post||o.stair?'follows':o.shape,purpose:o.purpose,follows:o.stair?{stair:o.stair}:o.post?{post:o.post}:null,pts:r?r.map(rp):[],m2:r?Math.round(Math.abs(ringArea(r))/1e4)/100:0,slabs:S.slabs,...(S.warn?{warn:S.warn}:{})}},
+ // stairRules(): regelprofilene, prosjektets profil og tallene fra TEK17 med kilde
+ stairRules:()=>({project:M.site.stairRule||'generell',rules:clone(STAIR_RULES),tek:clone(STAIR_TEK)}),
+ slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const S=slabSolids(s),o=S[0],A=S.reduce((a,x)=>a+Math.abs(ringArea(x.outer))-x.holes.reduce((b,h)=>b+Math.abs(ringArea(h)),0),0);
+  return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(A/1e6*100)/100,holes:S.reduce((a,x)=>a+x.holes.length,0),openings:openingsOf(s),free:isFree(s),...(s.under?{under:true}:{}),pts:o.outer.map(rp)}:null},
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
   return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),m2:S[0]?Math.round(ringArea(S[0].outer)/1e4)/100:null,corners:S[0]?S[0].outer.length:0,top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},

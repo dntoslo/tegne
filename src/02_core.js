@@ -42,10 +42,10 @@ const SHEET_SCALES=[20,50,100,200,500];
 const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
-const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots'};
-const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning'};
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots',stair:'stairs',sopen:'slabOpenings'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning',stair:'trapp',sopen:'utsparing'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
- m.types=m.types||clone(TYPES);if(!m.types.lg)m.types.lg=clone(TYPES.lg);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true},m.site||{});
+ m.types=m.types||clone(TYPES);if(!m.types.lg)m.types.lg=clone(TYPES.lg);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true,stairRule:'generell'},m.site||{});if(!STAIR_RULES[m.site.stairRule])m.site.stairRule='generell';
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1;
@@ -57,7 +57,13 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
  // etasjer: alt uten etasje hører til den første. Høyder på elementene er fra etasjens gulv.
  if(!Array.isArray(m.levels)||!m.levels.length)m.levels=[{id:'L1',name:'1. etasje',z:0}];for(const l of m.levels){l.z=+l.z||0;l.name=l.name||'Etasje'}
- const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
+ const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
+ // trapper og utsparinger (8. desember 2026): standardverdier, etasjen trappen går opp til, og hull som viser til noe som er borte, tas bort
+ m.stairs=m.stairs.filter(st=>STAIR_KINDS[st.kind||'straight']&&isFinite(+st.x)&&isFinite(+st.y)).map(st=>{const q=Object.assign({},STAIR_DEF,st);q.ang=+q.ang||0;
+  const i=m.levels.findIndex(l=>l.id===q.lvl),j=m.levels.findIndex(l=>l.id===q.to);if(!ids.has(q.to)||(j!==i&&j!==i+1))q.to=m.levels[i+1]?m.levels[i+1].id:q.lvl;return q});
+ const sids=new Set(m.stairs.map(st=>st.id)),pids=new Set(m.posts.map(p=>p.id));
+ m.slabOpenings=m.slabOpenings.filter(o=>o&&(o.stair?sids.has(o.stair):o.post?pids.has(o.post):true)).map(o=>Object.assign({},SOPEN_DEF,o));
+ for(const o of m.slabOpenings)if(o.stair){const st=m.stairs.find(x=>x.id===o.stair);o.lvl=st.to}
  m.slabs=m.slabs.filter(s=>SLAB_KINDS[s.kind]).map(s=>Object.assign({},SLAB_DEF,s,{walls:s.walls||[]}));
  m.found=m.found.filter(f=>FOUND_KINDS[f.kind]).map(f=>Object.assign({},FOUND_DEF,f,{walls:f.walls||[]}));
  m.furn=m.furn.filter(f=>FURN[f.type]);for(const f of m.furn){const L=FURN[f.type];f.ang=+f.ang||0;for(const k of['w','d','h'])f[k]=+f[k]||L[k]}
@@ -194,7 +200,11 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='dim')for(const key of['p1','p2','c'])if(f.e[key]&&!f.e[key].ref)pts.push({o:f.e[key],p0:{x:f.e[key].x,y:f.e[key].y}});
   // fundament som flyttes alene løsrives fra veggene og flyttes som frihånd. Flyttes alle veggene med, følger det dem.
   if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}
-  if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))slabDetach(f.e);if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}}
+  if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))slabDetach(f.e);if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}
+  // trapp: foten og retningen (hullet følger). Utsparing: midtpunkt og retning, eller hjørnene. En utsparing som flyttes uten trappen eller pipa, blir fri.
+  if(f.k==='stair')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
+  if(f.k==='sopen'){if(f.e.stair&&!set.has(f.e.stair)||f.e.post&&!set.has(f.e.post))sopenDetach(f.e);
+   if(!f.e.stair&&!f.e.post){if(f.e.shape==='poly')for(const q of f.e.pts||[])pts.push({o:q,p0:{x:q.x,y:q.y}});else pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true})}}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
   if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}
   // en fløy som flyttes uten veggene sine (M, moveSelection, rotateSelection): hele mønelinjen flyttes, og endene festes på nytt der de havner (whole)
@@ -220,7 +230,11 @@ function delElement(id){const f=findEl(id);if(!f)return;
  if(f.k==='wall'){wingWallGone(id);M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
   for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f));
   for(const s of M.slabs)s.walls=s.walls.filter(x=>x!==id);M.slabs=M.slabs.filter(s=>s.walls.length||isFree(s))}
- else{if(f.k==='slab')slabLower(f.e);M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id)}SEL=SEL.filter(x=>x!==id)}
+ else{if(f.k==='slab'){slabLower(f.e);for(const o of M.slabOpenings)if(o.slab===id)o.slab=''}
+  // en trapp tar med seg hullet sitt, en pipe utsparingene rundt seg. Slettes hullet til en trapp alene, lager trappen ikke nytt.
+  if(f.k==='stair'||f.k==='post')M.slabOpenings=M.slabOpenings.filter(o=>o[f.k]!==id);
+  if(f.k==='sopen'&&f.e.stair){const st=STAIR(f.e.stair);if(st)st.hole=0}
+  M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id)}SEL=SEL.filter(x=>x!==id)}
 
 /* ================= Kommandolaget: mus, panel og Claude går alle hit ================= */
 const need=(x,msg)=>{if(!x)throw new Error(msg);return x};
@@ -337,7 +351,9 @@ const CMD={
   for(const[k,v]of[['w',w],['d',d],['dia',dia],['z0',z0],['z1',z1],['ang',ang]])numArg(v,k,0,k==='ang'?'grader':'mm');round=flag(round,0);sq=flag(sq,0);postOk({kind,round,w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400)});const p={id:uid('p'),kind:kind==='pipe'?'pipe':'post',x:r1(+x),y:r1(+y),w:num(w,98),d:num(d,98),dia:num(dia,150),z0:num(z0,0),z1:num(z1,2400),ang:+ang,round:+round?1:0,sq:+sq?1:0,lvl:newLvl(arguments[0].lvl)};
   M.posts.push(p);return p.id},
  updatePost({id,...p}){const q=need(POST(id),'Fant ikke stolpe/pipe '+id);for(const k of['x','y','w','d','dia','z0','z1','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall for '+k);q[k]=+p[k]}
-  if(p.round!=null)q.round=flag(p.round,0);if(p.sq!=null)q.sq=flag(p.sq,0);if(p.kind){need(p.kind==='post'||p.kind==='pipe',`Ukjent kind ${p.kind}. Gyldige: post, pipe`);q.kind=p.kind}postOk(q)},
+  if(p.round!=null)q.round=flag(p.round,0);if(p.sq!=null)q.sq=flag(p.sq,0);if(p.kind){need(p.kind==='post'||p.kind==='pipe',`Ukjent kind ${p.kind}. Gyldige: post, pipe`);q.kind=p.kind}postOk(q);
+  // utsparinger rundt pipa i etasjer den ikke lenger går opp gjennom, er tomme (hullet kommer igjen når pipa går gjennom)
+  const gone=M.slabOpenings.filter(o=>o.post===q.id&&!postThrough(q,lvlOf(o)));if(gone.length)cmdNote=`${q.kind==='pipe'?'Pipa':'Stolpen'} går ikke lenger opp gjennom gulvet i ${gone.map(o=>LVL(lvlOf(o)).name).join(' og ')}, så det er ikke noe hull der (${gone.map(o=>o.id).join(', ')}). Slett utsparingen, eller gjør ${q.kind==='pipe'?'pipa':'stolpen'} høyere.`},
  addText({x,y,s,h,ang=0,lvl}){need(isPt({x,y}),'addText trenger x og y (midten av teksten i mm)');ang=numArg(ang,'ang',0,'grader');const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang,lvl:newLvl(lvl)};need(t.h>0,'Teksthøyden må være over 0');M.texts.push(t);return t.id},
  updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.h!=null)need(+p.h>0,'Teksthøyden må være over 0');if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall for '+k);t[k]=+p[k]}},
  addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));need(isPt({x,y}),'addFurn trenger x og y (midtpunktet i mm)');ang=numArg(ang,'ang',0,'grader');for(const[k,v]of[['w',w],['d',d],['h',h]])numArg(v,k);
@@ -404,7 +420,7 @@ const CMD={
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
    if(cut.pos!=null){const v=String(cut.pos).trim().replace(',','.');need(v===''||isFinite(+v),'Snittets plassering må være et tall i mm eller tom');S.cut.pos=v===''?'':+v}if(cut.flip!=null)S.cut.flip=+cut.flip&&cut.flip!=='0'?1:0}},
- setSite({ground,autoRooms}){if(ground!=null){need(ground!==''&&typeof ground!=='boolean'&&isFinite(+ground),`ground må være et tall (mm i forhold til gulvet i 1. etasje, negativ under), fikk ${JSON.stringify(ground)}`);M.site.ground=+ground}if(autoRooms!=null)M.site.autoRooms=!!flag(autoRooms,1)},
+ setSite({ground,autoRooms,stairRule}){if(stairRule!=null){need(STAIR_RULES[stairRule],`Ukjent regelprofil ${JSON.stringify(stairRule)}. Gyldige: ${Object.keys(STAIR_RULES).join(', ')}`);M.site.stairRule=stairRule}if(ground!=null){need(ground!==''&&typeof ground!=='boolean'&&isFinite(+ground),`ground må være et tall (mm i forhold til gulvet i 1. etasje, negativ under), fikk ${JSON.stringify(ground)}`);M.site.ground=+ground}if(autoRooms!=null)M.site.autoRooms=!!flag(autoRooms,1)},
  addRoom({x,y,nr,name,func,lvl}){need(isPt({x,y}),'addRoom trenger x og y (et punkt inne i rommet, mm)');const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
   const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr(lv)),name:String(name??''),func:String(func??''),lvl:lv};M.rooms.push(r);return r.id},
  // Etasjer. z = gulvhøyde over 1. etasjes gulv. Ny etasje over den øverste kan få etasjeskiller og kopi av ytterveggene under.
@@ -459,13 +475,17 @@ const CMD={
   lost=M.roofs.filter(r=>lvlOf(r)===id).length;M.roofs=M.roofs.filter(r=>lvlOf(r)!==id);
   ws.forEach(delElement);
   for(const k of['posts','texts','rooms','furn','dims','slabs','roofs'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
+  // trapper som starter eller kommer opp i etasjen, og utsparingene i den, slettes med etasjen
+  const st0=M.stairs.length;M.stairs=M.stairs.filter(st=>st.lvl!==id&&st.to!==id);const sids=new Set(M.stairs.map(st=>st.id)),pids=new Set(M.posts.map(p=>p.id));
+  M.slabOpenings=M.slabOpenings.filter(o=>lvlOf(o)!==id&&(!o.stair||sids.has(o.stair))&&(!o.post||pids.has(o.post)));const stLost=st0-M.stairs.length;
   // påtegning og plassering på arket: planen for 1. etasje heter «plan», de andre «plan-<id>»
   const vp=M.sheet.vp||{};
   if(i===0){const nl=M.levels[1].id;M.annots=M.annots.filter(n=>n.view!=='plan');for(const n of M.annots)if(n.view==='plan-'+nl)n.view='plan';delete vp.plan;if(vp['plan-'+nl]){vp.plan=vp['plan-'+nl];delete vp['plan-'+nl]}}
   else{M.annots=M.annots.filter(n=>n.view!=='plan-'+id);delete vp['plan-'+id]}
   M.levels=M.levels.filter(l=>l.id!==id);if(curLvl===id)curLvl=lb?lb.id:L0();
   if(down)cmdNote=`Taket er flyttet ned til ${lb.name}.`+(piped?` ${piped>1?'Pipene er':'Pipa er'} kortet inn like mye.`:'');
-  if(lost)cmdNote+=(cmdNote?' ':'')+(lost>1?`${lost} tak ble slettet med etasjen.`:'Et tak ble slettet med etasjen.')+' Ctrl+Z henter tilbake.'},
+  if(lost)cmdNote+=(cmdNote?' ':'')+(lost>1?`${lost} tak ble slettet med etasjen.`:'Et tak ble slettet med etasjen.')+' Ctrl+Z henter tilbake.';
+  if(stLost)cmdNote+=(cmdNote?' ':'')+(stLost>1?`${stLost} trapper ble slettet med etasjen.`:'En trapp ble slettet med etasjen.')+(lost?'':' Ctrl+Z henter tilbake.')},
  // Dekker: bjelkelag (tre) eller betongdekke. Under veggene i en bygning (edge inner: mellom ytterveggene, standard, outer: oppå veggene under) eller på frihånd.
  addSlab({kind='bjelkelag',wall,walls,pts,paths,lvl,...p}){need(SLAB_KINDS[kind],'Ukjent dekke '+kind+'. Kjente: '+Object.keys(SLAB_KINDS).join(', '));
   const s={id:uid('s'),kind,lvl:newLvl(lvl),walls:[],...clone(SLAB_DEF)};
@@ -499,7 +519,7 @@ const CMD={
  // Hjørner og kanter på et dekke (grepene i dekkevisningen, 0296_grip.js). ring 0 = omrisset, i = hjørnet (indeksene i DNTTegn.slab(id).pts).
  // move: hjørne i til to. add: nytt hjørne på kanten i → i+1 (to, ellers midt på). edge: kanten i → i+1 flyttes d mm utover (negativ innover).
  // remove: hjørne i tas bort. Et dekke som følger veggene, blir frihånd.
- editShape({id,ring=0,op,i,to,d}){const f=need(findEl(id),'Fant ikke '+id),G=need(GRIP[f.k],`editShape virker på dekker (id s…), ikke på ${KNAME[f.k]||f.k}`);
+ editShape({id,ring=0,op,i,to,d}){const f=need(findEl(id),'Fant ikke '+id),G=need(GRIP[f.k],`editShape virker på dekker (id s…) og utsparinger (id u…), ikke på ${KNAME[f.k]||f.k}`);
   need(SHAPE_OPS.includes(op),`op må være ${SHAPE_OPS.join(', ')}, fikk ${JSON.stringify(op)}`);
   const R=G.rings(f.e),r=+ring;need(R.length,G.name+' har ikke noe omriss å endre');need(Number.isInteger(r)&&R[r],`ring må være 0${R.length>1?' til '+(R.length-1):''}, fikk ${JSON.stringify(ring)}`);
   const{pts:P,closed}=R[r],n=P.length,k=+i,top=op==='edge'||op==='add'?(closed?n-1:n-2):n-1;
@@ -510,6 +530,52 @@ const CMD={
   const{Q,err}=shapeResult(P,closed,op,k,a,G.min,G.name);need(!err,err);
   if(Q.length===n&&Q.every((q,j)=>V.dist(q,P[j])<0.05))return;
   G.detach(f.e);G.write(f.e,r,Q)},
+ // Utsparing i dekket (hull): rektangel (x, y = midten, w langs ang, d på tvers), frihånd (pts), eller rundt en pipe eller stolpe (post, clear mm klaring).
+ // lvl = etasjen dekket hører til (gulvet i etasjen). En pipe får hullet i etasjen den går opp gjennom gulvet i (den som vises når pipa går gjennom den).
+ addSlabOpening({shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl}){const o={id:uid('u'),...clone(SOPEN_DEF)};
+  if(post!=null&&post!==''){const p=need(POST(post),'Fant ikke pipe eller stolpe '+post);
+   const lv=lvl!=null&&lvl!==''?newLvl(lvl):postHoleLvl(p,curLvl);need(lv,`${p.kind==='pipe'?'Pipa':'Stolpen'} går ikke opp gjennom gulvet i noen etasje over. Gjør den høyere, eller legg utsparingen med x, y, w og d.`);
+   const had=postHole(p.id,lv);if(had){cmdNote=`${p.kind==='pipe'?'Pipa':'Stolpen'} har allerede en utsparing i ${LVL(lv).name} (${had.id}).`;return had.id}
+   Object.assign(o,{post:p.id,lvl:lv,purpose:p.kind==='pipe'?'pipe':'annet'})}
+  else{o.lvl=newLvl(lvl);if(pts!=null||shape==='poly'){o.shape='poly';o.pts=checkPaths([pts],'ring','Utsparingen')[0]}
+   else{need(isPt({x,y}),'addSlabOpening trenger x og y (midten i mm), pts (frihånd) eller post (en pipe)');o.x=r1(+x);o.y=r1(+y)}}
+  CMD.updateSlabOpening({id:null,_o:o,w,d,ang,clear,purpose,slab});M.slabOpenings.push(o);
+  const S=openingSlabs(o);if(!S.slabs.length)cmdNote=(cmdNote?cmdNote+' ':'')+`Utsparingen treffer ikke noe dekke i ${LVL(o.lvl).name} ennå.`;else if(S.warn)cmdNote=(cmdNote?cmdNote+' ':'')+S.warn;
+  return o.id},
+ // free: 1 gjør en utsparing som følger en trapp eller pipe, fri (samme omriss). Mål på en koblet utsparing gjør den også fri.
+ // Et mål (x, y, w, d, ang) på en frihåndsutsparing gjør den til et rektangel rundt omrisset først.
+ updateSlabOpening({id,_o,x,y,w,d,ang,pts,clear,purpose,slab,free}){const o=_o||need(SOP(id),'Fant ikke utsparing '+id);
+  const has=v=>v!=null&&v!=='',N=(v,k,u='mm')=>has(v)?numArg(typeof v==='string'?v.replace(',','.'):v,k,null,u):null;
+  const v={x:N(x,'x'),y:N(y,'y'),w:N(w,'w'),d:N(d,'d'),ang:N(ang,'ang','grader'),clear:N(clear,'clear')},geo=['x','y','w','d','ang'].some(k=>v[k]!=null);
+  if(!_o&&(flag(free,0)||(geo||pts!=null)&&(o.stair||o.post)))sopenDetach(o);
+  if(pts!=null){o.shape='poly';o.pts=checkPaths([pts],'ring','Utsparingen')[0]}
+  else if(geo&&o.shape==='poly'&&!_o){const r=openingRing(o);if(r)Object.assign(o,{shape:'rect'},polyRect(r));delete o.pts}
+  for(const k of['x','y','w','d','ang'])if(v[k]!=null)o[k]=r1(v[k]);
+  if(v.clear!=null){need(v.clear>=0&&v.clear<=1000,'Klaringen (clear) må være 0 til 1000 mm');o.clear=r1(v.clear)}
+  if(has(purpose)){need(SOPEN_PURPOSE[purpose],`Ukjent formål ${JSON.stringify(purpose)}. Gyldige: ${Object.keys(SOPEN_PURPOSE).join(', ')}`);o.purpose=purpose}
+  if(slab!=null){need(slab===''||SL(slab),'Fant ikke dekke '+slab);if(slab)need(lvlOf(SL(slab))===lvlOf(o),`Dekket ${slab} ligger i ${LVL(lvlOf(SL(slab))).name}, utsparingen i ${LVL(lvlOf(o)).name}. Velg et dekke i samme etasje, eller slab '' (alle dekkene i etasjen).`);o.slab=slab}
+  if(o.shape==='rect'&&!o.post&&!o.stair)need(+o.w>=50&&+o.d>=50,'Utsparingen må være minst 50 × 50 mm')},
+ // Trapp: x, y = midt på første opptrinn (foten), ang = retningen opp (grader mot klokka fra øst). lvl = etasjen den starter i, to = etasjen den kommer opp i
+ // (standard: etasjen rett over). n og going er auto eller tall. Trappen lager hullet i dekket over (hole 1) og regnes ut på nytt når etasjene endres.
+ addStair({kind='straight',x,y,ang=0,lvl,to,...p}){need(STAIR_KINDS[kind],`Ukjent trapp ${JSON.stringify(kind)}. Gyldige: ${Object.keys(STAIR_KINDS).join(', ')} (svingte trapper kommer senere)`);
+  need(isPt({x,y}),'addStair trenger x og y (midt på første opptrinn, mm)');const lv=newLvl(lvl);
+  const st={id:uid('e'),...clone(STAIR_DEF),kind,x:r1(+x),y:r1(+y),ang:r1(numArg(ang,'ang',0,'grader')),lvl:lv,to:null};
+  if(to!=null&&to!=='')st.to=newLvl(to);else{st.to=lvlAbove(lv);if(!st.to){need(p.z1!=null&&p.z1!=='','Det er ingen etasje over. Legg til en etasje først (addLevel), eller oppgi z1 (høyden trappen går opp til, mm over gulvet)');st.to=lv}}
+  CMD.updateStair({id:null,_s:st,...p});M.stairs.push(st);stairSync(st);
+  const g=stairGeom(st),av=stairAvvik(st);cmdNote=`Trappen har ${g.n} opptrinn à ${dec(g.R,1)} mm og inntrinn ${fmt(g.G)} mm.`+(av.length?' Avvik: '+av.map(c=>c.msg).join('. ')+'.':'');
+  return st.id},
+ // turn: 1 snur trappen (foten flyttes til toppen og retningen snus, samme fotavtrykk)
+ updateStair({id,_s,turn,...p}){const st=_s||need(STAIR(id),'Fant ikke trapp '+id);
+  if(p.kind!=null){need(STAIR_KINDS[p.kind],`Ukjent trapp ${JSON.stringify(p.kind)}. Gyldige: ${Object.keys(STAIR_KINDS).join(', ')}`);st.kind=p.kind}
+  const has=v=>v!=null&&v!=='',N=(v,k,u='mm')=>numArg(typeof v==='string'?v.replace(',','.'):v,k,null,u);
+  for(const k of['x','y','ang','w','rt','nose','waist','clear','z0','z1'])if(has(p[k]))st[k]=r1(N(p[k],k,k==='ang'?'grader':'mm'));
+  for(const k of['n','going'])if(p[k]!=null){if(isAuto(p[k]))st[k]='auto';else st[k]=r1(N(p[k],k,k==='n'?'stk':'mm'))}
+  if(has(p.lvl)){st.lvl=newLvl(p.lvl);if(!has(p.to)&&!_s)st.to=lvlAbove(st.lvl)||st.lvl}if(has(p.to))st.to=newLvl(p.to);
+  if(p.rail!=null){need(STAIR_RAIL[p.rail],`Ukjent håndløper ${JSON.stringify(p.rail)}. Gyldige: ${Object.keys(STAIR_RAIL).join(', ')}`);st.rail=p.rail}
+  if(p.rule!=null){need(p.rule===''||STAIR_RULES[p.rule],`Ukjent regelprofil ${JSON.stringify(p.rule)}. Gyldige: ${Object.keys(STAIR_RULES).join(', ')}, eller '' (prosjektets)`);st.rule=p.rule}
+  if(p.hole!=null)st.hole=flag(p.hole,1);if(p.label!=null)st.label=String(p.label);
+  if(flag(turn,0)){const g=stairGeom(st),e=g.P(g.Ls,0);st.x=r1(e.x);st.y=r1(e.y);st.ang=r1(((+st.ang||0)+180)%360)}
+  stairOk(st);if(!_s)stairSync(st)},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
 };
@@ -526,10 +592,12 @@ const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height
  addFound:'kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',updateFound:'id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',
  addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
  setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,vp,cut',
- setSite:'ground,autoRooms',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',
+ setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',
  addLevel:'name,z,copyWalls,slab,thick',updateLevel:'id!,name,z',deleteLevel:'id!',
  addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',
- editShape:'id!,op!,i!,ring,to,d'};
+ editShape:'id!,op!,i!,ring,to,d',
+ addSlabOpening:'shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl',updateSlabOpening:'id!,x,y,w,d,ang,pts,clear,purpose,slab,free',
+ addStair:'x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label',updateStair:'id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,turn'};
 const unknownCmd=c=>`Ukjent kommando: ${c}. Gyldige: ${Object.keys(CMD).join(', ')}`;
 // Kontroll før kommandoen kjøres fra API-et: kommandoen finnes, args er et objekt, de påkrevde argumentene er med. Gir advarsler om ukjente argumenter.
 function apiCheck(cmd,args){need(CMD[cmd],unknownCmd(cmd));need(args&&typeof args==='object'&&!Array.isArray(args),`Argumentene til ${cmd} må være et objekt {…}`);
@@ -709,14 +777,14 @@ function undo(){if(act){cancelAct();syncPal();return}if(rdraw){ridgeDrop();retur
  if(sheetOn&&(annDrag||vDrag)){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
  if(!hist.length)return;const b=M,f=clone(M);fut.push(f);M=hist.pop();if(LOADED.has(M))LOADED.add(f);lastOp=null;showUndoLvl(b,'angret');changed()}
 // Gjør om midt i en veggkjede eller noe annet som tegnes, ville gitt en kjede som fortsetter fra feil sted: avslutt først
-function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
+function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||stdraw||sodraw||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
  const b=M,h=clone(M);hist.push(h);M=fut.pop();if(LOADED.has(M))LOADED.add(h);lastOp=null;showUndoLvl(b,'gjort om');changed()}
 // Angre og gjør om i en annen etasje enn den som vises: bytt til etasjen som ble endret, så du ser hva som skjedde
 function lvlIn(m,e){if(!e)return m.levels[0].id;if(e.lvl)return e.lvl;const w=id=>m.walls.find(x=>x.id===id);if(e.wall)return lvlIn(m,w(e.wall));if(e.walls&&e.walls.length)return lvlIn(m,w(e.walls[0]));return m.levels[0].id}
 // Kandidatene er etasjene til elementene som ble endret, i rekkefølge. Den første som finnes etter angre, vises.
 // Finnes ikke etasjen som vises lenger (en ny etasje ble angret), vises den øverste av kandidatene eller den øverste etasjen.
 function showUndoLvl(b,what){const a=M,has=id=>a.levels.some(l=>l.id===id),c=[];
- for(const k of['walls','openings','posts','texts','rooms','furn','dims','slabs','roofs']){const A=new Map((a[k]||[]).map(e=>[e.id,JSON.stringify(e)])),B=new Map((b[k]||[]).map(e=>[e.id,JSON.stringify(e)]));
+ for(const k of['walls','openings','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings']){const A=new Map((a[k]||[]).map(e=>[e.id,JSON.stringify(e)])),B=new Map((b[k]||[]).map(e=>[e.id,JSON.stringify(e)]));
   for(const e of a[k]||[])if(B.get(e.id)!==A.get(e.id))c.push(lvlIn(a,e));
   for(const e of b[k]||[])if(!A.has(e.id))c.push(lvlIn(b,e))}
  // etasjer med ny høyde eller nytt navn (angre høyden på 2. etasje mens 2. etasje vises, blir stående der)

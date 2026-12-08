@@ -114,6 +114,20 @@ async def typede(s, tmp):
     f = await s.call_tool("dnt_tegn_dekke", {"edge": "midt"})
     sjekk("ugyldig edge gir norsk feil", f.is_error and "edge" in tekst(f) and "'inner'" in tekst(f), tekst(f))
 
+    # dnt_tegn_trapp og dnt_tegn_utsparing (8. desember 2026): uten etasje over gir trappen feil, med etasje lages hullet
+    f = await s.call_tool("dnt_tegn_trapp", {"x": 1000, "y": 2500})
+    sjekk("trapp uten etasje over gir feil", f.is_error and "ingen etasje over" in tekst(f), tekst(f))
+    await s.call_tool("dnt_tegn_kjor", {"kommando": "addLevel", "args": {"z": 2350}})
+    await s.call_tool("dnt_tegn_js", {"kode": "DNTTegn.level(DNTTegn.levels()[0].id)"})
+    r = J(await s.call_tool("dnt_tegn_trapp", {"x": 1000, "y": 2500, "ang": 0}))
+    sjekk("dnt_tegn_trapp: 13 opptrinn og hull i dekket over", r["trapp"]["n"] == 13 and r["trapp"]["going"] == 260 and r["trapp"]["hole"] is not None
+          and "13 opptrinn" in (r.get("melding") or ""), r)
+    r = J(await s.call_tool("dnt_tegn_utsparing", {"x": 6000, "y": 2500, "w": 800, "d": 600, "purpose": "luke", "lvl": "2. etasje"}))
+    sjekk("dnt_tegn_utsparing: loftsluke i dekket", r["utsparing"]["m2"] == 0.48 and len(r["utsparing"]["slabs"]) == 1, r)
+    f = await s.call_tool("dnt_tegn_utsparing", {"w": 800})
+    sjekk("utsparing uten plassering gir feil", f.is_error and "Gi x og y" in tekst(f), tekst(f))
+    await s.call_tool("dnt_tegn_angre", {"antall": 3})
+
     # dnt_tegn_rom: rommet finnes (laget av seg selv), og endres
     r = J(await s.call_tool("dnt_tegn_rom", {"x": 3000, "y": 2000, "name": "Stue", "func": "Oppholdsrom"}))
     sjekk("dnt_tegn_rom navngir rommet som finnes", not r["laget"] and r["rom"]["name"] == "Stue" and r["rom"]["m2"] > 20, r)
@@ -209,11 +223,12 @@ async def main():
         verktoy = {t.name: t for t in (await s.list_tools()).tools}
         navn = set(verktoy)
         sjekk("verktøyene finnes", {"dnt_tegn_kjor", "dnt_tegn_flere", "dnt_tegn_skjermbilde", "dnt_tegn_eksporter", "dnt_tegn_vegg",
-                                     "dnt_tegn_apning", "dnt_tegn_tak", "dnt_tegn_fundament", "dnt_tegn_dekke", "dnt_tegn_rom"} <= navn, navn)
+                                     "dnt_tegn_apning", "dnt_tegn_tak", "dnt_tegn_fundament", "dnt_tegn_dekke", "dnt_tegn_rom",
+                                     "dnt_tegn_trapp", "dnt_tegn_utsparing"} <= navn, navn)
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.2", init.server_info.version == "0.2.2", init.server_info)
+        sjekk("versjon 0.2.3", init.server_info.version == "0.2.3", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)

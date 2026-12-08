@@ -15,14 +15,17 @@ function slabOutline(s){if(isFree(s))return s.paths[0].length>=3?ccw(s.paths[0])
 function slabDetach(s){if(isFree(s))return;const o=slabOutline(s);s.paths=o?[o.map(rp)]:[];s.walls=[];if(lvlIdx(lvlOf(s))>0)s.under=1}
 // Høyder over 1. etasjes gulv
 const slabTop=s=>lvlZ(s.lvl)+(+s.top||0);
-function slabSolids(s){const o=slabOutline(s);if(!o)return[];const z1=slabTop(s);return[{outer:o,holes:[],z0:z1-(+s.thick),z1}]}
+// Utsparingene i etasjen (0298_stair.js) trekkes fra: hull inne i dekket, og med polygon-clipping også hull over kanten (da kan dekket bli flere biter)
+function slabSolids(s){const o=slabOutline(s);if(!o)return[];const z1=slabTop(s),z0=z1-(+s.thick);return slabCut(s,o).map(c=>({outer:c.outer,holes:c.holes,z0,z1}))}
 // Bjelkenes retning: oppgitt i grader, ellers over det korteste spennet
 function joistDir(s){if(s.dir!=null&&s.dir!=='auto'&&isFinite(+s.dir)){const a=+s.dir*Math.PI/180;return{x:Math.cos(a),y:Math.sin(a)}}
  const o=slabOutline(s);if(!o)return{x:1,y:0};let bi=0,bl=0;for(let i=0;i<o.length;i++){const l=V.dist(o[i],o[(i+1)%o.length]);if(l>bl){bl=l;bi=i}}
  const u=V.norm(V.sub(o[(bi+1)%o.length],o[bi])),v=V.perp(u),su=Math.max(...o.map(p=>V.dot(p,u)))-Math.min(...o.map(p=>V.dot(p,u))),sv=Math.max(...o.map(p=>V.dot(p,v)))-Math.min(...o.map(p=>V.dot(p,v)));
  return su<=sv?u:v}
 // Bjelkene i plan: senterlinjer [[a,b],...] innenfor omrisset, med jb/2 klaring til kanten
-function joistLines(s){if(s.kind!=='bjelkelag')return[];const o=slabOutline(s);if(!o)return[];const d=joistDir(s),n=V.perp(d),loc=o.map(p=>[V.dot(p,d),V.dot(p,n)]);
+// Bjelkene avbrytes i utsparingene (alle ringene i slabSolids, partall/oddetall), og rutenettet regnes fra det hele omrisset som før
+function joistLines(s){if(s.kind!=='bjelkelag')return[];const o=slabOutline(s);if(!o)return[];const d=joistDir(s),n=V.perp(d),L=r=>r.map(p=>[V.dot(p,d),V.dot(p,n)]),loc=L(o);
  const c0=Math.min(...loc.map(p=>p[1]))+s.jb/2,c1=Math.max(...loc.map(p=>p[1]))-s.jb/2,cc=Math.max(100,+s.cc),cs=[];
  for(let c=c0;c<c1-1;c+=cc)cs.push(c);if(c1>c0)cs.push(c1);
- const G=(a,c)=>V.add(V.mul(d,a),V.mul(n,c)),out=[];for(const c of cs)for(const[a,b]of scanRings([loc],c,false))out.push([G(a,c),G(b,c)]);return out}
+ const S=slabSolids(s),rings=S.length===1&&!S[0].holes.length&&S[0].outer===o?[loc]:S.flatMap(x=>[x.outer,...x.holes]).map(L);
+ const G=(a,c)=>V.add(V.mul(d,a),V.mul(n,c)),out=[];for(const c of cs)for(const[a,b]of scanRings(rings,c,false))out.push([G(a,c),G(b,c)]);return out}

@@ -58,6 +58,8 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | O | Rom | Klikk i et rom for å gi det nummer og navn. |
 | G | Fundament | Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen. |
 | B | Dekke | Bjelkelag og etasjeskiller. Åpner dekkevisningen. |
+| H | Utsparing | Hull i dekket: klikk to hjørner, skriv bredde;dybde, tegn på frihånd (S) eller klikk på en pipe. Åpner dekkevisningen. |
+| E | Trapp | Rett trapp til etasjen over: klikk foten og retningen opp, eller skriv lengden. Trappen lager hullet i dekket selv. |
 | PgUp / PgDn | Etasje | Bytt til etasjen over eller under. |
 | I | Inventar | Møbler og sanitær fra galleriet. |
 | X | Tekst | Klikk der teksten skal stå. |
@@ -169,6 +171,31 @@ Trykk **B** (Dekke). Planen blir gråtonet, og dekkene i etasjen tegnes med bjel
   - **Ctrl og dra punktet midt på en kant** flytter hele kanten parallelt. Nabokantene beholder retningen. Kanten går alltid rett ut eller inn, så piltastene låser ingenting her. Du kan holde Ctrl nede mens du skriver tallet.
   - Punktene fester seg som ellers (hjørner, vegger, linjer, rutenett). Piltast eller Shift låser retningen, og et tall og Enter flytter akkurat så langt (for en kant: utover når du drar utover, innover når du drar innover). Esc eller Ctrl+Z avbryter draget, og hvert drag er ett angresteg. Etter at du har sluppet, kan du skrive et nytt tall og trykke Enter for å endre avstanden, som etter Flytt.
   - Et dekke som følger veggene, blir tegnet på frihånd når et hjørne eller en kant endres. Veggene under endres ikke. I 2. etasje og over ligger dekket fortsatt på ytterveggene under: de følger ny overkant, bytte av kant og sletting som før. Et drag som gir et dekke som krysser seg selv, har hjørner eller kanter oppå hverandre, eller der en kant flyttes forbi motsatt side, forkastes med en melding. Et hjørne som dras oppå nabohjørnet, slås sammen med det.
+
+## Utsparinger i dekker (H)
+
+Trykk **H** (Utsparing). Dekkevisningen åpnes, og hullene vises med kryss.
+
+- **Rektangel:** klikk to hjørner. Etter første klikk kan du skrive `bredde;dybde` (for eksempel `1200;900`) og trykke Enter. Rektangelet legges mot musa.
+- **Frihånd:** trykk S og klikk hjørnene, som for dekker.
+- **Rundt en pipe:** klikk på pipa. Hullet legges i gulvet i etasjen der pipa går opp gjennom dekket, med 50 mm klaring, og følger pipa når den flyttes eller endres. Slettes pipa, går hullet også. Har pipa hull fra før, blir det valgt.
+- **Tab** bytter formål: trappeåpning, pipegjennomføring, loftsluke eller utsparing. Formålet står i panelet og i IFC.
+- Klikk i et hull for å velge det (også med Dekke-verktøyet). Et valgt hull får de samme grepene som et dekke (dra hjørner og kanter), og et rektangel blir da frihånd. **M** flytter, Delete sletter. Et hull som følger en pipe eller trapp, blir fritt når du flytter det alene. Gjøres pipa så kort at den ikke går opp gjennom gulvet, blir det ikke noe hull der før den gjøres høyere igjen.
+- Dekket blir mindre med arealet av hullet, og bjelkene stopper ved kanten. I planen vises hullet med kryss i sin etasje og stiplet i etasjen under. I 3D og IFC er hullet skåret ut av dekket (IfcOpeningElement).
+- Hull som går utover kanten av dekket eller overlapper hverandre, trenger nett (polygon-clipping). Uten nett vises bare hull som ligger helt inne i dekket, og panelet sier fra.
+
+## Trapper (E)
+
+Trykk **E** (Trapp) i planen. Trappen går fra etasjen du står i til etasjen over, så legg til etasjen over først.
+
+- **Klikk foten** (midt på første opptrinn) og så **retningen opp**. Du kan også peke i retningen og skrive lengden på løpet og trykke Enter. Shift og piltastene låser retningen. **S** bytter hvor klikket er: midt, venstre kant eller høyre kant av første opptrinn (sett oppover trappen). Esc avbryter.
+- Statuslinja viser trappen under musa, for eksempel «13 opptr. 181/260, løp 3 120 mm», og om den har avvik fra TEK17 § 12-14.
+- **Opptrinn og inntrinn** regnes ut fra etasjehøyden: antall opptrinn rundt 180 mm, og inntrinnet fra 2R + G = 620. Du kan overstyre antallet, inntrinnet og bredden (standard 900 mm) i panelet. Endres etasjehøyden eller overkanten av dekket over, regnes trappen ut på nytt. En trapp går bare én etasje opp, så lag én trapp per etasje.
+- **Hullet i dekket over** lages av trappen, så langt det trengs for fri høyde over trappen (20 mm klaring på hver side). Det følger trappen og kan ikke dras for seg. Sletter du hullet, lager trappen ikke hull før du krysser av for «Lag hull i dekket over» i panelet igjen.
+- **Kontrollen** i panelet viser hva som er i orden og hva som er avvik: inntrinn, 2R + G, bredde, fri høyde, høydeforskjell uten repos, håndløper og om foten står i et hull i gulvet (hullet til trappen fra etasjen under). Regelprofilen velges for hele prosjektet under Prosjekt (standard: generell, 0,9 m bredde og 2,1 m fri høyde), og kan overstyres for hver trapp. Tallene er ikke kontrollert mot gjeldende TEK17, og kontrollen er en hjelp, ikke en godkjenning. Rekkverk rundt trappeåpningen tegnes ikke.
+- **Q** dreier en valgt trapp 90°, **S** snur den (samme fotavtrykk, opp blir ned). **M** flytter, og hullet følger. Delete sletter trappen med hullet.
+- **I planen og på arket** peker pilen alltid opp. Den står med OPP i etasjen der trappen starter og NED i etasjen over. Trinnene over plansnittet (1,2 m) er stiplet, med skrå bruddlinje. Arket har tekst som «13 opptr. 181/260». Knappen **Legg snittet gjennom trappen** i panelet legger snitt A-A langs trappen.
+- I 3D, snitt og IFC er trappen et løp med trinn (IfcStair med IfcStairFlight). Bare rett trapp finnes ennå. Trapp med repos, svingt trapp, utvendig trapp og stige til hems kommer senere.
 
 ## Fundament
 

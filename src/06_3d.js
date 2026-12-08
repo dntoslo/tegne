@@ -220,7 +220,12 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
  // dekker: plater (bjelkelag og betong) med gulvplata som egen tynn plate øverst for bjelkelag
  for(const s of M.slabs){const m=mat(selHas(s.id)?red:s.kind==='betong'?'#b4b4b4':'#d9c9a8');
   for(const o of slabSolids(s)){const sh=new THREE.Shape(o.outer.map(p=>new THREE.Vector2(p.x/1000,p.y/1000)));
+   // utsparingene (0298_stair.js) er hull i plata
+   for(const h of o.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));
    placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:(o.z1-o.z0)/1000,bevelEnabled:false}),m,s.id),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,o.z0/1000,0))}}
+ // trapper: sideprofilen (trinnene og undersiden) trukket ut over bredden, fra venstre kant ved foten. X langs løpet, Y opp, Z mot høyre (høyrehendt).
+ for(const st of M.stairs){const S=stairSolid(st);if(!S)continue;const sh=new THREE.Shape(S.prof.map(([u,z])=>new THREE.Vector2(u/1000,z/1000)));
+  placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:S.w/1000,bevelEnabled:false}),mat(selHas(st.id)?red:'#b48c5c'),st.id),new THREE.Vector3(S.d.x,0,-S.d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(S.d.y,0,S.d.x),M3(S.left,S.z))}
  for(const f of M.found){const m=mat(selHas(f.id)?red:'#a4a7a9');
   for(const s of foundSolids(f)){const sh=new THREE.Shape(s.outer.map(p=>new THREE.Vector2(p.x/1000,p.y/1000)));
    for(const h of s.holes)sh.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))));

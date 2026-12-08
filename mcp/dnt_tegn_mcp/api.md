@@ -44,6 +44,8 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny elle
 | `dnt_tegn_fundament` | ringmur, stripemur, såle eller peler (addFound) |
 | `dnt_tegn_dekke` | bjelkelag eller betong (addSlab) |
 | `dnt_tegn_rom` | nummer, navn og funksjon på et rom (updateRoom, eller addRoom når rommet ikke finnes) |
+| `dnt_tegn_trapp` | rett trapp opp til etasjen over (addStair), med hullet i dekket og kontrollen mot TEK17 |
+| `dnt_tegn_utsparing` | hull i et dekke: rektangel, frihånd eller rundt en pipe (addSlabOpening) |
 | `dnt_tegn_kjor` | én kommando, alle kommandoene under |
 | `dnt_tegn_flere` | flere kommandoer som ett angresteg, med `$n` |
 | `dnt_tegn_skjermbilde` | plan, fundament, dekker, tak, ark, 3d, nord, sør, øst, vest |
@@ -165,6 +167,15 @@ Felles:
   - `op:'remove', i`: tar bort hjørne `i` (minst tre hjørner igjen).
   - Feil (ingenting endres): dekket krysser seg selv, har hjørner eller kanter oppå hverandre (pigg, to hjørner på samme sted, et hjørne på en annen kant), har ikke noe areal, får færre enn tre hjørner, eller en kant flyttes forbi motsatt side. Et helt nytt omriss gis med `updateSlab {id, pts}`.
 
+### Trapper og utsparinger (hull i dekker)
+- `addStair {`**`x`**`, `**`y`**`, kind, ang, lvl, to, w, n, rt, going, nose, waist, rail, rule, hole, clear, z0, z1, label}` → id `e…`. Rett trapp (`kind:'straight'`, den eneste ennå). `x, y` = midt på første opptrinn (foten), `ang` = retningen opp (grader, 0 = øst). Går fra `lvl` (etasjen som vises) opp til `to` (standard: etasjen rett over, ellers feil, eller `z1` mm over gulvet med `to` = samme etasje). `to` forbi en etasje avvises (én trapp per etasje). Trappen går opp til overkanten av dekket den kommer opp på (dekkets `top`), pluss `z1`. Foten i en utsparing i gulvet (hullet til trappen under) gir avviket `fot`. `w` bredde (900), `n` antall opptrinn (`'auto'`: høyden delt på ønsket opptrinn `rt`, 180), `going` inntrinn (`'auto'`: 620 − 2R, minst 250), `rail` håndløper (`both`, `L`, `R`, `none`), `rule` regelprofil (`''` = prosjektets, `boenhet`, `generell`, `flere`, `uu`, `unntatt`), `hole` (1: lager hullet i dekket over, fra der fri høyde ellers blir for liten til toppen, `clear` 20 mm klaring), `label` (teksten ved foten, standard OPP). Alt regnes ut på nytt når etasjehøyden eller dekket endres. `melding` sier antall opptrinn, inntrinn og avvikene.
+- `updateStair {`**`id`**`, … , turn}` → null. Samme argumenter. `turn:1` snur trappen (samme fotavtrykk). `n:'auto'` og `going:'auto'` regner ut igjen. `hole:0` tar bort hullet.
+- `DNTTegn.stair(id)` gir `n`, `rise` (opptrinn), `going`, `run` (lengden på løpet), `height`, `rg` (2R+G), `headroom` (minste fri høyde), `hole` (id, hjørnene `pts`), `text` («13 opptr. 181/260»), `checks` (kontrollen mot TEK17 § 12-14: `level` ok, avvik eller info, `msg`, `src`) og `avvik` (antall). Kontrollen er en hjelp, ikke en godkjenning, og tallene er ikke kontrollert mot gjeldende TEK17 (`kontrollert:false`). `DNTTegn.stairRules()` gir profilene og kilden.
+- `setSite {stairRule}`: prosjektets regelprofil (standard `generell`: bredde 900, fri høyde 2100. `boenhet`: 800 og 2000).
+- `addSlabOpening {x, y, w, d, ang, pts, post, clear, purpose, slab, lvl}` → id `u…`. Hull i dekket i etasjen `lvl` (gulvet i etasjen, standard den som vises): rektangel (`x, y` = midten, `w` langs `ang`, `d` på tvers, standard 600), frihånd (`pts`) eller rundt en pipe eller stolpe (`post`, `clear` 50 mm klaring, i etasjen pipa går opp gjennom gulvet i, finnes det fra før: id-en til det som finnes). `purpose`: `trapp`, `pipe`, `luke`, `annet`. `slab` begrenser hullet til ett dekke i samme etasje (et dekke i en annen etasje gir feil, og slettes dekket, gjelder hullet alle dekkene i etasjen igjen). Et hull rundt en pipe er tomt når pipa ikke lenger går opp gjennom gulvet i etasjen (`updatePost` sier fra), og kommer igjen når den gjør det. Hull over kanten av dekket og hull som overlapper, krever polygon-clipping (nett).
+- `updateSlabOpening {`**`id`**`, x, y, w, d, ang, pts, clear, purpose, slab, free}` → null. Mål på et hull som følger en trapp eller pipe, gjør det fritt (`free:1` gjør det samme uten å endre noe). Et hull på frihånd blir rektangel når `x`, `y`, `w`, `d` eller `ang` endres. `editShape {id: 'u…', …}` endrer hjørnene som på dekker (`DNTTegn.slabOpening(id).pts`), ikke på hullet til en trapp.
+- `delete` på en trapp tar med hullet. Slettes hullet alene, lager trappen ikke nytt (`hole:0`). En pipe tar med hullene rundt seg. `DNTTegn.slab(id)` gir arealet uten hullene, `holes` og `openings`.
+
 ### Etasjer
 - `addLevel {name, z, copyWalls, slab, thick}` → id `L…`. Ny etasje over den øverste. Standard: navnet «n. etasje», `z` = øverste gulv + høyeste vegg der + `thick` (2650 over et tomt eller vanlig hus), `copyWalls:true` (kopi av ytterveggene), `slab:true` (etasjeskiller innenfor ytterveggene, ett bjelkelag per bygg, `thick` 250: ytterveggene under går opp til overkant av den, innerveggene stopper under, og en yttervegg som bare delvis står langs kanten, stopper under dekket der den ligger inne under det). Tak på etasjen under flyttes opp. Et tak som ikke kan flyttes (for eksempel med `copyWalls:false`), blir stående, og da står også ytterveggene under det i ro. Etasjen som vises byttes ikke: bruk `dnt_tegn_etasje` før du tegner der.
 - `updateLevel {`**`id`**`, name, z}` → null. `z` må ligge minst 500 mm over etasjen under. Gulvet i 1. etasje kan ikke flyttes.
@@ -182,7 +193,7 @@ Felles:
 
 ### Sletting og prosjekt
 - `delete {`**`id`**`}` eller `delete {`**`ids`**`:[…]}` → null. En vegg tar med åpningene på den. Taket over blir stående: slett eller endre det også.
-- `setName {`**`name`**`}` → null. `setSite {ground, autoRooms}` → null: `ground` mm i forhold til gulvet i 1. etasje (standard −600), `autoRooms` (standard true).
+- `setName {`**`name`**`}` → null. `setSite {ground, autoRooms, stairRule}` → null: `ground` mm i forhold til gulvet i 1. etasje (standard −600), `autoRooms` (standard true), `stairRule` (regelprofil for trappene, standard `generell`).
 
 ### Tegningsarket
 - `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, format, scale, kote, pattern, autoDims, userDims, cut, vp}` → null. Standard: `owner:'DNT Oslo og Omegn'`, `format:'A3'` (A3, A2, A1), `scale:100` (20, 50, 100, 200, 500), `kote:''` (meter over havet for gulvet, komma godtas), `pattern:'full'` (full, corner, off), `autoDims:true`, `userDims:false`, `cut:{dir:'across'|'along', pos:mm fra ytterveggen eller '', flip}`, `vp:{<visning>:{scale, x, y, s}}` (fast plass i mm på ark nr. s, `x:''` = automatisk, `vp:null` alt tilbake). Tom `date` gir dagens dato.
