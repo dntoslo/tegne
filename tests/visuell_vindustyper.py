@@ -20,7 +20,7 @@ async def main():
             await run('addOpening',{'wall':ids[0],'kind':'window','offset':900+k*1400,'width':1100 if pr.get('sashes',1)==2 else 900,'height':1100,'sill':800,'win':pr})
         await run('addOpening',{'wall':ids[2],'kind':'door','offset':2000,'width':900,'height':2100,'door':{'style':'glass'}})
         await run('addOpening',{'wall':ids[2],'kind':'door','offset':5000,'width':900,'height':2100,'door':{'style':'fylling'}})
-        await pg.add_style_tag(content='main{grid-template-columns:minmax(0,1fr) 1100px !important} #v3{height:420px !important}')
+        await pg.add_style_tag(content='aside{width:1100px !important} #v3c{height:420px !important}')
         await pg.wait_for_timeout(300)
         await pg.evaluate('DNTTegn.view("S")'); await pg.wait_for_timeout(300)
         await pg.locator('#v3').screenshot(path=os.path.join(OUT,'wt_S.png'))

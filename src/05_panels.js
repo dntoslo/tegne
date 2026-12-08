@@ -1,6 +1,8 @@
 /* ================= Egenskapspanel og verktøymenyer ================= */
 const getPath=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 const opts=(obj,cur)=>Object.entries(obj).map(([k,n])=>`<option value="${esc(k)}"${String(k)===String(cur)?' selected':''}>${esc(typeof n==='string'?n:n.name)}</option>`).join('');
+const TYPE_ROLES={ext:'Yttervegg',inner:'Innervegg',skjerm:'Levegg, gjerde'};
+const typeRole=t=>t.skjerm?'skjerm':t.ext?'ext':'inner';
 function typeOpts(cur){return Object.entries(M.types).map(([k,t])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(t.name)} (${t.t})</option>`).join('')}
 const rowN=(lbl,f,step=10,extra='')=>`<div class="row"><label>${lbl}</label><input class="num" type="number" step="${step}" data-f="${f}"${extra}></div>`;
 const rowS=(lbl,f,options)=>`<div class="row"><label>${lbl}</label><select data-f="${f}">${options}</select></div>`;
@@ -112,14 +114,15 @@ function bindPreset(P,apply){const s=P.querySelector('[data-a=preset]');if(s)s.o
 function roofForm(r,F,isTool){const u={x:Math.cos(r.ang||0),y:Math.sin(r.ang||0)},v=V.perp(u),named=!isTool;
  return`${rowS('Taktype','kind',opts(ROOF_KINDS,r.kind))}
  ${r.kind!=='flat'?rowN('Takvinkel (°)','pitch',0.5):''}
- ${isTool?rowS('Mønet går','ridge','<option value="long">Langs lengste side</option><option value="short">Langs korteste side</option>'):''}
+ ${isTool?rowS('Mønet går','ridge','<option value="long">Langs lengste side</option><option value="short">Langs korteste side</option><option value="draw">Tegn mønelinje</option>'):''}
  ${r.kind==='shed'?rowS('Høy side','hi',named?`<option value="1">Mot ${compass(v)}</option><option value="0">Mot ${compass(V.mul(v,-1))}</option>`:'<option value="1">Side 1</option><option value="0">Side 2</option>'):''}
  ${rowN('Utstikk takfot (mm)','over.eave',10)}
  ${rowN(named?`Utstikk gavl ${compass(V.mul(u,-1))}`:'Utstikk gavl 1','over.g1',10)}${rowN(named?`Utstikk gavl ${compass(u)}`:'Utstikk gavl 2','over.g2',10)}
  ${rowN('Tykkelse (mm)','thick',10)}
  ${rowS('Tekking','mat',opts(ROOF_MATS,r.mat))}`}
-function roofStats(r){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,Lx=(F.L+F.g1+F.g2)/1000;
- const area=r.kind==='gable'?2*Lx*((F.W/2+F.eo)/1000)/Math.cos(a):r.kind==='shed'?Lx*((F.W+2*F.eo)/1000)/Math.cos(a):Lx*(F.W+2*F.eo)/1000;
+function roofStats(r){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,Lx=(F.L+F.g1+F.g2)/1000,cg=roofCutOf(r);
+ // en fløy som er skåret mot andre fløyer: flaten etter skjæringen
+ const area=cg?cg.area/Math.cos(a)/1e6:r.kind==='gable'?2*Lx*((F.W/2+F.eo)/1000)/Math.cos(a):r.kind==='shed'?Lx*((F.W+2*F.eo)/1000)/Math.cos(a):Lx*(F.W+2*F.eo)/1000;
  return`<table><tbody><tr><td>Raftehøyde (fra veggene)</td><td class="num">${fmt(F.H)} mm</td></tr><tr><td>Høyeste punkt</td><td class="num">${fmt(S.top)} mm</td></tr>
  <tr><td>Fotavtrykk under tak</td><td class="num">${dec(F.L/1000,2)} × ${dec(F.W/1000,2)} m</td></tr><tr><td>Takflate</td><td class="num">${dec(area,1)} m²</td></tr></tbody></table>`}
 
@@ -170,7 +173,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <div class="btns"><button data-a="add">Legg til fra siste punkt</button></div><p class="muted">Klikk et startpunkt i planen først. 0° er mot høyre (øst), 90° opp (nord). Underkant under 0 gir kledning ned forbi gulvet.</p>`;
  if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}<p class="muted">Neste dør: <b>${doorPos(t.hand,t.swing>=0?1:-1)}</b>. S bytter hengsel og slag, Tab bytter dørtype. Du ser døra under musa før du klikker på veggen. En dør som er valgt, snus med S.</p>`;
  if(tool==='window')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Brystning (mm)','sill')}${winForm(t)}`;
- if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over det største bygget <kbd>U</kbd></button></div><p class="muted">Klikk på en yttervegg for å legge tak over bygget den hører til. Hvert frittstående bygg får eget tak. Tab bytter taktype, S bytter mønets retning. V går tilbake til planen.</p>`;
+ if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over det største bygget <kbd>U</kbd></button></div><p class="muted">${t.ridge==='draw'?'Tegn mønelinjen for en fløy: klikk start og slutt på mønet (det fester seg til midtpunktet av en vegg). Med vegger på begge sider lages fløyen med en gang, ellers klikker du på raftet. Et L-hus får to mønelinjer: én over hovedhuset fra gavl til gavl, og én fra gavlen på fløyen og inn i hovedtaket.':'Klikk på en yttervegg for å legge tak over bygget den hører til. Hvert frittstående bygg får eget tak. Er huset ikke rektangulært, tegner du mønelinjer for fløyene (S).'} Tab bytter taktype, S går rundt: mønet langs, på tvers, tegn mønelinje. V går tilbake til planen.</p>`;
  if(tool==='post')h+=`${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
   ${t.kind==='pipe'?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>${rowN(t.sq?'Side (mm)':'Diameter (mm)','dia')}${rowN('Starter i høyde (mm)','z0')}${rowN('Over høyeste tak (mm)','pipeTop')}`:`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>${t.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1)}${rowN('Underkant (mm)','z0')}${rowN('Overkant (mm)','z1')}`}`;
  if(tool==='slab')h+=`<p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(curLvl).name)}</b></p>${slabFields(t)}
@@ -204,7 +207,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  // stolpe og pipe: mål over 0 og overkant over underkant, som for en valgt stolpe (en avvist verdi settes tilbake)
  const postBad=(path,v)=>{if(tool!=='post')return'';if(['w','d','dia'].includes(path)&&!(+v>0))return'Målene på stolpen eller pipa må være over 0';
   if(t.kind!=='pipe'&&(path==='z0'||path==='z1')&&!((path==='z1'?+v:+t.z1)>(path==='z0'?+v:+t.z0)+10))return'Overkant må være over underkant';return''};
- P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(tool==='furn'&&path==='type')return pickFurn(v);const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
+ P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
  P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>pickFurn(b.dataset.g));
  bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
  P.querySelector('[data-a=allfound]')?.addEventListener('click',()=>underAll());
@@ -254,17 +257,24 @@ function panelDim(P,m){const g=m.kind==='lin'?linGeom(m):angGeom(m);
  bindForm(P,m,(path,v)=>run('updateDim',{id:m.id,[path]:v}));
  const dv=$('#dimVal');dv.onchange=()=>{try{run('setDimValue',{id:m.id,value:+String(dv.value).replace(',','.')})}catch(e){}dv.blur();renderProps()};
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:m.id})}
-function panelRoof(P,r){const F=roofFrame(r);
- P.innerHTML=`<h2>Tak</h2>${roofForm(r,F,false)}
+function panelRoof(P,r){const F=roofFrame(r),wg=r.ridge?wingInfo(r):null;
+ P.innerHTML=`<h2>${wg?'Tak (fløy)':'Tak'}</h2>${wg?wg.head:''}${roofForm(r,F,false)}${wg?wg.rows:''}
   <div class="row"><label>Raftehøyde (mm)</label><input class="num" type="number" step="10" data-f="eaveH"></div>
   <div class="lay"><input type="checkbox" id="rAuto"${r.autoH!==false?' checked':''}><label for="rAuto">Raftehøyde følger veggene</label></div>
   ${roofStats(r)}
-  <div class="btns"><button data-a="turn">Drei mønet 90°</button><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Taket følger ytterveggene: flytter du en vegg, endres taket. Gavltrekantene lages automatisk.</p>`;
- bindForm(P,{...r,eaveH:Math.round(F.H)},(path,v)=>run('updateRoof',{id:r.id,...argsFor(path,v)}));
+  <div class="btns">${wg?'':'<button data-a="turn">Drei mønet 90°</button>'}<button class="danger" data-a="del">Slett</button></div>
+  ${wg?wg.notes:'<p class="muted">Taket følger ytterveggene: flytter du en vegg, endres taket. Gavltrekantene lages automatisk.</p>'}`;
+ bindForm(P,{...r,eaveH:Math.round(F.H),w:r.w||''},(path,v)=>run('updateRoof',{id:r.id,...argsFor(path,v)}));
+ const wf=$('#rWfix');if(wf)wf.onchange=e=>{try{run('updateRoof',{id:r.id,w:e.target.checked?Math.round(F.W):''})}catch(er){renderProps()}};
  $('#rAuto').onchange=e=>run('updateRoof',{id:r.id,autoH:e.target.checked});
- P.querySelector('[data-a=turn]').onclick=()=>run('updateRoof',{id:r.id,turn:true});
+ const tb=P.querySelector('[data-a=turn]');if(tb)tb.onclick=()=>run('updateRoof',{id:r.id,turn:true});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+// Fløy med mønelinje: hvor mange fløyer taket har, bredde fra veggene eller fast, endene og meldingene
+function wingInfo(r){const lv=lvlOf(r),g=roofGeo(lv).groups.find(q=>q.includes(r.id))||[r.id],n=g.length,inf=roofInfo(r.id),E={vegg:'gavl mot vegg',inne:'inne i et annet tak',fri:'fri gavl'};
+ const fixed=+r.w>0;
+ return{head:`<p class="muted" style="margin-top:0">${n>1?`Del av tak med ${n} fløyer.`:'Fløy med mønelinje.'} Endene: ${E[inf.ends.a]||inf.ends.a} og ${E[inf.ends.b]||inf.ends.b}.</p>`,
+  rows:`<div class="lay"><input type="checkbox" id="rWfix"${fixed?' checked':''}><label for="rWfix">Fast bredde (ellers fra veggene)</label></div>${fixed?rowN('Bredde (mm)','w',10):`<p class="muted">Bredde fra veggene: ${fmt(roofFrame(r).W)} mm</p>`}`,
+  notes:`${inf.notes.filter(x=>x.code!=='inne').map(x=>`<p class="muted">${esc(x.text.replace(/[.\s]+$/,''))}.</p>`).join('')}<p class="muted">Fløyen følger mønelinjen og ytterveggene. Tegn mønelinjen på nytt (Mønelinje i takverktøyet) for å flytte eller dreie den.</p>`}}
 function panelPost(P,p){const pipe=p.kind==='pipe';
  P.innerHTML=`<h2>${pipe?'Pipe':'Stolpe'}</h2>${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
   ${pipe?`<div class="row"><label>Form</label><select data-f="sq" data-num><option value="0">Rund</option><option value="1">Firkantet</option></select></div>`+rowN(p.sq?'Side (mm)':'Diameter (mm)','dia')+(p.sq?rowN('Vinkel (°)','ang',1):''):`<div class="row"><label>Form</label><select data-f="round" data-num><option value="0">Firkantet</option><option value="1">Rund</option></select></div>`+(p.round?rowN('Diameter (mm)','w'):rowN('Bredde (mm)','w')+rowN('Dybde (mm)','d')+rowN('Vinkel (°)','ang',1))}
@@ -303,15 +313,25 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
  <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje. Ny etasje legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
  <h3>Veggtyper</h3>
- <table><tbody>${Object.entries(M.types).map(([k,t])=>`<tr><td><span class="chip" style="background:${esc(t.c)}"></span>${esc(t.name)}</td><td class="num"><input class="num" style="width:76px;min-height:28px" data-ty="${esc(k)}" type="number" step="1" value="${t.t}"> mm</td></tr>
-  <tr><td colspan="2" style="padding-bottom:8px"><select style="min-height:28px;padding:2px 6px" data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${CLAD[t.clad]?.w?` <input class="num" style="width:66px;min-height:28px" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||CLAD[t.clad].w}" aria-label="Bordbredde"> mm ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}`:''}</td></tr>`).join('')}</tbody></table>
- <p class="muted">Kledningen vises som mønster på fasadene og i tegningsarket. Den kan overstyres på hver vegg.</p>
+ <div class="types">${Object.entries(M.types).map(([k,t])=>{const n=M.walls.filter(w=>w.type===k).length,cw=CLAD[t.clad]?.w;return`<div class="ty">
+  <div class="tyA"><input type="color" data-tcol="${esc(k)}" value="${esc(t.c)}" aria-label="Farge på ${esc(t.name)}" title="Farge i planen og 3D"><input data-tn="${esc(k)}" value="${esc(t.name)}" maxlength="80" aria-label="Navn på veggtypen"><span class="tyT"><input class="num" data-ty="${esc(k)}" type="number" step="1" min="1" value="${t.t}" aria-label="Tykkelse for ${esc(t.name)}"> mm</span></div>
+  <div class="tyB"><select data-trole="${esc(k)}" aria-label="Hva veggtypen gjør" title="Yttervegger lukker et bygg (fundament, dekke, tak). Levegg og gjerde lukker aldri bygg eller rom.">${opts(TYPE_ROLES,typeRole(t))}</select><select data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${cw?`<span class="tyT"><input class="num" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||cw}" aria-label="Bordbredde"> ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}</span>`:''}
+  <span class="tyN" title="Vegger med denne typen">${n||''}</span><button class="tyDel" data-tdel="${esc(k)}" ${n?`disabled title="Brukes av ${n} ${n===1?'vegg':'vegger'}"`:'title="Slett veggtypen"'} aria-label="Slett ${esc(t.name)}">×</button></div></div>`}).join('')}</div>
+ <div class="btns"><button data-a="newtype">Ny veggtype</button></div>
+ <p class="muted">Kledningen vises som mønster på fasadene og i tegningsarket, og kan overstyres på hver vegg. Ny veggtype kopierer typen veggverktøyet bruker. En type kan slettes når ingen vegger bruker den.</p>
  <h3>Tomt</h3>${rowN('Terreng (mm)','ground',10)}
  <p class="muted">Terreng er høyden på bakken i forhold til gulvet, og vises som bakkelinje på fasadene.</p>`;
  bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
  P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.ty,t:v})));
  P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
  P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.tw,cladW:v})));
+ P.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>{const k=i.dataset.tn;try{run('setType',{key:k,name:i.value})}catch(e){i.value=M.types[k].name}});
+ P.querySelectorAll('[data-tcol]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tcol,c:i.value})}catch(e){}});
+ P.querySelectorAll('[data-trole]').forEach(i=>i.onchange=()=>{i.blur();const r=i.value;try{run('setType',{key:i.dataset.trole,ext:r==='ext',skjerm:r==='skjerm'})}catch(e){renderProps()}});
+ P.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{b.blur();try{run('deleteType',{key:b.dataset.tdel})}catch(e){}});
+ P.querySelector('[data-a=newtype]').onclick=e=>{e.currentTarget.blur();const src=M.types[TS.wall.type]||Object.values(M.types)[0]||TYPES.yv;let i=1;while(M.types['egen'+i])i++;const key='egen'+i;
+  run('setType',{key,name:'Ny veggtype '+i,t:src.t,c:src.c,ext:!!src.ext,skjerm:!!src.skjerm,clad:src.clad||'ingen',...(src.cladW?{cladW:src.cladW}:{})});TS.wall.type=key;renderProps();
+  setTimeout(()=>{const f=document.querySelector(`[data-tn="${key}"]`);if(f){f.focus();f.select()}},0)};
  P.querySelectorAll('[data-ln]').forEach(i=>i.onchange=()=>run('updateLevel',{id:i.dataset.ln,name:i.value}));
  // en høyde som ikke går, settes tilbake (meldingen kommer fra run)
  P.querySelectorAll('[data-lz]').forEach(i=>i.onchange=()=>{const v=String(i.value).trim().replace(',','.');if(v===''||!isFinite(+v))toast('Skriv et tall');else try{run('updateLevel',{id:i.dataset.lz,z:+v})}catch(e){}

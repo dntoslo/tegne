@@ -9,8 +9,8 @@ Ny i programmet? Start med [tutorialen: tegn en utebod](tutorial-utebod.md).
 ## Skjermbildet
 
 - **Øverst:** Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.
-- **Til venstre:** planen. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.
-- **Til høyre:** 3D og fasader øverst, og under det panelet med innstillinger for verktøyet eller det du har valgt.
+- **Planen** fyller vinduet. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.
+- **Panelet til høyre** flyter over planen: 3D og fasader øverst, og under det innstillinger for verktøyet eller det du har valgt. Pilen øverst til høyre i panelet skjuler det, og knappen **Panel** henter det fram igjen.
 - **Nederst til venstre:** statuslinjen forteller hva verktøyet venter på.
 
 Mål er alltid i millimeter. x går mot øst, y mot nord, og høyder regnes fra gulvet.
@@ -19,7 +19,7 @@ Mål er alltid i millimeter. x går mot øst, y mot nord, og høyder regnes fra 
 
 | I Fil-menyen | Hva det gjør |
 |---|---|
-| Nytt blankt prosjekt | Starter med en tom tegning. Angre henter tilbake den forrige. |
+| Nytt blankt prosjekt | Starter med en tom tegning. Angre henter tilbake den forrige. Programmet starter også blankt når det ikke finnes et utkast fra sist. |
 | Åpne eksempel | Slettningsbu sikringshytte eller uteboden fra tutorialen. |
 | Åpne, Lagre, Lagre som | Tegningen lagres som én `.dnt.json`-fil. Legg den gjerne i OneDrive eller SharePoint for deling og versjonshistorikk. |
 | Importer DXF som underlag | Legger en DXF-tegning under planen, som du kan tegne oppå og feste punkter til. Lagene kan slås av og på. |
@@ -53,7 +53,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc, Enter, høyreklikk eller dobbeltklikk avslutter. Tab bytter veggtype. Bruk **Levegg, gjerde, halvvegg** for levegger, gjerder og halvvegger innendørs: de lukker aldri et bygg eller et rom. |
 | D | Dør | Klikk på en vegg. Du ser døra med hengsel og slag under musa før du klikker. |
 | N | Vindu | Klikk på en vegg. Velg ferdig type, hengsling, antall fag og sprosser i panelet. |
-| R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. |
+| R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. S går rundt: mønet langs, mønet på tvers, tegn mønelinje (se Tak i vinkel). |
 | P | Stolpe og pipe | Klikk der den skal stå. |
 | O | Rom | Klikk i et rom for å gi det nummer og navn. |
 | G | Fundament | Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen. |
@@ -116,6 +116,21 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 - **Tak og fundament** følger veggene de ligger på. Klikker du med takverktøyet på en vegg der bygget allerede har tak, velges taket i stedet for at det lages et til. Et tak som følger veggene, flyttes ved å flytte veggene (M på taket gir en melding).
 - **Rom** finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.
 
+## Tak i vinkel (L-hus, T-hus og fløyer)
+
+Et hus som ikke er rektangulært, får tak med én fløy per del av huset. Klikker du på en vegg eller trykker U på et slikt hus, får du et vanlig tak over hele huset og en melding om å tegne mønelinjer.
+
+1. Trykk R for takvisningen, og trykk S til statuslinjen sier **Mønelinje** (eller klikk **Mønelinje** i verktøystolpen).
+2. Klikk start og slutt på mønet. Punktene fester seg til midtpunktet av en vegg (og følger veggen når den flyttes), til endene og midten av andre mønelinjer og til mønet på et annet tak. Du kan skrive lengden og trykke Enter, og piltaster eller Shift låser retningen.
+3. Finner programmet vegger på begge sider av mønet, lages fløyen med en gang. Ellers klikker du på raftet (eller skriver bredden), eller trykker Enter for å bruke bredden fra veggene.
+
+**L-hus:** to mønelinjer. Den første går fra gavl til gavl over hovedhuset. Den andre går fra gavlen på fløyen og inn til mønet på hovedtaket. Fløyene skjæres mot hverandre, så kilrennene kommer av seg selv. En smalere fløy får lavere møne, og mønet stopper der det treffer hovedtaket.
+
+- Tab bytter taktype, også midt i en mønelinje. Backspace tar bort siste punkt, Esc og Ctrl+Z avbryter punktene, og bytte av visning, etasje eller verktøy forkaster dem.
+- Panelet for en fløy viser hvor mange fløyer taket har, endene (gavl mot vegg, inne i et annet tak, fri gavl), bredden og meldinger. Kryss av for **Fast bredde** for å skrive bredden selv.
+- Vil du flytte eller dreie mønet, sletter du fløyen og tegner mønelinjen på nytt.
+- Arker, takopplett, valm og å dra i endene av mønet kommer senere.
+
 ## Etasjer
 
 Lista øverst til venstre (ved Fil) viser etasjen du ser og tegner i. **PgUp** og **PgDn** bytter etasje.
@@ -163,6 +178,7 @@ Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.
 
 Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øverst til høyre. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.
 
+- **Egne veggtyper:** under **Prosjekt → Veggtyper** (klikk på tomt område i planen) kan du endre navn, farge, tykkelse, hva typen gjør (yttervegg, innervegg eller levegg og gjerde) og kledning. **Ny veggtype** lager en kopi av typen veggverktøyet bruker, som du så gir navn. Tallet til høyre er hvor mange vegger som bruker typen, og × sletter en type ingen vegger bruker. Yttervegger lukker et bygg (fundament, dekke og tak), innervegger deler rom, og levegger og gjerder lukker aldri noe.
 - **Kledning** velges på veggtypen under **Prosjekt → Veggtyper** (klikk på tomt område i planen for å se Prosjekt): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.
 - **Én vegg med annen kledning:** velg veggen og velg **Kledning** i panelet. «Som veggtypen» går tilbake til veggtypens kledning.
 - **Tekking** velges på taket (Tekking): takpapp, torvtak, stålplater, skifer eller takstein.
@@ -171,7 +187,9 @@ Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øve
 
 ## 3D og fasader
 
-Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene, og **K** går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.
+Øverst i panelet til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene **Nord, Øst, Sør, Vest** viser fasadene, og **K** går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.
+
+Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til innstillingene), de to pilene forstørrer 3D over hele planen (trykk igjen for å gjøre det mindre), og pilen mot høyre skjuler hele panelet. Valgene huskes til neste gang.
 
 ## Tegningsark
 

@@ -25,7 +25,7 @@ async def main():
         await pg.evaluate("id=>DNTTegn.select(id)",pipe['id']); await pg.wait_for_timeout(100)
         await pg.select_option('#props select[data-f=sq]','1'); await pg.wait_for_timeout(100)
         m=await Mo(); ok([q for q in m['posts'] if q['kind']=='pipe'][0]['sq']==1,'firkantet pipe')
-        await pg.add_style_tag(content='main{grid-template-columns:minmax(0,1fr) 900px !important} #v3{height:520px !important}')
+        await pg.add_style_tag(content='aside{width:900px !important} #v3c{height:520px !important}')
         await pg.evaluate('DNTTegn.view("E")'); await pg.wait_for_timeout(300); await pg.locator('#v3').screenshot(path=os.path.join(OUT,'t3_E.png'))
         open(os.path.join(OUT,'t3.ifc'),'w').write(await pg.evaluate('DNTTegn.toIFC()'))
         print('ERR',errs); await b.close()

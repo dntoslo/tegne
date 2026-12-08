@@ -43,15 +43,26 @@ select,input{background:var(--paper);border:1px solid var(--line);border-radius:
 .menuList button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px}
 .menuList button:hover{background:var(--bg)}
 .menuList hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:100%}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
-#planWrap{position:relative;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
+main{flex:1;position:relative;min-height:0;--pr:0px}
+#planWrap{position:absolute;inset:0;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
 #plan{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hud{position:absolute;left:96px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;max-width:calc(100% - 106px)}
+#hud{position:absolute;left:96px;bottom:10px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:none;max-width:calc(100% - 106px - var(--pr))}
 #hud b{color:var(--red)}
-aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;min-height:0}
-#v3{position:relative;height:310px;background:light-dark(#dfe6ec,#121417);border-bottom:1px solid var(--line)}
+aside{position:absolute;right:8px;top:8px;bottom:8px;width:380px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0003;overflow-y:auto;overscroll-behavior:contain}
+body.noPanel aside{display:none}
+#bPanelShow{position:absolute;right:8px;top:8px;z-index:6;background:var(--panel);box-shadow:0 2px 8px #0002;display:none}
+body.noPanel #bPanelShow{display:inline-flex;align-items:center;gap:4px}
+#v3{display:flex;flex-direction:column;border-bottom:1px solid var(--line);background:var(--panel);border-radius:10px 10px 0 0;overflow:hidden}
+#v3bar{display:flex;align-items:center;gap:4px;padding:5px 6px;border-bottom:1px solid var(--line)}
+#v3bar .sp{flex:1}
+#v3bar>button{min-height:28px;padding:2px 6px;border-color:transparent}
+#v3bar>button:hover{border-color:var(--line)}
+#v3c{position:relative;height:310px;background:light-dark(#dfe6ec,#121417)}
+#v3.hid #v3c{display:none}#v3.hid #v3bar{border-bottom:0}
+main>#v3{position:absolute;left:8px;top:8px;bottom:8px;right:calc(16px + var(--pr));z-index:5;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0003}
+main>#v3 #v3c{flex:1;height:auto}
 #c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
-#views{position:absolute;left:8px;top:8px;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px}
+#views{display:flex;gap:2px;background:var(--bg);border-radius:7px;padding:2px}
 #views button{min-height:28px;padding:3px 8px;border:0;font-size:12.5px}
 .vlab{position:absolute;left:10px;bottom:6px;font-size:12px;font-weight:600;color:#1d1f22}
 #v3 .tip{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--mute)}
@@ -94,7 +105,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 .seg button .ico{margin-right:4px}
 #snapList label{display:flex;gap:8px;align-items:center;padding:4px 6px;font-size:13px;cursor:pointer}
 #snapList .row{margin:4px 6px;grid-template-columns:110px minmax(0,1fr)}
-#sheetWrap{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px 16px 16px 100px;z-index:3}
+#sheetWrap{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:16px calc(16px + var(--pr)) 16px 100px;z-index:3}
 #sheetWrap[hidden]{display:none}
 #sheetWrap{user-select:none;-webkit-user-select:none;touch-action:none}
 #sheetWrap svg text{user-select:none;-webkit-user-select:none}
@@ -113,9 +124,18 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 #fbDlg label{display:flex;flex-direction:column;gap:3px;font-size:13px}#fbDlg label.row{flex-direction:row;align-items:center;gap:6px}
 #fbDlg textarea{min-height:140px}#fbDlg details{font-size:12px;color:var(--mute)}#fbDlg pre{white-space:pre-wrap;max-height:140px;overflow:auto;margin:4px 0}
 #fbMsg{font-size:13px;min-height:1em}
+.types{display:grid;gap:6px}
+.ty{border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;gap:4px}
+.tyA,.tyB{display:flex;gap:4px;align-items:center}
+.ty input,.ty select{min-height:28px;padding:2px 6px;font-size:13px}
+.ty [data-tn]{flex:1}.ty select{flex:1}
+.ty input[type=color]{width:30px;padding:1px 2px;flex:none;cursor:pointer}
+.tyT{display:flex;gap:3px;align-items:center;font-size:12px;color:var(--mute);flex:none}.tyT input{width:62px}
+.tyN{font-size:12px;color:var(--mute);min-width:14px;text-align:right}
+.tyDel{min-height:26px;padding:0 7px;border-color:transparent;color:var(--mute)}.tyDel:not(:disabled):hover{color:var(--red);border-color:var(--red)}
 @media(max-width:1560px){header button kbd{display:none}}
 @media(max-width:1250px){#modes .lbl,#snapMenu .lbl{display:none}#modes button .ico{margin-right:0}}
-@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,60vh) auto}body{overflow:auto}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}#planWrap{position:relative;inset:auto;height:60vh;flex:none}aside,body.noPanel aside{display:block;position:static;width:auto;border-radius:0;box-shadow:none;border-width:1px 0 0}#bPanelShow,#bPanelHide,#b3Big{display:none!important}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -172,6 +192,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button class="sub" data-k="roof:gable" data-in="roof" title="Saltak"><svg class="ico" viewBox="0 0 22 22"><path d="M2 13L11 5l9 8"/></svg><span class="lbl">Saltak</span></button>
     <button class="sub" data-k="roof:shed" data-in="roof" title="Pulttak"><svg class="ico" viewBox="0 0 22 22"><path d="M2 14L20 7"/></svg><span class="lbl">Pulttak</span></button>
     <button class="sub" data-k="roof:flat" data-in="roof" title="Flatt tak"><svg class="ico" viewBox="0 0 22 22"><path d="M2 10h18"/></svg><span class="lbl">Flatt</span></button>
+    <button class="sub" data-k="roof:ridge" data-in="roof" title="Tegn mønelinje for en fløy (S)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 15L11 7l8 8"/><path d="M11 7v12" stroke-dasharray="2 2"/><circle cx="11" cy="7" r="1.6"/></svg><span class="lbl">Mønelinje</span></button>
     <hr data-in="roof">
     <button data-t="wall" data-in="plan" title="Vegg (W)"><svg class="ico" viewBox="0 0 22 22"><rect x="3" y="8" width="16" height="6"/><path d="M3 11h16" stroke-dasharray="2 2"/></svg><span class="lbl">Vegg</span><kbd>W</kbd></button>
     <button data-t="door" data-in="plan" title="Dør (D)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 18h3M15 18h3M7 18V6"/><path d="M7 6a12 12 0 0 1 11 12" stroke-dasharray="2 2"/></svg><span class="lbl">Dør</span><kbd>D</kbd></button>
@@ -206,8 +227,9 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button class="sub" data-sa="dxf" data-in="sheet" title="Eksporter som DXF"><svg class="ico" viewBox="0 0 22 22"><path d="M5 2h8l4 4v14H5z"/><path d="M8 11l6 6M14 11l-6 6"/></svg><span class="lbl">DXF</span></button>
   </nav>
   <div id="hud"></div><div id="sheetWrap" hidden></div></div>
+  <button id="bPanelShow" title="Vis panelet med 3D og egenskaper"><svg class="ico" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg><span>Panel</span></button>
   <aside>
-    <div id="v3"><canvas id="c3d"></canvas><div id="views" title="K bytter mellom 3D og fasadene (Shift+K motsatt vei)"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div>
+    <div id="v3"><div id="v3bar"><div id="views" title="K bytter mellom 3D og fasadene (Shift+K motsatt vei)"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><span class="sp"></span><button id="b3Hide" title="Skjul 3D og fasader"><svg class="ico" viewBox="0 0 22 22"><path d="M5 8l6 6 6-6"/></svg></button><button id="b3Big" title="Forstørr 3D over planen"><svg class="ico" viewBox="0 0 22 22"><path d="M13 3h6v6M9 19H3v-6M19 3l-7 7M3 19l7-7"/></svg></button><button id="bPanelHide" title="Skjul panelet"><svg class="ico" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button></div><div id="v3c"><canvas id="c3d"></canvas><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div></div>
     <section class="p" id="props"></section>
     <section class="p" id="layers" hidden></section>
     <section class="p">

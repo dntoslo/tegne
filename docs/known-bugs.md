@@ -8,8 +8,8 @@ Sist oppdatert 8. desember 2026.
 
 ## Forbedringsliste (ønsker fra JLo)
 
-- **Egne veggtyper:** definere nye veggtyper i panelet (navn, tykkelse, farge, yttervegg eller ikke, kledning). API-et har `setType`, men panelet kan bare endre kledningen.
-- **Tak på bygg med arker og fløyer:** tak som består av flere deler (hovedtak med ark, vinkelbygg med fløyer) og skjæres mot hverandre. I dag er hvert tak ett saltak, pulttak eller flatt tak over én rektangulær ramme.
+- **Egne veggtyper:** løst 8. desember 2026. Prosjekt → Veggtyper har navn, farge, tykkelse, rolle (yttervegg, innervegg, levegg), kledning, ny type og sletting av ubrukte typer (`setType`, `deleteType`).
+- **Tak på bygg med arker og fløyer:** fase 1 (fløyer med mønelinje, L, T og U) er laget 8. desember 2026. Fase 2 og 3 i `docs/plan-tak-i-vinkel.md` gjenstår: arker og takopplett med egne arkvegger, sprang i veggtoppen under en fløy med annen raftehøyde, valm og halvvalm, grep for å dra endene av mønet, «Gjør om til fløyer» og forslag til fløyer ved klikk og U, materialtekster og koter per fløy, og piper mot den skårne takflaten (`roofTopAt`).
 
 ## Fundament, dekke og tak
 
@@ -28,7 +28,9 @@ U og takknappen gjelder bare det største bygget. Andre bygg får fundament, dek
 | 16 | U midt i M-valg i fundamentvisningen bytter hva som flyttes (velger fundamentet under det største bygget). | To hus med ringmur, klikk på den lille, M, U, flytt. | Lav | Ta med `foundMovePick` i sperren for Tab, S, U og Q («Fullfør flyttingen først»). |
 | 17 | U med frihånd på (S) legger likevel fundament eller dekke under bygget, i tillegg til frihåndsfiguren. | G, S, klikk fire punkter, U. | Lav | Når frihånd er på: fullfør figuren og gi meldingen «Frihånd er på. Slå den av med S for å legge under bygget.» |
 | 18 | G U legger ringmur under et bygg som allerede har peler eller såle (Utebod-eksempelet). | Fil, Eksempel Utebod, G, U. | Lav | Finnes et lukket fundament av annen type under bygget, velg det og si fra. |
-| 19 | `addRoof` i API-et tar ikke imot `lvl` (taket havner i etasjen som vises). | `run('addRoof',{lvl:l2})` mens 1. etasje vises. | Lav (bare API) | Ta imot `lvl` som `addSlab` gjør. |
+| 19 | Rettet 8. desember 2026: `addRoof` tar imot `lvl`. | | | |
+| 39 | Slettes alle veggene under et vanlig tak (uten mønelinje), krymper taket til 250 mm langs den ene retningen: `delElement` regner `roofFrame` for hver vegg som slettes, så når bare én vegg er igjen, regnes `rect` fra den. Fantes før tak i vinkel, og referansen i `tests/ref/tak_regresjon.json` (uten_vegger, L 250) låser den fast. Fløyer har ikke feilen. | Hus (3125,6125)-(8875,9875), `addRoof {walls, kind:'flat'}`, `delete {ids: alle veggene}`: `rect` = {L 250, W 3750}. | Middels | Ta vare på `rect` fra før den første veggen slettes (som `wingWallGone` gjør for fløyer), og lag referansen på nytt. |
+| 40 | En fløy med møne litt høyere enn taket den går inn i (under 300 mm, for eksempel 10 mm tykkere tak eller 1 grad brattere), ender ved mønet i det andre taket. Den lille gavlen over mønet og et trinn i kilrenna ved raftet (like høyt som forskjellen) blir tegnet. Er mønet mer enn 300 mm høyere (`RIDGE_STEP`), forlenges ikke enden. Raftutstikket på fløyen som går forbi gavlutstikket på hovedtaket (raft 400 mm og gavl 300 mm, standard), slutter ved veggen på hovedhuset, så ytterkanten får et hakk på 100 mm. | L-hus, fløy med `thick:260`. L-hus med standard utstikk. | Kosmetisk | Like høyder og like utstikk gir rene kilrenner. Senere: arkvegg (fase 2) under gavlen over mønet. |
 
 ## Bygg og ytterkant (wallCore, footprint)
 
@@ -72,6 +74,19 @@ Rettet i samme runde (kritisk): `addDim` med `a`/`b` i stedet for `p1`/`p2` gjor
 | 36 | Ctrl+S, Ctrl+O og Ctrl+P i innspillskjemaet åpner nettleserens egne vinduer. | Ctrl+S i tekstfeltet. | Lav | `preventDefault` for disse i lytteren på `#fbDlg`. |
 | 37 | Chrome rapporteres som Safari i konteksten til innspill. | Send innspill fra Chrome. | Lav | Velg Edg, Firefox, Chrome, Safari i fast rekkefølge. |
 | 38 | Over 4000 tegn der tegn nr. 4000 er halve emojien, avvises hele innspillet av Postgres. | Lang tekst med emoji på grensen. | Lav | Kutt på kodepunkter: `Array.from(tekst).slice(0,4000).join('')`. |
+| 41 | Kommer kommandoer i det første sekundet etter at siden er lastet (API eller MCP), blir 3D-visningen stående tom til neste endring eller bytte av visning. Fasadene og planen er riktige. Med vanlig tegning med mus skjer det ikke. Gjelder også tak uten mønelinje. | Last siden, `addWall` fire ganger med en gang, vent 2 s: 3D er tom. Én kommando til, så vises huset. | Lav | Bygg 3D (`build3D`, med `first3`) når `R` lages, hvis modellen er endret før det. |
+
+## Tak i vinkel, fase 1 (8. desember 2026)
+
+| # | Feil eller svakhet | Gjenskaping | Alvor | Forslag |
+|---|------|-------------|-------|---------|
+| T1 | Der en fløy ligger i flukt med gavlen på hovedtaket og utstikkene er ulike (raft 400 mot gavl 400 fra en annen kant), blir det en kort kant (`kant`) i takflaten i stedet for en ren skjøt. | L-hus med fløyen i flukt med østgavlen. | Kosmetisk | Juster utstikket på gavlen til fløyens raft når de ligger i flukt. |
+| T2 | Undersiden av en fløy som går inn under en annen, får et trinn der oversiden til den andre ligger over den. Synlig bare i snitt gjennom kilrenna. | L-hus, snitt langs kilrenna. | Kosmetisk | Skjær undersiden mot undersiden til den andre fløyen. |
+| T3 | Vegger under en fløy med annen raftehøyde enn hovedhuset får ikke sprang i toppen (fase 2). | Fløy med raftehøyde 2100 mot hovedhus 2400. | Lav | `wallTop` med brudd `zL/zR` som i planen avsnitt 6.5. |
+| T4 | Piper bruker høyeste punkt på taket, ikke den skårne flaten der pipa står. | Pipe i kilrenna på et L-hus. | Lav | `roofTopAt(p)` fra flatene i `roofCutOf`. |
+| T5 | Mønet på en fløy kan ikke dras i planen, og M på en fløy som følger veggene gir bare melding (fase 2). | Velg en fløy, M. | Lav | Grep i endene av mønet med festing. |
+| T6 | Kledningen vises ikke på veggene i innerhjørnet av et L-hus (nordveggen på hovedhuset og vestveggen på fløyen). Gjelder også uten tak: `outSign` bruker midtpunktet av veggene, som ligger utenfor huset i et L. | L-hus, fasade mot nord. | Lav (fantes fra før) | `outSign` fra fotavtrykket (`footprint`) når bygget er lukket. |
+| T7 | Materialtekster og koter på arket gjelder hele taket, ikke hver fløy. | L-hus, «Legg til materialtekster». | Lav | En tekst per fløy med egen tekking. |
 
 ## Andre kjente begrensninger
 

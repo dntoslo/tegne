@@ -16,6 +16,25 @@ function init3D(){if(!window.THREE){$('#v3 .tip').textContent='3D-biblioteket la
  c.addEventListener('wheel',e=>{e.preventDefault();if(R.mode!=='3d'){R.zoom=Math.max(0.3,Math.min(30,R.zoom*Math.exp(-e.deltaY*0.0015)));render3();return}R.orb.r=Math.max(1,Math.min(300,R.orb.r*Math.exp(e.deltaY*0.0012)));render3()},{passive:false})}
 function setView(m){if(!R)return;R.mode=m;R.zoom=1;R.pan={x:0,y:0};document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));$('#vlab').textContent=VIEW[m]?.t||'';$('#v3 .tip').hidden=m!=='3d';render3()}
 document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+// Panelet flyter til høyre og kan skjules, 3D kan skjules eller forstørres over planen (avtalt med JLo 8. desember 2026). Lagres i localStorage dnttegn.vis.
+// PANEL_R = bredden panelet dekker av planen fra høyre (0 når det er skjult eller ligger under planen på smal skjerm). fit() og arket bruker den.
+let PANEL_R=0;
+const UI3=(()=>{const d={v3:'small',panel:1};try{const o=JSON.parse(localStorage.getItem('dnttegn.vis')||'{}');return{v3:['small','hidden','big'].includes(o.v3)?o.v3:'small',panel:o.panel===0?0:1}}catch(e){return d}})();
+function layoutUI(save=true){const v3=$('#v3'),main=$('main'),aside=$('aside'),big=UI3.v3==='big',hid=UI3.v3==='hidden';
+ document.body.classList.toggle('noPanel',!UI3.panel);v3.classList.toggle('hid',hid);
+ if(big){if(v3.parentNode!==main)main.appendChild(v3)}else if(v3.parentNode!==aside)aside.prepend(v3);
+ const bh=$('#b3Hide'),bb=$('#b3Big');bh.title=hid?'Vis 3D og fasader':'Skjul 3D og fasader';bh.querySelector('path').setAttribute('d',hid?'M8 5l6 6-6 6':'M5 8l6 6 6-6');
+ bb.title=big?'Gjør 3D mindre igjen (tilbake i panelet)':'Forstørr 3D over planen';bb.querySelector('path').setAttribute('d',big?'M19 9h-6V3M3 13h6v6M13 9l7-7M9 13l-7 7':'M13 3h6v6M9 19H3v-6M19 3l-7 7M3 19l7-7');bb.classList.toggle('on',big);
+ PANEL_R=UI3.panel&&!matchMedia('(max-width:900px)').matches?aside.offsetWidth+8:0;main.style.setProperty('--pr',PANEL_R+'px');
+ if(save)try{localStorage.setItem('dnttegn.vis',JSON.stringify(UI3))}catch(e){}
+ if(R)render3()}
+function setUI3(k,v){UI3[k]=v;layoutUI();if(sheetOn){if($('#sheetWrap').classList.contains('zoomed'))sheetNorm();else sizeSheets()}draw()}
+$('#b3Hide').onclick=e=>{setUI3('v3',UI3.v3==='hidden'?'small':'hidden');e.currentTarget.blur()};
+$('#b3Big').onclick=e=>{setUI3('v3',UI3.v3==='big'?'small':'big');e.currentTarget.blur()};
+$('#bPanelHide').onclick=()=>{setUI3('panel',0);$('#bPanelShow').focus()};
+$('#bPanelShow').onclick=e=>{setUI3('panel',1);e.currentTarget.blur()};
+matchMedia('(max-width:900px)').addEventListener('change',()=>layoutUI(false));
+layoutUI(false);
 function pick3(e,shiftKey){const c=$('#c3d'),r=c.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();
  rc.setFromCamera(m,R.mode==='3d'?R.cam:R.ocam);const hit=rc.intersectObjects(R.grp.children,false).find(h=>h.object.isMesh&&h.object.userData.id);const id=hit?hit.object.userData.id:null;
  if(shiftKey&&id)SEL=selHas(id)?SEL.filter(x=>x!==id):[...SEL,id];else SEL=id?[id]:[];if(tool!=='select')setTool('select');changed(false)}
@@ -32,9 +51,16 @@ function symLines(w,segs,nOff,id){if(!segs.length)return;const d=wdir(w),n=V.per
  for(const[s0,z0,s1,z1]of segs)pts.push(M3(V.add(V.add(w.a,V.mul(d,s0)),V.mul(n,nOff)),z0),M3(V.add(V.add(w.a,V.mul(d,s1)),V.mul(n,nOff)),z1));
  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),dashMat());l.computeLineDistances();l.userData.edge=true;l.userData.sym=id;l.visible=R.mode!=='3d';R.grp.add(l)}
 // Øvre kant på en vegg som bærer et tak: følger takets underside (gavltrekant, pulttak)
-function wallTop(w){const d=wdir(w);for(const r of M.roofs){if(!(r.walls||[]).includes(w.id))continue;const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
+function wallTop(w){const d=wdir(w),tops=[],rs=M.roofs.filter(r=>(r.walls||[]).includes(w.id)),wing=rs.some(r=>r.ridge);for(const r of rs){const F=roofFrame(r),tn=Math.tan((r.kind==='flat'?0:r.pitch)*D2R),v0=V.dot(V.sub(w.a,F.o),F.v),dv=V.dot(d,F.v);
   const zv=v=>{v=Math.max(0,Math.min(F.W,v));return r.kind==='gable'?F.H+tn*Math.min(v,F.W-v):r.kind==='shed'?F.H+tn*v:F.H};
-  const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];return{z:s=>zv(v0+dv*s),brk}}return null}
+  const brk=Math.abs(dv)>1e-6?[0,F.W/2,F.W].map(vv=>(vv-v0)/dv):[];tops.push({z:s=>zv(v0+dv*s),brk});
+  // uten fløyer på veggen gjelder det første taket som før. Med fløyer: den høyeste undersiden blant takene som har veggen.
+  if(!wing)break}
+ if(tops.length<2)return tops[0]||null;
+ const z=s=>Math.max(...tops.map(t=>t.z(s))),L=wlen(w),bs=[...new Set([-5000,L+5000,...tops.flatMap(t=>t.brk)])].sort((a,b)=>a-b),brk=[...bs];
+ // der to tak krysser hverandre langs veggen, er det et knekkpunkt til
+ for(let i=0;i+1<bs.length;i++)for(let a=0;a<tops.length;a++)for(let b=a+1;b<tops.length;b++){const f=s=>tops[a].z(s)-tops[b].z(s),fa=f(bs[i]),fb=f(bs[i+1]);if(fa*fb<0)brk.push(bs[i]+(bs[i+1]-bs[i])*fa/(fa-fb))}
+ return{z,brk}}
 // Veggens profil sett fra +n-siden: omriss (s,z) med hakk for dører, hull for vinduer, gavl fra taket.
 // rmF/rmB gir gjæret s-verdi i endene på forsiden (+n) og baksiden (-n). Brukes av 3D og tegningsarkene.
 // Høyder i 3D og på tegningsarket er over gulvet i 1. etasje: etasjens høyde legges til
@@ -93,6 +119,10 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
   if(pts.length){R.patMat=R.patMat||new THREE.LineBasicMaterial({color:0x8a8d91});const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),R.patMat);l.userData.edge=true;l.visible=R.mode!=='3d';R.grp.add(l)}}
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),on=selHas(r.id),m=mat(on?red:ROOF_MATS[r.mat]?.c||'#555'),depth=F.L+F.g1+F.g2;
   roofOutline(F).forEach(add);
+  // fløy som er skåret mot andre fløyer: egne flater fra roofGeo
+  const cg=roofCutOf(r);if(cg){roofMesh3(cg,m,r.id);if(!(r.walls||[]).some(W)&&S.gable){const gm=mat(on?red:roofColorWall(r,F)),E=freeEnds(r,F);
+   for(const end of[false,true]){if(!E[end?1:0])continue;const tw=150,X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
+    placeBasis(addMesh(new THREE.ExtrudeGeometry(new THREE.Shape(S.gable.map(([a,b])=>new THREE.Vector2(a/1000,b/1000))),{depth:tw/1000,bevelEnabled:false}),gm,r.id),X,Y,Z,M3(P2(F,end?F.L-tw:0,0),0))}}continue}
   const X=new THREE.Vector3(F.v.x,0,-F.v.y),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(F.u.x,0,-F.u.y);
   const shp=pts=>new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a/1000,b/1000)));
   placeBasis(addMesh(new THREE.ExtrudeGeometry(shp(S.sec),{depth:depth/1000,bevelEnabled:false}),m,r.id),X,Y,Z,M3(P2(F,-F.g1,0),0));
@@ -122,6 +152,18 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
   const ge=new THREE.LineSegments(new THREE.EdgesGeometry(gp),edgeMat());ge.userData.edge=true;ge.visible=R.mode!=='3d';gr.add(ge);R.grp.add(gr);
   if(first3){R.orb.t.set((mn.x+mx.x)/2000,1.2,-(mn.y+mx.y)/2000);R.orb.r=Math.max(8,Math.hypot(mx.x-mn.x,mx.y-mn.y)/1000*1.5);first3=false}}
  render3()}
+// Skåret fløy som ett nett: flatene trianguleres i sitt eget plan, med egne kantlinjer (bare kantene i flatene)
+function roofMesh3(g,m,id){const pos=[],L=[],seen=new Set(),kk=p=>p.map(v=>Math.round(v*10)).join(',');
+ for(const f of roofFaces3(g)){const R=f.rings.filter(r=>r.length>=3);if(!R.length)continue;let nx=0,ny=0,nz=0;const o=R[0];
+  for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1])}
+  const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),pr=az>=ax&&az>=ay?p=>new THREE.Vector2(p[0],p[1]):ax>=ay?p=>new THREE.Vector2(p[1],p[2]):p=>new THREE.Vector2(p[0],p[2]);
+  const flat=R.flat();let tri=[];try{tri=THREE.ShapeUtils.triangulateShape(R[0].map(pr),R.slice(1).map(h=>h.map(pr)))}catch(e){tri=[]}
+  for(const t of tri)for(const i of t){const p=flat[i];if(p){const v=M3({x:p[0],y:p[1]},p[2]);pos.push(v.x,v.y,v.z)}}
+  for(const r of R)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],k1=kk(a),k2=kk(b),k=k1<k2?k1+'|'+k2:k2+'|'+k1;if(k1===k2||seen.has(k))continue;seen.add(k);
+   const va=M3({x:a[0],y:a[1]},a[2]),vb=M3({x:b[0],y:b[1]},b[2]);L.push(va.x,va.y,va.z,vb.x,vb.y,vb.z)}}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();
+ const mm=m.side===THREE.DoubleSide?m:mat('#'+m.color.getHexString(),{side:THREE.DoubleSide}),mesh=addMesh(geo,mm,id,false);
+ const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ed=new THREE.LineSegments(eg,edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';mesh.add(ed)}
 let whiteMat=null;
 function render3(){if(!R)return;R.grp.traverse(o=>{if(o.userData.edge)o.visible=R.mode!=='3d'});
  if(R.mode!=='3d'){const bb=new THREE.Box3();R.grp.children.forEach(o=>{if(!o.userData.ground&&!o.userData.sym)bb.expandByObject(o)});

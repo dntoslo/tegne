@@ -25,8 +25,8 @@ li{margin:3px 0}
 <h2>Skjermbildet</h2>
 <ul>
 <li><strong>Øverst:</strong> Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.</li>
-<li><strong>Til venstre:</strong> planen. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.</li>
-<li><strong>Til høyre:</strong> 3D og fasader øverst, og under det panelet med innstillinger for verktøyet eller det du har valgt.</li>
+<li><strong>Planen</strong> fyller vinduet. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.</li>
+<li><strong>Panelet til høyre</strong> flyter over planen: 3D og fasader øverst, og under det innstillinger for verktøyet eller det du har valgt. Pilen øverst til høyre i panelet skjuler det, og knappen <strong>Panel</strong> henter det fram igjen.</li>
 <li><strong>Nederst til venstre:</strong> statuslinjen forteller hva verktøyet venter på.</li>
 </ul>
 <p>Mål er alltid i millimeter. x går mot øst, y mot nord, og høyder regnes fra gulvet.</p>
@@ -41,7 +41,7 @@ li{margin:3px 0}
 <tbody>
 <tr>
 <td>Nytt blankt prosjekt</td>
-<td>Starter med en tom tegning. Angre henter tilbake den forrige.</td>
+<td>Starter med en tom tegning. Angre henter tilbake den forrige. Programmet starter også blankt når det ikke finnes et utkast fra sist.</td>
 </tr>
 <tr>
 <td>Åpne eksempel</td>
@@ -143,7 +143,7 @@ li{margin:3px 0}
 <tr>
 <td>R</td>
 <td>Tak</td>
-<td>Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen.</td>
+<td>Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. S går rundt: mønet langs, mønet på tvers, tegn mønelinje (se Tak i vinkel).</td>
 </tr>
 <tr>
 <td>P</td>
@@ -313,6 +313,20 @@ li{margin:3px 0}
 <li><strong>Tak og fundament</strong> følger veggene de ligger på. Klikker du med takverktøyet på en vegg der bygget allerede har tak, velges taket i stedet for at det lages et til. Et tak som følger veggene, flyttes ved å flytte veggene (M på taket gir en melding).</li>
 <li><strong>Rom</strong> finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.</li>
 </ul>
+<h2>Tak i vinkel (L-hus, T-hus og fløyer)</h2>
+<p>Et hus som ikke er rektangulært, får tak med én fløy per del av huset. Klikker du på en vegg eller trykker U på et slikt hus, får du et vanlig tak over hele huset og en melding om å tegne mønelinjer.</p>
+<ol>
+<li>Trykk R for takvisningen, og trykk S til statuslinjen sier <strong>Mønelinje</strong> (eller klikk <strong>Mønelinje</strong> i verktøystolpen).</li>
+<li>Klikk start og slutt på mønet. Punktene fester seg til midtpunktet av en vegg (og følger veggen når den flyttes), til endene og midten av andre mønelinjer og til mønet på et annet tak. Du kan skrive lengden og trykke Enter, og piltaster eller Shift låser retningen.</li>
+<li>Finner programmet vegger på begge sider av mønet, lages fløyen med en gang. Ellers klikker du på raftet (eller skriver bredden), eller trykker Enter for å bruke bredden fra veggene.</li>
+</ol>
+<p><strong>L-hus:</strong> to mønelinjer. Den første går fra gavl til gavl over hovedhuset. Den andre går fra gavlen på fløyen og inn til mønet på hovedtaket. Fløyene skjæres mot hverandre, så kilrennene kommer av seg selv. En smalere fløy får lavere møne, og mønet stopper der det treffer hovedtaket.</p>
+<ul>
+<li>Tab bytter taktype, også midt i en mønelinje. Backspace tar bort siste punkt, Esc og Ctrl+Z avbryter punktene, og bytte av visning, etasje eller verktøy forkaster dem.</li>
+<li>Panelet for en fløy viser hvor mange fløyer taket har, endene (gavl mot vegg, inne i et annet tak, fri gavl), bredden og meldinger. Kryss av for <strong>Fast bredde</strong> for å skrive bredden selv.</li>
+<li>Vil du flytte eller dreie mønet, sletter du fløyen og tegner mønelinjen på nytt.</li>
+<li>Arker, takopplett, valm og å dra i endene av mønet kommer senere.</li>
+</ul>
 <h2>Etasjer</h2>
 <p>Lista øverst til venstre (ved Fil) viser etasjen du ser og tegner i. <strong>PgUp</strong> og <strong>PgDn</strong> bytter etasje.</p>
 <ul>
@@ -353,6 +367,7 @@ li{margin:3px 0}
 <h2>Kledning og tekking</h2>
 <p>Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øverst til høyre. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.</p>
 <ul>
+<li><strong>Egne veggtyper:</strong> under <strong>Prosjekt → Veggtyper</strong> (klikk på tomt område i planen) kan du endre navn, farge, tykkelse, hva typen gjør (yttervegg, innervegg eller levegg og gjerde) og kledning. <strong>Ny veggtype</strong> lager en kopi av typen veggverktøyet bruker, som du så gir navn. Tallet til høyre er hvor mange vegger som bruker typen, og × sletter en type ingen vegger bruker. Yttervegger lukker et bygg (fundament, dekke og tak), innervegger deler rom, og levegger og gjerder lukker aldri noe.</li>
 <li><strong>Kledning</strong> velges på veggtypen under <strong>Prosjekt → Veggtyper</strong> (klikk på tomt område i planen for å se Prosjekt): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.</li>
 <li><strong>Én vegg med annen kledning:</strong> velg veggen og velg <strong>Kledning</strong> i panelet. «Som veggtypen» går tilbake til veggtypens kledning.</li>
 <li><strong>Tekking</strong> velges på taket (Tekking): takpapp, torvtak, stålplater, skifer eller takstein.</li>
@@ -360,7 +375,8 @@ li{margin:3px 0}
 <li>I DXF ligger mønsteret på et eget lag, MONSTER.</li>
 </ul>
 <h2>3D og fasader</h2>
-<p>Øverst til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene <strong>Nord, Øst, Sør, Vest</strong> viser fasadene, og <strong>K</strong> går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.</p>
+<p>Øverst i panelet til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene <strong>Nord, Øst, Sør, Vest</strong> viser fasadene, og <strong>K</strong> går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem.</p>
+<p>Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til innstillingene), de to pilene forstørrer 3D over hele planen (trykk igjen for å gjøre det mindre), og pilen mot høyre skjuler hele panelet. Valgene huskes til neste gang.</p>
 <h2>Tegningsark</h2>
 <p>Klikk <strong>Tegningsark</strong> øverst, eller trykk <strong>A</strong>. Programmet lager plan, snitt A-A og fire fasader med:</p>
 <ul>

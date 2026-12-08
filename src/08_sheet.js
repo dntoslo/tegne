@@ -31,7 +31,7 @@ function ringArea2(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j]
 function unionRings(list){if(!list.length)return[];if(!window.polygonClipping)return list;
  try{return polygonClipping.union(...list.map(r=>[[...r,r[0]]])).flatMap(p=>p.map(r=>r.slice(0,-1)))}catch(e){return list}}
 // Hovedretninger for bygget: u langs mønet (eller lengste yttervegg), v på tvers
-function mainAxis(){const r=M.roofs.find(r=>(r.walls||[]).some(W))||M.roofs[0];let a=0;
+function mainAxis(){const wr=M.roofs.filter(r=>r.ridge),r=wr.length?wr.reduce((p,q)=>roofFrame(q).L>roofFrame(p).L?q:p):M.roofs.find(r=>(r.walls||[]).some(W))||M.roofs[0];let a=0;
  if(r)a=r.ang;else{const ws=M.walls.filter(w=>T(w).ext&&wlen(w)>1),b=(ws.length?ws:M.walls).reduce((p,w)=>!p||wlen(w)>wlen(p)?w:p,null);if(b){const d=wdir(b);a=Math.atan2(d.y,d.x)}}
  const u={x:Math.cos(a),y:Math.sin(a)};return{u,v:V.perp(u)}}
 // Ytterkanter for bygget, eventuelt bare én etasje (lv)
@@ -65,7 +65,10 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
     if(st==='glass'&&Wd>400)R(f+120,Hd*0.5,Wd-f-120,Hd-f-150,'TYNN');
     if(st==='snipp'&&Wd>400){const lock=op.hand==='R'?op.offset-Wd/2:op.offset+Wd/2,dir=op.hand==='R'?1:-1,a=lock+dir*(f+110),b=a+dir*150,xs=[a,b].map(s=>Wd/2+g.os*(op.offset-s));R(Math.min(...xs),350,Math.max(...xs),Hd-f-250,'TYNN')}
     if(st==='fylling'&&Wd>400){R(f+110,180,Wd-f-110,Hd*0.45,'TYNN');R(f+110,Hd*0.52,Wd-f-110,Hd-f-160,'TYNN')}}}}
- for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),map=(u,[v,z])=>P3(P2(F,u,v),z);
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),map=(u,[v,z])=>P3(P2(F,u,v),z),cg=roofCutOf(r);
+  // fløy skåret mot andre fløyer: flatene fra roofGeo (gavltrekant uten vegger bare på frie gavlender)
+  if(cg){for(const f of roofFaces3(cg))faces.push({rings:f.rings,id:r.id,grp:'roof',solid:true,wing:1});
+   if(!(r.walls||[]).some(W)&&S.gable){const E=freeEnds(r,F);if(E[0])prism(S.gable,0,150,map,{id:r.id+'g1',grp:'wall',solid:true});if(E[1])prism(S.gable,F.L-150,F.L,map,{id:r.id+'g2',grp:'wall',solid:true})}continue}
   prism(S.sec,-F.g1,F.L+F.g2,map,{id:r.id,grp:'roof',solid:true});
   if(!(r.walls||[]).some(W)&&S.gable){prism(S.gable,0,150,map,{id:r.id+'g1',grp:'wall',solid:true});prism(S.gable,F.L-150,F.L,map,{id:r.id+'g2',grp:'wall',solid:true})}}
  // kledning og tekking som tynne streker på flatene (skjules der andre deler ligger foran)
@@ -83,19 +86,21 @@ function hlr(sc,look,cutD){const e={x:-look.x,y:-look.y},rt={x:look.y,y:-look.x}
   if((ga>=0)!==(gb>=0)){const t=ga/(ga-gb);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,cutD,1])}}return out};
  const occ=[],edges=new Map();
  const key=p=>p[0].toFixed(1)+','+p[1].toFixed(1)+','+p[2].toFixed(1);
- const addEdge=(A,B,ly,dash)=>{if(Math.hypot(B[0]-A[0],B[1]-A[1])<0.05)return;const k1=key(A),k2=key(B),k=(k1<k2?k1+'|'+k2:k2+'|'+k1)+(dash||'');if(!edges.has(k))edges.set(k,{A,B,ly,dash})};
+ const addEdge=(A,B,ly,dash,wg)=>{if(Math.hypot(B[0]-A[0],B[1]-A[1])<0.05)return;const k1=key(A),k2=key(B),k=(k1<k2?k1+'|'+k2:k2+'|'+k1)+(dash||'');if(!edges.has(k))edges.set(k,{A,B,ly,dash,wg})};
  for(const f of sc.faces){const rings=f.rings.map(r=>clipR(r.map(pj))).filter(r=>r.length>=3);if(!rings.length)continue;
-  for(const r of rings)for(let i=0;i<r.length;i++){const A=r[i],B=r[(i+1)%r.length];if(!(A[3]&&B[3]))addEdge(A,B,'SYNLIG')}
+  for(const r of rings)for(let i=0;i<r.length;i++){const A=r[i],B=r[(i+1)%r.length];if(!(A[3]&&B[3]))addEdge(A,B,'SYNLIG',undefined,f.wing)}
   const o=rings[0];let nx=0,ny=0,nd=0;for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nd+=(a[0]-b[0])*(a[1]+b[1])}
   const nn=Math.hypot(nx,ny,nd);if(nn<1e-9||Math.abs(nd)<1e-6*nn)continue;
   const bb=[1e18,1e18,-1e18,-1e18];for(const p of o){bb[0]=Math.min(bb[0],p[0]);bb[1]=Math.min(bb[1],p[1]);bb[2]=Math.max(bb[2],p[0]);bb[3]=Math.max(bb[3],p[1])}
   occ.push({rings,bb,dz:(X,Y)=>o[0][2]-(nx*(X-o[0][0])+ny*(Y-o[0][1]))/nd})}
  for(const l of sc.lines){let A=pj(l.a),B=pj(l.b);if(cutD!=null){const ga=cutD-A[2],gb=cutD-B[2];if(ga<0&&gb<0)continue;if(ga<0||gb<0){const t=ga/(ga-gb),C=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,cutD,1];if(ga<0)A=C;else B=C}}addEdge(A,B,l.ly,l.dash)}
- const out=[];
- for(const{A,B,ly,dash}of edges.values()){const x0=Math.min(A[0],B[0]),x1=Math.max(A[0],B[0]),y0=Math.min(A[1],B[1]),y1=Math.max(A[1],B[1]);
+ const out=[],seen=new Set();
+ for(const{A,B,ly,dash,wg}of edges.values()){const x0=Math.min(A[0],B[0]),x1=Math.max(A[0],B[0]),y0=Math.min(A[1],B[1]),y1=Math.max(A[1],B[1]);
   const cand=occ.filter(o=>o.bb[0]<=x1+0.1&&o.bb[2]>=x0-0.1&&o.bb[1]<=y1+0.1&&o.bb[3]>=y0-0.1),ts=[0,1];
   for(const o of cand)for(const r of o.rings)for(let i=0;i<r.length;i++){const t=segT(A,B,r[i],r[(i+1)%r.length]);if(t!=null)ts.push(t)}
-  ts.sort((a,b)=>a-b);let run=null;const push=()=>{const P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];out.push({a:P(run[0]),b:P(run[1]),ly,dash})};
+  ts.sort((a,b)=>a-b);let run=null;
+  // en strek fra skårne fløyer som allerede er med (kilrenna kommer fra begge fløyene), tas med én gang
+  const push=()=>{const P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],a=P(run[0]),b=P(run[1]);if(wg){const k=[a,b].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).sort().join('|')+ly;if(seen.has(k))return;seen.add(k)}out.push({a,b,ly,dash})};
   for(let i=0;i+1<ts.length;i++){const t0=ts[i],t1=ts[i+1];if(t1-t0<1e-7)continue;const tm=(t0+t1)/2,X=A[0]+(B[0]-A[0])*tm,Y=A[1]+(B[1]-A[1])*tm,Dm=A[2]+(B[2]-A[2])*tm;
    const hid=cand.some(o=>X>=o.bb[0]&&X<=o.bb[2]&&Y>=o.bb[1]&&Y<=o.bb[3]&&o.dz(X,Y)>Dm+0.5&&inRings(X,Y,o.rings));
    if(!hid){if(run&&Math.abs(run[1]-t0)<1e-9)run[1]=t1;else{if(run)push();run=[t0,t1]}}}
@@ -193,7 +198,12 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
  for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
- for(const r of PL('roofs')){const F=roofFrame(r);D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
+ const kilSeen=new Set(),kilKey=l=>[l.a,l.b].map(p=>Math.round(p.x)+','+Math.round(p.y)).sort().join('|');
+ for(const r of PL('roofs')){const F=roofFrame(r),cg=roofCutOf(r);
+  // fløy skåret mot andre: ytterkanten (raft og gavl) stiplet, mønet der det synes, kilrenner og grater tynn heltrukket (én gang, begge fløyene har dem)
+  if(cg){for(const l of cg.lines)if(l.t==='raft'||l.t==='gavl')D.line(pt(l.a),pt(l.b),LW.thin,'SKJULT','dash');else if(l.t==='mone')D.line(pt(l.a),pt(l.b),LW.thin,'SKJULT','dashdot');
+    else if((l.t==='kil'||l.t==='grat')&&!kilSeen.has(kilKey(l))){kilSeen.add(kilKey(l));D.line(pt(l.a),pt(l.b),LW.thin,'TYNN')}continue}
+  D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
   if(r.kind==='gable')D.line(pt(P2(F,-F.g1,F.W/2)),pt(P2(F,F.L+F.g2,F.W/2)),LW.thin,'SKJULT','dashdot')}
  for(const r of PL('rooms')){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
   if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true,room:r.id});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c',room:r.id})}
@@ -238,6 +248,8 @@ function elevBox(segs,extra=[]){let x0=1e18,x1=-1e18;for(const s of segs)for(con
 // vannrett strek fra et punkt på takflaten ut mot takfoten, bue ned til takflaten og vinkelen over streken.
 function roofPitchMarks(D,k,look){const rt={x:look.y,y:-look.x};
  for(const r of M.roofs){if(r.kind==='flat'||!(+r.pitch>0)||!(r.walls||[]).some(W))continue;const F=roofFrame(r);if(Math.abs(V.dot(F.u,look))<0.9)continue;
+  // fløy: ikke på en ende som går inn i en annen fløy
+  if(r.ridge&&!freeEnds(r,F)[V.dot(F.u,look)>0?0:1])continue;
   const S=roofSection(r,F),a=r.pitch*D2R,t=Math.tan(a),th=r.thick/Math.cos(a),sg=Math.sign(V.dot(F.v,rt))||1,X=vv=>V.dot(V.add(F.o,V.mul(F.v,vv)),rt);
   const vEnd=r.kind==='gable'?F.W/2:F.W,vv=-F.eo+0.7*(vEnd+F.eo),z=F.H+t*vv+th,px=X(vv),L=16*k,R=10*k;
   D.line([px,z],[px-sg*L,z],LW.thin,'MAAL');
@@ -424,7 +436,7 @@ function paintSheets(){const box=$('#sheetWrap');if(!SHEETS||box.hidden)return;c
 // Zoom på arket: SZ = 1 er arket tilpasset bredden på vinduet
 // Grunnbredden (arket ved Tilpass) holdes fast mens man zoomer, så arket ikke endrer størrelse når en rullefelt kommer eller går
 let sheetBase=0;
-function sizeSheets(){const box=$("#sheetWrap");if(!box.classList.contains('zoomed')||!sheetBase)sheetBase=Math.min(box.clientWidth-120,1500);
+function sizeSheets(){const box=$("#sheetWrap");if(!box.classList.contains('zoomed')||!sheetBase)sheetBase=Math.min(box.clientWidth-120-PANEL_R,1500);
  box.querySelectorAll('.sheet').forEach(f=>{f.style.width=Math.round(sheetBase*SZ)+'px';f.style.maxWidth='none'})}
 function annHint(){const n=ANN.pts.length;if(ANN.mode==='move')return n||ANN.mv?'Klikk der basispunktet skal flyttes til.':SEL.some(ANN_)?'Klikk et basispunkt.':selVk?'Klikk et basispunkt for tegningen.':'Klikk på en påtegning, eller i en tegning for å flytte hele tegningen (punktet blir basispunkt).';
  return ANN.mode==='text'?'Klikk der teksten skal stå.':ANN.mode==='note'?(n?'Klikk der teksten skal stå.':'Klikk punktet pilen skal peke på.'):
@@ -498,7 +510,7 @@ box_().addEventListener('contextmenu',e=>e.preventDefault());
 // Punktet under musa står i ro: samme brøkdel av arket (svg) før og etter (marger og bildetekst skaleres ikke). Står musa utenfor arket
 // (på den grå flaten), holdes det nærmeste punktet på arket i ro der det er, så arket ikke skyves bort.
 const sPad=(b,k)=>parseFloat(getComputedStyle(b)['padding'+k])||0,sSetPad=(b,k,v)=>{b.style['padding'+k]=Math.max(0,v)+'px'};
-const SHEET_PAD={l:100,t:16,r:16,b:16},SHEET_AX=[['Left','Right','l','r','scrollLeft','clientWidth','w'],['Top','Bottom','t','b','scrollTop','clientHeight','h']];
+const SHEET_PAD={l:100,t:16,get r(){return 16+PANEL_R},b:16},SHEET_AX=[['Left','Right','l','r','scrollLeft','clientWidth','w'],['Top','Bottom','t','b','scrollTop','clientHeight','h']];
 // størrelsen på arkene (alt innhold i boksen), med margen under det siste
 function sheetExt(b){const rs=[...b.children].filter(c=>c.offsetParent!==null).map(c=>c.getBoundingClientRect());if(!rs.length)return{w:0,h:0};
  return{w:Math.max(...rs.map(r=>r.right))-Math.min(...rs.map(r=>r.left)),h:Math.max(...rs.map(r=>r.bottom))-Math.min(...rs.map(r=>r.top))+20}}
@@ -698,7 +710,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  _feedback:o=>Object.assign(FEEDBACK,o),
  // busy(): melding når brukeren holder på med noe i vinduet (flytting, draging, veggkjede, frihånd, mål, påtegning), ellers ''.
  // MCP-serveren venter med kommandoer da, så Esc eller angre hos brukeren ikke tar med seg det Claude gjorde.
- busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',note:()=>cmdNote,blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
+ busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',note:()=>cmdNote,blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
  batch:list=>{apiTouch++;const snap=clone(M);cmdNote='';const out=[];let i=0;
   try{for(;i<list.length;i++){const s=list[i];if(!CMD[s.cmd])throw new Error('Ukjent kommando: '+s.cmd);out.push(CMD[s.cmd](s.args||{})??null)}}
   catch(e){M=snap;changed();throw new Error(`Steg ${i+1} (${list[i]&&list[i].cmd}): ${e.message}. Ingenting er endret.`)}
@@ -710,6 +722,8 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
   const xs=M.walls.flatMap(w=>[w.a.x,w.b.x]),ys=M.walls.flatMap(w=>[w.a.y,w.b.y]);
   return{name:M.name,levels:per,found:M.found.length,shown:curLvl,view:mainView,box:xs.length?{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}:null,
    types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
+ // roof(id): taket som flater og linjer etter skjæringen mot de andre fløyene, med meldinger (faste koder) i notes
+ roof:id=>roofInfo(id),
  slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const o=slabSolids(s)[0];return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(ringArea(o.outer)/1e6*100)/100}:null},
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
@@ -723,3 +737,27 @@ function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ar
   <td style="width:58px;text-align:right">${p.fixed?`<button data-vauto="${esc(p.vk)}" title="La programmet plassere tegningen igjen" style="min-height:28px;padding:2px 6px">Auto</button>`:''}</td></tr>`).join('')}</tbody></table>
   ${anyFixed?'<div class="btns"><button data-a="vautoall">Plasser alle automatisk</button></div>':''}
   <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem.</p>`}
+// Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak)
+window.DNTTegn._geo=()=>{const q=x=>(Math.round(x*10)/10).toFixed(1),out={faces:{},hlr:{},mesh:[]};
+ const looks={N:{x:0,y:1},S:{x:0,y:-1},E:{x:1,y:0},W:{x:-1,y:0}};
+ for(const[k,l]of Object.entries(looks)){const sc=sceneFaces(l,{pattern:'full'});
+  out.faces[k]=sc.faces.map(f=>f.id+':'+f.grp+':'+f.rings.map(r=>r.map(p=>p.map(q).join(',')).join(' ')).join('|')).sort();
+  out.hlr[k]=hlr(sc,l).map(s=>[s.ly,s.dash||'',...s.a.map(q),...s.b.map(q)].join(',')).sort()}
+ if(R){build3D();R.grp.updateMatrixWorld(true);const v=new THREE.Vector3();
+  R.grp.traverse(o=>{if(!o.geometry||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position,ix=o.geometry.index,pts=[];
+   for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);pts.push(q(v.x*1000)+','+q(v.y*1000)+','+q(v.z*1000))}
+   const tri=ix?Array.from(ix.array).map(i=>pts[i]):pts;out.mesh.push((o.isMesh?'M':'L')+':'+(o.userData.id||(o.parent&&o.parent.userData.id)||'')+':'+tri.join(' '))});out.mesh.sort()}
+ return out};
+// Taket til DNTTegn.roof: gruppe, flater (planflater med areal og 3D-punkter), linjer (møne, kilrenne, raft, gavl), ender og meldinger
+function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=roofParts(r),R=x=>Math.round(x*10)/10,a=(r.kind==='flat'?0:+r.pitch)*D2R,S=r.ridge?wingSolve(r):null;
+ const p3=(P,p)=>[R(p.x),R(p.y),R(qz(P,p))],seen=new Set(),notes=[...(S?S.notes:[]),...(g.notes||[])].filter(n=>{const k=n.code+n.text;if(seen.has(k))return false;seen.add(k);return true});
+ const end=e=>!S?'gavl':S.ends[e]==='inne'?'inne':S.ends[e]==='vegg'?'vegg':'fri',P=(s)=>V.add(V.mul(S.u,s),V.mul(S.v,S.mid));
+ return{id:r.id,kind:r.kind,lvl:lvlOf(r),group:g.group,cut:!!g.cut,
+  frame:{L:R(F.L),W:R(F.W),H:R(F.H),top:R(roofSection(r,F).top),ang:R(Math.atan2(F.u.y,F.u.x)/D2R),...(S?{ridge:{a:{x:R(P(S.sa).x),y:R(P(S.sa).y)},b:{x:R(P(S.sb).x),y:R(P(S.sb).y)}},w:S.W}:{})},
+  faces:g.faces.map(f=>({plane:f.plane,pitch:r.kind==='flat'?0:+r.pitch,plan:Math.round(f.area/1e4)/100,area:Math.round(f.area/Math.cos(a)/1e4)/100,pts3d:f.rings[0].map(p=>p3(f.P,p)),holes:f.rings.slice(1).map(h=>h.map(p=>p3(f.P,p)))})),
+  area:Math.round(g.area/Math.cos(a)/1e4)/100,
+  lines:g.lines.map(l=>({t:l.t,a:{x:R(l.a.x),y:R(l.a.y),z:R(l.a.z)},b:{x:R(l.b.x),y:R(l.b.y),z:R(l.b.z)},len:R(Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y))})),
+  ends:{a:end('a'),b:end('b')},notes}}
+// Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
+window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
+ let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};

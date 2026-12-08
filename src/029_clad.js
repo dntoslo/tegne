@@ -41,5 +41,14 @@ function roofPatternSegs(r,mode){if(!mode||mode==='off')return[];const F=roofFra
   if(r.mat==='stein'){for(let dd=350;dd<L-1;dd+=350)along(dd);for(let u=u0+300;u<u1-1;u+=300)fall(u)}
   if(r.mat==='skifer'){let k=0;for(let dd=0;dd<L-1;dd+=250,k++){if(dd>0)along(dd);for(let u=u0+(k%2?150:300);u<u1-1;u+=300)fall(u,dd,Math.min(L,dd+250))}}
   if(r.mat==='torv'){let k=0;for(let dd=200;dd<L-1;dd+=400,k++)for(let u=u0+(k%2?200:400);u<u1-1;u+=400)fall(u,dd,Math.min(L,dd+90))}}
- return segs}
+ // fløy skåret mot andre fløyer: strekene klippes mot det som er igjen av flatene
+ const cg=roofCutOf(r);return cg?clipSegsPlan(segs,cg.faces.map(f=>f.rings)):segs}
+// Klipp streker [[x,y,z],[x,y,z]] mot områder i plan (ringer med hull): delene som ligger inne i et område
+function clipSegsPlan(segs,areas){const out=[];for(const[a,b]of segs){const ts=[0,1],dx=b[0]-a[0],dy=b[1]-a[1];
+  for(const rs of areas)for(const r of rs)for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],sx=q.x-p.x,sy=q.y-p.y,den=dx*sy-dy*sx;if(Math.abs(den)<1e-12)continue;
+   const t=((p.x-a[0])*sy-(p.y-a[1])*sx)/den,u=((p.x-a[0])*dy-(p.y-a[1])*dx)/den;if(t>0&&t<1&&u>=0&&u<=1)ts.push(t)}
+  ts.sort((x,y)=>x-y);const P=t=>[a[0]+dx*t,a[1]+dy*t,a[2]+(b[2]-a[2])*t];
+  for(let i=0;i+1<ts.length;i++){if(ts[i+1]-ts[i]<1e-6)continue;const m=P((ts[i]+ts[i+1])/2),pm={x:m[0],y:m[1]};
+   if(areas.some(rs=>inPoly(pm,rs[0])&&!rs.slice(1).some(h=>inPoly(pm,h))))out.push([P(ts[i]),P(ts[i+1])])}}
+ return out}
 const patternMode=()=>M.sheet&&M.sheet.pattern||'full';

@@ -23,7 +23,7 @@ function drawNow(){
  if(mainView==='roof'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.6;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
   // tak i andre etasjer vises stiplet i grått, så du ser at det finnes tak der
   ctx.strokeStyle=C.mute;ctx.lineWidth=1;ctx.setLineDash([6,4]);for(const r of M.roofs)if(!onLvl(r)){try{path(roofOutline(roofFrame(r)));ctx.stroke()}catch(e){}}ctx.setLineDash([]);
-  for(const r of here('roofs')){ctx.fillStyle=selHas(r.id)?C.soft:C.roof;ctx.globalAlpha=selHas(r.id)?.8:.12;path(roofOutline(roofFrame(r)));ctx.fill();ctx.globalAlpha=1}drawRoofs();drawPosts()}
+  for(const r of here('roofs')){ctx.fillStyle=selHas(r.id)?C.soft:C.roof;ctx.globalAlpha=selHas(r.id)?.8:.12;const cg=roofCutOf(r);if(cg){for(const f of cg.faces){ctx.beginPath();for(const ring of f.rings)ring.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}),ctx.closePath();ctx.fill('evenodd')}}else{path(roofOutline(roofFrame(r)));ctx.fill()}ctx.globalAlpha=1}drawRoofs();drawPosts()}
  drawOverlays();hud()}
 function drawFoundSolid(f,col,fill){ctx.strokeStyle=col;ctx.lineWidth=1.6;for(const sol of foundSolids(f)){foundPath(sol);ctx.fillStyle=fill;ctx.fill('evenodd');ctx.stroke()}}
 function drawGrid(){const g=SNAP.grid&&SNAP.step*view.s>=8?SNAP.step:0,step=g||(view.s*1000>=18?1000:view.s*10000>=18?10000:0);if(!step)return;
@@ -83,9 +83,13 @@ function drawPosts(){for(const p of postsOn(curLvl)){const on=selHas(p.id);ctx.s
  else if(p.kind==='pipe'){const s=toS(p),R=Math.max(2,p.dia/2*view.s);ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(s.x,s.y,R*0.55,0,7);ctx.stroke()}
  else if(p.round){const s=toS(p),R=Math.max(2,p.w/2*view.s);ctx.beginPath();ctx.arc(s.x,s.y,R,0,7);ctx.fill();ctx.stroke();const k=R*0.7;ctx.beginPath();ctx.moveTo(s.x-k,s.y-k);ctx.lineTo(s.x+k,s.y+k);ctx.moveTo(s.x+k,s.y-k);ctx.lineTo(s.x-k,s.y+k);ctx.stroke()}
  else{const P=postPoly(p);path(P);ctx.fill();ctx.stroke();line(P[0],P[2]);line(P[1],P[3])}}}
-function drawRoofs(){for(const r of here('roofs')){const F=roofFrame(r),on=selHas(r.id),col=on?C.red:C.roof;ctx.strokeStyle=col;ctx.lineWidth=on?2:1.3;
- ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
- if(r.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}
+function drawRoofs(){for(const r of here('roofs')){const F=roofFrame(r),on=selHas(r.id),col=on?C.red:C.roof,cg=roofCutOf(r);ctx.strokeStyle=col;ctx.lineWidth=on?2:1.3;
+ // fløy skåret mot andre fløyer: ytterkanten stiplet, mønet strek-prikk der det synes, kilrenner tynn heltrukket strek
+ if(cg){for(const l of cg.lines){if(l.t==='raft'||l.t==='gavl')ctx.setLineDash([9,5]);else if(l.t==='mone')ctx.setLineDash([16,4,3,4]);else{ctx.setLineDash([]);ctx.lineWidth=on?1.6:1}line(l.a,l.b);ctx.lineWidth=on?2:1.3}}
+ else{ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
+ if(r.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}}
+ // mønelinjen slik den er tegnet, med grep i endene, når fløyen er valgt
+ if(r.ridge&&on){ctx.setLineDash([]);ctx.lineWidth=1;const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b);line(a,b);for(const p of[a,b]){const q=toS(p);ctx.fillStyle=C.paper;ctx.fillRect(q.x-4,q.y-4,8,8);ctx.strokeRect(q.x-4,q.y-4,8,8)}ctx.lineWidth=2}
  ctx.setLineDash([]);
  if(r.kind==='shed'){const a=P2(F,F.L/2,F.W*0.8),b=P2(F,F.L/2,F.W*0.2),sa=toS(a),sb=toS(b),u=V.norm(V.sub(sb,sa));line(a,b);ctx.beginPath();ctx.moveTo(sb.x,sb.y);ctx.lineTo(sb.x-u.x*10-u.y*5,sb.y-u.y*10+u.x*5);ctx.lineTo(sb.x-u.x*10+u.y*5,sb.y-u.y*10-u.x*5);ctx.closePath();ctx.fillStyle=col;ctx.fill()}
  const m=toS(P2(F,F.L/2,r.kind==='gable'?F.W/2:F.W/2)),lab=`${ROOF_KINDS[r.kind]}${r.kind==='flat'?'':' '+dec(r.pitch)+'°'}`;
@@ -131,6 +135,9 @@ function drawOverlays(){
    for(let i=0;i<=20;i++){const a=a0+da*i/20,q=toS({x:hf.x+Math.cos(a)*wd,y:hf.y+Math.sin(a)*wd});i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke();ctx.setLineDash([])}}
  if(tool==='roof'&&hover&&hover.roof){const F=roofFrame(hover.roof);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
   if(hover.roof.kind==='gable'){ctx.setLineDash([16,4,3,4]);line(P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2))}ctx.setLineDash([])}
+ // mønelinje under tegning: strek fra første punkt til musa (eller til andre punkt)
+ if(tool==='roof'&&rdraw){const b=rdraw.b||(hover&&hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=2;if(b){line(rdraw.a,b);if(!rdraw.b)dimLabel(rdraw.a,b,250)}
+  for(const p of[rdraw.a,rdraw.b])if(p){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-4,q.y-4,8,8)}}
  if(tool==='found'&&hover&&hover.found){drawFoundOne(hover.found,C.red,null)}
  // frihåndsfundament under tegning: punktene, strek til musa og fundamentet slik det blir
  if((tool==='found'||tool==='slab')&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
@@ -148,12 +155,12 @@ function drawOverlays(){
  if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
   ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
   ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
- const showSnap=hover&&hover.kind&&hover.p&&(lockDir||['wall','dim','move','rotate','post','text','found','slab'].includes(tool)||(drag&&(drag.type==='end'||drag.type==='group')));
+ const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
   ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'hjorne':ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+8,s.y);ctx.lineTo(s.x,s.y+8);ctx.lineTo(s.x-8,s.y);ctx.closePath();break;
    case'grid':ctx.arc(s.x,s.y,3,0,7);ctx.moveTo(s.x-8,s.y);ctx.lineTo(s.x+8,s.y);ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x,s.y+8);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
-   case'vegg':case'kryss':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
+   case'vegg':case'kryss':case'mone':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
    default:ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x+7,s.y);ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x,s.y+7)}ctx.stroke();
   if(KIND[hover.kind]){ctx.font='600 12px system-ui';ctx.fillStyle=C.red;ctx.fillText(KIND[hover.kind],s.x+10,s.y-10)}}}
 
@@ -167,9 +174,11 @@ function hitPost(pm){const tol=4/view.s;return postsOn(curLvl).find(p=>p.kind===
 function hitText(pm){return here('texts').find(t=>inPoly(pm,textBox(t)))}
 function hitDim(s){const pm=toM(s),tol=6/view.s;return here('dims').find(m=>{if(m.kind==='lin'){const g=linGeom(m);return segDist(pm,g.e1,g.e2).d<tol}
  const g=angGeom(m),a=Math.atan2(pm.y-g.c.y,pm.x-g.c.x),da=((a-g.a1)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);return Math.abs(V.dist(pm,g.c)-g.r)<tol&&da<=g.sw})}
-function hitRoof(s){const pm=toM(s),tol=6/view.s;return here('roofs').find(r=>{const F=roofFrame(r),P=roofOutline(F);for(let i=0;i<4;i++)if(segDist(pm,P[i],P[(i+1)%4]).d<tol)return true;
+function hitRoof(s){const pm=toM(s),tol=6/view.s;return here('roofs').find(r=>{const F=roofFrame(r),cg=roofCutOf(r);if(cg)return cg.lines.some(l=>segDist(pm,l.a,l.b).d<tol);const P=roofOutline(F);for(let i=0;i<4;i++)if(segDist(pm,P[i],P[(i+1)%4]).d<tol)return true;
  return r.kind==='gable'&&segDist(pm,P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2)).d<tol})}
-function hitAny(s){if(mainView==='roof'){const pm=toM(s),p=hitPost(pm);if(p)return p.id;const r=hitRoof(s);if(r)return r.id;const ri=here('roofs').slice().reverse().find(r=>inPoly(pm,roofOutline(roofFrame(r))));return ri?ri.id:null}
+function hitAny(s){if(mainView==='roof'){const pm=toM(s),p=hitPost(pm);if(p)return p.id;const r=hitRoof(s);if(r)return r.id;const ri=here('roofs').slice().reverse().find(r=>inRoof(pm,r));return ri?ri.id:null}
+// Ligger punktet innenfor taket? For en skåret fløy: der fløyen synes etter skjæringen (så klikk på hovedtaket ikke treffer fløyen under)
+function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(roofFrame(r)));return cg.faces.some(f=>inPoly(p,f.rings[0])&&!f.rings.slice(1).some(h=>inPoly(p,h)))}
  const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
  const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w&&w.w&&segDist(pm,w.w.a,w.w.b).d<T(w.w).t/2)return w.w.id;
  const fu=[...here('furn')].reverse().find(f=>inPoly(pm,furnRect(f)));if(fu)return fu.id;

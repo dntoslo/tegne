@@ -49,6 +49,9 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
  for(const o of m.openings){o.hand=o.hand||'L';o.swing=o.swing||1;if(o.kind==='window')o.win=Object.assign({},WIN_DEF,o.win||{});if(o.kind==='door')o.door=Object.assign({style:'tett'},o.door||{})}
  for(const r of m.roofs){r.over=Object.assign({eave:400,g1:300,g2:300},r.over||{});r.walls=r.walls||[];r.hi=r.hi??1}
+ // en mønelinje uten gyldige punkter a og b: taket blir et vanlig tak når det har rektangel og retning, ellers tas det bort
+ const okPt=p=>p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
+ m.roofs=m.roofs.filter(r=>{if(r.ridge==null)return true;if(okPt(r.ridge.a)&&okPt(r.ridge.b))return true;delete r.ridge;return!!(r.rect&&isFinite(+r.ang)&&isFinite(+r.rect.L)&&isFinite(+r.rect.W))});
  for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
  // etasjer: alt uten etasje hører til den første. Høyder på elementene er fra etasjens gulv.
  if(!Array.isArray(m.levels)||!m.levels.length)m.levels=[{id:'L1',name:'1. etasje',z:0}];for(const l of m.levels){l.z=+l.z||0;l.name=l.name||'Etasje'}
@@ -128,7 +131,7 @@ function outSign(w){const ws=connected(w);let cx=0,cy=0,n=0;for(const x of ws){c
 
 /* ================= Tak ================= */
 // Takets ramme: o = hjørne i ytterkant av vegg, u = mønets retning, v på tvers. Følger veggene automatisk.
-function roofFrame(r){const u={x:Math.cos(r.ang),y:Math.sin(r.ang)},v=V.perp(u),ws=(r.walls||[]).map(W).filter(Boolean);
+function roofFrame(r){if(r.ridge)return wingFrame(r);const u={x:Math.cos(r.ang),y:Math.sin(r.ang)},v=V.perp(u),ws=(r.walls||[]).map(W).filter(Boolean);
  if(ws.length){let a=1e18,b=-1e18,c=1e18,d=-1e18;for(const w of ws)for(const p of wallPoly(w)){const pu=V.dot(p,u),pv=V.dot(p,v);if(pu<a)a=pu;if(pu>b)b=pu;if(pv<c)c=pv;if(pv>d)d=pv}
   r.rect={o:rp(V.add(V.mul(u,a),V.mul(v,c))),L:r1(b-a),W:r1(d-c)};if(r.autoH!==false)r.eaveH=Math.max(...ws.map(w=>w.height))}
  const R0=r.rect||{o:{x:0,y:0},L:4000,W:4000};
@@ -153,7 +156,7 @@ function roofColorWall(r,F){const ws=(r.walls||[]).map(W).filter(Boolean);return
 function roofTopZ(){let z=0;for(const r of M.roofs){const F=roofFrame(r);z=Math.max(z,roofSection(r,F).top)}return z}
 
 /* ================= Mål ================= */
-function RP(p){const r=p.ref;if(r){if(r.w&&W(r.w))return{...W(r.w)[r.e]};if(r.wp&&W(r.wp))return wallPoly(W(r.wp))[r.i];
+function RP(p){const r=p.ref;if(r){if(r.wm&&W(r.wm))return ridgePt(p);if(r.w&&W(r.w))return{...W(r.w)[r.e]};if(r.wp&&W(r.wp))return wallPoly(W(r.wp))[r.i];
  if(r.o&&O(r.o)&&W(O(r.o).wall)){const o=O(r.o),w=W(o.wall),d=wdir(w),n=V.perp(d),c=V.add(w.a,V.mul(d,o.offset));return V.add(V.add(c,V.mul(d,(r.j===1?-1:1)*o.width/2)),V.mul(n,r.side*T(w).t/2))}}return{x:p.x,y:p.y}}
 function linGeom(m){const p1=RP(m.p1),p2=RP(m.p2);let d=m.mode==='h'?{x:1,y:0}:m.mode==='v'?{x:0,y:1}:V.norm(V.sub(p2,p1));if(V.dist(p1,p2)<1e-6&&m.mode==='a')d={x:1,y:0};
  const n=V.perp(d),e1=V.add(p1,V.mul(n,m.off)),e2=V.add(e1,V.mul(d,V.dot(V.sub(p2,p1),d)));return{p1,p2,e1,e2,d,n,val:Math.abs(V.dot(V.sub(p2,p1),d))}}
@@ -182,20 +185,21 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='found'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id)))foundDetach(f.e);if(isFree(f.e))for(const path of f.e.paths)for(const q of path)pts.push({o:q,p0:{x:q.x,y:q.y}})}
   if(f.k==='slab'){if(!isFree(f.e)&&!f.e.walls.every(id=>set.has(id))){const o=slabOutline(f.e);f.e.paths=o?[o.map(rp)]:[];f.e.walls=[]}if(isFree(f.e))for(const q of f.e.paths[0])pts.push({o:q,p0:{x:q.x,y:q.y}})}}
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
-  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length})}}
+  if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}}
  const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
  return{ids:[...ids],ends,tjs,ops,pts,rfs,keep,ex:[...ek,...ids]}}
 function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
  G.tjs.forEach(applyT);G.keep();
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
  for(const p of G.pts){const n=Tf(p.p0);p.o.x=r1(n.x);p.o.y=r1(n.y);if(p.rot)p.o.ang=r1(p.a0+ang/D2R)}
- for(const f of G.rfs){f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
+ // fløyer: punktene på mønelinjen følger med (ender festet til en vegg følger veggen sin)
+ for(const f of G.rfs){if(f.rd&&f.r.ridge){for(const e of['a','b'])if(!f.r.ridge[e].ref){const n=Tf(f.rd[e]);f.r.ridge[e]={x:r1(n.x),y:r1(n.y)}}continue}f.r.ang=f.a0+ang;if(f.free)f.r.rect.o=rp(Tf(f.o0))}
  M.walls.forEach(clampOpenings)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
 function delElement(id){const f=findEl(id);if(!f)return;
- if(f.k==='wall'){M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
+ if(f.k==='wall'){wingWallGone(id);M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
   for(const f of M.found)f.walls=f.walls.filter(x=>x!==id);M.found=M.found.filter(f=>f.walls.length||isFree(f));
   for(const s of M.slabs)s.walls=s.walls.filter(x=>x!==id);M.slabs=M.slabs.filter(s=>s.walls.length||isFree(s))}
  else M[LISTS[f.k]]=M[LISTS[f.k]].filter(x=>x.id!==id);SEL=SEL.filter(x=>x!==id)}
@@ -242,17 +246,26 @@ const CMD={
   const g=angGeom(m),dl=value-g.val;if(Math.abs(dl)<0.01)return;
   for(const[p,sgn]of[[m.p2,g.swap?-1:1],[m.p1,g.swap?1:-1]]){const r=p.ref,w=r&&(W(r.w)||W(r.wp));if(w){CMD.rotateWall({id:w.id,angle:sgn*dl,pivot:RP(m.c)});return}}
   throw new Error('Vinkelmålet er ikke festet til en vegg')},
- addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1}){
+ addRoof({wall,walls,kind='gable',pitch,ridge='long',ang,over,thick,mat,eaveH,hi=1,lvl,w,eave}){
+  // fløy: mønelinjen er tegnet (ridge {a, b}). Bredden fra veggene på hver side, fast (w), eller fra et punkt på raftet (eave).
+  if(ridge&&typeof ridge==='object')return addWing({kind,pitch,ridge,over,thick,mat,eaveH,hi,lvl,w,eave});
   // klikk på en vegg: ytterveggene i bygget den hører til (uten skjermvegger), ellers alle veggene som henger sammen med den.
-  // Uten vegg: det største bygget i etasjen (alle ytterveggene når ingen lukker et bygg)
-  const ws=walls?walls.map(W).filter(Boolean):wall?roofWallsFor(need(W(wall),'Fant ikke vegg '+wall)):pickBuilding(curLvl,'Taket er lagt over')||M.walls.filter(w=>T(w).ext&&onLvl(w));
+  // Uten vegg: det største bygget i etasjen (alle ytterveggene når ingen lukker et bygg). lvl: etasjen (ellers den som vises).
+  const lv=newLvl(lvl),ws=walls?walls.map(W).filter(Boolean):wall?roofWallsFor(need(W(wall),'Fant ikke vegg '+wall)):pickBuilding(lv,'Taket er lagt over')||M.walls.filter(w=>T(w).ext&&lvlOf(w)===lv);
   need(ws.length,'Fant ingen vegger å legge tak på');need(ROOF_KINDS[kind],'Ukjent taktype '+kind);
   const r={id:uid('r'),kind,walls:ws.map(w=>w.id),lvl:lvlOf(ws[0]),ang:0,pitch:num(pitch,27),over:Object.assign({eave:400,g1:300,g2:300},over||{}),thick:num(thick,250),mat:ROOF_MATS[mat]?mat:'papp',hi:hi?1:0,autoH:eaveH==null};
   if(eaveH!=null)r.eaveH=+eaveH;
   if(ang!=null)r.ang=(+ang)*D2R;else{const b=(wall&&W(wall))||ws.reduce((a,w)=>wlen(w)>wlen(a)?w:a),d=wdir(b);r.ang=Math.atan2(d.y,d.x);const F=roofFrame(r);if((ridge==='long'&&F.W>F.L)||(ridge==='short'&&F.L>F.W))r.ang+=Math.PI/2}
   r.ang=Math.atan2(Math.sin(r.ang),Math.cos(r.ang));if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI;if(r.ang<=-Math.PI/2+1e-6)r.ang+=Math.PI;
-  roofFrame(r);M.roofs.push(r);return r.id},
- updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn}){const r=need(ROOF(id),'Fant ikke tak '+id);
+  roofFrame(r);M.roofs.push(r);
+  // et hus som ikke er rektangulært, får tak over boksen rundt veggene som før, med råd om å tegne fløyer
+  if(notRect(ws))cmdNote=(cmdNote?cmdNote+' ':'')+NOT_RECT;
+  return r.id},
+ updateRoof({id,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave}){const r=need(ROOF(id),'Fant ikke tak '+id);
+  if(turn&&(r.ridge||ridge))need(false,'Mønet på en fløy følger mønelinjen. Tegn mønelinjen på nytt for å dreie den.');
+  if(ridge!=null){need(typeof ridge==='object'&&ridge.a&&ridge.b,'Mønelinjen trenger punktene a og b ({x, y})');const a=ridgeIn(ridge.a,lvlOf(r)),b=ridgeIn(ridge.b,lvlOf(r));need(V.dist(a,b)>=100,'Mønelinjen er for kort (under 100 mm)');r.ridge={a,b}}
+  if(w!=null){need(r.ridge,'Fast bredde gjelder bare fløyer med mønelinje');if(w==='')delete r.w;else{need(isFinite(+w)&&+w>=300,'Bredden må være minst 300 mm');r.w=r1(+w)}}
+  if(eave){need(r.ridge,'Raftet gjelder bare fløyer med mønelinje');r.w=eaveW(r.ridge,eave)}
   if(kind){need(ROOF_KINDS[kind],'Ukjent taktype');r.kind=kind}if(pitch!=null)r.pitch=Math.max(0,Math.min(75,+pitch));if(thick!=null)r.thick=Math.max(20,+thick);
   if(over)for(const k of['eave','g1','g2'])if(over[k]!=null)r.over[k]=+over[k];if(mat&&ROOF_MATS[mat])r.mat=mat;if(hi!=null)r.hi=+hi?1:0;
   if(autoH!=null)r.autoH=!!autoH;if(eaveH!=null){r.eaveH=+eaveH;r.autoH=false}if(turn){r.ang+=Math.PI/2;if(r.ang>Math.PI/2+1e-6)r.ang-=Math.PI}roofFrame(r)},
@@ -295,7 +308,20 @@ const CMD={
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null)n.off=+u.off;if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){(ids||[id]).forEach(delElement)},
  setName({name}){M.name=String(name)},
- setType({key,name,t,c,ext,clad,cladW}){const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});if(clad!=null){need(CLAD[clad],'Ukjent kledning '+clad);ty.clad=clad}if(cladW!=null){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}if(name)ty.name=name;if(t!=null&&t!==''){need(+t>0,'Veggtykkelsen må være over 0');ty.t=+t}if(c)ty.c=c;if(ext!=null)ty.ext=!!ext},
+ // veggtype: ny nøkkel lager en ny type (krever navn), ellers endres den som finnes. skjerm (levegg) lukker aldri bygg eller rom, ext lukker bygg.
+ setType({key,name,t,c,ext,skjerm,clad,cladW}){need(typeof key==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(key),'Ugyldig nøkkel for veggtypen (bokstaver, tall, - og _)');const nu=!M.types[key];
+  if(nu)need(name!=null&&String(name).trim(),'En ny veggtype trenger et navn');
+  const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});
+  if(clad!=null){need(CLAD[clad],'Ukjent kledning '+clad);ty.clad=clad}if(cladW!=null&&cladW!==''){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}
+  if(name!=null){const n=String(name).trim();need(n,'Navnet på veggtypen kan ikke være tomt');need(n.length<=80,'Navnet er for langt (høyst 80 tegn)');ty.name=n}
+  if(t!=null&&t!==''){need(isFinite(+t)&&+t>0,'Veggtykkelsen må være over 0');need(+t<=2000,'Veggtykkelsen kan høyst være 2000 mm');ty.t=+t}
+  if(c){need(/^#[0-9a-f]{6}$/i.test(c),'Fargen må skrives som #rrggbb');ty.c=c.toLowerCase()}
+  if(skjerm!=null){if(skjerm){ty.skjerm=true;ty.ext=false}else delete ty.skjerm}
+  if(ext!=null){ty.ext=!!ext;if(ty.ext)delete ty.skjerm}},
+ // sletter en veggtype som ingen vegger bruker
+ deleteType({key}){need(M.types[key],'Ukjent veggtype '+key);const n=M.walls.filter(w=>w.type===key).length;
+  need(!n,`${M.types[key].name} brukes av ${n} ${n===1?'vegg':'vegger'}. Bytt type på dem først.`);need(Object.keys(M.types).length>1,'Den siste veggtypen kan ikke slettes');
+  delete M.types[key];if(!M.types[TS.wall.type])TS.wall.type=Object.keys(M.types).find(k=>M.types[k].ext)||Object.keys(M.types)[0]},
  setSheet({cut,...p}){const S=M.sheet;
   for(const k of['owner','addr','gnr','kommune','drawn','date','rev','nr','kote'])if(p[k]!=null)S[k]=String(p[k]).trim();
   if(S.kote!==''&&!isFinite(+S.kote.replace(',','.')))throw new Error('Kote for gulv må være et tall (meter over havet) eller tom');
@@ -328,7 +354,8 @@ const CMD={
   if(+copyWalls)for(const w of ext){const id=uid('v');map[w.id]=id;M.walls.push({id,a:{...w.a},b:{...w.b},type:w.type,height:w.height,base:0,lvl:l.id,...(w.clad?{clad:w.clad}:{})})}
   // et tak på etasjen under flyttes opp til den nye etasjen og følger de kopierte ytterveggene
   // innervegger taket var lagt på (for eksempel en innervegg fra et innvendig hjørne), kopieres ikke, så taket følger bare ytterveggene
-  const moved=[];for(const r of M.roofs.filter(r=>lvlOf(r)===top.id)){const ws=(r.walls||[]).filter(id=>W(id)&&T(W(id)).ext).map(id=>map[id]);if(ws.length<3||ws.some(x=>!x))continue;r.walls=ws;r.lvl=l.id;moved.push(r)}
+  // ender på en mønelinje som er festet til veggmidtpunkter, festes til de kopierte veggene (ellers fast punkt)
+  const moved=[];for(const r of M.roofs.filter(r=>lvlOf(r)===top.id)){if(r.ridge)try{roofFrame(r)}catch(e){}const ws=(r.walls||[]).filter(id=>W(id)&&T(W(id)).ext).map(id=>map[id]);if(ws.length<3||ws.some(x=>!x))continue;r.walls=ws;r.lvl=l.id;wingRemap(r,map);moved.push(r)}
   // piper som gikk opp gjennom taket, forlenges like mye som taket flyttes
   let piped=0;if(moved.length){const dz=l.z-top.z;for(const p of M.posts)if(p.kind==='pipe'&&lvlIdx(lvlOf(p))<=lvlIdx(top.id)&&lvlZ(p)+(+p.z1)>eave+1&&moved.some(r=>{try{return inPoly(p,roofOutline(roofFrame(r)))}catch(e){return false}})){p.z1=r1(+p.z1+dz);piped++}}
   if(moved.length)cmdNote=`Taket er flyttet opp til ${l.name}.`+(piped?` ${piped>1?'Pipene er':'Pipa er'} forlenget opp gjennom taket.`:'');else if(M.roofs.some(r=>lvlOf(r)===top.id))cmdNote=`Taket på ${top.name} ble stående. Flytt det eller slett det om det skal ligge over ${l.name}.`;
@@ -350,9 +377,11 @@ const CMD={
    for(const r of M.roofs.filter(r=>lvlOf(r)===id)){const old=(r.walls||[]).map(W),m=old.map(w=>w&&M.walls.find(v=>lvlOf(v)===lb.id&&same(w,v)));
     if(m.length&&m.every(Boolean)&&!m.some(v=>had.has(v.id))){const e0=M.levels[i].z+Math.max(...old.map(w=>w.height)),e1=lb.z+Math.max(...m.map(v=>v.height)),dz=r1(e0-e1);
      let o=null;try{o=roofOutline(roofFrame(r))}catch(e){}
+     const mp={};for(const w of M.walls)if(lvlOf(w)===id){const v=M.walls.find(v=>lvlOf(v)===lb.id&&same(w,v));if(v)mp[w.id]=v.id}wingRemap(r,mp);
      r.walls=m.map(v=>v.id);r.lvl=lb.id;down++;
      if(o&&dz>0)for(const p of M.posts)if(p.kind==='pipe'&&lvlIdx(lvlOf(p))<i&&lvlZ(p)+(+p.z1)>e0+1&&inPoly(p,o)){p.z1=r1(Math.max(+p.z1-dz,(+p.z0||0)+100));piped++}}}}
-  lost=M.roofs.filter(r=>lvlOf(r)===id).length;
+  // takene som slettes med etasjen, tas bort før veggene (ellers gir en fløy melding om bredden som er beholdt)
+  lost=M.roofs.filter(r=>lvlOf(r)===id).length;M.roofs=M.roofs.filter(r=>lvlOf(r)!==id);
   ws.forEach(delElement);
   for(const k of['posts','texts','rooms','furn','dims','slabs','roofs'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
   // påtegning og plassering på arket: planen for 1. etasje heter «plan», de andre «plan-<id>»
@@ -489,14 +518,14 @@ function postOk(q){for(const k of q.kind==='pipe'?['dia']:+q.round?['w']:['w','d
 function roofWallsFor(w){return foundWallsFor(w,'ring')}
 // tilbake til angresteg nr. n uten å legge det angrede i gjør om (Esc i et felt etter piltaster)
 function undoTo(n,f){if(txSnap||hist.length<=n)return false;M=hist[n];hist.length=n;if(f){fut.length=0;fut.push(...f)}lastOp=null;changed();return true}
-function undo(){if(act){cancelAct();syncPal();return}if(dragging()){if(txSnap)cancelTx();drag=null;typed='';changed(false);return}
+function undo(){if(act){cancelAct();syncPal();return}if(rdraw){ridgeDrop();return}if(dragging()){if(txSnap)cancelTx();drag=null;typed='';changed(false);return}
  if(dimSt){dimSt=null;draw();return}if(foundMovePick){foundMovePick=false;syncPal();draw();return}
  if(sheetOn&&(ANN.pts.length||ANN.mv)){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
  // en påtegning eller tegning som dras på arket, avbrytes (den flyttes ikke når musa slippes)
  if(sheetOn&&(annDrag||vDrag)){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
  if(!hist.length)return;const b=M;fut.push(clone(M));M=hist.pop();lastOp=null;showUndoLvl(b,'angret');changed()}
 // Gjør om midt i en veggkjede eller noe annet som tegnes, ville gitt en kjede som fortsetter fra feil sted: avslutt først
-function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
+function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
  const b=M;hist.push(clone(M));M=fut.pop();lastOp=null;showUndoLvl(b,'gjort om');changed()}
 // Angre og gjør om i en annen etasje enn den som vises: bytt til etasjen som ble endret, så du ser hva som skjedde
 function lvlIn(m,e){if(!e)return m.levels[0].id;if(e.lvl)return e.lvl;const w=id=>m.walls.find(x=>x.id===id);if(e.wall)return lvlIn(m,w(e.wall));if(e.walls&&e.walls.length)return lvlIn(m,w(e.walls[0]));return m.levels[0].id}

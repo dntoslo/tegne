@@ -2,7 +2,8 @@
 Krever: pip install playwright && python -m playwright install chromium, og (cd tests && npm install)."""
 import os
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INDEX='file://'+os.path.join(ROOT,'index.html')
+# ?eksempel: start med Slettningsbu som før (uten utkast starter programmet ellers blankt)
+INDEX='file://'+os.path.join(ROOT,'index.html')+'?eksempel'
 NM=os.path.join(ROOT,'tests','node_modules')
 THREE=os.path.join(NM,'three','build','three.min.js')
 PC=os.path.join(NM,'polygon-clipping','dist','polygon-clipping.umd.min.js')

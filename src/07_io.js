@@ -57,7 +57,7 @@ function fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.
  M.walls.forEach(w=>{add(w.a);add(w.b)});M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(add));M.posts.forEach(add);M.texts.forEach(add);M.dims.forEach(d=>{if(d.kind==='lin'){const g=linGeom(d);add(g.e1);add(g.e2)}});
  if(U&&U.on)for(let j=0;j<U.pts.length;j+=2)add({x:U.pts[j],y:U.pts[j+1]});
  if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
- const L=CW>500?90:0;view.s=Math.min((CW-L)/w,CH/h)*0.85;view.ox=(CW+L)/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
+ const L=CW>500?90:0,Rr=CW-L-PANEL_R>300?PANEL_R:0;view.s=Math.min((CW-L-Rr)/w,CH/h)*0.85;view.ox=(CW+L-Rr)/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;first3=true;build3D();draw()}
 
 /* ================= IFC4-eksport ================= */
 function ifcGuid(){const c='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$',b=crypto.getRandomValues(new Uint8Array(16));let n=0n;for(const x of b)n=(n<<8n)|BigInt(x);let s='';for(let i=0;i<22;i++){s=c[Number(n%64n)]+s;n/=64n}return s}
@@ -79,6 +79,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  const extrude=(prof,h)=>E(`IFCEXTRUDEDAREASOLID(${prof},${E(`IFCAXIS2PLACEMENT3D(${O0},$,$)`)},${Z},${f(h)})`);
  const rectProf=(px,py,w,d)=>E(`IFCRECTANGLEPROFILEDEF(.AREA.,$,${E(`IFCAXIS2PLACEMENT2D(${pt(px,py)},$)`)},${f(w)},${f(d)})`);
  const polyProf=P=>{const ps=P.map(([a,b])=>pt(a,b));return E(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${E(`IFCPOLYLINE((${ps.join(',')},${ps[0]}))`)})`)};
+ // lukket skall av plane flater (ringer med [x,y,z], første ring er ytterkanten)
+ const brep=fs=>{const loop=r=>{const q=r.filter((p,i)=>{const n=r[(i+1)%r.length];return Math.hypot(n[0]-p[0],n[1]-p[1],n[2]-p[2])>0.01});return q.length>=3?E(`IFCPOLYLOOP((${q.map(p=>pt(p[0],p[1],p[2])).join(',')}))`):null};
+  const faces=fs.map(f=>{const b=f.rings.map((r,i)=>{const l=loop(r);return l?E(`${i?'IFCFACEBOUND':'IFCFACEOUTERBOUND'}(${l},.T.)`):null});return b[0]?E(`IFCFACE((${b.filter(Boolean).join(',')}))`):null}).filter(Boolean);
+  return E(`IFCPRODUCTDEFINITIONSHAPE($,$,(${E(`IFCSHAPEREPRESENTATION(${body},'Body','Brep',(${E(`IFCFACETEDBREP(${E(`IFCCLOSEDSHELL((${faces.join(',')}))`)})`)}))`)}))`)};
  const place=(rel,o,ax,ref)=>E(`IFCLOCALPLACEMENT(${rel},${E(`IFCAXIS2PLACEMENT3D(${o},${ax},${ref})`)})`);
  const pset=(els,name,props)=>{const ps=E(`IFCPROPERTYSET(${G()},$,${ifcStr(name)},$,(${props.map(([k,v])=>E(`IFCPROPERTYSINGLEVALUE(${ifcStr(k)},$,${v},$)`)).join(',')}))`);E(`IFCRELDEFINESBYPROPERTIES(${G()},$,$,$,(${els.join(',')}),${ps})`)};
  const B=v=>`IFCBOOLEAN(${v?'.T.':'.F.'})`,LB=s=>`IFCLABEL(${ifcStr(s)})`,IN=n=>`IFCINTEGER(${Math.round(n)})`;
@@ -99,11 +103,13 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
     pset([el],'DNT_Vindu',[['Hengsling',LB(WIN_OPS[wn.op]+(wn.op==='side'&&n===1?(o.hand==='R'?', høyre':', venstre'):''))],['AntallFag',IN(n)],['SprosserLoddrett',IN(wn.mx||0)],['SprosserVannrett',IN(wn.my||0)],['Ramme',`IFCPOSITIVELENGTHMEASURE(${f(wn.frame||60)})`]])}
    E(`IFCRELFILLSELEMENT(${G()},$,$,$,${op},${el})`);SO(w).c.push(el)}}
  // taket regnes i høyde over 1. etasje: plasseres i sin etasje med etasjehøyden trukket fra
- for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0),RS=SO(r),rz=-RS.z;
-  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${place(RS.pl,pt(P0.x,P0.y,rz),ax,rf)},${shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2))},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);RS.c.push(roof);
+ for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),ax=dir(F.u.x,F.u.y,0),rf=dir(F.v.x,F.v.y,0),P0=P2(F,-F.g1,0),RS=SO(r),rz=-RS.z,cg=roofCutOf(r);
+  // en fløy som er skåret mot andre fløyer, får flatene som IfcFacetedBrep (samme flater som i 3D). Ellers ekstrudering som før.
+  const rpl=cg?place(RS.pl,pt(0,0,rz),Z,X):place(RS.pl,pt(P0.x,P0.y,rz),ax,rf),rsh=cg?brep(roofFaces3(cg)):shape(extrude(polyProf(S.sec),F.L+F.g1+F.g2));
+  const roof=E(`IFCROOF(${G()},$,${ifcStr(ROOF_KINDS[r.kind]+(r.kind==='flat'?'':' '+r.pitch+'°'))},$,$,${rpl},${rsh},$,${r.kind==='gable'?'.GABLE_ROOF.':r.kind==='shed'?'.SHED_ROOF.':'.FLAT_ROOF.'})`);RS.c.push(roof);
   pset([roof],'Pset_RoofCommon',[['IsExternal',B(true)],['Reference',`IFCIDENTIFIER(${ifcStr(ROOF_MATS[r.mat]?.name||'Tak')})`]]);
   const gables=[];
-  if(S.gable)for(const end of[false,true]){const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(RS.pl,pt(Pg.x,Pg.y,rz),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
+  if(S.gable)for(const end of[false,true]){if(cg&&!freeEnds(r,F)[end?1:0])continue;const tw=roofWallT(r,F,end?'end':'start'),Pg=P2(F,end?F.L-tw:0,0);gables.push(E(`IFCWALL(${G()},$,'Gavltrekant',$,$,${place(RS.pl,pt(Pg.x,Pg.y,rz),ax,rf)},${shape(extrude(polyProf(S.gable),tw))},$,.STANDARD.)`))}
   if(S.high){const tw=roofWallT(r,F,'high'),Ph=P2(F,0,F.W);gables.push(E(`IFCWALL(${G()},$,'Overvegg pulttak',$,$,${place(RS.pl,pt(Ph.x,Ph.y,rz),dir(-F.v.x,-F.v.y,0),dir(F.u.x,F.u.y,0))},${shape(extrude(polyProf(S.high),tw))},$,.STANDARD.)`))}
   if(gables.length){RS.c.push(...gables);pset(gables,'Pset_WallCommon',[['IsExternal',B(true)]])}}
  for(const p of M.posts){const h=p.z1-p.z0;if(h<1)continue;const a=p.ang*D2R,pl=place(SO(p).pl,pt(p.x,p.y,p.z0),Z,dir(Math.cos(a),Math.sin(a),0));
@@ -176,5 +182,6 @@ window.DNTTegn={run:(c,a)=>{apiTouch++;return run(c,a)},commands:Object.keys(CMD
 
 /* ================= Oppstart ================= */
 {let loaded=false;try{const d=localStorage.getItem(DRAFT_KEY);if(d){const m=JSON.parse(d);if(m&&m.walls){M=migrate(m);loaded=true}}}catch(e){}
- if(!loaded&&EXAMPLE)M=migrate(clone(EXAMPLE));
+ // uten utkast starter programmet med et blankt prosjekt (avtalt med JLo 8. desember 2026). ?eksempel i adressen åpner Slettningsbu (testene).
+ if(!loaded&&EXAMPLE&&/[?&]eksempel(?![\w])/.test(location.search))M=migrate(clone(EXAMPLE));
  syncRooms();setTool('select');init3D();new ResizeObserver(resize).observe(cv);resize();changed(false);setTimeout(fit,40)}

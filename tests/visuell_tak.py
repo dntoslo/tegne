@@ -22,7 +22,7 @@ async def main():
         await run('addRoof',{'wall':first[0],'kind':'gable','pitch':30})
         r2=await run('addRoof',{'wall':first[1],'kind':'shed','pitch':10,'hi':0})
         await run('addRoof',{'wall':first[2],'kind':'flat','thick':300})
-        await pg.add_style_tag(content='main{grid-template-columns:minmax(0,1fr) 1000px !important} #v3{height:420px !important}')
+        await pg.add_style_tag(content='aside{width:1000px !important} #v3c{height:420px !important}')
         await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(300)
         for v in ['S','E','3d']:
             await pg.evaluate(f'DNTTegn.view("{v}")'); await pg.wait_for_timeout(250)
