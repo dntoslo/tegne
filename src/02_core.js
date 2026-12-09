@@ -485,7 +485,7 @@ const CMD={
   if(p.pattern!=null){need(['full','corner','off'].includes(p.pattern),'Mønster må være full, corner eller off');S.pattern=p.pattern}
   if(p.scale!=null){need(SHEET_SCALES.includes(+p.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));S.scale=+p.scale}
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
-  // inventar i snitt og fasader (9. desember 2026): av som standard, og lagres bare når det er slått på
+  // inventar på fasadene (9. desember 2026, snittet viser aldri møbler): av som standard, og lagres bare når det er slått på
   if(p.furnSec!=null){if(flag(p.furnSec,0))S.furnSec=1;else delete S.furnSec}
   // Visningene på arket: vp = {visning: {scale, x, y, s}}. x/y = øvre venstre hjørne i mm på ark nr. s (fra 0). null fjerner.
   if(p.vp===null)S.vp={};

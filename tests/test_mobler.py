@@ -1,5 +1,5 @@
 """Møbler (9. desember 2026): eget møbel (rektangel, rund eller oval, fri form) med navn og farge, navn i planen og på arket,
-høyde over gulvet (z) i 3D, snitt, fasader og IFC, inntil vegg i API-et (wall, inntil, offset, side), grep på hjørnene
+høyde over gulvet (z) i 3D, fasader og IFC (snittet viser aldri møbler), inntil vegg i API-et (wall, inntil, offset, side), grep på hjørnene
 (fri form og rektangel), tekstvinduet ved dobbeltklikk, verktøyet (I) med galleriet, Tab og eldre filer.
 Kjør fra repo-roten: python tests/test_mobler.py"""
 import asyncio, json, os, re, sys
@@ -190,7 +190,7 @@ async def main():
         zr = zs(rund)
         chk(zr and near(max(zr), 750, 0.2), '3D: rundt møbel', max(zr) if zr else None)
 
-        # --- arket: navn i planen, snitt og fasader ---
+        # --- arket: navn i planen og på fasadene, ingen møbler i snittet ---
         sv = (await ev('DNTTegn.sheets()'))[0]['svg']
         chk('Arbeidsbord' in sv and 'Hjørnesofa' in sv and 'Benk' in sv, 'navnene på egne møbler står på arket')
         chk('Klesskap' not in sv and 'Vedkasse' not in sv, 'bibliotekets møbler uten label har ikke navn på arket')
@@ -199,10 +199,10 @@ async def main():
         chk('Arbeidsbord' in dxf, 'navnet kommer med i DXF')
         sec0 = await ev('DNTTegn._section()'); fac0 = await ev('DNTTegn._facade({x:0,y:-1})')
         await R('setSheet', {'furnSec': 1})
-        chk((await ev('DNTTegn.model()'))['sheet'].get('furnSec') == 1, 'setSheet furnSec slår inventar i snitt og fasader på')
+        chk((await ev('DNTTegn.model()'))['sheet'].get('furnSec') == 1, 'setSheet furnSec slår inventar på fasadene på')
         sec1 = await ev('DNTTegn._section()'); fac1 = await ev('DNTTegn._facade({x:0,y:-1})')
-        chk(len(sec1) > len(sec0), 'snittet viser møblene når det er slått på', (len(sec0), len(sec1)))
-        chk(any(l[2] == 'TYNN' for l in sec1) and not any(l[2] == 'TYNN' for l in sec0 if False), 'møblene i snittet er tynne streker')
+        # snittet viser aldri møbler (JLo 9. desember 2026): likt med og uten furnSec, og ingen møbellag
+        chk(sec1 == sec0, 'snittet er likt med inventar slått på (ingen møbler i snittet)', (len(sec0), len(sec1)))
         chk(len(fac1) > len(fac0), 'fasaden mot sør viser benken utenfor sørveggen', (len(fac0), len(fac1)))
         await R('updateFurn', {'id': hylle, 'z': 0})  # (hylla på 1200 rakk over veggene, 2400)
         await R('updateFurn', {'id': ute_b, 'z': 500})

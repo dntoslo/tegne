@@ -195,7 +195,7 @@ Trykk **B** (Dekke). Planen blir gråtonet, og dekkene i etasjen tegnes med bjel
 - **Kant:** dekket legges **innenfor ytterveggene** i alle etasjer (gulvbjelkelag i 1. etasje, etasjeskiller i etasjene over). I 2. etasje og over går da ytterveggene i etasjen under opp til overkant av dekket, og innerveggene stopper under det. Velger du **Oppå veggene under** i panelet, ligger dekket under ytterveggene i etasjen over, og alle veggene i etasjen under stopper under dekket. Bytter du kant, følger ytterveggene under med, og du får en melding. Sletter du dekket, går ytterveggene under ned til underkant igjen. En yttervegg som bare delvis står langs kanten (mot en bod eller inne i et L), går også opp til overkant, men den delen som ligger inne under dekket, stopper under det. Tegninger fra før 8. desember 2026 åpnes uendret. Der ligger etasjeskilleren som regel oppå veggene. Har en eldre tegning kant innenfor, står ytterveggene under dekket, og panelet sier fra. Bytt da til «Oppå veggene under» og tilbake for å føre dem opp. Har etasjen under et tak som blir stående ved «Ny etasje», står ytterveggene under taket i ro.
 - **Bjelkelag (tre):** bjelkehøyde, bjelkebredde, senteravstand (c/c), bjelkeretning og gulvplate. Bjelkene legges over korteste spenn hvis du ikke oppgir retning. **Betongdekke** har bare tykkelse.
 - **Overkant** er fra gulvet i etasjen (normalt 0), og tykkelsen går nedover.
-- I **snittet** vises bjelkene skåret der snittet går på tvers av dem. Går snittet langs bjelkene, vises bjelkesonen som et lyst felt. Når 1. etasje har eget dekke, tegnes det i stedet for gulvstreken.
+- I **snittet** vises bjelkelaget som ett lyst felt i hele tykkelsen (uten hver bjelke), og betongdekket som et grått felt. Når 1. etasje har eget dekke, tegnes det i stedet for gulvstreken.
 - Klikk på et dekke for å endre det, eller velg det i lista. **M** flytter, Delete sletter. Esc fjerner markeringen. **V** går tilbake til planen. I IFC blir dekker IfcSlab (FLOOR).
 - **Hjørner og kanter:** et valgt dekke får en firkant i hvert hjørne og et lite punkt midt på hver kant.
   - **Dra et hjørne** for å flytte det. Klikk et hjørne for å velge det (det fylles rødt), og trykk **Delete** for å ta det bort. Dekket må ha minst tre hjørner. Esc slipper hjørnet. Rett etter at et hjørne er tatt bort, gir Delete bare en melding, så du ikke sletter hele dekket ved et uhell. Trykk Delete en gang til for å slette dekket.
@@ -257,7 +257,7 @@ Gi møbelet navn og farge (fargen brukes i 3D) i panelet. Tab på et valgt eget 
 
 **Navn i planen.** Et eget møbel viser navnet midt i møbelet, i planen og på tegningsarket. For andre møbler slår du det på med «Vis navnet i planen og på arket» i panelet. Står det ikke noe navn, brukes typenavnet. Navnet følger møbelet når det flyttes eller dreies, og står aldri opp ned. Knappene «Vis navn på alle møbler» og «Skjul navn på alle møbler» i panelet for Inventar gjør det samme for alle møblene på én gang (ett angresteg).
 
-**Høyde over gulvet.** Feltet «Høyde over gulvet» løfter møbelet, for eksempel et overskap eller en hylle på veggen. Det vises i 3D og i IFC, og i snitt og fasader når «Inventar» er krysset av i panelet for tegningsarket (standard av).
+**Høyde over gulvet.** Feltet «Høyde over gulvet» løfter møbelet, for eksempel et overskap eller en hylle på veggen. Det vises i 3D og i IFC, og på fasadene når «Vis møbler på fasadene» er krysset av i panelet for tegningsarket (standard av). Snittet viser aldri møbler.
 
 **Endre et møbel.** Dobbeltklikk på møbelet (i Velg og i Inventar) åpner et vindu med navn, bredde, dybde, høyde, høyde over gulvet, dreining og farge. Står møbelet med baksiden inntil en vegg, blir baksiden stående der når dybden endres. Et valgt rektangel og en valgt fri form har grep på hjørnene og midt på kantene:
 - Dra et hjørne på et rektangel: bredden og dybden endres, og det motsatte hjørnet står i ro.
@@ -272,7 +272,7 @@ Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.
 
 ## Kledning og tekking
 
-Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øverst til høyre. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.
+Kledningen vises som mønster på fasadene og i fasadevisningene øverst til høyre, men ikke i snittet. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.
 
 - **Egne veggtyper:** se avsnittet [Egne veggtyper](#egne-veggtyper). Kledningen er en del av veggtypen.
 - **Kledning** velges på veggtypen (**Rediger veggtyper** ved veggtypen, eller **Prosjekt → Veggtyper**): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.
@@ -294,6 +294,7 @@ Klikk **Tegningsark** øverst, eller trykk **A**. Programmet lager plan, snitt A
 - automatiske målkjeder rundt bygget i planen
 - romnavn og areal, snittmarkering og nordpil
 - koter for gulv, gesims, møne og terreng
+- et enkelt snitt: vegger, tak, dekker, fundament og trapper skåret, og det som ligger bak snittet som streker. Møbler, kledningsmønster og hver bjelke i bjelkelaget tegnes ikke i snittet. Høydemål (fri høyde, gesims og møne) legger du på selv med Mål (T) på arket ved behov.
 - et kompakt tegningshode (120 × 46 mm) med DNT Oslo og Omegn-logo
 
 I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, kommune, tegnet av, dato, tegningsnummer og revisjon). Der velger du også arkformat (A3, A2, A1), standard målestokk, kote for gulv og hvor snittet skal gå. Får ikke tegningene plass på ett ark, fordeles de på flere.

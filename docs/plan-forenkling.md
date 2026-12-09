@@ -225,15 +225,15 @@ Usikkert: DiBKs gjeldende nettside for § 5-4 kunne ikke leses. Det er ikke bekr
 | Takvinkel | Ja, når snittet går på tvers av mønet | Kommunene | Behold |
 | Kote for gulv, gesims og møne | Ja, som kotemerker | Kommunene | Behold |
 | Snittmarkering i planen | Ja | Kommunene | Behold |
-| **Fri høyde i hver etasje, målsatt** | **Nei** | **Kommunene**, og DiBK: hovedmål på snitt | **Legg til** (loddrett målkjede, ca. 15 til 25 linjer) |
-| **Gesims- og mønehøyde målsatt fra terreng** | **Nei**, bare kotemerker | **Kommunene** | **Legg til** i samme målkjede, først fra bakkelinja |
+| **Fri høyde i hver etasje, målsatt** | **Nei** | **Kommunene**, og DiBK: hovedmål på snitt | Ikke automatisk (JLo 9. desember 2026): legges på manuelt med Mål på arket ved behov |
+| **Gesims- og mønehøyde målsatt fra terreng** | **Nei**, bare kotemerker | **Kommunene** | Ikke automatisk, som over |
 | Eksisterende og nytt terreng | Nei, bare én flat bakkelinje | Kommunene | Legg til sammen med terreng-punktet i «Neste steg». Ikke med i trinn E |
 | Pipehøyde over tak | Nei | Noen kommuner | Valgfritt |
 | Åpninger bak snittet | Ja, som streker | Ingen, men gir riktig bilde | Behold (felles med fasadene) |
-| Bjelkelag med hver bjelke | Ja (`joistSection`) | Ingen | Forenkle: ett felt i riktig tykkelse |
+| Bjelkelag med hver bjelke | Nei, gjort 9. desember 2026: ett felt i riktig tykkelse (`joistSection` er tatt bort) | Ingen | Gjort |
 | Trapp | Ja, fylt med lys farge | Ingen | Behold som i dag, ikke utvid (rekkverk, svingt trapp) |
-| Kledningsmønster | Ja | Ingen | Slå av i snittet, behold i fasadene |
-| Møbler (`furnSec`) | Av som standard, kan slås på i panelet | Ingen | Valget kan fjernes helt (gir kjent feil med 32-kant). Spør JLo |
+| Kledningsmønster | Nei, gjort 9. desember 2026 | Ingen | Gjort: av i snittet, beholdt i fasadene |
+| Møbler (`furnSec`) | Nei, gjort 9. desember 2026: aldri i snittet. `furnSec` gjelder bare fasadene | Ingen | Gjort |
 | Rom og romskiller | Nei | Ingen | Ikke legg til |
 | Terrenglinje stoppet i kjeller (`terrainCut`) | Ja | Kommunene, delvis | Behold, men ikke utvid. Bygg på en terrengmodell senere |
 | Fløyer og valm | Arver skjæringen fra taket | Kommunene, takformen | Ingen egen snittretting (kjent feil T2 er kosmetisk) |
@@ -243,6 +243,23 @@ Usikkert: «Gesims» regnes i dag som `F.H + r.thick / cos(takvinkel)` (src/08_s
 Høydemål fra «gjennomsnittlig planert terreng» forutsetter terreng-punktet i «Neste steg». Til det er laget, kan målene bare gå fra bakkelinja (`M.site.ground`).
 
 Den rene snittkoden er bare ca. 60 til 75 linjer. Det som gjør snittet komplisert, er at det arver all geometrien fra tak, trapp, dekke og fundament. Snittet blir enklere ved at disse ikke utvides, ikke ved å skrive om snittkoden.
+
+### JLos avgjørelse og hva som er gjort (9. desember 2026)
+
+JLo: «Mål i henhold til forskrift kan legges på manuelt dersom det er behov. Ta bort møbler og andre detaljer fra snittene som eventuelt kompliserer programmeringen.»
+
+Derfor lages ingen automatiske høydemål i snittet. Høydemål legges på arket med Mål (T) når kommunen ber om dem. Gjort i `src/08_sheet.js`:
+
+- **Møbler** vises aldri i snittet. `viewSection` kaller `sceneFaces` uten `furn`, og den hvite møbelflaten i snittet er tatt bort. `furnSec` blir i modellen (eldre filer) og gjelder nå bare fasadene. Panelet heter «Vis møbler på fasadene». Kjent feil om 32-kant i snitt er dermed løst for snittet.
+- **Kledningsmønster** tegnes ikke i snittet (`sceneFaces` uten `pattern`), bare på fasadene.
+- **Bjelkelag** er ett lyst felt (#e8dcc4) i hele tykkelsen, og betongdekket et grått felt som før. `joistSection` (ca. 12 linjer) er tatt bort. `joistLines` og `joistDir` brukes fortsatt i planen, panelet og API-et.
+- Test i `tests/test_snitt_enkelt.py`, og testkroken `DNTTegn._sectionPolys()` (de fylte flatene i snittet). `tests/test_mobler.py` sjekker at snittet er likt med og uten `furnSec`.
+- `tests/ref/tak_regresjon.json` har ny hash for arket og DXF i tre modeller (overlapp, to etasjer, rotert). Kontrollert mot koden før endringen: plan, fasadene og plasseringen på arket er like, og forskjellen i snittet er bare kledningsmønsteret (44 og 1 strek) og gulvstreken i bjelkelaget.
+
+Annet som bare finnes for snittet, er sett gjennom. Det er lite igjen: gulvstreken i den nederste etasjen uten eget dekke, glasstreken i åpninger som snittet går gjennom, `terrainCut` og fyllfargene. Alt står, siden det er lite og gir riktig bilde. Forslag til senere, ikke gjort (felles med fasadene, så det krever et eget valg i `sceneFaces`, og gevinsten er liten):
+
+- Åpningssymboler (stiplede streker), sprosser og dørfyllinger i vinduer og dører bak snittet kan droppes i snittet og bare vises på fasadene.
+- Trinn og vanger i trappen kommer fra `stairParts`, som også 3D og IFC bruker. Snittet kunne vist trappen som ett skrått felt, men det gir ingen forenkling i koden.
 
 ## 6. Punkt 4: støttematrise
 
@@ -261,7 +278,7 @@ J = ja, D = delvis, N = nei, i.a. = ikke aktuelt (elementet har ingen slik visni
 | Utsparing | J | J | i.a. | J | J | J | J | J | J | Behold |
 | Trapp | J | J | J | J | J | J | J | J | D | Rett trapp og repos er nok. Frys bratt, stige, ute og TEK17-kontrollen til tallene er kontrollert |
 | Stolpe og pipe | J | J | J | J | J | J | J | N | D | Behold. Ikke eget MCP-verktøy |
-| Møbel | J | J | D | D | J | J | J | J | J | Frys. Vurder å ta bort møbler i snitt og fasader |
+| Møbel | J | J | D | D | J | J | J | J | J | Frys. Møblene er tatt bort i snittet (JLo 9. desember 2026), `furnSec` gjelder bare fasadene |
 | Rom | J | N | N | N | J | J | J | J | D | Behold |
 | Romskille | J | N | N | N | J | N | J | J | D | Behold. Vurder å fjerne at enden følger veggene (punkt 2) (2) |
 | Tekst, mål, påtegning | J | N | D | D | J | N | J | N | J | Behold. Frys interaksjonen på arket |
@@ -337,7 +354,7 @@ Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DN
 | B | Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
 | C | Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
 | D | Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
-| E | Snitt: høydemål (fri høyde, gesims og møne fra bakkelinja), mønster av, bjelkelag som ett felt | 1 økt | Lav |
+| E | **Gjort 9. desember 2026** (uten høydemål, JLos avgjørelse): møbler og mønster av i snittet, bjelkelag som ett felt. Se avsnitt 5 | 1 økt | Lav |
 | I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
 | G | Valgfritt: bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning | 2 til 3 økter | Høy |
 | H | Senere: punkt 2 (lagrede sammenhenger) | Egen plan | Høy |
@@ -359,9 +376,9 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 
 1. Skal **three.js** også bakes inn (index.html blir ca. 1,4 MB), eller bare polygon-clipping?
 2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er?
-3. Møbler i snitt og fasader er **av som standard**. Er det greit at valget fjernes helt?
-4. Er det greit at **bjelkelaget** vises som ett felt i snittet, uten hver bjelke?
-5. Er det greit at **høydemålene i snittet** først går fra bakkelinja vi har i dag? Gjennomsnittlig planert terreng, som kommunene ber om, krever terreng-punktet i «Neste steg» og kommer først da.
+3. Møbler i snitt og fasader er **av som standard**. Er det greit at valget fjernes helt? **Avgjort 9. desember 2026:** aldri møbler i snittet, valget gjelder bare fasadene.
+4. Er det greit at **bjelkelaget** vises som ett felt i snittet, uten hver bjelke? **Avgjort og gjort 9. desember 2026.**
+5. Er det greit at **høydemålene i snittet** først går fra bakkelinja vi har i dag? Gjennomsnittlig planert terreng, som kommunene ber om, krever terreng-punktet i «Neste steg» og kommer først da. **Avgjort 9. desember 2026:** ingen automatiske høydemål, de legges på manuelt ved behov.
 6. Kan **TEK17-kontrollen av trapper** og typene bratt, stige og ute fryses (ingen utvidelser, kritiske feil rettes) til tallene er kontrollert?
 7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)?
 8. Skal `docs/arbeidsko.md` slås sammen med den nye historikkfilen?

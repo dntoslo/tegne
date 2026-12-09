@@ -43,9 +43,10 @@ function bldExtents(ax,lv){const inL=e=>!lv||lvlOf(e)===lv,ws=M.walls.filter(w=>
 
 /* ---------- Modellen som flater i 3D (for fasader og snitt) ---------- */
 // look: retningen man ser i (plan). Runde stolper og piper tegnes som bokser vendt mot betrakteren.
+// opt.pattern og opt.furn brukes bare av fasadene: snittet tegnes uten kledningsmønster og møbler (JLo 9. desember 2026).
 function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],rt={x:look.y,y:-look.x};
  // fundament: prismer med hull. I fasadene vises bare det som er over terreng.
- // dekker er også prismer: betong (slabC) skraveres i snittet, bjelkelag (slabB) tegnes med bjelkene
+ // dekker er også prismer: betong (slabC) og bjelkelag (slabB) fylles i snittet, hver med sin farge
  const prisms=[...M.found.flatMap(f=>foundSolids(f).map(s=>[f,s,'found'])),...M.slabs.flatMap(sl=>slabSolids(sl).map(s=>[sl,s,sl.kind==='betong'?'slabC':'slabB']))];
  for(const[f,s,grp]of prisms){const z0=opt.above&&grp==='found'?Math.max(s.z0,M.site.ground):s.z0,z1=s.z1;if(z1-z0<1)continue;const o={id:f.id,grp,solid:true},rs=[s.outer,...s.holes];
   faces.push({rings:rs.map(r=>r.map(p=>P3(p,z0))),...o},{rings:rs.map(r=>r.map(p=>P3(p,z1))),...o});
@@ -81,7 +82,7 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
  // trapper: hver del (løp, repos, plattform, vanger, trinn) er profilen (s langs delen, z opp) trukket ut over bredden
  for(const st of M.stairs){const S=stairParts(st);if(!S)continue;for(const q of S.parts)prism(q.prof.map(([u,z])=>[u,z]),q.u1,q.u0,(v,[u,z])=>P3(V.add(V.add(q.o,V.mul(q.d,u)),V.mul(q.nn,v)),q.z+z),{id:st.id,grp:'stair',solid:true})}
- // møbler (bare når det er slått på, setSheet furnSec): bokser og omriss fra høyden over gulvet, tynne streker
+ // møbler (bare fasadene, når det er slått på med setSheet furnSec): bokser og omriss fra høyden over gulvet, tynne streker
  if(opt.furn)for(const f of M.furn){const L=FURN[f.type];if(!L)continue;const tf=furnTf(f),z=lvlZ(f)+(+f.z||0),o={id:f.id,grp:'furn',solid:true,ly:'TYNN'};
   const P=(zz,[x,y])=>{const g=tf([x,y]);return P3(g,zz)};
   if(f.type==='egen'){const loc=furnLocal(f);prism(loc,z,z+f.h,(zz,q)=>P(zz,q),o);continue}
@@ -305,27 +306,12 @@ function aboveGround(segs){if(!M.levels.some(l=>l.z<-0.5))return segs;const g=+M
 function viewFacade(e,k){const look=V.mul(e,-1),segs=aboveGround(hlr(sceneFaces(look,{above:true,pattern:patternMode(),furn:!!M.sheet.furnSec}),look,null));if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800,M.levels.some(l=>l.z<-0.5));roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
-// Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
-// Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
-function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
- for(const s of M.slabs){if(s.kind!=='bjelkelag')continue;const S=slabSolids(s);if(!S.length)continue;
-  // hvor snittlinjen går gjennom dekket (langs t, i snittets X), også kantene i utsparingene (partall/oddetall)
-  const ts=[];for(const o of S.flatMap(x=>[x.outer,...x.holes]))for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length],I=inter(c.C,c.t,a,V.sub(b,a));if(!I)continue;const u=V.dot(V.sub(I,a),V.sub(b,a))/Math.max(1,V.dot(V.sub(b,a),V.sub(b,a)));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
-  ts.sort((a,b)=>a-b);if(ts.length<2)continue;const z1=slabTop(s),zf=z1-(+s.floor||0),zj=zf-s.jh,X=sv=>V.dot(V.add(c.C,V.mul(c.t,sv)),rt);
-  for(let i=0;i+1<ts.length;i+=2){const xa=X(ts[i]),xb=X(ts[i+1]);D.line([Math.min(xa,xb),zf],[Math.max(xa,xb),zf],LW.thin,'KONTUR');
-   const jd=joistDir(s),jn=V.perp(jd),dn=V.dot(c.t,jn);
-   if(Math.abs(dn)<0.3){D.poly([[[Math.min(xa,xb),zj],[Math.max(xa,xb),zj],[Math.max(xa,xb),zf],[Math.min(xa,xb),zf]]],{fill:'#e8dcc4',w:LW.thin,ly:'KONTUR'});continue}
-   const hw=s.jb/2/Math.abs(dn);
-   for(const[a]of joistLines(s)){const sv=(V.dot(a,jn)-V.dot(c.C,jn))/dn;if(sv<ts[i]-1||sv>ts[i+1]+1)continue;const xm=X(sv);
-    D.poly([[[xm-hw,zj],[xm+hw,zj],[xm+hw,zf],[xm-hw,zf]]],{fill:POCHE,w:LW.thin,ly:'KONTUR'})}}}}
-function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode(),furn:!!M.sheet.furnSec}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
- for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
+function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
+ for(const s of segs)D.line(s.a,s.b,s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  // gulvstrek i den nederste etasjen (±0, eller kjellergulvet) bare når den ikke har eget dekke
  const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});const z0=LVL(L0()).z;D.line([x0,z0],[x1,z0],LW.cut,'KONTUR')}
- // møbler som snittet går gjennom: hvit flate med tynn kant
- if(cs.groups.furn?.length)D.poly(cs.groups.furn,{fill:'#ffffff',w:LW.thin,ly:'INVENTAR'});
- for(const g of['found','slabC','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
- if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
+ // betong (fundament, betongdekke) mørk grå, bjelkelag og trapp lyst treverk: bjelkelaget er ett felt i riktig tykkelse
+ for(const g of['found','slabC','slabB','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'||g==='slabB'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
  terrain(D,b.x0-600,b.x1+600,terrainCut(c));koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
@@ -736,7 +722,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="lay"><input type="checkbox" id="sAuto"${S.autoDims?' checked':''}><label for="sAuto">Automatiske mål rundt bygget</label></div>
  <div class="lay"><input type="checkbox" id="sUser"${S.userDims?' checked':''}><label for="sUser">Ta med mål tegnet i planen</label></div>
  <h3>Inventar</h3>
- <div class="lay"><input type="checkbox" id="sFurn"${S.furnSec?' checked':''}><label for="sFurn">Vis møbler i snitt og fasader</label></div>
+ <div class="lay"><input type="checkbox" id="sFurn"${S.furnSec?' checked':''}><label for="sFurn">Vis møbler på fasadene</label></div>
  <div class="btns"><button data-a="pdf">Eksporter PDF …</button><button data-a="dxf">Eksporter DXF …</button><button data-a="back">Tilbake til planen</button></div>
  <p class="muted">Tegningene lages fra modellen og oppdateres når du endrer den. DXF-en er i mm på papiret (1:${S.scale}), med lag for kontur, mål, tekst og skravur.</p></div>`;
  P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();annMode(b.dataset.m)});
@@ -854,6 +840,8 @@ window.DNTTegn._hoverSplit=()=>hover&&hover.splitId||null;
 window.DNTTegn._facade=e=>(viewFacade(e,100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
 // (testene) strekene i snitt A-A, som _facade
 window.DNTTegn._section=()=>(viewSection(100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
+// (testene) de fylte flatene i snitt A-A: farge, lag og ringene
+window.DNTTegn._sectionPolys=()=>(viewSection(100)||[]).filter(i=>i.t==='p').map(i=>({fill:i.fill||null,ly:i.ly,rings:i.rings}));
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
