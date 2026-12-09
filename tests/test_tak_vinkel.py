@@ -15,7 +15,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**launch_args()); pg=await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a]); Mo=lambda: pg.evaluate('DNTTegn.model()')
@@ -25,9 +25,9 @@ async def main():
         toast=lambda: pg.evaluate("(document.querySelector('#toast')||{}).textContent||''")
         key=pg.keyboard.press
         async def clk(x,y,n=1):
-            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],click_count=n); await pg.wait_for_timeout(80)
+            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],click_count=n); await neste_bilde(pg)
         async def mv(x,y):
-            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.wait_for_timeout(40)
+            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await neste_bilde(pg)
         async def fresh():
             await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})"); await pg.evaluate("DNTTegn.level(DNTTegn.levels()[0].id)")
             await key('Escape'); await key('v'); await key(' ')
@@ -44,7 +44,7 @@ async def main():
         def lines(info,t): return [l for l in info['lines'] if l['t']==t]
         def near(a,b,tol=1.5): return abs(a-b)<=tol
         async def fit():
-            await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(100)
+            await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         def pt_in(p,poly):
             x,y=p; c=False
             for i in range(len(poly)):
@@ -173,7 +173,7 @@ async def main():
         on=await pg.evaluate("document.querySelector('#tools [data-k=\"roof:ridge\"]').classList.contains('on')")
         ok(on and 'mønelinje' in (await toast()), f'S to ganger i takverktøyet: tegn mønelinje {await toast()}')
         await key('s'); on=await pg.evaluate("document.querySelector('#tools [data-k=\"roof:ridge\"]').classList.contains('on')"); ok(not on, 'S igjen: mønet langs')
-        await pg.click('#tools [data-k="roof:ridge"]'); await pg.wait_for_timeout(50)
+        await pg.click('#tools [data-k="roof:ridge"]'); await neste_bilde(pg)
         # første punkt på midtpunktet av vestveggen, så piltast og skrevet lengde
         await clk(125,3000); busy=await pg.evaluate('DNTTegn.busy()'); ok(busy=='tegner mønelinje', f'busy under mønelinjen: {busy}')
         await mv(6000,3100); await key('ArrowRight'); await pg.keyboard.type('11750'); await key('Enter'); m=await Mo()
@@ -201,7 +201,7 @@ async def main():
         await clk(-6000,13000); await key('v'); busy=await pg.evaluate('DNTTegn.busy()'); t=await toast()
         ok(busy=='' and 'forkastet' in t, f'bytte av visning forkaster mønelinjen: {t}')
         # panelet for en fløy
-        await key('r'); await key(' '); await pg.evaluate(f"DNTTegn.select(['{w2[0]['id']}'])"); await pg.wait_for_timeout(100)
+        await key('r'); await key(' '); await pg.evaluate(f"DNTTegn.select(['{w2[0]['id']}'])"); await neste_bilde(pg)
         txt=await pg.evaluate("document.querySelector('#props').textContent")
         ok('fløyer' in txt and 'Drei mønet' not in txt, f"panelet viser fløyen: {' '.join(txt.split())[:160]}")
 
@@ -310,7 +310,7 @@ async def main():
         # F8, F9, F11, F12, F13, F15: verktøyet Mønelinje
         async def ridge_on():
             if not await pg.evaluate("document.querySelector('#tools [data-k=\"roof:ridge\"]').classList.contains('on')"):
-                await pg.click('#tools [data-k="roof:ridge"]'); await pg.wait_for_timeout(50)
+                await pg.click('#tools [data-k="roof:ridge"]'); await neste_bilde(pg)
         await fresh(); L=await ring(L_PTS); await fit(); await key('r'); await ridge_on()
         await clk(125,3000); await clk(11875,3000); m=await Mo(); sel=await pg.evaluate('DNTTegn.selection()')
         await clk(9000,11875); await key('Delete'); m2=await Mo()
@@ -327,7 +327,7 @@ async def main():
         await pg.evaluate("DNTTegn.snap({midt:1})"); await pg.evaluate('DNTTegn.undo()')
         # S på en valgt fløy med pulttak snur høy side fram og tilbake
         await clk(2000,11000); await clk(2000,7000); await clk(3000,9000); m=await Mo(); sid=m['roofs'][-1]['id']
-        await R('updateRoof',{'id':sid,'kind':'shed'}); await key(' '); await pg.evaluate(f"DNTTegn.select(['{sid}'])"); await pg.wait_for_timeout(50)
+        await R('updateRoof',{'id':sid,'kind':'shed'}); await key(' '); await pg.evaluate(f"DNTTegn.select(['{sid}'])"); await neste_bilde(pg)
         hs=[]
         for _ in range(3):
             await key('s'); hs.append([r for r in (await Mo())['roofs'] if r['id']==sid][0]['hi'])

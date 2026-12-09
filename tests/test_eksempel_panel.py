@@ -10,7 +10,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         await route(pg)
-        await pg.goto(INDEX); await pg.wait_for_timeout(800)
+        await pg.goto(INDEX); await vent_klar(pg)
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y})
         Mo=lambda: pg.evaluate('DNTTegn.model()')
         async def click(x,y,dx=0,dy=0,dbl=False):
@@ -29,16 +29,16 @@ async def main():
         win=[o for o in m['openings'] if o['kind']=='window'][0]
         await click(1500,50)
         sel=await pg.evaluate('DNTTegn.selection()'); ok(sel==[win['id']], 'klikk velger vinduet')
-        await pg.select_option('#props select[data-f="win.op"]','pivot'); await pg.wait_for_timeout(100)
-        await pg.fill('#props input[data-f="win.sashes"]','3'); await pg.press('#props input[data-f="win.sashes"]','Enter'); await pg.wait_for_timeout(100)
+        await pg.select_option('#props select[data-f="win.op"]','pivot'); await neste_bilde(pg)
+        await pg.fill('#props input[data-f="win.sashes"]','3'); await pg.press('#props input[data-f="win.sashes"]','Enter'); await neste_bilde(pg)
         m=await Mo(); w2=[o for o in m['openings'] if o['id']==win['id']][0]; ok(w2['win']['op']=='pivot' and w2['win']['sashes']==3, f"vindu endret: {w2['win']}")
         ok(await pg.locator('#props svg.winprev').count()==1,'forhåndsvisning av vinduet vises')
         # dobbeltklikk på mål og endre lengde 8000 -> 8600
         dims=m['dims']; d=dims[0]
-        await click(4000,-1300,dbl=True); await pg.wait_for_timeout(150)
+        await click(4000,-1300,dbl=True); await neste_bilde(pg)
         # tekstvinduet åpnes. Lukk det med Esc og bruk feltet i panelet (et klikk i planen ville bare lukket vinduet)
-        ok(await pg.locator('#txEd').count()==1,'dobbeltklikk på målet åpner tekstvinduet'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(50)
-        await pg.fill('#dimVal','8600'); await pg.press('#dimVal','Enter'); await pg.wait_for_timeout(150)
+        ok(await pg.locator('#txEd').count()==1,'dobbeltklikk på målet åpner tekstvinduet'); await pg.keyboard.press('Escape'); await neste_bilde(pg)
+        await pg.fill('#dimVal','8600'); await pg.press('#dimVal','Enter'); await neste_bilde(pg)
         m=await Mo(); east=[w for w in m['walls'] if abs(w['a']['x']-w['b']['x'])<1 and w['a']['x']>7000 and w['type']=='yv96'][0]
         ok(abs(east['a']['x']-8550)<1, f"målet styrer modellen: østvegg x={east['a']['x']}")
         r=m['roofs'][0]['rect']; ok(abs(r['L']-8600)<1, f"taket fulgte: L={r['L']}")

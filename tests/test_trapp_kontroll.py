@@ -12,7 +12,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Trappkontroll',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -72,7 +72,7 @@ async def main():
         await pg.evaluate('i=>DNTTegn.level(i)',L1); await key('Escape'); await key('Escape')
         await key('e'); a=await S(5000,1500); await pg.mouse.click(a['x'],a['y']); n=await S(7000,1500); await pg.mouse.move(n['x'],n['y'])
         for ch in '3120': await key(ch)
-        await pg.wait_for_timeout(150); h=await hud(); ok(h.count('skrevet')==1, f'trapp: «skrevet» én gang: {h.count("skrevet")} {h[:160]} {await pg.evaluate("DNTTegn.busy()")}')
+        await neste_bilde(pg); h=await hud(); ok(h.count('skrevet')==1, f'trapp: «skrevet» én gang: {h.count("skrevet")} {h[:160]} {await pg.evaluate("DNTTegn.busy()")}')
         await key('Escape'); await key('Escape')
         # 7: gjør om nektes midt i en trapp
         await R('addPost',{'x':500,'y':500}); await pg.evaluate('DNTTegn.undo()'); np0=len((await Mo())['posts'])
@@ -83,7 +83,7 @@ async def main():
         # utsparing: H, første hjørne, skrevet tall og Ctrl+Y
         await pg.evaluate('i=>DNTTegn.level(i)',L2); await key('h'); await pg.mouse.click(a['x'],a['y']); await pg.mouse.move(n['x'],n['y']+50)
         for ch in '1200;900': await key(ch)
-        await pg.wait_for_timeout(150); h=await hud(); ok(h.count('skrevet')==1, f'utsparing: «skrevet» én gang: {h.count("skrevet")}')
+        await neste_bilde(pg); h=await hud(); ok(h.count('skrevet')==1, f'utsparing: «skrevet» én gang: {h.count("skrevet")}')
         await key('Control+y'); t=await toast(); np1=len((await Mo())['posts'])
         ok(np1==np0 and 'Avslutt det du tegner' in t, f'Ctrl+Y midt i en utsparing: {np0}->{np1}, {t}')
         await key('Escape'); await key('Escape'); await key('Escape')

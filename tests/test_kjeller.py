@@ -10,7 +10,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':950})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1600)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         ev=lambda s,a=None: pg.evaluate(s,a)
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a]); Mo=lambda: pg.evaluate('DNTTegn.model()')
         async def RE(c,a):
@@ -78,7 +78,7 @@ async def main():
         ok(cut is not None, 'snittet er med')
 
         # ---- 3D: gulvplata under den nederste etasjen ----
-        await ev("DNTTegn.view('3d')"); await pg.wait_for_timeout(400)
+        await ev("DNTTegn.view('3d')"); await neste_bilde(pg)
         geo=await ev('DNTTegn._geo()'); ys=[float(pt.split(',')[1]) for fl in geo['floor'] for pt in fl.split(':')[2].split(' ')]
         ok(ys and abs(max(ys)+2650)<0.6 and abs(min(ys)+2800)<0.6, f"gulvplata ligger under kjellergulvet (-2650 til -2800): {max(ys) if ys else None}, {min(ys) if ys else None}")
 
@@ -140,10 +140,10 @@ async def main():
 
         # ---- knappene: etasjelista og Prosjekt ----
         ok(await pg.locator('#lvlSel option[value=__nyu]').count()==1, 'etasjelista har «+ Ny etasje under»')
-        await pg.select_option('#lvlSel','__nyu'); await pg.wait_for_timeout(300); m=await Mo()
+        await pg.select_option('#lvlSel','__nyu'); await neste_bilde(pg); m=await Mo()
         kb=m['levels'][0]['id']; ok(m['levels'][0]['z']<0 and await ev('DNTTegn.level()')==kb, 'lista lager kjelleren og viser den')
-        await pg.keyboard.press('Control+z'); await ev("DNTTegn.select([])"); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-        await pg.click('[data-a=newlvlb]'); await pg.wait_for_timeout(300); m=await Mo()
+        await pg.keyboard.press('Control+z'); await ev("DNTTegn.select([])"); await pg.keyboard.press('Escape'); await neste_bilde(pg)
+        await pg.click('[data-a=newlvlb]'); await neste_bilde(pg); m=await Mo()
         ok(len(m['levels'])==3 and m['levels'][0]['z']<0 and await ev('DNTTegn.level()')==m['levels'][0]['id'], 'knappen «Ny etasje under» i Prosjekt lager kjelleren og viser den')
         await pg.keyboard.press('PageUp'); ok(await ev('DNTTegn.level()')=='L1', 'PgUp går fra kjelleren til 1. etasje')
 

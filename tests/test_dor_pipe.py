@@ -10,7 +10,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await route(pg)
-        await pg.goto(INDEX); await pg.wait_for_timeout(700)
+        await pg.goto(INDEX); await vent_klar(pg)
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y}); Mo=lambda: pg.evaluate('DNTTegn.model()')
         m=await Mo(); d=[o for o in m['openings'] if o['kind']=='door' and o['width']==900][0]
         # hengsel ved y=2945+450=3395, flate x=8000; buen radius 900 – punkt på 45 grader ute
@@ -19,14 +19,14 @@ async def main():
         ok(await pg.evaluate('DNTTegn.selection()')==[d['id']],'klikk på slagbuen velger døra')
         s=await S(hx+600,hy); await pg.keyboard.press('Escape'); await pg.mouse.click(s['x'],s['y'])
         ok(await pg.evaluate('DNTTegn.selection()')==[d['id']],'klikk på dørbladet velger døra')
-        await pg.select_option('#props select[data-f="door.style"]','snipp'); await pg.wait_for_timeout(100)
+        await pg.select_option('#props select[data-f="door.style"]','snipp'); await neste_bilde(pg)
         m=await Mo(); ok([o for o in m['openings'] if o['id']==d['id']][0]['door']['style']=='snipp','snippvindu valgt')
         pipe=[q for q in m['posts'] if q['kind']=='pipe'][0]
-        await pg.evaluate("id=>DNTTegn.select(id)",pipe['id']); await pg.wait_for_timeout(100)
-        await pg.select_option('#props select[data-f=sq]','1'); await pg.wait_for_timeout(100)
+        await pg.evaluate("id=>DNTTegn.select(id)",pipe['id']); await neste_bilde(pg)
+        await pg.select_option('#props select[data-f=sq]','1'); await neste_bilde(pg)
         m=await Mo(); ok([q for q in m['posts'] if q['kind']=='pipe'][0]['sq']==1,'firkantet pipe')
         await pg.add_style_tag(content='aside{width:900px !important} #v3c{height:520px !important}')
-        await pg.evaluate('DNTTegn.view("E")'); await pg.wait_for_timeout(300); await pg.locator('#v3').screenshot(path=os.path.join(OUT,'t3_E.png'))
+        await pg.evaluate('DNTTegn.view("E")'); await neste_bilde(pg); await pg.locator('#v3').screenshot(path=os.path.join(OUT,'t3_E.png'))
         open(os.path.join(OUT,'t3.ifc'),'w').write(await pg.evaluate('DNTTegn.toIFC()'))
         print('ERR',errs); await b.close()
 asyncio.run(main())

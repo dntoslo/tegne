@@ -10,7 +10,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -21,15 +21,15 @@ async def main():
         await R('addRoof',{'wall':(await Mo())['walls'][0]['id'],'kind':'gable','pitch':27})
         # tekster i hjørnene utvider visningen, så det er plass til frihånd øst og sør for bygget
         await R('addText',{'x':9500,'y':-6500,'s':'.','h':100}); await R('addText',{'x':-500,'y':5000,'s':'.','h':100})
-        await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(100)
+        await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         async def clk(x,y,button='left',dx=0):
-            s=await S(x,y); await pg.mouse.move(s['x']+dx,s['y'],steps=2); await pg.mouse.click(s['x']+dx,s['y'],button=button); await pg.wait_for_timeout(60)
+            s=await S(x,y); await pg.mouse.move(s['x']+dx,s['y'],steps=2); await pg.mouse.click(s['x']+dx,s['y'],button=button); await neste_bilde(pg)
 
         # --- frihånd dekke: forhåndsvisning og lukke ved å klikke nær første punkt ---
-        await pg.keyboard.press('b'); await pg.click('#tools [data-free]'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('b'); await pg.click('#tools [data-free]'); await neste_bilde(pg)
         ok(await pg.evaluate("document.querySelector('#tools [data-free]').classList.contains('on')"), 'Frihånd slått på i dekkevisningen')
         for x,y in [(7000,500),(8500,500),(8500,3000)]: await clk(x,y)
-        s=await S(7000,3000); await pg.mouse.move(s['x'],s['y'],steps=3); await pg.wait_for_timeout(80)
+        s=await S(7000,3000); await pg.mouse.move(s['x'],s['y'],steps=3); await neste_bilde(pg)
         px=await pg.evaluate("(()=>{const c=document.querySelector('#plan'),x=c.getContext('2d'),r=c.getBoundingClientRect(),p=DNTTegn._toS({x:7750,y:1500});const d=x.getImageData((p.x-r.left)*devicePixelRatio,(p.y-r.top)*devicePixelRatio,1,1).data;return[...d]})()")
         ok(px[0]>px[2]+10, f'forhåndsvisning av dekket vises mens du tegner (farge {px[:3]})')
         await clk(7000,3000); await clk(7000,500,dx=4)   # klikk 4 px ved siden av første punkt: skal feste og lukke
@@ -38,18 +38,18 @@ async def main():
         info=await pg.evaluate('id=>DNTTegn.slab(id)',sl[0]['id']) if sl else None
         ok(info is not None, f'dekket finnes og kan leses: {info}')
         # høyreklikk avslutter (vent litt: et klikk på samme sted rett etter at figuren ble lukket, regnes som andre klikk i et dobbeltklikk)
-        await pg.wait_for_timeout(500)
+        await pg.wait_for_timeout(500)  # fast pause: fdDone i 04_tools.js ser bort fra klikk innen 450 ms
         for x,y in [(7000,500),(8000,500),(8000,1500)]: await clk(x,y)
         await clk(8000,1500,button='right')
         ok(len((await Mo())['slabs'])==2, 'høyreklikk avslutter frihåndsdekket')
         ok(await pg.evaluate('DNTTegn.mainView()')=='slab', 'blir i dekkevisningen etter høyreklikk')
         # Tab bytter dekketype
-        k0=await pg.input_value('#props select[data-f=kind]'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(80)
+        k0=await pg.input_value('#props select[data-f=kind]'); await pg.keyboard.press('Tab'); await neste_bilde(pg)
         k1=await pg.input_value('#props select[data-f=kind]'); ok(k0!=k1, f'Tab bytter dekketype: {k0} til {k1}')
         await pg.keyboard.press('Shift+Tab'); ok(await pg.input_value('#props select[data-f=kind]')==k0, 'Shift+Tab går tilbake')
 
         # --- frihånd stripemur og ringmur ---
-        await pg.keyboard.press('g'); await pg.wait_for_timeout(80)
+        await pg.keyboard.press('g'); await neste_bilde(pg)
         while await pg.input_value('#props select[data-f=kind]')!='stripe': await pg.keyboard.press('Tab')
         ok(True, 'Tab blar til stripemur')
         if not await pg.evaluate("document.querySelector('#tools [data-free]').classList.contains('on')"): await pg.click('#tools [data-free]')
@@ -95,20 +95,20 @@ async def main():
 
         # --- dobbeltklikk åpner tekstvindu ---
         tid=await R('addText',{'x':2000,'y':-1200,'s':'Gammel','h':250})
-        s=await S(2000,-1200); await pg.mouse.dblclick(s['x'],s['y']); await pg.wait_for_timeout(150)
+        s=await S(2000,-1200); await pg.mouse.dblclick(s['x'],s['y']); await neste_bilde(pg)
         ok(await pg.locator('#txEd').count()==1, 'dobbeltklikk på tekst åpner tekstvindu')
-        await pg.keyboard.press('Control+a'); await pg.keyboard.type('Ny tekst'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('Control+a'); await pg.keyboard.type('Ny tekst'); await pg.keyboard.press('Enter'); await neste_bilde(pg)
         ok([t['s'] for t in (await Mo())['texts'] if t['id']==tid]==['Ny tekst'], 'teksten er endret')
-        await pg.wait_for_timeout(100)
-        s=await S(4500,3000); await pg.mouse.dblclick(s['x'],s['y']); await pg.wait_for_timeout(150)
+        await neste_bilde(pg)
+        s=await S(4500,3000); await pg.mouse.dblclick(s['x'],s['y']); await neste_bilde(pg)
         ok(await pg.locator('#txEd input').count()==2, 'dobbeltklikk i rommet åpner nummer og navn')
-        await pg.keyboard.press('Tab'); await pg.keyboard.type('Stue'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('Tab'); await pg.keyboard.type('Stue'); await pg.keyboard.press('Enter'); await neste_bilde(pg)
         ok(any(r.get('name')=='Stue' for r in (await Mo())['rooms']), 'romnavnet er endret')
         await pg.keyboard.press('Escape')
         # takvinkel med dobbeltklikk på taket i takvisningen
-        await pg.keyboard.press('r'); await pg.keyboard.press(' '); s=await S(3000,2000); await pg.mouse.dblclick(s['x'],s['y']); await pg.wait_for_timeout(150)
+        await pg.keyboard.press('r'); await pg.keyboard.press(' '); s=await S(3000,2000); await pg.mouse.dblclick(s['x'],s['y']); await neste_bilde(pg)
         ok(await pg.locator('#txEd').count()==1, 'dobbeltklikk på taket åpner takvinkel')
-        await pg.keyboard.press('Control+a'); await pg.keyboard.type('30'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('Control+a'); await pg.keyboard.type('30'); await pg.keyboard.press('Enter'); await neste_bilde(pg)
         ok((await Mo())['roofs'][0]['pitch']==30, 'takvinkelen er endret til 30')
         await pg.click('#modes [data-mv=plan]')
 
@@ -118,14 +118,14 @@ async def main():
         open(os.path.join(OUT,'takvinkel.svg'),'w',encoding='utf-8').write(sh[0]['svg'])
 
         # --- dobbeltklikk på arket ---
-        await pg.click('#bSheet'); await pg.wait_for_timeout(500)
+        await pg.click('#bSheet'); await neste_bilde(pg)
         sh=(await pg.evaluate('DNTTegn.sheets()'))[0]; pv=[q for q in sh['place'] if q['view']=='snitt'][0]
         box=await pg.locator('#sheetWrap figure svg').first.bounding_box(); f=box['width']/sh['W']
-        await pg.mouse.dblclick(box['x']+(pv['paper'][0]+pv['paper'][2]/2)*f, box['y']+(pv['paper'][1]+pv['paper'][3]/2)*f); await pg.wait_for_timeout(200)
+        await pg.mouse.dblclick(box['x']+(pv['paper'][0]+pv['paper'][2]/2)*f, box['y']+(pv['paper'][1]+pv['paper'][3]/2)*f); await neste_bilde(pg)
         ok(await pg.locator('#txEd').count()==1, 'dobbeltklikk på en tegning på arket åpner målestokken')
-        await pg.keyboard.press('Control+a'); await pg.keyboard.type('50'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        await pg.keyboard.press('Control+a'); await pg.keyboard.type('50'); await pg.keyboard.press('Enter'); await neste_bilde(pg)
         ok((await Mo())['sheet']['vp'].get('snitt',{}).get('scale')==50, 'snittet fikk 1:50 fra tekstvinduet')
-        await pg.keyboard.press('t'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(80)
+        await pg.keyboard.press('t'); await pg.keyboard.press('Tab'); await neste_bilde(pg)
         ok(await pg.input_value('#annD')=='h', 'Tab på arket bytter målretning')
         print('ERR', errs)
         await b.close()

@@ -27,7 +27,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Trappetyper',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -134,7 +134,7 @@ async def main():
         # ---------- arket, 3D og IFC ----------
         sh=await pg.evaluate('DNTTegn.sheets()'); svg=''.join(x['svg'] for x in sh)
         ok(svg.count('>OPP<')>=5 and svg.count('>NED<')>=4 and 'Stige, ' in svg, f"arket: OPP {svg.count('>OPP<')}, NED {svg.count('>NED<')} og stigen")
-        await pg.evaluate("DNTTegn.view('3d')"); await pg.wait_for_timeout(800)
+        await pg.evaluate("DNTTegn.view('3d')"); await neste_bilde(pg)
         await pg.screenshot(path=os.path.join(OUT,'trapp_typer_3d.png'))
         ifc=await pg.evaluate('DNTTegn.toIFC()'); open(os.path.join(OUT,'trapp_typer.ifc'),'w',encoding='utf-8').write(ifc)
         ok('.QUARTER_TURN_STAIR.' in ifc and '.HALF_TURN_STAIR.' in ifc and ".USERDEFINED.)" in ifc and ifc.count('.LANDING.)')==3 and ifc.count('.STRINGER.)')==4,
@@ -164,7 +164,7 @@ async def main():
 
         # ---------- verktøyet med mus og tastatur ----------
         m=await Mo(); await R('delete',{'ids':[x['id'] for x in m['stairs']]})
-        await pg.evaluate("DNTTegn.mainView('plan')"); await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(200)
+        await pg.evaluate("DNTTegn.mainView('plan')"); await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         await pg.mouse.click(5,5); await key('Escape'); await key('e'); await key('Tab')
         t=await toast(); ok('Trapp med repos, 90' in t, f'E og Tab: trapp med repos: {t}')
         await pg.mouse.move(700,450); ok('Trapp med repos, 90' in await hud() and 'Klikk foten' in await hud(), f'statuslinjen: {(await hud())[:80]}')

@@ -40,7 +40,7 @@ async def main():
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a])
         for a,b_ in [((0,0),(6000,0)),((6000,0),(6000,4000)),((6000,4000),(0,4000)),((0,4000),(0,0))]:
             await R('addWall',{'a':{'x':a[0],'y':a[1]},'b':{'x':b_[0],'y':b_[1]},'type':'yv'})
-        await pg.wait_for_timeout(2000)
+        await pg.wait_for_timeout(2000)  # fast pause: testen måler at 3D er tegnet innen 2 s (warm3D)
         png=await pg.locator('#c3d').screenshot()
         n=await pg.evaluate("""async b64=>{const im=new Image();im.src='data:image/png;base64,'+b64;await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
           const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height-30).data,bg=[d[0],d[1],d[2]];let n=0,t=0;
@@ -50,7 +50,7 @@ async def main():
 
         pg=await b.new_page(viewport={'width':1500,'height':900})
         pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a])
         G=lambda: pg.evaluate('DNTTegn._geo()')
         async def fresh(n): await pg.evaluate("n=>DNTTegn.load({name:n,walls:[],types:null})",n)
@@ -62,7 +62,7 @@ async def main():
         t=await pg.evaluate("DNTTegn.model().types.yv.t"); h=t/2
 
         # JLos L-hus
-        await pg.evaluate('m=>DNTTegn.load(m)',json.load(open(JLO,encoding='utf-8'))); await pg.wait_for_timeout(100)
+        await pg.evaluate('m=>DNTTegn.load(m)',json.load(open(JLO,encoding='utf-8'))); await neste_bilde(pg)
         geo=await G(); PL=plates(geo)
         ok(len(PL)==1, f'L-hus: én gulvplate ({len(PL)})')
         pl=PL[0] if PL else {'top':[],'ys':(0,0)}

@@ -16,7 +16,7 @@ async def main():
         b=await p.chromium.launch(**launch_args())
         pg=await b.new_page(viewport={'width':1400,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX.replace('?eksempel','')); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX.replace('?eksempel','')); await vent_klar(pg)
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a])
         B=lambda l: pg.evaluate('l=>DNTTegn.batch(l)',l)
         async def err(fn,*a):

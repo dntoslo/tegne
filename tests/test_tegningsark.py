@@ -13,7 +13,7 @@ async def main():
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         pg.on('console', lambda m: errs.append('CONSOLE '+m.text) if m.type=='error' else None)
         await route(pg)
-        await pg.goto(INDEX); await pg.wait_for_timeout(700)
+        await pg.goto(INDEX); await vent_klar(pg)
         sh = await pg.evaluate('DNTTegn.sheets()')
         ok(len(sh)==1, f'eksempelet får plass på ett A3-ark: {len(sh)} ark')
         views = [v for s in sh for v in s['views']]
@@ -49,17 +49,17 @@ async def main():
         xr = int(re.search(r'startxref\n(\d+)', pdf).group(1)); offs=[int(l[:10]) for l in pdf[xr:].split('\n')[3:] if re.match(r'^\d{10} 00000 n',l)]
         ok(all(pdf[o:].startswith(f'{i+1} 0 obj') for i,o in enumerate(offs)), f'PDF xref stemmer ({len(offs)} objekter)')
         # visning i programmet
-        await pg.click('#bSheet'); await pg.wait_for_timeout(400)
+        await pg.click('#bSheet'); await neste_bilde(pg)
         ok(await pg.locator('#sheetWrap svg').count()==1, 'arkvisning vises i programmet')
         ok(await pg.locator('#props h2').inner_text()=='Tegningsark', 'panelet viser innstillinger for arket')
-        await pg.fill('#props input[data-f=addr]','Slettningsvegen 1'); await pg.press('#props input[data-f=addr]','Enter'); await pg.wait_for_timeout(300)
+        await pg.fill('#props input[data-f=addr]','Slettningsvegen 1'); await pg.press('#props input[data-f=addr]','Enter'); await neste_bilde(pg)
         ok('Slettningsvegen 1' in await pg.locator('#sheetWrap').inner_html(), 'adresse fra panelet kommer på arket')
         await pg.locator('#sheetWrap').screenshot(path=os.path.join(OUT,'tegningsark_visning.png'))
-        await pg.keyboard.press('w'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('w'); await neste_bilde(pg)
         ok(await pg.locator('#sheetWrap').is_visible(), 'W i arkvisningen blir i arket')
-        await pg.click('#bSheet'); await pg.wait_for_timeout(100)
+        await pg.click('#bSheet'); await neste_bilde(pg)
         ok(await pg.locator('#sheetWrap').is_hidden(), 'Tegningsark-knappen går tilbake til planen')
-        await pg.keyboard.press('Control+z'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('Control+z'); await neste_bilde(pg)
         m = await pg.evaluate('DNTTegn.model()'); ok(m['sheet']['addr']=='', 'angre virker på tegningshodet')
         print('ERR',errs); await b.close()
     try:

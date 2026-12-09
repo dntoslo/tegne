@@ -17,7 +17,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Utsparing',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -93,8 +93,8 @@ async def main():
         await R('delete',{'id':p2})
 
         # ---------- verktøyet ----------
-        await pg.evaluate('i=>DNTTegn.level(i)',L2); await pg.evaluate("DNTTegn.mainView('slab')"); await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(200)
-        await pg.mouse.click(5,5); await key('Escape'); await key('h'); await pg.mouse.move(700,450); await pg.wait_for_timeout(100)
+        await pg.evaluate('i=>DNTTegn.level(i)',L2); await pg.evaluate("DNTTegn.mainView('slab')"); await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
+        await pg.mouse.click(5,5); await key('Escape'); await key('h'); await pg.mouse.move(700,450); await neste_bilde(pg)
         h=await hud(); ok('Utsparing (loftsluke' in h or 'Utsparing (' in h, f'H: utsparingsverktøyet i dekkevisningen: {h[:110]}')
         await key('Tab'); t=await toast(); ok('Pipegjennomføring' in t or 'Loftsluke' in t or 'Trappe' in t or 'Utsparing' in t, f'Tab bytter formål: {t}')
         a=await S(1000,1000); c2=await S(2200,1900)
@@ -108,7 +108,7 @@ async def main():
         await key('Enter'); m=await Mo(); new=[x for x in m['slabOpenings'] if x['id'] not in (u,up)]
         ok(len(new)==1 and abs(new[0]['w']-1200)<1 and abs(new[0]['d']-900)<1 and abs(new[0]['x']-1600)<1 and abs(new[0]['y']-1450)<1, f"skrevet 1200;900 mot musa: {[(x['x'],x['y'],x['w'],x['d']) for x in new]}")
         u4=new[0]['id']
-        await pg.mouse.click(a['x'],a['y']); await key('Escape'); await pg.mouse.move(700,450); await pg.wait_for_timeout(50)
+        await pg.mouse.click(a['x'],a['y']); await key('Escape'); await pg.mouse.move(700,450); await neste_bilde(pg)
         ok('Klikk det motsatte' not in await hud(), 'Esc glemmer første hjørne')
         # klikk i en utsparing velger den, også med Dekke-verktøyet
         await key('Escape'); await key('Escape'); await key('b')
@@ -118,8 +118,8 @@ async def main():
         # grep: dra et hjørne (luka 800 × 600 har hjørne i (5600, 2200)) 300 mm mot vest (piltast og skrevet avstand)
         await key('h'); await pg.mouse.click(lc['x'],lc['y']); ok(await sel()==[u], 'valgt med H')
         g0=await S(5600,2200); g1=await S(5300,2200)
-        await pg.mouse.move(g0['x'],g0['y']); await pg.mouse.down(); await pg.mouse.move(g0['x']-30,g0['y']-3,steps=4); await pg.wait_for_timeout(50)
-        await key('ArrowLeft'); await pg.keyboard.type('300'); await key('Enter'); await pg.mouse.up(); await pg.wait_for_timeout(100)
+        await pg.mouse.move(g0['x'],g0['y']); await pg.mouse.down(); await pg.mouse.move(g0['x']-30,g0['y']-3,steps=4); await neste_bilde(pg)
+        await key('ArrowLeft'); await pg.keyboard.type('300'); await key('Enter'); await pg.mouse.up(); await neste_bilde(pg)
         o=await SO(u); ok(o['shape']=='poly' and any(abs(q['x']-5300)<2 and abs(q['y']-2200)<2 for q in o['pts']), f"dra et hjørne med grep: {o['shape']} {o['pts']}")
         await key('Control+z'); o=await SO(u); ok(o['shape']=='rect', 'Ctrl+Z: ett angresteg tilbake til rektangelet')
         # M flytter med basispunkt

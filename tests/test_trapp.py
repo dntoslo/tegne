@@ -19,7 +19,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Trapp',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -138,12 +138,12 @@ async def main():
         except ImportError: print('SKIP ifcopenshell')
 
         # 3D: trappen er med
-        await pg.evaluate("DNTTegn.view('3d')"); await pg.wait_for_timeout(600)
+        await pg.evaluate("DNTTegn.view('3d')"); await neste_bilde(pg)
         await pg.screenshot(path=os.path.join(OUT,'trapp_3d.png'))
 
         # ---------- verktøyet med mus og tastatur ----------
         await R('delete',{'id':st})
-        await pg.evaluate("DNTTegn.mainView('plan')"); await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(200)
+        await pg.evaluate("DNTTegn.mainView('plan')"); await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         await pg.mouse.click(5,5); await key('Escape'); await key('e'); await pg.mouse.move(700,450)
         ok('Klikk foten' in await hud(), f'E: trappeverktøyet: {(await hud())[:90]}')
         a=await S(1000,2500); c=await S(4000,2500)
@@ -178,7 +178,7 @@ async def main():
         ok(len(m['stairs'])==1 and abs(m['stairs'][0]['y']-(2500-450))<1, f"klikket er venstre kant (nord, sett oppover mot øst): midten ligger 450 mm til høyre for klikket: y {m['stairs'][0]['y']}")
         await key('e'); await key('s'); await key('s'); await key('Escape')
         # øverste etasje: ingen etasje over
-        await pg.evaluate('i=>DNTTegn.level(i)',L2); await key('e'); await pg.wait_for_timeout(100)
+        await pg.evaluate('i=>DNTTegn.level(i)',L2); await key('e'); await neste_bilde(pg)
         ok('ingen etasje over' in await hud(), f'i øverste etasje: {(await hud())[:100]}')
         await pg.mouse.click(a['x'],a['y']); t=await toast(); ok('ingen etasje over' in t, f'klikk gir melding: {t}')
         # trappen kan velges i etasjen over gjennom hullet

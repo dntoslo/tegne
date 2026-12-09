@@ -11,7 +11,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -22,9 +22,9 @@ async def main():
         for a,bb in [((0,0),(6000,0)),((6000,0),(6000,4000)),((6000,4000),(0,4000)),((0,4000),(0,0))]:
             await R('addWall',{'a':{'x':a[0],'y':a[1]},'b':{'x':bb[0],'y':bb[1]},'type':'yv','height':2400})
         await R('addText',{'x':9500,'y':-6500,'s':'.','h':100}); await R('addText',{'x':-500,'y':5000,'s':'.','h':100})
-        await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(100)
+        await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         async def clk(x,y,button='left'):
-            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],button=button); await pg.wait_for_timeout(60)
+            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],button=button); await neste_bilde(pg)
 
         # --- visningstaster: V plan, A ark og A tilbake, G/B/R også fra arket ---
         await key('r'); ok(await mv()=='roof','R gir takvisningen')
@@ -36,7 +36,7 @@ async def main():
         await key('v')
 
         # --- U: fundament under alle yttervegger, ikke duplikat ---
-        await key('g'); await key('u'); await pg.wait_for_timeout(50)
+        await key('g'); await key('u'); await neste_bilde(pg)
         ok(len((await Mo())['found'])==1,'U legger ringmur under alle yttervegger')
         await key('u'); ok(len((await Mo())['found'])==1,'U igjen lager ikke duplikat')
         # Ctrl+A i fundamentvisningen velger bare fundament
@@ -48,7 +48,7 @@ async def main():
         await key('b'); await key('s')
         ok(await pg.evaluate("document.querySelector('#tools [data-free]').classList.contains('on')"),'S slår på frihånd i dekkevisningen')
         for x,y in [(7000,500),(8500,500),(9000,2500),(8500,3000)]: await clk(x,y)
-        await key('Backspace'); await key('Escape'); await pg.wait_for_timeout(60)
+        await key('Backspace'); await key('Escape'); await neste_bilde(pg)
         sl=(await Mo())['slabs']
         ok(len(sl)==1 and len(sl[0]['paths'][0])==3, f"Backspace tok bort siste punkt og Esc fullførte dekket: {sl and sl[0].get('paths')}")
         # for få punkter forkastes med melding

@@ -22,7 +22,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width': 1500, 'height': 950})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await route(pg); await pg.goto(INDEX.replace('?eksempel', '')); await pg.wait_for_timeout(1500)
+        await route(pg); await pg.goto(INDEX.replace('?eksempel', '')); await vent_klar(pg)
         R = lambda c, a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)', [c, a]); Mo = lambda: pg.evaluate('DNTTegn.model()')
         await pg.evaluate("DNTTegn.load({name:'Snitt',walls:[],types:null})")
         for a, b_ in [((0, 0), (8000, 0)), ((8000, 0), (8000, 5000)), ((8000, 5000), (0, 5000)), ((0, 5000), (0, 0))]:

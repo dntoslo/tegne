@@ -17,7 +17,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width': 1500, 'height': 950})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(1600)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         ev = pg.evaluate
         await ev("localStorage.removeItem('dnttegn.snap')")
         await ev("DNTTegn.load({name:'Test',walls:[],types:null})")
@@ -28,14 +28,14 @@ async def main():
             ws.append(await R('addWall', {'a': {'x': a[0], 'y': a[1]}, 'b': {'x': bb[0], 'y': bb[1]}, 'type': 'yv', 'height': 2400}))
         iv = await R('addWall', {'a': {'x': 3000, 'y': 125}, 'b': {'x': 3000, 'y': 3875}, 'type': 'iv', 'height': 2400})
         await R('addRoof', {'kind': 'gable', 'pitch': 30})
-        await ev('DNTTegn.fit()'); await pg.wait_for_timeout(150)
+        await ev('DNTTegn.fit()'); await neste_bilde(pg)
         S = lambda x, y: ev('p=>DNTTegn._toS(p)', {'x': x, 'y': y})
         key = pg.keyboard.press
         toast = lambda: ev("(document.querySelector('#toast')||{}).textContent||''")
         hud = lambda: ev("(document.querySelector('#hud')||{}).textContent||''")
         O = lambda i: ev('i=>DNTTegn.model().openings.find(o=>o.id===i)', i)
         async def clk(x, y):
-            s = await S(x, y); await pg.mouse.move(s['x'], s['y'], steps=2); await pg.mouse.click(s['x'], s['y']); await pg.wait_for_timeout(60)
+            s = await S(x, y); await pg.mouse.move(s['x'], s['y'], steps=2); await pg.mouse.click(s['x'], s['y']); await neste_bilde(pg)
         rooms0 = len((await Mo())['rooms'])
         chk(rooms0 == 2, 'to rom på hver side av innerveggen', rooms0)
 
@@ -70,7 +70,7 @@ async def main():
         last = await ev('DNTTegn.last()')
         chk(any('Døra' in a for a in last['advarsler']), 'men fortsatt for en vanlig dør', last)
         await R('delete', {'ids': cw})
-        await ev('DNTTegn.fit()'); await pg.wait_for_timeout(150)
+        await ev('DNTTegn.fit()'); await neste_bilde(pg)
 
         # --- plan: velg ved klikk i åpningen, ikke på slagbuen; S og Q snur ikke ---
         await key('v'); await key('Escape')
@@ -78,42 +78,42 @@ async def main():
         chk(await ev('DNTTegn.selection()') == [g], 'klikk i åpningen velger den')
         await clk(3000 + 60 + 600, 1875 - 450 + 300)
         chk(await ev('DNTTegn.selection()') != [g], 'der slagbuen ville vært, velges den ikke')
-        await ev('i=>DNTTegn.select([i])', g); await pg.wait_for_timeout(100)
+        await ev('i=>DNTTegn.select([i])', g); await neste_bilde(pg)
         h2 = await ev("document.querySelector('#props h2')?.textContent||''")
         chk(h2.startswith('Åpning uten dør'), 'panelet: overskrift Åpning uten dør', h2)
         chk(await ev("!document.querySelector('#props [data-a=hand]')&&!document.querySelector('#props [data-a=swing]')"), 'panelet: ingen knapper for hengsel og slag')
         chk(await ev("document.querySelector('#props select[data-f=\"door.style\"]').value") == 'aapning', 'panelet: dørtypen står på Åpning uten dør')
         before = await O(g); nh = await ev('DNTTegn._hist()')
-        await key('s'); await pg.wait_for_timeout(80)
+        await key('s'); await neste_bilde(pg)
         chk(await O(g) == before and await ev('DNTTegn._hist()') == nh and 'hengsel' in await toast(), 'S på en valgt åpning: ingen endring, melding', await toast())
         await key('q'); await clk(3000, 1875)
         chk(await O(g) == before and await ev('DNTTegn._hist()') == nh, 'Q og klikk på åpningen: ingen endring', await toast())
-        await key('Escape'); await key('v'); await ev('i=>DNTTegn.select([i])', g); await pg.wait_for_timeout(80)
-        await key('Tab'); await pg.wait_for_timeout(80)
+        await key('Escape'); await key('v'); await ev('i=>DNTTegn.select([i])', g); await neste_bilde(pg)
+        await key('Tab'); await neste_bilde(pg)
         chk((await O(g))['door']['style'] == 'tett', 'Tab på en valgt åpning: neste dørtype (tett dør)', (await O(g))['door'])
-        await key('Shift+Tab'); await pg.wait_for_timeout(80)
+        await key('Shift+Tab'); await neste_bilde(pg)
         chk((await O(g))['door']['style'] == 'aapning', 'Shift+Tab: tilbake til åpning uten dør')
         # panelet på en vanlig dør: velg Åpning uten dør i lista
-        await ev('i=>DNTTegn.select([i])', d); await pg.wait_for_timeout(80)
-        await pg.select_option('#props select[data-f="door.style"]', 'aapning'); await pg.wait_for_timeout(120)
+        await ev('i=>DNTTegn.select([i])', d); await neste_bilde(pg)
+        await pg.select_option('#props select[data-f="door.style"]', 'aapning'); await neste_bilde(pg)
         chk((await O(d))['door']['style'] == 'aapning', 'panelet: dørtypen kan settes til Åpning uten dør')
         chk(await ev("!document.querySelector('#props [data-a=hand]')"), 'panelet tegnes på nytt uten hengselknappene')
         await ev('DNTTegn.undo()')
         chk((await O(d))['door']['style'] == 'glass', 'angre setter dørtypen tilbake')
 
         # --- dørverktøyet: Tab til Åpning uten dør, S gir melding, klikk på veggen ---
-        await key('Escape'); await key('d'); await pg.wait_for_timeout(60)
+        await key('Escape'); await key('d'); await neste_bilde(pg)
         for _ in range(8):
             if await ev("document.querySelector('#props select[data-f=\"door.style\"]')?.value") == 'aapning': break
-            await key('Tab'); await pg.wait_for_timeout(60)
+            await key('Tab'); await neste_bilde(pg)
         chk(await ev("document.querySelector('#props select[data-f=\"door.style\"]')?.value") == 'aapning' and 'Åpning uten dør' in await toast(),
             'dørverktøyet: Tab går til Åpning uten dør', await toast())
-        await key('s'); await pg.wait_for_timeout(60)
+        await key('s'); await neste_bilde(pg)
         chk('ingen hengsel' in await toast(), 'S i dørverktøyet med åpning: melding', await toast())
-        s = await S(4500, 0); await pg.mouse.move(s['x'], s['y'], steps=3); await pg.wait_for_timeout(80)
+        s = await S(4500, 0); await pg.mouse.move(s['x'], s['y'], steps=3); await neste_bilde(pg)
         chk('åpning uten dør' in await hud(), 'statuslinja sier åpning uten dør', await hud())
         n0 = len((await Mo())['openings'])
-        await pg.mouse.click(s['x'], s['y']); await pg.wait_for_timeout(100)
+        await pg.mouse.click(s['x'], s['y']); await neste_bilde(pg)
         m = await Mo(); nw = m['openings'][-1]
         chk(len(m['openings']) == n0 + 1 and nw['kind'] == 'door' and nw['door']['style'] == 'aapning' and nw['wall'] == ws[0], 'klikk på veggen setter inn åpning uten dør', nw)
         await key('Escape'); await key('v')
@@ -153,19 +153,19 @@ async def main():
         chk(len((await ev('i=>DNTTegn._wallProf(i)', iv))['parts']) == 1, 'slettet: veggen er én bit igjen')
 
         # --- 3D og fasader: valgt åpning er rød, og den kan velges med klikk i hullet ---
-        await ev("DNTTegn.select([])"); await ev("DNTTegn.view('S')"); await pg.wait_for_timeout(200)
+        await ev("DNTTegn.select([])"); await ev("DNTTegn.view('S')"); await neste_bilde(pg)
         geo = await ev('DNTTegn._geo()')
         chk(not [x for x in geo['mesh'] if x.startswith('L:' + nw['id'] + ':')], 'ikke valgt: ingen rødt omriss')
-        await ev('i=>DNTTegn.select([i])', nw['id']); await pg.wait_for_timeout(100)
+        await ev('i=>DNTTegn.select([i])', nw['id']); await neste_bilde(pg)
         geo = await ev('DNTTegn._geo()')
         chk([x for x in geo['mesh'] if x.startswith('L:' + nw['id'] + ':')], 'valgt: rødt omriss rundt hullet i 3D og fasadene')
-        await ev("DNTTegn.select([])"); await pg.wait_for_timeout(100)
+        await ev("DNTTegn.select([])"); await neste_bilde(pg)
         roofs = [r['id'] for r in (await Mo())['roofs']]
         for v in ['S', '3d']:
             if v == '3d': await R('delete', {'ids': roofs})   # taket ligger foran hullet sett ovenfra
-            await ev('v=>DNTTegn.view(v)', v); await pg.wait_for_timeout(250)
+            await ev('v=>DNTTegn.view(v)', v); await neste_bilde(pg)
             sp = await ev('([x,y,z])=>DNTTegn._scr3(x,y,z)', [nw['offset'], 0, 1050])
-            await pg.mouse.move(sp['x'], sp['y']); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(150)
+            await pg.mouse.move(sp['x'], sp['y']); await pg.mouse.down(); await pg.mouse.up(); await neste_bilde(pg)
             chk(await ev('DNTTegn.selection()') == [nw['id']], f'klikk i hullet velger åpningen ({v})', (await ev('DNTTegn.selection()'), sp))
             await ev("DNTTegn.select([])")
         await ev('DNTTegn.undo()')

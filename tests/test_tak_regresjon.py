@@ -90,7 +90,7 @@ async def main():
         # ellers feiler arket og DXF fra dagen etter. Date.now og new Date(tall) er uendret.
         await pg.add_init_script("(()=>{const R=Date;class D extends R{constructor(...a){a.length?super(...a):super(2026,11,8,12)}}D.now=R.now;D.UTC=R.UTC;D.parse=R.parse;window.Date=D})()")
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(url); await pg.wait_for_timeout(500)
+        await route(pg); await pg.goto(url); await vent_klar(pg)
         if LAG:
             models={'slettningsbu':await pg.evaluate('DNTTegn.example()'),
                     'utebod':json.load(open(os.path.join(ROOT,'eksempler','Utebod.dnt.json'),encoding='utf-8'))}
@@ -99,7 +99,7 @@ async def main():
             else: models.update(await build_models(pg))
             ref={'models':models,'snap':{}}
             for k,m in models.items():
-                await pg.evaluate('m=>DNTTegn.load(m)',m); await pg.wait_for_timeout(50)
+                await pg.evaluate('m=>DNTTegn.load(m)',m); await neste_bilde(pg)
                 ref['snap'][k]=await snap(pg); ref['snap'][k]['mesh_uten_plate']=ref['snap'][k]['mesh']; ref['snap'][k]['nmesh_uten_plate']=ref['snap'][k]['nmesh']
             os.makedirs(os.path.dirname(REF),exist_ok=True)
             json.dump(ref,open(REF,'w',encoding='utf-8'),ensure_ascii=False)
@@ -107,7 +107,7 @@ async def main():
             await b.close(); return
         ref=json.load(open(REF,encoding='utf-8'))
         for k,m in ref['models'].items():
-            await pg.evaluate('m=>DNTTegn.load(m)',m); await pg.wait_for_timeout(50)
+            await pg.evaluate('m=>DNTTegn.load(m)',m); await neste_bilde(pg)
             s=await snap(pg); r=ref['snap'][k]
             for part in ['faces','hlr']:
                 for d in r[part]:

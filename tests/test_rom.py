@@ -10,7 +10,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await route(pg)
-        await pg.goto(INDEX); await pg.wait_for_timeout(700)
+        await pg.goto(INDEX); await vent_klar(pg)
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y}); Mo=lambda: pg.evaluate('DNTTegn.model()')
         area=lambda nr: pg.evaluate("nr=>{const m=DNTTegn.model();return m.rooms.find(r=>r.nr===nr)}",nr)
         await pg.keyboard.press('o'); s=await S(1500,1000); await pg.mouse.click(s['x'],s['y'])

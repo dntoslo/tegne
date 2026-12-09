@@ -14,7 +14,7 @@ async def main():
         b = await p.chromium.launch(**launch_args())
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
-        await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(500)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("localStorage.removeItem('dnttegn.snap')")
         await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})")
         await pg.evaluate("DNTTegn.snap({pkt:1,hjorne:1,midt:1,vegg:1,linje:1,grid:0,step:600})")
@@ -28,42 +28,42 @@ async def main():
         for a,bb in [((0,0),(6000,0)),((6000,0),(6000,4000)),((6000,4000),(0,4000)),((0,4000),(0,0))]:
             await R('addWall',{'a':{'x':a[0],'y':a[1]},'b':{'x':bb[0],'y':bb[1]},'type':'yv','height':2400})
         await R('addText',{'x':9500,'y':-6500,'s':'.','h':100}); await R('addText',{'x':-500,'y':5000,'s':'.','h':100})
-        await pg.evaluate('DNTTegn.fit()'); await pg.wait_for_timeout(100)
+        await pg.evaluate('DNTTegn.fit()'); await neste_bilde(pg)
         W0=(await Mo())['walls'][0]['id']; L1=(await Mo())['levels'][0]['id']
         async def clk(x,y,button='left'):
-            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],button=button); await pg.wait_for_timeout(60)
+            s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=2); await pg.mouse.click(s['x'],s['y'],button=button); await neste_bilde(pg)
 
         # --- Enter og Esc i et felt i panelet ---
-        await pg.evaluate('id=>DNTTegn.select(id)',W0); await pg.wait_for_timeout(100)
+        await pg.evaluate('id=>DNTTegn.select(id)',W0); await neste_bilde(pg)
         f='#props input[data-f=height]'
-        await pg.click(f); await pg.fill(f,'2700'); await key('Enter'); await pg.wait_for_timeout(100)
+        await pg.click(f); await pg.fill(f,'2700'); await key('Enter'); await neste_bilde(pg)
         w=(await Mo())['walls'][0]
         ok(w['height']==2700 and await sel()==[W0] and await active()=='BODY', f"Enter i et felt lagrer, beholder markeringen og slipper fokus: {w['height']}, {await sel()}, {await active()}")
-        await pg.click(f); await pg.fill(f,'9999'); await key('Escape'); await pg.wait_for_timeout(100)
+        await pg.click(f); await pg.fill(f,'9999'); await key('Escape'); await neste_bilde(pg)
         ok((await Mo())['walls'][0]['height']==2700 and await sel()==[W0] and await pg.input_value(f)=='2700' and await active()=='BODY', 'Esc i et felt angrer verdien og beholder markeringen')
         await R('updateWall',{'id':W0,'height':2400})
-        await pg.evaluate('id=>DNTTegn.select(id)',W0); await pg.wait_for_timeout(100)
-        await pg.select_option('#props select[data-f=type]','iv'); await pg.wait_for_timeout(100)
+        await pg.evaluate('id=>DNTTegn.select(id)',W0); await neste_bilde(pg)
+        await pg.select_option('#props select[data-f=type]','iv'); await neste_bilde(pg)
         ok(await active()!='SELECT' and (await Mo())['walls'][0]['type']=='iv', f'nedtrekkslista slipper fokus etter valget: {await active()}')
         await R('updateWall',{'id':W0,'type':'yv'})
         # en knapp beholder ikke fokus etter klikk
         await pg.click('#bFit'); ok(await active()!='BUTTON','knappen Tilpass slipper fokus')
 
         # --- Backspace sletter bare i Velg, markering per visning ---
-        await key('w'); await pg.evaluate('id=>DNTTegn.select(id)',W0); await key('Backspace'); await pg.wait_for_timeout(60)
+        await key('w'); await pg.evaluate('id=>DNTTegn.select(id)',W0); await key('Backspace'); await neste_bilde(pg)
         ok(len((await Mo())['walls'])==4, 'Backspace med Vegg aktiv sletter ikke den valgte veggen')
         await key('Escape'); await key('Escape'); await key(' ')
-        await pg.evaluate('id=>DNTTegn.select(id)',W0); await key('g'); await pg.wait_for_timeout(60)
+        await pg.evaluate('id=>DNTTegn.select(id)',W0); await key('g'); await neste_bilde(pg)
         ok(await sel()==[], f'G slipper veggen som var valgt (fundamentvisningen viser bare fundament): {await sel()}')
         await key('v')
 
         # --- angre midt i en flytting avbryter bare flyttingen ---
         await R('setName',{'name':'Før'})
         await pg.evaluate('id=>DNTTegn.select(id)',W0); await key('m'); await clk(3000,0)
-        s=await S(3000,-1500); await pg.mouse.move(s['x'],s['y'],steps=4); await pg.wait_for_timeout(60)
-        await key('Control+z'); await pg.wait_for_timeout(100); m=await Mo()
+        s=await S(3000,-1500); await pg.mouse.move(s['x'],s['y'],steps=4); await neste_bilde(pg)
+        await key('Control+z'); await neste_bilde(pg); m=await Mo()
         ok(m['walls'][0]['a']['y']==0 and m['name']=='Før', f"Ctrl+Z midt i en flytting avbryter flyttingen og angrer ikke steget før: y={m['walls'][0]['a']['y']}, navn {m['name']}")
-        await key('Control+y'); await pg.wait_for_timeout(60)
+        await key('Control+y'); await neste_bilde(pg)
         ok((await Mo())['name']=='Før', 'gjør om etter avbrutt flytting endrer ingenting')
 
         # --- tak: klikk på en vegg som allerede har tak, velger taket ---
@@ -90,10 +90,10 @@ async def main():
 
         # --- pipe fra 1. etasje i Ctrl+A og vindusmarkering i 2. etasje ---
         pid=await R('addPost',{'kind':'pipe','x':3000,'y':2000,'dia':300,'z0':0,'z1':9000})
-        await pg.evaluate('id=>DNTTegn.level(id)',l2); await key(' '); await key('Control+a'); await pg.wait_for_timeout(60)
+        await pg.evaluate('id=>DNTTegn.level(id)',l2); await key(' '); await key('Control+a'); await neste_bilde(pg)
         ok(pid in await sel(), 'Ctrl+A i 2. etasje tar med pipa fra 1. etasje')
         await key('Escape'); a=await S(-900,-1000); c=await S(7000,5000)   # start utenfor takutstikket
-        await pg.mouse.move(a['x'],a['y']); await pg.mouse.down(); await pg.mouse.move(c['x'],c['y'],steps=6); await pg.mouse.up(); await pg.wait_for_timeout(100)
+        await pg.mouse.move(a['x'],a['y']); await pg.mouse.down(); await pg.mouse.move(c['x'],c['y'],steps=6); await pg.mouse.up(); await neste_bilde(pg)
         ok(pid in await sel(), f'vindusmarkering i 2. etasje tar med pipa: {len(await sel())} valgt')
         await key('Escape'); await R('delete',{'id':pid})
 
@@ -108,7 +108,7 @@ async def main():
         ok([r['lvl'] for r in m['roofs']]==[l2] and len(m['roofs'][0]['walls'])==4, f"taket flyttes ned til 2. etasje når 3. etasje slettes: {[r['lvl'] for r in m['roofs']]}")
         ok(await pg.evaluate('DNTTegn.level()')==l2, 'visningen går til etasjen under den slettede')
         # angre når etasjen som vises, ikke finnes lenger
-        l3=await R('addLevel',{}); await pg.evaluate('id=>DNTTegn.level(id)',l3); await key('Control+z'); await pg.wait_for_timeout(60)
+        l3=await R('addLevel',{}); await pg.evaluate('id=>DNTTegn.level(id)',l3); await key('Control+z'); await neste_bilde(pg)
         cur=await pg.evaluate('DNTTegn.level()'); ok(cur in [l['id'] for l in (await Mo())['levels']], f'angre av ny etasje mens den vises: viser en etasje som finnes ({cur})')
         # påtegning og plassering på arket følger planene når 1. etasje slettes
         await R('addAnnot',{'view':'plan','kind':'text','p':{'x':0,'y':0},'s':'En'})
@@ -129,44 +129,44 @@ async def main():
 
         # --- arket ---
         aid=await R('addAnnot',{'view':'plan','kind':'text','p':{'x':3000,'y':2000},'s':'Gammel','h':3.5})
-        await key('a'); await pg.wait_for_timeout(400)
+        await key('a'); await neste_bilde(pg)
         sh=await pg.evaluate('DNTTegn.sheets()'); svgEl=pg.locator('#sheetWrap svg').first; bb=await svgEl.bounding_box()
         def scr(view,X,Y):
             p=[q for q in sh[0]['place'] if q['view']==view][0]; px,py,pw,ph=p['paper']; k=pw/max(1,(p['x1']-p['x0']))
             return bb['x']+(px+(X-p['x0'])*k)/sh[0]['W']*bb['width'], bb['y']+(py+(p['y1']-Y)*k)/sh[0]['H']*bb['height']
         n0=len((await Mo())['annots'])
         await pg.evaluate('id=>DNTTegn.select(id)',aid); await key('t')
-        for X,Y in [(500,500),(2500,500)]: x,y=scr('plan',X,Y); await pg.mouse.click(x,y); await pg.wait_for_timeout(80)
-        await key('Delete'); await pg.wait_for_timeout(60)
+        for X,Y in [(500,500),(2500,500)]: x,y=scr('plan',X,Y); await pg.mouse.click(x,y); await neste_bilde(pg)
+        await key('Delete'); await neste_bilde(pg)
         ok(len((await Mo())['annots'])==n0, 'Delete midt i et mål sletter ikke noe')
-        await key('Backspace'); await key('Backspace'); await key('Backspace'); await pg.wait_for_timeout(60)
+        await key('Backspace'); await key('Backspace'); await key('Backspace'); await neste_bilde(pg)
         ok(len((await Mo())['annots'])==n0, 'Backspace tar bort punktene og sletter ikke påtegninger')
-        await pg.wait_for_timeout(500)
-        for X,Y in [(500,500),(2500,500),(2500,-300)]: x,y=scr('plan',X,Y); await pg.mouse.click(x,y); await pg.wait_for_timeout(500)
+        await neste_bilde(pg)
+        for X,Y in [(500,500),(2500,500),(2500,-300)]: x,y=scr('plan',X,Y); await pg.mouse.click(x,y); await neste_bilde(pg)
         dm=[a for a in (await Mo())['annots'] if a['kind']=='dim']
         ok(len(dm)==1 and dm[0]['a']['x']==500, f"etter Backspace begynner målet på nytt: {dm and (dm[0]['a'],dm[0]['b'])}")
         # tall og Enter på arket endrer ikke modellen
-        w0=json.dumps((await Mo())['walls']); await key('7'); await key('Enter'); await pg.wait_for_timeout(60)
+        w0=json.dumps((await Mo())['walls']); await key('7'); await key('Enter'); await neste_bilde(pg)
         ok(json.dumps((await Mo())['walls'])==w0 and await pg.evaluate('DNTTegn.mainView()')=='sheet', 'tall og Enter på arket gjør ingenting')
         # høyreklikk uten punkter avslutter verktøyet
-        x,y=scr('plan',1000,1000); await pg.mouse.click(x,y,button='right'); await pg.wait_for_timeout(100)
+        x,y=scr('plan',1000,1000); await pg.mouse.click(x,y,button='right'); await neste_bilde(pg)
         ok(not await pg.locator('#props button[data-m=dim].on').count(), 'høyreklikk uten punkter avslutter Mål på arket')
         # klikk på en tekst med Tekst aktiv åpner tekstvinduet, og lager ikke en ny oppå
         n1=len((await Mo())['annots'])
         t=await pg.evaluate("""s=>{const t=[...document.querySelectorAll('#sheetWrap text')].find(x=>x.textContent===s);const r=t.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}}""",'Gammel')
-        await key('x'); await pg.mouse.dblclick(t['x'],t['y']); await pg.wait_for_timeout(200)
+        await key('x'); await pg.mouse.dblclick(t['x'],t['y']); await neste_bilde(pg)
         ok(len((await Mo())['annots'])==n1 and await pg.locator('#txEd').is_visible(), f"dobbeltklikk på en tekst med Tekst aktiv åpner tekstvinduet: {len((await Mo())['annots'])-n1} nye")
-        await key('Escape'); await pg.wait_for_timeout(100)
+        await key('Escape'); await neste_bilde(pg)
         ok(not await pg.locator('#txEd').is_visible() and len((await Mo())['annots'])==n1, 'Esc lukker tekstvinduet uten endring')
         # Esc med Fil-menyen åpen lukker menyen og beholder verktøyet
-        await key('t'); await pg.evaluate("document.querySelector('#fileMenu').open=true"); await key('Escape'); await pg.wait_for_timeout(60)
+        await key('t'); await pg.evaluate("document.querySelector('#fileMenu').open=true"); await key('Escape'); await neste_bilde(pg)
         ok(not await pg.evaluate("document.querySelector('#fileMenu').open") and await pg.locator('#props button[data-m=dim].on').count()==1, 'Esc lukker Fil-menyen og lar Mål stå')
         await key('Escape')
         # musehjulet zoomer rundt punktet under musa
         bb=await svgEl.bounding_box(); mx,my=bb['x']+bb['width']*0.4,bb['y']+bb['height']*0.5
         fx=(mx-bb['x'])/bb['width']; fy=(my-bb['y'])/bb['height']
         await pg.mouse.move(mx,my)
-        for _ in range(4): await pg.mouse.wheel(0,-200); await pg.wait_for_timeout(60)
+        for _ in range(4): await pg.mouse.wheel(0,-200); await neste_bilde(pg)
         b2=await svgEl.bounding_box(); px,py=b2['x']+fx*b2['width'],b2['y']+fy*b2['height']
         ok(abs(px-mx)<4 and abs(py-my)<4, f'musehjulet zoomer rundt musa: punktet flyttet seg {round(px-mx)}, {round(py-my)} px')
         await key('f'); await key('v')

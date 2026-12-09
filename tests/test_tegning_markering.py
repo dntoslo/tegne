@@ -10,7 +10,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1500,'height':900})
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         await route(pg)
-        await pg.goto(INDEX); await pg.wait_for_timeout(500)
+        await pg.goto(INDEX); await vent_klar(pg)
         await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})")
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y})
         Mo=lambda: pg.evaluate('DNTTegn.model()')
@@ -21,7 +21,7 @@ async def main():
             if mods: await pg.keyboard.up(mods)
         # set view so that -2000..12000 x -2000..8000 visible
         await pg.evaluate("DNTTegn.run('addWall',{a:{x:-2000,y:-2000},b:{x:12000,y:8000}})")
-        await pg.evaluate("DNTTegn.fit()"); await pg.keyboard.press('Control+z'); await pg.wait_for_timeout(100)
+        await pg.evaluate("DNTTegn.fit()"); await pg.keyboard.press('Control+z'); await neste_bilde(pg)
         # 1) tegne firkant med skrevne lengder og gjentak
         await pg.keyboard.press('w'); await click(0,0)
         s=await S(3000,0); await pg.mouse.move(s['x'],s['y'],steps=4)
@@ -58,8 +58,8 @@ async def main():
         w1=[w for w in m['walls'] if abs(w['a']['y'])<1 and abs(w['b']['y'])<1][0]
         ok(abs(max(w1['a']['x'],w1['b']['x'])-6500)<1, f"nabovegg strukket til {w1}")
         # 4) dor, vindu-meny i verktoy, vindu med preset
-        await pg.keyboard.press('n'); await pg.wait_for_timeout(100)
-        await pg.select_option('#props select[data-a=preset]','2'); await pg.wait_for_timeout(100)
+        await pg.keyboard.press('n'); await neste_bilde(pg)
+        await pg.select_option('#props select[data-a=preset]','2'); await neste_bilde(pg)
         await click(2000,0)
         m=await Mo(); o=m['openings'][-1]; ok(o['win']['sashes']==2 and o['win']['my']==1, f"vindu med 2 fag og sprosse: {o['win']}")
         # 5) tak via verktoy
@@ -67,7 +67,7 @@ async def main():
         m=await Mo(); ok(len(m['roofs'])==1, f"tak laget: {m['roofs'][0]['rect'] if m['roofs'] else None}")
         sel=await pg.evaluate('DNTTegn.selection()'); ok(len(sel)==1 and sel[0]==m['roofs'][0]['id'],'nytt tak er valgt')
         # endre takvinkel i panel
-        await pg.fill('#props input[data-f=pitch]','35'); await pg.press('#props input[data-f=pitch]','Enter'); await pg.wait_for_timeout(100)
+        await pg.fill('#props input[data-f=pitch]','35'); await pg.press('#props input[data-f=pitch]','Enter'); await neste_bilde(pg)
         m=await Mo(); ok(m['roofs'][0]['pitch']==35,'takvinkel endret til 35')
         # taket folger veggen: flytt ostvegg 500 til hoyre
         L0=m['roofs'][0]['rect']['L']

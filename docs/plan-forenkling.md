@@ -66,7 +66,7 @@ Det viktigste funnet: det meste av den egne geometrien er **ikke** reserve. Funk
 |---|---|---|
 | 1 | Legg polygon-clipping og three.js med lisenstekst i en ny mappe `vendor/`. `build.py` setter dem inn i index.html i stedet for CDN-lenkene. Ingen endring i `src/` | Hele pakken skal gi likt resultat. Åpne index.html med nett av, og i Claude-appens nettleserpanel |
 | 2 | Forenkle `skill/` (`tegn.py`, `lag_skill.py`) og `tests/common.py`, som i dag kopierer eller ruter bibliotekene. MCP-serveren har ingen egen kopi (den åpner github.io eller en lokal index.html), men virker uten nett når bibliotekene er bakt inn | `test_mcp.py`, skill-`sjekk` og et utvalg tester |
-| 3 | Kjør sjekkene «uten polygon-clipping» i `test_runde5.py` med biblioteket lastet | Viser hvilke sjekker som faktisk avhenger av at biblioteket mangler. De fleste bør gi samme tall |
+| 3 | Kjør sjekkene «uten polygon-clipping» i `test_fotavtrykk.py` (og de tre med U, klikk og takknappen i `test_runde5.py`) med biblioteket lastet | Viser hvilke sjekker som faktisk avhenger av at biblioteket mangler. De fleste bør gi samme tall |
 | 4 | Fjern de rene reservegreinene (tabellen over, `enclosed` blir stående) og tekstene om «krever nett» i hjelpen og `known-bugs.md` | Hele pakken, pluss en ekstra sjekk av hems og endret etasjehøyde |
 | 5 | Valgfritt, krever avgjørelse (trinn G): bytt `outerFootprint` med flere mot en union fra polygon-clipping, med en egen regel for laftehoder og vegger forbi hjørnet | Sammenligningstest først (se under) |
 | 6 | Oppdater CLAUDE.md og temafilene | |
@@ -136,10 +136,10 @@ Parallell kjøring ser trygg ut, fordi hver fil har egen nettleser og egne filna
 
 | | Én om gangen | Parallelt (4 samtidig) |
 |---|---|---|
-| Med dagens faste pauser | ca. 4,5 min (målt) | ca. 1,3 min (målt i trinn A, 80 s) |
-| Uten faste pauser | ca. 2,5 min (anslag) | under 1 min (anslag) |
+| Med faste pauser (før trinn F) | ca. 4,5 min (målt, 279 s) | ca. 1,3 min (målt i trinn A, 80 s) |
+| Uten faste pauser (trinn F) | ca. 3 min (målt, 178 og 179 s) | under 1 min (målt, 56 s tre ganger) |
 
-Parallell kjøring kommer i trinn A, og oppryddingen av pausene i trinn F. Anslagene er usikre.
+Parallell kjøring kom i trinn A, og oppryddingen av pausene i trinn F (se avsnitt 8).
 
 ## 4. Punkt 6: CLAUDE.md
 
@@ -350,9 +350,9 @@ Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DN
 | Trinn | Hva | Omfang (grovt) | Risiko |
 |---|---|---|---|
 | A | **Gjort 9. desember 2026.** Kjøreskript `tests/kjor.py`, `test_mcp` med `uv` og regnet med, skriving til repoet bak `--skriv-repo` (se under) | 1 økt | Lav |
-| F | Fjerne faste pauser fil for fil, dele `test_runde5.py`, flytte skriving til repoet ut av testene | 1 til 2 økter | Lav |
+| F | **Gjort 9. desember 2026.** Fjerne faste pauser (byttet med skript i én omgang, hver fil kjørt alene etterpå), dele `test_runde5.py` (skriving til repoet ble flyttet i trinn A) | 1 til 2 økter | Lav |
 | B | Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
-| C | Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
+| C | Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» (`test_fotavtrykk.py` og resten i `test_runde5.py`) med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
 | D | Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
 | E | **Gjort 9. desember 2026** (uten høydemål, JLos avgjørelse): møbler og mønster av i snittet, bjelkelag som ett felt. Se avsnitt 5 | 1 økt | Lav |
 | I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
@@ -365,12 +365,20 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 
 ### Trinn A, gjort 9. desember 2026
 
-- `tests/kjor.py` (bare standardbiblioteket): `--rask`, `--alle` (standard), `--sjelden` eller filnavn, `-j N` (standard 4), `--tid S` (standard 300). Listene står øverst i filen. `test_fotavtrykk.py` finnes ikke ennå og er ikke med i kjernen.
+- `tests/kjor.py` (bare standardbiblioteket): `--rask`, `--alle` (standard), `--sjelden` eller filnavn, `-j N` (standard 4), `--tid S` (standard 300). Listene står øverst i filen. `test_fotavtrykk.py` kom i trinn F og er med i kjernen.
 - `test_mcp.py` kjøres med `uv run --with ./mcp` når uv finnes, ellers HOPPET OVER (regnes som feil). Den gir 152 OK.
 - Feil per fil: FAIL, Traceback, ERR med innhold, SKIP, exit-kode ulik 0, tidsgrense, eller 0 OK og 0 FAIL (unntatt `visuell_*.py`). Exit-kode 1 ved feil. Feilkoden telles av `kjor.py` fra linjene, testfilene er ikke endret for det.
 - Ingen filer skrev samme fil i `tests/ut`. `test_tegningsark.py` og `tutorial_utebod.py` skriver til repoet bare med `--skriv-repo` eller `DNT_SKRIV_REPO=1` (`repo_fil` i `tests/common.py`), ellers til `tests/ut/repo/`. MCP-testen bruker egen midlertidig mappe.
 - Målt på JLos PC, `--alle`: 1991 OK (1839 + 152 i `test_mcp`), 0 FAIL. Én om gangen (`-j 1`) 279 s, fire samtidig (`-j 4`) 80 og 81 s. `--rask` (16 filer) 31 s. Tregest: `test_runde5` 28 s og `test_mcp` 25 s.
 - Venting på siden og kortere tidsgrense i Playwright er flyttet til trinn F sammen med pausene.
+
+### Trinn F, gjort 9. desember 2026
+
+- Hjelpere i `tests/common.py`: `route(pg)` setter også `set_default_timeout(5000)`, `vent_klar(pg)` etter `goto` og `reload` (venter på `window.DNTTegn`, så 50 ms for `fit()`, som kjøres 40 ms etter oppstart, og to bilder), og `neste_bilde(pg)` (to `requestAnimationFrame`, og først 70 ms når arket vises, fordi `renderSheetsSoon` venter 60 ms).
+- Alle 657 faste pauser i `test_*.py` er byttet ut i én omgang med et skript (654), og hver fil er kjørt to ganger alene (`-j 1`) etterpå. Unntatt er tre som er der fordi programmet måler tid, med kommentar: `test_frihand_tab_tekst.py` og `test_mobler.py` (klikk på samme sted innen 450 ms regnes som dobbeltklikk) og `test_gulvplate_3d.py` (kjent feil 41: 3D skal vise huset etter 2 s). `test_mcp.py` har fortsatt to pauser (1 og 1,5 s) rundt lagring av utkastet og omlasting av siden, og er ikke endret.
+- `test_fotavtrykk.py` (93 sjekker, bare API-kall) er delt ut av `test_runde5.py` (30 sjekker igjen, med mus og tastatur), til sammen 123 som før. Én sjekk (hems) bruker `DNTTegn.undo()` i stedet for Ctrl+Z, så tasteveien til angre etter `updateLevel` testes ikke lenger der. Den er med i `--rask`.
+- Målt på JLos PC, `--alle`: 2004 OK, 0 FAIL hver gang. Fire samtidig (`-j 4`) 56, 56 og 56 s (før: 81 s samme dag). Én om gangen (`-j 1`) 178 og 179 s (før: 279 s i trinn A). `--rask` (17 filer) 25 s. Tregest: `test_mcp` 21 s, `test_fotavtrykk` 14 s, `test_runde4` 12 s (arket tegnes på nytt mange ganger).
+- `visuell_*.py` og `tutorial_utebod.py` har fortsatt faste pauser (ikke med i `--alle`).
 
 ### Hva JLo må avgjøre
 

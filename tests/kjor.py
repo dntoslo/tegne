@@ -16,8 +16,8 @@ Bare standardbiblioteket."""
 import argparse, glob, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# Den raske kjernen (docs/plan-forenkling.md, avsnitt 3). test_fotavtrykk.py kommer senere.
-RASK = ['test_api_kommandoer', 'test_mcp', 'test_romskille', 'test_rom', 'test_fundament', 'test_gulvplate_3d',
+# Den raske kjernen (docs/plan-forenkling.md, avsnitt 3).
+RASK = ['test_api_kommandoer', 'test_mcp', 'test_romskille', 'test_rom', 'test_fotavtrykk', 'test_fundament', 'test_gulvplate_3d',
         'test_tak_regresjon', 'test_tak_vinkel', 'test_valm', 'test_etasjer', 'test_kjeller', 'test_dekke_innenfor',
         'test_trapp_typer', 'test_utsparing', 'test_tegningsark', 'test_apning_uten_dor']
 ALLE = 'test_*.py'
