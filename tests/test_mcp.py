@@ -218,6 +218,34 @@ async def kontrollfunn(s):
     sjekk("gjør om av en åpning sier det også", "gjorde om at en tegning ble åpnet" in r, r)
 
 
+async def ulagret(s, tmp):
+    """ulagret i oversikten, varsel i dnt_tegn_apne og navn ved lagring (0.2.5, 9. desember 2026, fra testen med en ny økt)."""
+    J = lambda r: json.loads(tekst(r))
+    await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
+    sjekk("ulagret: ny tegning er ikke ulagret", J(await s.call_tool("dnt_tegn_oversikt", {}))["ulagret"] is False)
+    await s.call_tool("dnt_tegn_vegg", {"a": {"x": 0, "y": 0}, "b": {"x": 3000, "y": 0}})
+    sjekk("ulagret: en vegg gjør tegningen ulagret", J(await s.call_tool("dnt_tegn_oversikt", {}))["ulagret"] is True)
+    r = tekst(await s.call_tool("dnt_tegn_lagre", {"fil": "Hytte A"}))
+    o = J(await s.call_tool("dnt_tegn_oversikt", {}))
+    sjekk("lagre gir navn fra filnavnet når tegningen heter Nytt prosjekt", o["name"] == "Hytte A" and "Hytte A" in r, (o["name"], r))
+    sjekk("lagre: ikke ulagret etterpå", o["ulagret"] is False, o)
+    fil = json.loads((tmp / "filer" / "Hytte A.dnt.json").read_text(encoding="utf-8"))
+    sjekk("lagre: navnet er med i filen", fil["name"] == "Hytte A", fil["name"])
+    await s.call_tool("dnt_tegn_kjor", {"kommando": "setName", "args": {"name": "Seterbu"}})
+    r = tekst(await s.call_tool("dnt_tegn_lagre", {"fil": "annet"}))
+    sjekk("lagre beholder et navn som er satt", J(await s.call_tool("dnt_tegn_oversikt", {}))["name"] == "Seterbu" and "navnet" not in r, r)
+    r = tekst(await s.call_tool("dnt_tegn_apne", {"fil": "ny"}))
+    sjekk("apne uten ulagrede endringer gir ingen OBS", "OBS" not in r, r)
+    await s.call_tool("dnt_tegn_vegg", {"a": {"x": 0, "y": 0}, "b": {"x": 2500, "y": 0}})
+    r = tekst(await s.call_tool("dnt_tegn_apne", {"fil": "eksempel"}))
+    sjekk("apne sier fra om ulagret tegning", "OBS" in r and "ikke lagret" in r, r)
+    await s.call_tool("dnt_tegn_angre", {"antall": 1})
+    w = J(await s.call_tool("dnt_tegn_modell", {"utvalg": "walls"}))
+    sjekk("angre henter den ulagrede tegningen tilbake", len(w) == 1 and w[0]["b"]["x"] == 2500, w)
+    await s.call_tool("dnt_tegn_apne", {"fil": "Hytte A"})
+    sjekk("ulagret: en tegning som er åpnet fra fil, er ikke ulagret", J(await s.call_tool("dnt_tegn_oversikt", {}))["ulagret"] is False)
+
+
 async def main():
     tmp = Path(tempfile.mkdtemp(prefix="dnttegn-mcp-"))
     env = {**os.environ, "DNT_TEGN_URL": str(ROT / "index.html"), "DNT_TEGN_SKJULT": "1",
@@ -233,7 +261,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.4", init.server_info.version == "0.2.4", init.server_info)
+        sjekk("versjon 0.2.5", init.server_info.version == "0.2.5", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)
@@ -358,6 +386,7 @@ async def main():
 
         await typede(s, tmp)
         await kontrollfunn(s)
+        await ulagret(s, tmp)
         # det siste som tegnes, skal være med i neste økt selv om klienten lukkes med en gang
         await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
         await s.call_tool("dnt_tegn_vegg", {"a": {"x": 0, "y": 0}, "b": {"x": 4321, "y": 0}})

@@ -86,6 +86,9 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**launch_args())
         pg=await b.new_page(viewport={'width':1500,'height':900})
+        # tegningshodet viser dagens dato når datoen er tom: lås datoen til den referansen ble laget med (8. desember 2026),
+        # ellers feiler arket og DXF fra dagen etter. Date.now og new Date(tall) er uendret.
+        await pg.add_init_script("(()=>{const R=Date;class D extends R{constructor(...a){a.length?super(...a):super(2026,11,8,12)}}D.now=R.now;D.UTC=R.UTC;D.parse=R.parse;window.Date=D})()")
         errs=[]; pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await route(pg); await pg.goto(url); await pg.wait_for_timeout(500)
         if LAG:

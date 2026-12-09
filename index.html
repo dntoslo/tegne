@@ -4190,6 +4190,9 @@ Mer informasjon: https://github.com/dntoslo/tegne/tree/main/mcp`,MCP_CMD)};
 
 /* ================= Endringer og autolagring ================= */
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
+// lagret tilstand: angresteget da tegningen sist ble åpnet eller lagret til fil. unsaved() er true når tegningen har innhold og er endret siden (MCP: ulagret i summary, varsel i dnt_tegn_apne)
+let SAVED_MARK=null;const markSaved=()=>{SAVED_MARK={n:hist.length,top:hist[hist.length-1]}};
+const unsaved=()=>['walls','roofs','found','slabs','posts','texts','furn','stairs','dims','annots','slabOpenings'].some(k=>(M[k]||[]).length)&&!(SAVED_MARK&&SAVED_MARK.n===hist.length&&SAVED_MARK.top===hist[hist.length-1]);
 function changed(dragging){pruneSel();renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
  if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
@@ -4380,12 +4383,12 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
  if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:ext,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(data);await w.close();if(useHandle)fileHandle=h;return true}catch(e){if(e.name==='AbortError')return false}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){}
  showText('Lagring er sperret her. Kopier innholdet og lagre det som '+name,data);return false}
-async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
+async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){markSaved();toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
 function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
  // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
  setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
- renderLayers();first3=true;setTool('select');changed();fit()}
+ renderLayers();first3=true;setTool('select');markSaved();changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
 const closeMenu=()=>$('#fileMenu').open=false;
 $('#bSave').onclick=()=>{closeMenu();save(false)};$('#bSaveAs').onclick=()=>{closeMenu();save(true)};
@@ -4412,6 +4415,8 @@ window.DNTTegn={run:(c,a)=>{apiTouch++;if(a==null)a={};let w;
   let r;try{r=run(c,a)}catch(e){if(w.length)e.message=String(e.message).replace(/[.\s]+$/,'')+'. '+w[0];throw e}
   apiWarn=w.concat(apiAfter([{cmd:c,res:r}]));if(apiWarn.length)toast([cmdNote,...apiWarn].filter(Boolean).join(' '),7000);return r},
  commands:Object.keys(CMD),args:()=>clone(CMD_ARGS),saveDraft:()=>{saveDraft();return true},
+ // unsaved(): endret siden tegningen ble åpnet eller lagret til fil. markSaved(): MCP-serveren har lagret den
+ unsaved:()=>unsaved(),markSaved:()=>{markSaved();return true},
  // switched(): true når siste angre eller gjør om byttet tegning (angret eller gjorde om at en tegning ble åpnet, se LOADED)
  switched:()=>LOADED.has(M),
  // last(): meldingen fra programmet og advarslene fra API-et etter siste run eller batch, hver for seg (MCP-serveren)
@@ -5179,7 +5184,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
   // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
   const bx=ps=>ps.length?{x0:r1(Math.min(...ps.map(p=>p.x))),y0:r1(Math.min(...ps.map(p=>p.y))),x1:r1(Math.max(...ps.map(p=>p.x))),y1:r1(Math.max(...ps.map(p=>p.y)))}:null;
   const poly=w=>{try{return wallPoly(w)}catch(e){return[w.a,w.b]}};
-  return{name:M.name,levels:per,found:M.found.length,shown:curLvl,view:mainView,box:bx(M.walls.filter(w=>wlen(w)>=1).flatMap(poly)),senter:bx(M.walls.flatMap(w=>[w.a,w.b])),
+  return{name:M.name,ulagret:unsaved(),levels:per,found:M.found.length,shown:curLvl,view:mainView,box:bx(M.walls.filter(w=>wlen(w)>=1).flatMap(poly)),senter:bx(M.walls.flatMap(w=>[w.a,w.b])),
    types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
  // roof(id): taket som flater og linjer etter skjæringen mot de andre fløyene, med meldinger (faste koder) i notes
  roof:id=>roofInfo(id),

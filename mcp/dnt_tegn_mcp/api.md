@@ -16,7 +16,8 @@ DNT Tegn er DNT Oslo og Omegns tegneprogram for bygningselementer (vegger, døre
 Tegn ytterveggene **mot klokka**, som en lukket ring der `b` på én vegg er `a` på den neste. Da gjelder:
 - Utsiden er til **høyre** for a→b, innsiden til venstre.
 - **Dør:** `hand:'L'` = hengsel til venstre sett utenfra (i enden mot `a`), `'R'` = til høyre (mot `b`). `swing:1` = slår **inn**, `swing:-1` = slår **ut**.
-- **Vindu:** `hand:'L'` = hengsel til venstre sett utenfra. Gjelder sidehengslet vindu med ett fag.
+- **Vindu:** `hand:'L'` = hengsel til venstre sett utenfra. Gjelder sidehengslet vindu med ett fag. I fasaden peker spissen av åpningssymbolet (de to skrå strekene) mot hengselsiden.
+- **Innervegger og generelt** (ingen utside): `hand:'L'` = hengsel i enden mot `a`, `'R'` = mot `b`. `swing:1` = døra slår mot **venstre** side av a→b, `swing:-1` mot høyre. Eksempel: innervegg fra (3000,75) til (3000,4725) går mot nord, så `swing:1` slår mot vest og `swing:-1` mot øst, og `hand:'L'` gir hengsel i sør.
 - Kledning, karmer, vinduer og materialtekster rettes opp av programmet i et lukket hus, uansett tegneretning. **Dører gjør det ikke**: `hand` og `swing` følger a→b på veggen (valgt av JLo). I et hus tegnet med klokka blir døra speilet (hengsel til høyre sett utenfra, slår ut).
 - Programmet advarer (`advarsler`) når ytterveggene går med klokka, når veggene i en ring går hver sin vei, og når en dør settes i en slik vegg.
 - `dnt_tegn_vegg` med `punkter` og `lukket:true` snur en ring som går med klokka, så du slipper å tenke på det.
@@ -31,12 +32,14 @@ Tegn ytterveggene **mot klokka**, som en lukket ring der `b` på én vegg er `a`
 | `gm` | Grunnmur betong 200 | 200 |
 | `lg` | Levegg, gjerde, halvvegg (lukker aldri bygg eller rom) | 100 |
 
+Kledningen følger veggtypen (`lv` laft, `yv` liggende panel, `gm` puss, `lg` stående) og kan endres per vegg med `updateWall {id, clad}` eller for typen med `setType {key, clad}`. Laft vises i fasadene som vannrette stokker (200 mm), uten laftehoder i hjørnene.
+
 Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny eller endret type: `setType`.
 
 ## Verktøyene
 | verktøy | bruk |
 |---|---|
-| `dnt_tegn_oversikt` | Først: etasjer, antall elementer, rom med areal, veggtyper, `box` (ytterflaten av veggene) og `senter` (senterlinjene) |
+| `dnt_tegn_oversikt` | Først: etasjer, antall elementer, rom med areal, veggtyper, `ulagret` (endret siden åpnet eller lagret), `box` (ytterflaten av veggene) og `senter` (senterlinjene) |
 | `dnt_tegn_modell` | id-er, koordinater og verdier (hele modellen eller ett utvalg) |
 | `dnt_tegn_vegg` | én vegg (`a`, `b`) eller en kjede (`punkter`, `lukket`), ett angresteg |
 | `dnt_tegn_apning` | dør eller vindu (addOpening) |
@@ -50,7 +53,7 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny elle
 | `dnt_tegn_flere` | flere kommandoer som ett angresteg, med `$n` |
 | `dnt_tegn_skjermbilde` | plan, fundament, dekker, tak, ark, 3d, nord, sør, øst, vest |
 | `dnt_tegn_angre`, `dnt_tegn_etasje` | angre og gjør om, bytt etasje. `dnt_tegn_apne` er også et angresteg: svaret fra `dnt_tegn_angre` sier fra (OBS) når et steg hentet fram tegningen som var åpen før |
-| `dnt_tegn_lagre`, `dnt_tegn_apne`, `dnt_tegn_eksporter` | `.dnt.json`, PDF, IFC, DXF. `dnt_tegn_apne` forkaster tegningen som er åpen uten å spørre |
+| `dnt_tegn_lagre`, `dnt_tegn_apne`, `dnt_tegn_eksporter` | `.dnt.json`, PDF, IFC, DXF. `dnt_tegn_apne` forkaster tegningen som er åpen uten å spørre: sjekk `ulagret` i `dnt_tegn_oversikt` først (svaret sier også fra) |
 | `dnt_tegn_js` | bare lesing (`DNTTegn.roof(id)`, `sheets()` …). Endre aldri modellen der |
 
 Svarene fra verktøyene som endrer noe, har `melding` (fra programmet, f.eks. at taket ble lagt over det største av to bygg) og `advarsler` (ukjente argumenter som ikke ble brukt, vegger med klokka). Les begge.
@@ -111,14 +114,14 @@ Felles:
 | pitch | 27 | grader fra vannrett, 0 til 75 |
 | ridge | `'long'` | `'long'` (mønet langs lengste side), `'short'`, eller `{a:{x,y}, b:{x,y}}` = fløy (under) |
 | ang | fra ridge | mønets retning i grader mot klokka fra øst |
-| over | `{eave:400, g1:300, g2:300}` | utstikk i mm vannrett fra veggenes ytterflate: `eave` ved raftet, `g1` ved gavlen der u = 0 (vest når mønet går øst-vest), `g2` ved u = L. Bare de som gis, endres |
+| over | `{eave:400, g1:300, g2:300}` | utstikk i mm vannrett fra veggenes ytterflate: `eave` ved raftet, `g1` ved gavlen der u = 0 (vest når mønet går øst-vest), `g2` ved u = L. Bare de som gis, endres. En ende med valm får `eave` rundt hele valmen, og `g1`/`g2` for den enden brukes ikke (lagres, og gjelder igjen hvis enden blir gavl) |
 | thick | 250 | mm vinkelrett på takflaten |
 | mat | `'papp'` | papp, torv, stal, skifer, stein |
 | eaveH | automatisk | underkant av taket i veggenes ytterflate, mm over etasjens gulv (standard: høyeste vegg) |
 | hi | true | bare pulttak: høy side til venstre for mønets retning (med ang 0: nord) |
-| ends | gavl i begge ender | `{a:'gavl'|'valm', b:'gavl'|'valm'}`, også bare én. Bare saltak. Halvvalm finnes ikke |
+| ends | gavl i begge ender | `{a:'gavl'|'valm', b:'gavl'|'valm'}`, også bare én. `a` er enden ved u = 0 (samme ende som `g1`, vest når mønet går øst-vest), `b` ved u = L. Bare saltak. Halvvalm finnes ikke |
 
-  Høyden på mønet: `eaveH + W/2·tan(pitch) + thick/cos(pitch)`, der W er bredden i ytterflaten. Et hus som ikke er et rektangel, får meldingen om å tegne fløyer.
+  Høyden på mønet: `eaveH + W/2·tan(pitch) + thick/cos(pitch)`, der W er bredden i ytterflaten. **Gesims** på arket er overkant av taket i veggens ytterflate: `eaveH + thick/cos(pitch)` (med `eaveH` 2400, `thick` 250 og 33° blir det +2,70). **Møne** på arket er toppen av taket. Et hus som ikke er et rektangel, får meldingen om å tegne fløyer.
 - `updateRoof {`**`id`**`, kind, pitch, over, thick, mat, eaveH, autoH, hi, turn, ridge, w, eave, ends}` → null. `pitch` klemmes til 0 til 75, `thick` til minst 20. `turn:true` dreier mønet 90° (ikke fløyer). `ridge` kan ha bare `a` eller `b` (se fløyer under). `autoH:true` gir automatisk raftehøyde igjen. Bytte til pulttak eller flatt tak tar bort `ends`.
 - **Tak i vinkel (fløyer):** `addRoof {ridge:{a, b}, kind, pitch, over, thick, mat, hi, w, eave:{x,y}, eaveH, ends, lvl}`. Hver fløy er et tak over et rektangel langs mønelinjen. Et punkt innen 50 mm fra midtpunktet av en vegg festes til veggen og følger den, et punkt ellers på en yttervegg på tvers av mønet festes også til veggen. Bredden finnes fra ytterveggene på hver side (mønet legges midt mellom), eller gis med `w` (minst 300 mm) eller `eave` (et punkt på raftet, bredden blir 2 × avstanden til mønet). En ende ved en vegg på tvers blir gavl i ytterflaten, en ende inne i en annen fløy forlenges til mønet treffer taket der. Fløyer i samme etasje skjæres mot hverandre, så kilrenner kommer av seg selv. En fløy med samme mønelinje som en som finnes, avvises. `ends.a` er enden ved `ridge.a`.
   L-hus med ytterflater 0..12000 × 0..6000 og fløy 6000..12000 × 6000..12000 (vegger på senterlinjen 125 mm inn): hovedtaket fra gavl til gavl, så fløyen fra gavlen og inn i hovedtaket:
@@ -193,7 +196,7 @@ Felles:
 
 ### Sletting og prosjekt
 - `delete {`**`id`**`}` eller `delete {`**`ids`**`:[…]}` → null. En vegg tar med åpningene på den. Taket over blir stående: slett eller endre det også.
-- `setName {`**`name`**`}` → null. `setSite {ground, autoRooms, stairRule}` → null: `ground` mm i forhold til gulvet i 1. etasje (standard −600), `autoRooms` (standard true), `stairRule` (regelprofil for trappene, standard `generell`).
+- `setName {`**`name`**`}` → null. Navnet står i tegningshodet på arket og er standard filnavn. `dnt_tegn_lagre` setter navnet fra filnavnet når tegningen heter «Nytt prosjekt». `setSite {ground, autoRooms, stairRule}` → null: `ground` mm i forhold til gulvet i 1. etasje (standard −600), `autoRooms` (standard true), `stairRule` (regelprofil for trappene, standard `generell`).
 
 ### Tegningsarket
 - `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, format, scale, kote, pattern, autoDims, userDims, cut, vp}` → null. Standard: `owner:'DNT Oslo og Omegn'`, `format:'A3'` (A3, A2, A1), `scale:100` (20, 50, 100, 200, 500), `kote:''` (meter over havet for gulvet, komma godtas), `pattern:'full'` (full, corner, off), `autoDims:true`, `userDims:false`, `cut:{dir:'across'|'along', pos:mm fra ytterveggen eller '', flip}`, `vp:{<visning>:{scale, x, y, s}}` (fast plass i mm på ark nr. s, `x:''` = automatisk, `vp:null` alt tilbake). Tom `date` gir dagens dato.

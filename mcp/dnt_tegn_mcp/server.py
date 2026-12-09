@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.4"
+VERSJON = "0.2.5"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -73,6 +73,7 @@ Koordinater og enheter
 Fast regel: yttervegger tegnes MOT klokka, som en lukket ring der b på én vegg er a på den neste.
 - Da er utsiden til høyre for a→b og innsiden til venstre.
 - Dør: hand L = hengsel til venstre sett utenfra, R = til høyre. swing 1 = slår inn, -1 = slår ut.
+  Generelt (også innervegger): hand L = hengsel i enden mot a, swing 1 = slår mot venstre side av a→b.
 - Kledning og vinduer rettes opp av programmet i lukkede hus. Dører gjør det ikke, de følger a→b (valgt av JLo).
 - Programmet advarer når ytterveggene går med klokka. dnt_tegn_vegg med punkter og lukket=true snur en ring som går med klokka.
 
@@ -93,7 +94,7 @@ Arbeidsmåte
 - Les "advarsler" i svarene: ukjente argumenter blir ikke brukt. En feil endrer ingenting.
 - Brukeren kan angre med Ctrl+Z, og du med dnt_tegn_angre.
 - Endre aldri modellen direkte med dnt_tegn_js. Bruk kommandoene, ellers virker ikke angre, rom og tegningene.
-- dnt_tegn_apne forkaster tegningen som er åpen, uten å spørre. Lagre den først hvis den skal tas vare på.
+- dnt_tegn_apne forkaster tegningen som er åpen, uten å spørre. Står ulagret: true i oversikten, lagre først eller spør brukeren.
 - Bare bygningselementer, ikke tekniske fag (VVS, elektro).
 """
 
@@ -478,7 +479,7 @@ async def dnt_tegn_hjelp() -> str:
 
 @mcp.tool()
 async def dnt_tegn_oversikt() -> str:
-    """Kort oversikt over tegningen som er åpen: navn, etasjer (id, gulvhøyde), antall vegger, åpninger, tak, dekker, stolper og bygg per etasje, rom med areal, veggtyper (nøkkel og navn), box = utstrekningen av ytterflaten av veggene og senter = utstrekningen av senterlinjene (mm). Bruk den først. Åpner DNT Tegn i Edge hvis det ikke er åpent. Endrer ingenting."""
+    """Kort oversikt over tegningen som er åpen: navn, etasjer (id, gulvhøyde), antall vegger, åpninger, tak, dekker, stolper og bygg per etasje, rom med areal, veggtyper (nøkkel og navn), ulagret (true = endret siden tegningen ble åpnet eller lagret, lagre før dnt_tegn_apne), box = utstrekningen av ytterflaten av veggene og senter = utstrekningen av senterlinjene (mm). Bruk den først. Åpner DNT Tegn i Edge hvis det ikke er åpent. Endrer ingenting."""
     return ut(await NB.js("DNTTegn.summary()"))
 
 
@@ -827,13 +828,16 @@ async def dnt_tegn_skjermbilde(visning: Annotated[str, Field(description=(
 @mcp.tool()
 async def dnt_tegn_apne(fil: Annotated[str, Field(description=(
         "sti til en .dnt.json (relativ sti er fra DNT Tegn-mappen i Dokumenter), eller 'eksempel' (Slettningsbu) eller 'ny' (tom tegning)"))]) -> str:
-    """Åpne en tegning fra disk, eksempelet eller en ny, tom tegning. ADVARSEL: tegningen som er åpen i vinduet, forkastes uten å spørre og uten varsel hvis den ikke er lagret. Lagre den først med dnt_tegn_lagre hvis den skal tas vare på (brukeren kan angre åpningen med Ctrl+Z, men ikke etter at vinduet er lukket)."""
+    """Åpne en tegning fra disk, eksempelet eller en ny, tom tegning. ADVARSEL: tegningen som er åpen i vinduet, forkastes uten å spørre hvis den ikke er lagret. Se etter ulagret: true i dnt_tegn_oversikt først, og lagre med dnt_tegn_lagre (eller spør brukeren) hvis den skal tas vare på. Svaret sier fra når en ulagret tegning ble forkastet. Den kan hentes tilbake med dnt_tegn_angre eller Ctrl+Z, men ikke etter at vinduet er lukket."""
+    forrige = await NB.js("({navn: DNTTegn.summary().name, ulagret: DNTTegn.unsaved ? DNTTegn.unsaved() : false})")
+    obs = (f"\nOBS: den forrige tegningen («{forrige['navn']}») var ikke lagret. dnt_tegn_angre henter den tilbake."
+           if forrige.get("ulagret") else "")
     if fil.strip().lower() in ("ny", "tom"):
         await NB.js("DNTTegn.load(DNTTegn.blank())", endrer=True)
-        return "Ny, tom tegning er åpnet."
+        return "Ny, tom tegning er åpnet." + obs
     if fil.strip().lower() == "eksempel":
         await NB.js("DNTTegn.load(DNTTegn.example())", endrer=True)
-        return "Eksempelet Slettningsbu er åpnet."
+        return "Eksempelet Slettningsbu er åpnet." + obs
     p = Path(fil).expanduser()
     if not p.is_absolute():
         p = mappe() / p
@@ -848,15 +852,21 @@ async def dnt_tegn_apne(fil: Annotated[str, Field(description=(
     if not isinstance(data, dict) or not isinstance(data.get("walls"), list) or not isinstance(data.get("types"), dict):
         raise ToolError(f"{p.name} er ikke en DNT Tegn-tegning (mangler walls og types). Ingenting er endret.")
     await NB.js("(d)=>DNTTegn.load(d)", data, endrer=True)
-    return f"Åpnet {p}.\n" + ut(await NB.js("DNTTegn.summary()"))
+    return f"Åpnet {p}.{obs}\n" + ut(await NB.js("DNTTegn.summary()"))
 
 
 @mcp.tool()
 async def dnt_tegn_lagre(fil: Annotated[str, Field(description="filnavn eller sti. Relativ sti lagres i DNT Tegn-mappen i Dokumenter, .dnt.json legges til")]) -> str:
-    """Lagre tegningen som .dnt.json. Finnes filen, overskrives den uten å spørre. Endrer ikke tegningen."""
+    """Lagre tegningen som .dnt.json. Finnes filen, overskrives den uten å spørre. Heter tegningen «Nytt prosjekt», får den navnet fra filnavnet (setName, ett angresteg), ellers endres ikke tegningen. Navnet står i tegningshodet på arket og endres med dnt_tegn_kjor setName."""
     p = sti(fil, ".dnt.json" if not fil.lower().endswith(".json") else "")
+    navn = ""
+    if (await NB.js("DNTTegn.summary().name")) == "Nytt prosjekt":
+        navn = p.name[:-len(".dnt.json")] if p.name.lower().endswith(".dnt.json") else p.stem
+        if navn:
+            await kjor("setName", {"name": navn})
     skriv(p, (await NB.js("DNTTegn.file()")).encode("utf-8"))
-    return f"Lagret {p}"
+    await NB.js("DNTTegn.markSaved ? DNTTegn.markSaved() : null")
+    return f"Lagret {p}" + (f". Tegningen har fått navnet «{navn}» (står i tegningshodet)." if navn else "")
 
 
 EKSPORT = {
