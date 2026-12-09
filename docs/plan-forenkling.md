@@ -41,7 +41,7 @@ De seks punktene fra samtalen, til oversikt:
 4. **Raskere tester** med et felles kjøreskript (`tests/kjor.py`), en rask kjerne på under ett minutt med parallell kjøring, og venting på at siden er klar i stedet for faste pauser. Full pakke anslagsvis 1,5 minutter i stedet for 4,5 med parallell kjøring, og under ett minutt når pausene også er borte (se tabellen i avsnitt 3).
 5. **Kortere CLAUDE.md**: fra ca. 10 600 ord til ca. 1 200 til 1 600. Detaljene flyttes til temafiler i `docs/arkitektur/`, og historikken til `docs/historikk.md`.
 6. **Snittet** skal først og fremst dokumentere høyder. Det mangler høydemål (fri høyde, gesims og møne fra terreng). Forskriften krever ikke disse målene, men kommunenes veiledere ber om dem. Bjelker, kledningsmønster og møbler i snittet ber ingen om, og de kan forenkles eller tas bort.
-7. **Regel for nye funksjoner**: en ny elementtype trenger bare det byggesøknaden og angre krever. Typet MCP-verktøy, grep med mus, IFC og automatisk «følger med» kommer bare ved konkret behov. Argumentene til kommandoene bør på sikt skrives ett sted (trinn I).
+7. **Regel for nye funksjoner**: en ny elementtype trenger bare det byggesøknaden og angre krever. Typet MCP-verktøy, grep med mus, IFC og automatisk «følger med» kommer bare ved konkret behov. Argumentene til kommandoene skrives ett sted (trinn I, **gjort 9. desember 2026**).
 8. **Rekkefølge**: tester først (kjøreskript og faste pauser, så resten kan sjekkes raskt), så polygon-clipping, så CLAUDE.md, så snittet. Punkt 2 og 3 tas senere.
 
 ## 2. Punkt 1: polygon-clipping
@@ -156,7 +156,7 @@ CLAUDE.md har 148 linjer, men ca. 10 600 ord, og lastes i hver økt (anslagsvis 
 1. Formål og avgrensning (5 linjer)
 2. Bygg og kjør
 3. Tester (kjøreskriptet, rask kjerne og full pakke, IFC-kontroll)
-4. Regler (alle endringer gjennom `CMD`, mm og akser, yttervegger mot klokka, åpninger og endepunkter, oppdater `CMD_ARGS` og api.md, oppdater hjelpen, testfase og `known-bugs.md`, offentlig repo, bokmål uten tankestrek, tak uten `ridge` skal gi samme geometri som før)
+4. Regler (alle endringer gjennom `CMD`, mm og akser, yttervegger mot klokka, åpninger og endepunkter, oppdater `src/argumenter.json` (lager `CMD_ARGS` og api.md), oppdater hjelpen, testfase og `known-bugs.md`, offentlig repo, bokmål uten tankestrek, tak uten `ridge` skal gi samme geometri som før)
 5. Datamodell i korte trekk (`M`, schema, `migrate`, etasjer og `lvl`, id-prefikser)
 6. Kart over `src/`: én linje per fil i filnavnrekkefølge, med `mcp/`, `skill/`, `hjelp/` og `tools/`
 7. Det som skjer automatisk (`syncRooms`, `splitFollow`, `slabRaise` og `slabLower`, `stairSync`, `setLevelZ`), ca. 6 linjer
@@ -178,7 +178,7 @@ CLAUDE.md har 148 linjer, men ca. 10 600 ord, og lastes i hver økt (anslagsvis 
 | `docs/arkitektur/aapninger.md` | Dører, vinduer, åpning uten dør |
 | `docs/arkitektur/ark.md` | Tegningsark, snitt, fasader, påtegning, PDF og DXF |
 | `docs/arkitektur/ui-hurtigtaster.md` | Visninger, vinduet, felt og fokus, hurtigtaster (hvordan de er laget. Brukerens liste står i `hjelp/bruksanvisning.md`) |
-| `docs/arkitektur/api.md` | Bare API-laget (`CMD_ARGS`, `apiCheck`, `apiAfter`, `batch`). Argumentene står i `mcp/dnt_tegn_mcp/api.md` |
+| `docs/arkitektur/api.md` | Bare API-laget (`CMD_ARGS`, `apiCheck`, `apiAfter`, `batch`). Argumentene skrives i `src/argumenter.json`, og lista i `mcp/dnt_tegn_mcp/api.md` lages fra den |
 | `docs/arkitektur/mcp.md` | MCP-serveren, installering, skill-forsøket, innspillknappen |
 | `docs/historikk.md` | Testrundene, kontrollrundene, MCP-versjonene, datoer og avtaler |
 
@@ -305,16 +305,16 @@ Matrisen bygger på søk i koden, ikke på at hver celle er prøvd i programmet.
 | Etasjehøyder, hva som følger med | ca. 25 kB | Punkt 2 |
 | Bygg og ytterkant | ca. 20 kB | Punkt 1, trinn 5 |
 | Felt og fokus i panelet | mange små tilstander | Frys, ikke utvid |
-| Samme argumenter skrevet 4 til 5 steder (`CMD_ARGS`, MCP-skjema, api.md, CLAUDE.md, hjelpen) | Ikke målt | Lag skjema og dokumentasjon fra `CMD_ARGS`, eller ha færre typede MCP-verktøy (trinn I) |
+| Samme argumenter skrevet 4 til 5 steder (`CMD_ARGS`, MCP-skjema, api.md, CLAUDE.md, hjelpen) | Ikke målt | Lag skjema og dokumentasjon fra `CMD_ARGS`, eller ha færre typede MCP-verktøy (trinn I). **Gjort 9. desember 2026:** fra `src/argumenter.json` |
 
 ### Regel for nye funksjoner (godtatt av JLo 9. desember 2026)
 
 En ny elementtype regnes som ferdig når den har:
 
-1. Datamodell (`LISTS`, `migrate`, sletting) og kommandoer i `CMD` med `CMD_ARGS`. Da følger angre, `dnt_tegn_kjor` og `batch` med uten ekstra arbeid.
+1. Datamodell (`LISTS`, `migrate`, sletting) og kommandoer i `CMD` med argumentene i `src/argumenter.json` (gir `CMD_ARGS`). Da følger angre, `dnt_tegn_kjor` og `batch` med uten ekstra arbeid.
 2. Plan på skjermen, og kan velges.
 3. Det byggesøknaden krever, og bare det: plan på arket, og fasade og snitt bare hvis elementet synes der. Helst fra felles geometri, så 3D, fasade og snitt kommer fra samme kilde.
-4. Panel med tallfelt, én linje i api.md og i bruksanvisningen.
+4. Panel med tallfelt, beskrivelsene i `src/argumenter.json` (utdyping i api.md bare ved behov) og én linje i bruksanvisningen.
 5. Én testfil.
 
 Kan komme senere, ved behov: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade og snitt gir.
@@ -328,7 +328,7 @@ Det som mangler utover dette, føres i `known-bugs.md` som ønske, ikke som feil
 **JLo 9. desember 2026:** alle forslagene under er godtatt. Argumentene skrives ett sted (api.md og MCP-skjemaet fra `CMD_ARGS`), valgt framfor færre typede MCP-verktøy. Frys gjelder tak i vinkel, trappetyper utover rett trapp og repos og TEK17-kontrollen, interaksjonen på arket, felt og fokus i panelet, og IFC. Ingen nye varianter av elementene som finnes, nå. Kjeller-flyttingen av fundament utvides ikke. Mangler utover regelen for nye funksjoner føres som ønske i `known-bugs.md`.
 
 1. **Regelen for nye funksjoner** (over). Den koster ingenting og hindrer at problemet vokser.
-2. **Argumentene skrives ett sted** (trinn I): api.md og MCP-skjemaet lages fra `CMD_ARGS`, så en ny kommando bare skrives inn én gang.
+2. **Argumentene skrives ett sted** (trinn I): api.md og MCP-skjemaet lages fra `CMD_ARGS`, så en ny kommando bare skrives inn én gang. **Gjort 9. desember 2026** (se «Trinn I, gjort 9. desember 2026» i avsnitt 8).
 3. **Frys de dyreste områdene** i tabellen «Der vedlikeholdet koster mest», og forenkle snittet (trinn E).
 
 ## 7. Punkt 2 og 3, kort
@@ -357,7 +357,7 @@ Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DN
 | C | **Gjort 9. desember 2026.** Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» (`test_fotavtrykk.py` og resten i `test_runde5.py`) med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
 | D | **Gjort 9. desember 2026.** Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` (se under) | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
 | E | **Gjort 9. desember 2026** (uten høydemål, JLos avgjørelse): møbler og mønster av i snittet, bjelkelag som ett felt. Se avsnitt 5 | 1 økt | Lav |
-| I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
+| I | **Gjort 9. desember 2026.** api.md og MCP-skjema fra `CMD_ARGS` (punkt 4), som nå skrives i `src/argumenter.json` | 1 økt | Lav til middels |
 | G | **Gjort 9. desember 2026** (godkjent av JLo samme dag): bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning. Ingen egne regler for laft | 2 til 3 økter | Høy |
 | H | Senere: punkt 2 (lagrede sammenhenger) | Egen plan | Høy |
 
@@ -412,6 +412,16 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 - Kjente feil 7, 10 og 11 i `known-bugs.md` finnes fortsatt (kontrollert med den nye metoden, 10 hører til `wallCore`). Nr. 9 (innsiden av ringmuren krysset seg selv ved et skrått sprang i laft) er borte med den nye ytterkanten (kontrollert etterpå). Forslaget til 7 nevnte de slettede funksjonene og er skrevet om.
 - **Kontrollen etter byttet** (9. desember 2026): to bygg med ytterflatene helt inntil hverandre ble ett fotavtrykk når `footprint` fikk veggene til begge, fordi unionen slår sammen biter som berører hverandre. Rettet: bitene samles per bygg (knutepunktene i vegggrafen) før unionen, og det største gis, som før. Sammenligningen kjørt på nytt: 260 veggsett, de samme fire avvikene. Spisse hjørner under ca. 29 grader får nå en avskåret spiss (ett hjørne mer, samme mål og areal), ført som feil 49 i `known-bugs.md`. Sammenligningsskriptet skriver tabellen til `tests/ut/fotavtrykk_sammenligning/avvik.md`, så vurderingene i `docs/fotavtrykk-sammenligning.md` ikke skrives over.
 - **Mulig forenkling senere:** endene av bitene (`near` og `cut` i `footprint`, ca. 35 linjer) har egne gjæringsregler ved siden av `wallPoly` (terskelen 0,98, grensen 4 ganger største halve veggtykkelse, 0,2 for vegger på tvers, og regelen om gjensidig nærmeste vegg, som kom til for å få bort avvikene i sammenligningen). De kan gli fra `wallPoly` hvis den endres. Et forsøk verdt senere: klipp `wallPoly(w)` mot spennet til biten i stedet for å regne endene på nytt. Ikke gjort nå, fordi ytterkanten er lik den gamle i alle testene.
+
+### Trinn I, gjort 9. desember 2026
+
+- **Kilden:** `src/argumenter.json`. Per kommando gruppe (`g`), beskrivelse (`d`), retur (`ret`, prefikset til id-en, `tall` eller utelatt for null) og argumentene i rekkefølge (`a`). Per argument `req`, type (`t`: tall, heltall, tekst, flagg, punkt, punkter, id, ider, objekt, liste), gyldige verdier (`v`), verdier i tillegg til typen (`eller`, f.eks. `auto`), standard (`std` som verdi, `stdt` med ord), beskrivelse (`d`) og nøklene i et objekt (`k`: `win`, `door`, `over`, `ends`, `cut`). En `update…` arver type, verdier og beskrivelse fra kommandoen i `som`, og `_felles` gir `lvl`. Feltene er forklart i `_om` øverst i fila.
+- **`build.py`** setter inn `const CMD_ARGS={kommando:'a!,b!,…'}` øverst i programmet (samme form som før, så `apiCheck` og `DNTTegn.args()` er uendret) og kjører `tools/lag_api.py`. Literalen i `src/02_core.js` er tatt bort. Valget falt på en JSON-fil i stedet for å hente `CMD_ARGS` fra programmet med Playwright, så generatoren og testen bare trenger standardbiblioteket og går på under ett sekund.
+- **`tools/lag_api.py`** skriver argumentdelen av `mcp/dnt_tegn_mcp/api.md` mellom markørene START og SLUTT (signatur med fete påkrevde argumenter og retur, og en tabell med type, standard og beskrivelse per kommando, «som i `addX`» for arvede argumenter) og `mcp/dnt_tegn_mcp/args.json` (arven løst opp). `--sjekk` skriver ingenting og gir exit-kode 1 når en fil ikke er i takt. Det som før sto om hver kommando i api.md og ikke er argumenter (fløyer, kjeller, `editShape`, trapper, romskille, møbler), står nå for hånd under «Mer om kommandoene».
+- **MCP-serveren 0.2.11:** `KOMMANDOER` lages fra `args.json`. De typede verktøyene er beholdt (JLos valg), men beskrivelsene, de gyldige verdiene (`Literal`) og standardverdiene hentes med `besk`, `gyldige` og `std`, også i `Vindu`, `Dor`, `Utstikk` og `Ender`. Det verktøyene har i tillegg (`punkter`, `lukket`, `kopi_av`, `slett`, `ny`, `id`), og grensene (`gt`, `ge`, `le`, mønstre), står i `server.py`.
+- **Test:** `tests/test_api_dok.py` (i `--rask`, 16 sjekker): filene og `CMD_ARGS` i index.html er i takt med kilden, alle argumenter har type og beskrivelse, ingen ukjente felt (skrivefeil), ingen tankestrek, alle kommandoene står i api.md, kommandoene i `CMD` er de samme som i kilden, og `apiCheck` bruker argumentene.
+- `--alle`: 2032 OK, 0 FAIL, 58 s.
+- **Etter kontrollen (MCP 0.2.12):** arvede argumenter uten egen standard står samlet på én linje («Ellers som i `addX`: …») i stedet for som tabellrader, så api.md blir kortere. Det som sto både i lista og under «Mer om kommandoene», står nå bare i `src/argumenter.json`. Retningen ved `ang` 0 og `DNTTegn.furniture()` er tilbake i beskrivelsene av møbler, `id` i `updateLevel` og `deleteLevel` har typen id, og `updateRoof` sier at `pitch` og `thick` settes til grensen i stedet for å gi feil.
 
 ### Hva JLo må avgjøre
 

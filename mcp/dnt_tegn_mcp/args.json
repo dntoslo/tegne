@@ -1,0 +1,2628 @@
+{
+ "_om": "Laget av tools/lag_api.py fra src/argumenter.json. Ikke rediger, endre src/argumenter.json og kjør python build.py.",
+ "addWall": {
+  "g": "Vegger",
+  "d": "Ny vegg på senterlinjen fra a til b. Vegger som møtes i endepunktene, gjæres, og en vegg som ender på en annen, gir T. Feil: ukjent veggtype, a = b, height ikke over base.",
+  "ret": "v",
+  "a": {
+   "a": {
+    "req": true,
+    "t": "punkt",
+    "d": "startpunkt på senterlinjen"
+   },
+   "b": {
+    "req": true,
+    "t": "punkt",
+    "d": "sluttpunkt på senterlinjen"
+   },
+   "type": {
+    "t": "tekst",
+    "stdt": "verktøyets innstilling, ved oppstart yv",
+    "d": "veggtype: yv, lv, iv, gm, lg eller en egen nøkkel (types i dnt_tegn_oversikt)"
+   },
+   "height": {
+    "t": "tall",
+    "stdt": "verktøyets innstilling, ved oppstart 2400",
+    "d": "overkant i mm over etasjens gulv"
+   },
+   "base": {
+    "t": "tall",
+    "stdt": "verktøyets innstilling, ved oppstart 0",
+    "d": "underkant i mm over etasjens gulv"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateWall": {
+  "g": "Vegger",
+  "d": "Endrer en vegg. Bare det som gis, endres.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "veggen"
+   },
+   "type": {
+    "t": "tekst",
+    "d": "veggtype: yv, lv, iv, gm, lg eller en egen nøkkel (types i dnt_tegn_oversikt)",
+    "som": "addWall"
+   },
+   "height": {
+    "t": "tall",
+    "d": "overkant i mm over etasjens gulv",
+    "som": "addWall"
+   },
+   "base": {
+    "t": "tall",
+    "d": "underkant i mm over etasjens gulv",
+    "som": "addWall"
+   },
+   "length": {
+    "t": "tall",
+    "d": "ny lengde i mm, b flyttes langs a→b"
+   },
+   "a": {
+    "t": "punkt",
+    "d": "startpunkt på senterlinjen",
+    "som": "addWall"
+   },
+   "b": {
+    "t": "punkt",
+    "d": "sluttpunkt på senterlinjen",
+    "som": "addWall"
+   },
+   "clad": {
+    "t": "tekst",
+    "v": [
+     "",
+     "ingen",
+     "liggende",
+     "staaende",
+     "tommermann",
+     "laft",
+     "plater",
+     "puss"
+    ],
+    "d": "kledning på denne veggen ('' = som veggtypen)"
+   },
+   "join": {
+    "t": "flagg",
+    "std": true,
+    "d": "naboer med ende i samme punkt følger med"
+   }
+  }
+ },
+ "moveEndpoint": {
+  "g": "Vegger",
+  "d": "Flytter én ende av en vegg. T-vegger og åpninger blir stående.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "veggen"
+   },
+   "end": {
+    "req": true,
+    "t": "tekst",
+    "v": [
+     "a",
+     "b"
+    ],
+    "d": "enden som flyttes"
+   },
+   "to": {
+    "req": true,
+    "t": "punkt",
+    "d": "det nye punktet"
+   },
+   "join": {
+    "t": "flagg",
+    "std": true,
+    "d": "naboer med ende i samme punkt følger med"
+   }
+  }
+ },
+ "moveWall": {
+  "g": "Vegger",
+  "d": "Flytter en vegg.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "veggen"
+   },
+   "dx": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot øst"
+   },
+   "dy": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot nord"
+   },
+   "join": {
+    "t": "flagg",
+    "std": true,
+    "d": "naboene strekkes"
+   }
+  }
+ },
+ "rotateWall": {
+  "g": "Vegger",
+  "d": "Dreier en vegg. Hjørnenaboer følger ikke med.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "veggen"
+   },
+   "angle": {
+    "req": true,
+    "t": "tall",
+    "d": "grader, positiv mot klokka"
+   },
+   "pivot": {
+    "t": "punkt",
+    "eller": [
+     "a",
+     "b",
+     "mid"
+    ],
+    "std": "a",
+    "d": "punktet det dreies om: a, b, mid eller {x, y}"
+   }
+  }
+ },
+ "moveSelection": {
+  "g": "Vegger",
+  "d": "Flytter flere elementer samlet (vegger, åpninger, tak, fløyer, møbler, tekst …).",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "elementene"
+   },
+   "dx": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot øst"
+   },
+   "dy": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot nord"
+   }
+  }
+ },
+ "rotateSelection": {
+  "g": "Vegger",
+  "d": "Dreier flere elementer samlet.",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "elementene"
+   },
+   "angle": {
+    "req": true,
+    "t": "tall",
+    "d": "grader, positiv mot klokka"
+   },
+   "pivot": {
+    "req": true,
+    "t": "punkt",
+    "d": "punktet det dreies om"
+   }
+  }
+ },
+ "setType": {
+  "g": "Vegger",
+  "d": "Lager eller endrer en veggtype. En ny nøkkel lager en ny type og krever name (starter med t 150, ikke yttervegg). Nøkler som finnes på alle objekter i JavaScript (__proto__, toString …) avvises. Endret tykkelse gjelder alle vegger med typen.",
+  "a": {
+   "key": {
+    "req": true,
+    "t": "tekst",
+    "d": "nøkkelen: en som finnes endres (yv, lv, iv, gm, lg, egen1 …), en ny lages"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "navnet i lister og IFC, påkrevd for en ny type"
+   },
+   "t": {
+    "t": "tall",
+    "d": "tykkelse i mm"
+   },
+   "c": {
+    "t": "tekst",
+    "d": "farge i planen og 3D som #rrggbb"
+   },
+   "ext": {
+    "t": "flagg",
+    "d": "true: yttervegg, lukker et bygg (fundament, dekke, tak)"
+   },
+   "skjerm": {
+    "t": "flagg",
+    "d": "true: levegg, gjerde eller halvvegg, lukker aldri bygg eller rom"
+   },
+   "clad": {
+    "t": "tekst",
+    "v": [
+     "ingen",
+     "liggende",
+     "staaende",
+     "tommermann",
+     "laft",
+     "plater",
+     "puss"
+    ],
+    "d": "kledning på fasadene (staaende = stående dobbelfals)"
+   },
+   "cladW": {
+    "t": "tall",
+    "d": "bordbredde, stokkhøyde eller platebredde i mm (minst 30)"
+   }
+  }
+ },
+ "deleteType": {
+  "g": "Vegger",
+  "d": "Sletter en veggtype, bare når ingen vegger bruker den.",
+  "a": {
+   "key": {
+    "req": true,
+    "t": "tekst",
+    "d": "nøkkelen"
+   }
+  }
+ },
+ "addOpening": {
+  "g": "Dører og vinduer",
+  "d": "Dør, vindu eller åpning uten dør i en vegg. Åpningen følger veggen og får veggens etasje (ingen lvl). Overlappende åpninger avvises ikke.",
+  "ret": "o",
+  "a": {
+   "wall": {
+    "req": true,
+    "t": "id",
+    "d": "veggen"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "window",
+     "door"
+    ],
+    "std": "window",
+    "d": "window (vindu) eller door (dør, også åpning uten dør)"
+   },
+   "offset": {
+    "t": "tall",
+    "stdt": "midt på veggen",
+    "d": "mm fra veggens a til MIDTEN av åpningen langs a→b. Klemmes så åpningen ligger i veggen"
+   },
+   "width": {
+    "t": "tall",
+    "stdt": "vindu 1000, dør 900",
+    "d": "bredde i mm, over 0"
+   },
+   "height": {
+    "t": "tall",
+    "stdt": "vindu 1000, dør 2100",
+    "d": "høyde i mm, over 0"
+   },
+   "sill": {
+    "t": "tall",
+    "stdt": "vindu 900, dør 0",
+    "d": "underkant av åpningen i mm over etasjens gulv"
+   },
+   "hand": {
+    "t": "tekst",
+    "v": [
+     "L",
+     "R"
+    ],
+    "std": "L",
+    "d": "hengselside. Dør: L = hengsel i enden mot a, R = mot b, så med yttervegg tegnet mot klokka er L hengsel til venstre sett utenfra. Vindu: L = hengsel til venstre sett utenfra (rettes opp av programmet)"
+   },
+   "swing": {
+    "t": "tall",
+    "v": [
+     1,
+     -1
+    ],
+    "std": 1,
+    "d": "bare dør: 1 = bladet slår til venstre for a→b, -1 = til høyre. Med yttervegg mot klokka: 1 = slår inn, -1 = slår ut"
+   },
+   "win": {
+    "t": "objekt",
+    "d": "vinduet (bare for window). Standard sidehengslet med 1 fag, uten sprosser, ramme 60 mm",
+    "k": {
+     "op": {
+      "t": "tekst",
+      "v": [
+       "side",
+       "top",
+       "bottom",
+       "pivot",
+       "slide",
+       "fixed"
+      ],
+      "std": "side",
+      "d": "hengsling: side, top (topphengslet), bottom, pivot (toppsving), slide (skyve), fixed (fast)"
+     },
+     "sashes": {
+      "t": "heltall",
+      "std": 1,
+      "d": "antall fag, 1 til 6"
+     },
+     "mx": {
+      "t": "heltall",
+      "std": 0,
+      "d": "loddrette sprosser per fag"
+     },
+     "my": {
+      "t": "heltall",
+      "std": 0,
+      "d": "vannrette sprosser per fag"
+     },
+     "frame": {
+      "t": "tall",
+      "std": 60,
+      "d": "rammebredde i mm"
+     }
+    }
+   },
+   "door": {
+    "t": "objekt",
+    "d": "dørtypen (bare for door)",
+    "k": {
+     "style": {
+      "t": "tekst",
+      "v": [
+       "tett",
+       "glass",
+       "snipp",
+       "fylling",
+       "aapning"
+      ],
+      "std": "tett",
+      "d": "tett, glass (glassfelt), snipp (snippvindu), fylling (fyllingsdør) eller aapning (åpning uten dør: hull i veggen med dørens mål, uten karm og blad, hand og swing brukes ikke)"
+     }
+    }
+   }
+  }
+ },
+ "updateOpening": {
+  "g": "Dører og vinduer",
+  "d": "Endrer en åpning. Kontrolleres som addOpening (kind, hand, swing, win.op og nøklene i win og door).",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "åpningen"
+   },
+   "wall": {
+    "t": "id",
+    "d": "flytt åpningen til denne veggen"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "window",
+     "door"
+    ],
+    "d": "window (vindu) eller door (dør, også åpning uten dør)",
+    "som": "addOpening"
+   },
+   "offset": {
+    "t": "tall",
+    "d": "mm fra veggens a til MIDTEN av åpningen langs a→b. Klemmes så åpningen ligger i veggen",
+    "som": "addOpening"
+   },
+   "width": {
+    "t": "tall",
+    "d": "bredde i mm, over 0",
+    "som": "addOpening"
+   },
+   "height": {
+    "t": "tall",
+    "d": "høyde i mm, over 0",
+    "som": "addOpening"
+   },
+   "sill": {
+    "t": "tall",
+    "d": "underkant av åpningen i mm over etasjens gulv",
+    "som": "addOpening"
+   },
+   "hand": {
+    "t": "tekst",
+    "v": [
+     "L",
+     "R"
+    ],
+    "d": "hengselside. Dør: L = hengsel i enden mot a, R = mot b, så med yttervegg tegnet mot klokka er L hengsel til venstre sett utenfra. Vindu: L = hengsel til venstre sett utenfra (rettes opp av programmet)",
+    "som": "addOpening"
+   },
+   "swing": {
+    "t": "tall",
+    "v": [
+     1,
+     -1
+    ],
+    "d": "bare dør: 1 = bladet slår til venstre for a→b, -1 = til høyre. Med yttervegg mot klokka: 1 = slår inn, -1 = slår ut",
+    "som": "addOpening"
+   },
+   "win": {
+    "t": "objekt",
+    "d": "vinduet (bare for window). Standard sidehengslet med 1 fag, uten sprosser, ramme 60 mm",
+    "k": {
+     "op": {
+      "t": "tekst",
+      "v": [
+       "side",
+       "top",
+       "bottom",
+       "pivot",
+       "slide",
+       "fixed"
+      ],
+      "std": "side",
+      "d": "hengsling: side, top (topphengslet), bottom, pivot (toppsving), slide (skyve), fixed (fast)"
+     },
+     "sashes": {
+      "t": "heltall",
+      "std": 1,
+      "d": "antall fag, 1 til 6"
+     },
+     "mx": {
+      "t": "heltall",
+      "std": 0,
+      "d": "loddrette sprosser per fag"
+     },
+     "my": {
+      "t": "heltall",
+      "std": 0,
+      "d": "vannrette sprosser per fag"
+     },
+     "frame": {
+      "t": "tall",
+      "std": 60,
+      "d": "rammebredde i mm"
+     }
+    },
+    "som": "addOpening"
+   },
+   "door": {
+    "t": "objekt",
+    "d": "dørtypen (bare for door)",
+    "k": {
+     "style": {
+      "t": "tekst",
+      "v": [
+       "tett",
+       "glass",
+       "snipp",
+       "fylling",
+       "aapning"
+      ],
+      "std": "tett",
+      "d": "tett, glass (glassfelt), snipp (snippvindu), fylling (fyllingsdør) eller aapning (åpning uten dør: hull i veggen med dørens mål, uten karm og blad, hand og swing brukes ikke)"
+     }
+    },
+    "som": "addOpening"
+   }
+  }
+ },
+ "addRoof": {
+  "g": "Tak",
+  "d": "Tak over veggene, eller en fløy langs en mønelinje (ridge {a, b}, tak i vinkel). Uten wall, walls og ridge: over det største bygget i etasjen. Et hus som ikke er et rektangel, trenger én fløy per del.",
+  "ret": "r",
+  "a": {
+   "wall": {
+    "t": "id",
+    "d": "tak over bygget denne veggen hører til"
+   },
+   "walls": {
+    "t": "ider",
+    "d": "tak over akkurat disse veggene"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "gable",
+     "shed",
+     "flat"
+    ],
+    "std": "gable",
+    "d": "gable (saltak), shed (pulttak) eller flat"
+   },
+   "pitch": {
+    "t": "tall",
+    "std": 27,
+    "d": "takvinkel i grader fra vannrett, 0 til 75 (flatt tak 0)"
+   },
+   "ridge": {
+    "t": "objekt",
+    "eller": [
+     "long",
+     "short"
+    ],
+    "std": "long",
+    "d": "long: mønet langs den lengste siden, short: på tvers. {a: {x, y}, b: {x, y}} er en mønelinje og gir en fløy. Et punkt innen 50 mm fra midtpunktet av en vegg festes til veggen"
+   },
+   "ang": {
+    "t": "tall",
+    "stdt": "fra ridge",
+    "d": "mønets retning i grader mot klokka fra øst (overstyrer ridge long og short)"
+   },
+   "over": {
+    "t": "objekt",
+    "d": "utstikk i mm vannrett fra veggenes ytterflate. Bare de som gis, endres",
+    "k": {
+     "eave": {
+      "t": "tall",
+      "std": 400,
+      "d": "ved raftet (langs sidene). En ende med valm får eave rundt hele valmen, og g1 eller g2 for den enden brukes ikke (lagres, og gjelder igjen hvis enden blir gavl)"
+     },
+     "g1": {
+      "t": "tall",
+      "std": 300,
+      "d": "ved gavlen der mønet starter (u = 0, ridge.a, vest når mønet går øst-vest)"
+     },
+     "g2": {
+      "t": "tall",
+      "std": 300,
+      "d": "ved gavlen der mønet slutter (u = L, ridge.b)"
+     }
+    }
+   },
+   "thick": {
+    "t": "tall",
+    "std": 250,
+    "d": "taktykkelse i mm vinkelrett på takflaten (minst 20)"
+   },
+   "mat": {
+    "t": "tekst",
+    "v": [
+     "papp",
+     "torv",
+     "stal",
+     "skifer",
+     "stein"
+    ],
+    "std": "papp",
+    "d": "tekking"
+   },
+   "eaveH": {
+    "t": "tall",
+    "stdt": "følger den høyeste veggen",
+    "d": "underkant av taket i veggenes ytterflate, mm over etasjens gulv"
+   },
+   "hi": {
+    "t": "flagg",
+    "std": true,
+    "d": "bare pulttak: true = høy side til venstre for mønets retning (med ang 0: nord)"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   },
+   "w": {
+    "t": "tall",
+    "stdt": "fra ytterveggene på hver side",
+    "d": "bare fløy: fast bredde i mm (minst 300)"
+   },
+   "eave": {
+    "t": "punkt",
+    "d": "bare fløy: et punkt på raftet, bredden blir 2 × avstanden til mønet"
+   },
+   "ends": {
+    "t": "objekt",
+    "d": "gavl eller valm i hver ende, bare saltak. Gis bare den ene, blir den andre som før. Halvvalm finnes ikke",
+    "k": {
+     "a": {
+      "t": "tekst",
+      "v": [
+       "gavl",
+       "valm"
+      ],
+      "std": "gavl",
+      "d": "enden ved starten av mønet (u = 0, gavlen g1, ridge.a)"
+     },
+     "b": {
+      "t": "tekst",
+      "v": [
+       "gavl",
+       "valm"
+      ],
+      "std": "gavl",
+      "d": "enden ved slutten av mønet (u = L, gavlen g2, ridge.b)"
+     }
+    }
+   }
+  }
+ },
+ "updateRoof": {
+  "g": "Tak",
+  "d": "Endrer et tak. Bytte til pulttak eller flatt tak tar bort ends.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "taket"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "gable",
+     "shed",
+     "flat"
+    ],
+    "d": "gable (saltak), shed (pulttak) eller flat",
+    "som": "addRoof"
+   },
+   "pitch": {
+    "t": "tall",
+    "d": "takvinkel i grader fra vannrett. Utenfor 0 til 75 settes den til nærmeste grense (addRoof gir feil)"
+   },
+   "over": {
+    "t": "objekt",
+    "d": "utstikk i mm vannrett fra veggenes ytterflate. Bare de som gis, endres",
+    "k": {
+     "eave": {
+      "t": "tall",
+      "std": 400,
+      "d": "ved raftet (langs sidene). En ende med valm får eave rundt hele valmen, og g1 eller g2 for den enden brukes ikke (lagres, og gjelder igjen hvis enden blir gavl)"
+     },
+     "g1": {
+      "t": "tall",
+      "std": 300,
+      "d": "ved gavlen der mønet starter (u = 0, ridge.a, vest når mønet går øst-vest)"
+     },
+     "g2": {
+      "t": "tall",
+      "std": 300,
+      "d": "ved gavlen der mønet slutter (u = L, ridge.b)"
+     }
+    },
+    "som": "addRoof"
+   },
+   "thick": {
+    "t": "tall",
+    "d": "taktykkelse i mm vinkelrett på takflaten. Under 20 settes den til 20"
+   },
+   "mat": {
+    "t": "tekst",
+    "v": [
+     "papp",
+     "torv",
+     "stal",
+     "skifer",
+     "stein"
+    ],
+    "d": "tekking",
+    "som": "addRoof"
+   },
+   "eaveH": {
+    "t": "tall",
+    "d": "underkant av taket i veggenes ytterflate, mm over etasjens gulv",
+    "som": "addRoof"
+   },
+   "autoH": {
+    "t": "flagg",
+    "d": "true: automatisk raftehøyde igjen"
+   },
+   "hi": {
+    "t": "flagg",
+    "d": "bare pulttak: true = høy side til venstre for mønets retning (med ang 0: nord)",
+    "som": "addRoof"
+   },
+   "turn": {
+    "t": "flagg",
+    "d": "true: dreier mønet 90° (ikke fløyer)"
+   },
+   "ridge": {
+    "t": "objekt",
+    "eller": [
+     "long",
+     "short"
+    ],
+    "d": "fløy: ny mønelinje, også bare a eller b (den andre enden står). {x, y, fri: 1} festes ikke til et veggmidtpunkt, og ref fra DNTTegn.model() kan sendes tilbake uendret"
+   },
+   "w": {
+    "t": "tall",
+    "eller": [
+     ""
+    ],
+    "d": "bare fløy: fast bredde i mm, '' = bredde fra veggene igjen"
+   },
+   "eave": {
+    "t": "punkt",
+    "d": "bare fløy: et punkt på raftet, bredden blir 2 × avstanden til mønet",
+    "som": "addRoof"
+   },
+   "ends": {
+    "t": "objekt",
+    "d": "gavl eller valm i hver ende, bare saltak. Gis bare den ene, blir den andre som før. Halvvalm finnes ikke",
+    "k": {
+     "a": {
+      "t": "tekst",
+      "v": [
+       "gavl",
+       "valm"
+      ],
+      "std": "gavl",
+      "d": "enden ved starten av mønet (u = 0, gavlen g1, ridge.a)"
+     },
+     "b": {
+      "t": "tekst",
+      "v": [
+       "gavl",
+       "valm"
+      ],
+      "std": "gavl",
+      "d": "enden ved slutten av mønet (u = L, gavlen g2, ridge.b)"
+     }
+    },
+    "som": "addRoof"
+   }
+  }
+ },
+ "addFound": {
+  "g": "Fundament",
+  "d": "Fundament, alltid i den nederste etasjen (1. etasje, eller kjelleren). Uten wall, walls, pts og paths: under det største bygget i 1. etasje (stripemur under alle ytterveggene). Ringmur, såle og peler med wall krever vegger som lukker et bygg.",
+  "ret": "g",
+  "a": {
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "ring",
+     "stripe",
+     "slab",
+     "piles"
+    ],
+    "std": "ring",
+    "d": "ring (ringmur under ytterveggene), stripe (stripemur under hver vegg), slab (såle) eller piles (peler)"
+   },
+   "wall": {
+    "t": "id",
+    "d": "under bygget denne veggen hører til (stripe: bare under veggen)"
+   },
+   "walls": {
+    "t": "ider",
+    "d": "under akkurat disse veggene, uten kontroll av at de lukker et bygg"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: én figur, minst 3 punkter (stripe 2). Vinner over wall og walls"
+   },
+   "paths": {
+    "t": "liste",
+    "d": "frihånd: flere streker [[{x, y}, …], …] (stripe). Ring, såle og peler bruker bare den første"
+   },
+   "w": {
+    "t": "tall",
+    "std": 200,
+    "d": "murbredde i mm"
+   },
+   "depth": {
+    "t": "tall",
+    "std": 400,
+    "d": "dybde under terreng i mm. Underkant = terreng (setSite ground, standard -600) minus depth"
+   },
+   "thick": {
+    "t": "tall",
+    "std": 250,
+    "d": "tykkelse på såle i mm. Underkant = top minus thick"
+   },
+   "size": {
+    "t": "tall",
+    "std": 200,
+    "d": "pelens side eller diameter i mm"
+   },
+   "round": {
+    "t": "flagg",
+    "std": false,
+    "d": "runde peler"
+   },
+   "cc": {
+    "t": "tall",
+    "std": 1800,
+    "d": "senteravstand mellom peler i mm"
+   },
+   "inset": {
+    "t": "tall",
+    "std": 300,
+    "d": "fra ytterkanten til ytterste pelerad i mm"
+   },
+   "top": {
+    "t": "tall",
+    "stdt": "laveste underkant av veggene",
+    "d": "overkant i mm over gulvet i 1. etasje"
+   }
+  }
+ },
+ "updateFound": {
+  "g": "Fundament",
+  "d": "Endrer et fundament. DNTTegn.foundation(id) gir mål, areal, overkant og underkant.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "fundamentet"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "ring",
+     "stripe",
+     "slab",
+     "piles"
+    ],
+    "d": "ring (ringmur under ytterveggene), stripe (stripemur under hver vegg), slab (såle) eller piles (peler)",
+    "som": "addFound"
+   },
+   "walls": {
+    "t": "ider",
+    "d": "under akkurat disse veggene, uten kontroll av at de lukker et bygg",
+    "som": "addFound"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: én figur, minst 3 punkter (stripe 2). Vinner over wall og walls",
+    "som": "addFound"
+   },
+   "paths": {
+    "t": "liste",
+    "d": "frihånd: flere streker [[{x, y}, …], …] (stripe). Ring, såle og peler bruker bare den første",
+    "som": "addFound"
+   },
+   "w": {
+    "t": "tall",
+    "d": "murbredde i mm",
+    "som": "addFound"
+   },
+   "depth": {
+    "t": "tall",
+    "d": "dybde under terreng i mm. Underkant = terreng (setSite ground, standard -600) minus depth",
+    "som": "addFound"
+   },
+   "thick": {
+    "t": "tall",
+    "d": "tykkelse på såle i mm. Underkant = top minus thick",
+    "som": "addFound"
+   },
+   "size": {
+    "t": "tall",
+    "d": "pelens side eller diameter i mm",
+    "som": "addFound"
+   },
+   "round": {
+    "t": "flagg",
+    "d": "runde peler",
+    "som": "addFound"
+   },
+   "cc": {
+    "t": "tall",
+    "d": "senteravstand mellom peler i mm",
+    "som": "addFound"
+   },
+   "inset": {
+    "t": "tall",
+    "d": "fra ytterkanten til ytterste pelerad i mm",
+    "som": "addFound"
+   },
+   "top": {
+    "t": "tall",
+    "d": "overkant i mm over gulvet i 1. etasje",
+    "som": "addFound"
+   }
+  }
+ },
+ "addSlab": {
+  "g": "Dekker",
+  "d": "Dekke: gulv på bjelkelag eller betong, etasjeskiller eller hems. Uten wall, walls, pts og paths: under det største bygget i etasjen.",
+  "ret": "s",
+  "a": {
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "bjelkelag",
+     "betong"
+    ],
+    "std": "bjelkelag",
+    "d": "bjelkelag (tre) eller betong"
+   },
+   "wall": {
+    "t": "id",
+    "d": "under bygget denne veggen hører til"
+   },
+   "walls": {
+    "t": "ider",
+    "d": "under akkurat disse veggene"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: omrisset, minst 3 punkter (f.eks. en hems)"
+   },
+   "paths": {
+    "t": "liste",
+    "d": "frihånd: bare den første lista brukes"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   },
+   "thick": {
+    "t": "tall",
+    "std": 250,
+    "d": "tykkelse i mm, målt fra overkant og ned"
+   },
+   "top": {
+    "t": "tall",
+    "std": 0,
+    "d": "overkant i mm over etasjens gulv"
+   },
+   "edge": {
+    "t": "tekst",
+    "v": [
+     "inner",
+     "outer"
+    ],
+    "std": "inner",
+    "d": "inner: innenfor ytterveggene, i 2. etasje og over går ytterveggene under opp til overkant av dekket (innerveggene stopper under). outer: oppå veggene under (alle stopper under dekket)"
+   },
+   "jh": {
+    "t": "tall",
+    "std": 198,
+    "d": "bjelkehøyde i mm"
+   },
+   "jb": {
+    "t": "tall",
+    "std": 48,
+    "d": "bjelkebredde i mm"
+   },
+   "cc": {
+    "t": "tall",
+    "std": 600,
+    "d": "senteravstand mellom bjelkene i mm"
+   },
+   "floor": {
+    "t": "tall",
+    "std": 22,
+    "d": "gulvtykkelse oppå bjelkene i mm"
+   },
+   "dir": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "bjelkenes lengderetning i grader mot klokka fra øst (0 = øst-vest), eller auto (over korteste spenn)"
+   }
+  }
+ },
+ "updateSlab": {
+  "g": "Dekker",
+  "d": "Endrer et dekke. Ny underkant i 2. etasje og over strekker veggene under som nådde dekket. Bytte av edge flytter ytterveggene under til overkant (inner) eller underkant (outer).",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "dekket"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "bjelkelag",
+     "betong"
+    ],
+    "d": "bjelkelag (tre) eller betong",
+    "som": "addSlab"
+   },
+   "walls": {
+    "t": "ider",
+    "d": "under akkurat disse veggene",
+    "som": "addSlab"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: omrisset, minst 3 punkter (f.eks. en hems)",
+    "som": "addSlab"
+   },
+   "paths": {
+    "t": "liste",
+    "d": "frihånd: bare den første lista brukes",
+    "som": "addSlab"
+   },
+   "thick": {
+    "t": "tall",
+    "d": "tykkelse i mm, målt fra overkant og ned",
+    "som": "addSlab"
+   },
+   "top": {
+    "t": "tall",
+    "d": "overkant i mm over etasjens gulv",
+    "som": "addSlab"
+   },
+   "edge": {
+    "t": "tekst",
+    "v": [
+     "inner",
+     "outer"
+    ],
+    "d": "inner: innenfor ytterveggene, i 2. etasje og over går ytterveggene under opp til overkant av dekket (innerveggene stopper under). outer: oppå veggene under (alle stopper under dekket)",
+    "som": "addSlab"
+   },
+   "jh": {
+    "t": "tall",
+    "d": "bjelkehøyde i mm",
+    "som": "addSlab"
+   },
+   "jb": {
+    "t": "tall",
+    "d": "bjelkebredde i mm",
+    "som": "addSlab"
+   },
+   "cc": {
+    "t": "tall",
+    "d": "senteravstand mellom bjelkene i mm",
+    "som": "addSlab"
+   },
+   "floor": {
+    "t": "tall",
+    "d": "gulvtykkelse oppå bjelkene i mm",
+    "som": "addSlab"
+   },
+   "dir": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "d": "bjelkenes lengderetning i grader mot klokka fra øst (0 = øst-vest), eller auto (over korteste spenn)",
+    "som": "addSlab"
+   }
+  }
+ },
+ "editShape": {
+  "g": "Dekker",
+  "d": "Endrer hjørner og kanter på et dekke, en utsparing eller et eget møbel, som grepene med musa. Indeksene er i pts fra DNTTegn.slab(id), slabOpening(id) eller furn(id), mot klokka fra 0.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "dekket, utsparingen (ikke hullet til en trapp) eller møbelet"
+   },
+   "op": {
+    "req": true,
+    "t": "tekst",
+    "v": [
+     "move",
+     "add",
+     "edge",
+     "remove"
+    ],
+    "d": "move: flytt hjørne i til to. add: nytt hjørne på kant i (uten to: midt på). edge: flytt kant i parallelt d mm. remove: ta bort hjørne i"
+   },
+   "i": {
+    "req": true,
+    "t": "heltall",
+    "d": "hjørnet, eller kanten fra hjørne i til i+1 (den siste tilbake til 0)"
+   },
+   "ring": {
+    "t": "heltall",
+    "std": 0,
+    "d": "0 = omrisset"
+   },
+   "to": {
+    "t": "punkt",
+    "d": "move og add: det nye punktet"
+   },
+   "d": {
+    "t": "tall",
+    "d": "edge: mm utover (negativ innover)"
+   }
+  }
+ },
+ "addStair": {
+  "g": "Trapper og utsparinger",
+  "d": "Trapp fra etasjen lvl opp til etasjen over, med hullet i dekket over og kontrollen mot TEK17 § 12-14 (en hjelp, ikke en godkjenning, tallene er ikke kontrollert). kind ute lager en utvendig trapp fra terrenget opp til en plattform i samme etasje.",
+  "ret": "e",
+  "a": {
+   "x": {
+    "req": true,
+    "t": "tall",
+    "d": "foten: midt på første opptrinn, mm mot øst. ute: midt på plattformens kant mot veggen"
+   },
+   "y": {
+    "req": true,
+    "t": "tall",
+    "d": "foten: midt på første opptrinn, mm mot nord. ute: midt på plattformens kant mot veggen"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "straight",
+     "L",
+     "U",
+     "bratt",
+     "stige",
+     "ute"
+    ],
+    "std": "straight",
+    "d": "straight (rett), L (repos og sving 90°), U (repos og sving 180°), bratt (bratt trapp til hems, 60°, åpne trinn), stige (stige til hems, 75°) eller ute (utvendig med plattform)"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "retningen opp (første løp) i grader mot klokka fra øst. ute: retningen opp mot veggen"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   },
+   "to": {
+    "t": "tekst",
+    "stdt": "etasjen rett over",
+    "d": "etasjen trappen kommer opp i. En trapp forbi en etasje avvises. ute: samme etasje (lvl)"
+   },
+   "w": {
+    "t": "tall",
+    "stdt": "900, bratt 700, stige 500",
+    "d": "bredde i mm"
+   },
+   "n": {
+    "t": "heltall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "antall opptrinn, eller auto (høyden delt på ønsket opptrinn rt)"
+   },
+   "rt": {
+    "t": "tall",
+    "std": 180,
+    "d": "ønsket opptrinn i mm når n er auto"
+   },
+   "going": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "inntrinn i mm, eller auto (rett trapp, repos og ute: 620 minus 2 ganger opptrinnet, minst 250. Bratt trapp og stige: fra stigningen 60° og 75°, minst 20 mm)"
+   },
+   "nose": {
+    "t": "tall",
+    "std": 0,
+    "d": "inntrinnets overstikk (nese) i mm, bratt trapp og stige"
+   },
+   "waist": {
+    "t": "tall",
+    "std": 200,
+    "d": "tykkelsen på trappeløpet under trinnene i mm"
+   },
+   "rail": {
+    "t": "tekst",
+    "v": [
+     "both",
+     "L",
+     "R",
+     "none"
+    ],
+    "std": "both",
+    "d": "håndløper"
+   },
+   "rule": {
+    "t": "tekst",
+    "v": [
+     "",
+     "boenhet",
+     "generell",
+     "flere",
+     "uu",
+     "unntatt"
+    ],
+    "std": "",
+    "d": "regelprofil for kontrollen mot TEK17 § 12-14. '' = prosjektets (setSite stairRule, standard generell). Bratt trapp og stige: unntatt når trappen ikke har egen"
+   },
+   "hole": {
+    "t": "flagg",
+    "std": true,
+    "d": "lag hullet i dekket over, fra der fri høyde ellers blir for liten (0 tar bort hullet)"
+   },
+   "clear": {
+    "t": "tall",
+    "std": 20,
+    "d": "klaring rundt trappen i hullet, mm"
+   },
+   "z0": {
+    "t": "tall",
+    "eller": [
+     "terreng"
+    ],
+    "stdt": "0, ute: terreng",
+    "d": "foten over gulvet i etasjen, mm. terreng = setSite ground"
+   },
+   "z1": {
+    "t": "tall",
+    "std": 0,
+    "d": "toppen i forhold til overkanten av dekket den kommer opp på, mm. ute: plattformen over gulvet i etasjen"
+   },
+   "label": {
+    "t": "tekst",
+    "stdt": "OPP",
+    "d": "teksten ved foten i planen"
+   },
+   "side": {
+    "t": "tekst",
+    "v": [
+     "L",
+     "R"
+    ],
+    "std": "L",
+    "d": "L og U: svingen sett oppover, L = til venstre, R = til høyre"
+   },
+   "n1": {
+    "t": "heltall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "L og U: opptrinn før reposet (auto = halvparten, 2 til n minus 2)"
+   },
+   "land": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "dybden på reposet (L og U, auto = bredden) eller plattformen (ute, auto = 1200) i gangretningen, mm"
+   },
+   "gap": {
+    "t": "tall",
+    "std": 100,
+    "d": "U: trappeøyet mellom løpene, mm"
+   },
+   "lw": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "std": "auto",
+    "d": "L: bredden på reposet på tvers av første løp (auto = bredden, det som er bredere ligger på siden andre løp går til). ute: bredden på plattformen langs veggen (auto = minst 1500)"
+   }
+  }
+ },
+ "updateStair": {
+  "g": "Trapper og utsparinger",
+  "d": "Endrer en trapp. Ny kind tar med standard bredde og opptrinn for typen når de ikke er endret. n, going, n1, land og lw tar auto.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "trappen"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "straight",
+     "L",
+     "U",
+     "bratt",
+     "stige",
+     "ute"
+    ],
+    "d": "straight (rett), L (repos og sving 90°), U (repos og sving 180°), bratt (bratt trapp til hems, 60°, åpne trinn), stige (stige til hems, 75°) eller ute (utvendig med plattform)",
+    "som": "addStair"
+   },
+   "x": {
+    "t": "tall",
+    "d": "foten: midt på første opptrinn, mm mot øst. ute: midt på plattformens kant mot veggen",
+    "som": "addStair"
+   },
+   "y": {
+    "t": "tall",
+    "d": "foten: midt på første opptrinn, mm mot nord. ute: midt på plattformens kant mot veggen",
+    "som": "addStair"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "retningen opp (første løp) i grader mot klokka fra øst. ute: retningen opp mot veggen",
+    "som": "addStair"
+   },
+   "lvl": {
+    "t": "tekst",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil",
+    "som": "addStair"
+   },
+   "to": {
+    "t": "tekst",
+    "d": "etasjen trappen kommer opp i. En trapp forbi en etasje avvises. ute: samme etasje (lvl)",
+    "som": "addStair"
+   },
+   "w": {
+    "t": "tall",
+    "d": "bredde i mm",
+    "som": "addStair"
+   },
+   "n": {
+    "t": "heltall",
+    "eller": [
+     "auto"
+    ],
+    "d": "antall opptrinn, eller auto (høyden delt på ønsket opptrinn rt)",
+    "som": "addStair"
+   },
+   "rt": {
+    "t": "tall",
+    "d": "ønsket opptrinn i mm når n er auto",
+    "som": "addStair"
+   },
+   "going": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "d": "inntrinn i mm, eller auto (rett trapp, repos og ute: 620 minus 2 ganger opptrinnet, minst 250. Bratt trapp og stige: fra stigningen 60° og 75°, minst 20 mm)",
+    "som": "addStair"
+   },
+   "nose": {
+    "t": "tall",
+    "d": "inntrinnets overstikk (nese) i mm, bratt trapp og stige",
+    "som": "addStair"
+   },
+   "waist": {
+    "t": "tall",
+    "d": "tykkelsen på trappeløpet under trinnene i mm",
+    "som": "addStair"
+   },
+   "rail": {
+    "t": "tekst",
+    "v": [
+     "both",
+     "L",
+     "R",
+     "none"
+    ],
+    "d": "håndløper",
+    "som": "addStair"
+   },
+   "rule": {
+    "t": "tekst",
+    "v": [
+     "",
+     "boenhet",
+     "generell",
+     "flere",
+     "uu",
+     "unntatt"
+    ],
+    "d": "regelprofil for kontrollen mot TEK17 § 12-14. '' = prosjektets (setSite stairRule, standard generell). Bratt trapp og stige: unntatt når trappen ikke har egen",
+    "som": "addStair"
+   },
+   "hole": {
+    "t": "flagg",
+    "d": "lag hullet i dekket over, fra der fri høyde ellers blir for liten (0 tar bort hullet)",
+    "som": "addStair"
+   },
+   "clear": {
+    "t": "tall",
+    "d": "klaring rundt trappen i hullet, mm",
+    "som": "addStair"
+   },
+   "z0": {
+    "t": "tall",
+    "eller": [
+     "terreng"
+    ],
+    "d": "foten over gulvet i etasjen, mm. terreng = setSite ground",
+    "som": "addStair"
+   },
+   "z1": {
+    "t": "tall",
+    "d": "toppen i forhold til overkanten av dekket den kommer opp på, mm. ute: plattformen over gulvet i etasjen",
+    "som": "addStair"
+   },
+   "label": {
+    "t": "tekst",
+    "d": "teksten ved foten i planen",
+    "som": "addStair"
+   },
+   "side": {
+    "t": "tekst",
+    "v": [
+     "L",
+     "R"
+    ],
+    "d": "L og U: svingen sett oppover, L = til venstre, R = til høyre",
+    "som": "addStair"
+   },
+   "n1": {
+    "t": "heltall",
+    "eller": [
+     "auto"
+    ],
+    "d": "L og U: opptrinn før reposet (auto = halvparten, 2 til n minus 2)",
+    "som": "addStair"
+   },
+   "land": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "d": "dybden på reposet (L og U, auto = bredden) eller plattformen (ute, auto = 1200) i gangretningen, mm",
+    "som": "addStair"
+   },
+   "gap": {
+    "t": "tall",
+    "d": "U: trappeøyet mellom løpene, mm",
+    "som": "addStair"
+   },
+   "lw": {
+    "t": "tall",
+    "eller": [
+     "auto"
+    ],
+    "d": "L: bredden på reposet på tvers av første løp (auto = bredden, det som er bredere ligger på siden andre løp går til). ute: bredden på plattformen langs veggen (auto = minst 1500)",
+    "som": "addStair"
+   },
+   "turn": {
+    "t": "flagg",
+    "d": "1: snur trappen med samme fotavtrykk (L og U: foten i toppen og motsatt sving). Avvises for ute"
+   },
+   "flip": {
+    "t": "flagg",
+    "d": "1: speilvender svingen i L og U"
+   }
+  }
+ },
+ "addSlabOpening": {
+  "g": "Trapper og utsparinger",
+  "d": "Hull i dekket i etasjen lvl (gulvet i etasjen): rektangel (x, y, w, d), frihånd (pts) eller rundt en pipe eller stolpe (post). Finnes hullet rundt pipa fra før, gis id-en til det. En trapp lager sitt eget hull.",
+  "ret": "u",
+  "a": {
+   "shape": {
+    "t": "tekst",
+    "v": [
+     "rect",
+     "poly"
+    ],
+    "stdt": "rect, poly med pts",
+    "d": "rektangel eller frihånd"
+   },
+   "x": {
+    "t": "tall",
+    "d": "rektangel: midten, mm mot øst"
+   },
+   "y": {
+    "t": "tall",
+    "d": "rektangel: midten, mm mot nord"
+   },
+   "w": {
+    "t": "tall",
+    "std": 600,
+    "d": "rektangel: bredde langs ang, mm"
+   },
+   "d": {
+    "t": "tall",
+    "std": 600,
+    "d": "rektangel: dybde på tvers, mm"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "rektangel: vinkel i grader"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: omrisset, minst 3 punkter"
+   },
+   "post": {
+    "t": "id",
+    "d": "rundt denne pipa eller stolpen, i etasjen den går opp gjennom gulvet i"
+   },
+   "clear": {
+    "t": "tall",
+    "std": 50,
+    "d": "klaring rundt pipa i mm"
+   },
+   "purpose": {
+    "t": "tekst",
+    "v": [
+     "trapp",
+     "pipe",
+     "luke",
+     "annet"
+    ],
+    "std": "annet",
+    "d": "formål (luke = loftsluke)"
+   },
+   "slab": {
+    "t": "id",
+    "d": "bare i dette dekket (samme etasje). Slettes dekket, gjelder hullet alle dekkene i etasjen igjen"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateSlabOpening": {
+  "g": "Trapper og utsparinger",
+  "d": "Endrer et hull. Mål på et hull som følger en trapp eller pipe, gjør det fritt. Et hull på frihånd blir rektangel når x, y, w, d eller ang endres.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "hullet"
+   },
+   "x": {
+    "t": "tall",
+    "d": "rektangel: midten, mm mot øst",
+    "som": "addSlabOpening"
+   },
+   "y": {
+    "t": "tall",
+    "d": "rektangel: midten, mm mot nord",
+    "som": "addSlabOpening"
+   },
+   "w": {
+    "t": "tall",
+    "d": "rektangel: bredde langs ang, mm",
+    "som": "addSlabOpening"
+   },
+   "d": {
+    "t": "tall",
+    "d": "rektangel: dybde på tvers, mm",
+    "som": "addSlabOpening"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "rektangel: vinkel i grader",
+    "som": "addSlabOpening"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "frihånd: omrisset, minst 3 punkter",
+    "som": "addSlabOpening"
+   },
+   "clear": {
+    "t": "tall",
+    "d": "klaring rundt pipa i mm",
+    "som": "addSlabOpening"
+   },
+   "purpose": {
+    "t": "tekst",
+    "v": [
+     "trapp",
+     "pipe",
+     "luke",
+     "annet"
+    ],
+    "d": "formål (luke = loftsluke)",
+    "som": "addSlabOpening"
+   },
+   "slab": {
+    "t": "id",
+    "d": "bare i dette dekket (samme etasje). Slettes dekket, gjelder hullet alle dekkene i etasjen igjen",
+    "som": "addSlabOpening"
+   },
+   "free": {
+    "t": "flagg",
+    "d": "1: gjør hullet fritt fra trappen eller pipa uten å endre noe"
+   }
+  }
+ },
+ "addLevel": {
+  "g": "Etasjer",
+  "d": "Ny etasje over den øverste, eller under den nederste (below, kjeller). Etasjen som vises byttes ikke.",
+  "ret": "L",
+  "a": {
+   "name": {
+    "t": "tekst",
+    "stdt": "«n. etasje», kjeller: «Kjeller», så «2. kjeller»",
+    "d": "navnet"
+   },
+   "z": {
+    "t": "tall",
+    "stdt": "over: øverste gulv + høyeste vegg + thick, kjeller: 2400 + thick under gulvet over",
+    "d": "gulvet i mm over gulvet i 1. etasje, negativ for kjeller"
+   },
+   "copyWalls": {
+    "t": "flagg",
+    "std": true,
+    "d": "kopier ytterveggene fra etasjen ved siden av"
+   },
+   "slab": {
+    "t": "flagg",
+    "std": true,
+    "d": "etasjeskiller innenfor ytterveggene, ett bjelkelag per bygg. Kjeller: i gulvet i etasjen over, når det ikke ligger et dekke der fra før"
+   },
+   "thick": {
+    "t": "tall",
+    "std": 250,
+    "d": "tykkelsen på etasjeskilleren i mm"
+   },
+   "below": {
+    "t": "flagg",
+    "std": false,
+    "d": "true: kjeller under den nederste etasjen"
+   },
+   "type": {
+    "t": "tekst",
+    "stdt": "over: samme type, kjeller: gm",
+    "d": "veggtypen de kopierte ytterveggene får"
+   }
+  }
+ },
+ "updateLevel": {
+  "g": "Etasjer",
+  "d": "Endrer navn eller gulvhøyde. z må ligge minst 500 mm over etasjen under, og gulvet i 1. etasje kan ikke flyttes. En kjeller må ha z under 0.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "etasjen"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "navnet",
+    "som": "addLevel"
+   },
+   "z": {
+    "t": "tall",
+    "d": "gulvet i mm over gulvet i 1. etasje, negativ for kjeller",
+    "som": "addLevel"
+   }
+  }
+ },
+ "deleteLevel": {
+  "g": "Etasjer",
+  "d": "Sletter en etasje med alt i den.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "etasjen"
+   }
+  }
+ },
+ "addRoom": {
+  "g": "Rom og romskille",
+  "d": "Rom i et lukket område uten rom. Rom lages av seg selv, så endre heller rommet som finnes (updateRoom, DNTTegn.roomAt).",
+  "ret": "q",
+  "a": {
+   "x": {
+    "req": true,
+    "t": "tall",
+    "d": "et punkt inne i rommet, mm mot øst"
+   },
+   "y": {
+    "req": true,
+    "t": "tall",
+    "d": "et punkt inne i rommet, mm mot nord"
+   },
+   "nr": {
+    "t": "tekst",
+    "stdt": "101, 102 … i 1. etasje, 201 … i 2. etasje, 001 … i kjelleren",
+    "d": "romnummer"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "romnavn, f.eks. Stue"
+   },
+   "func": {
+    "t": "tekst",
+    "d": "funksjon, f.eks. Oppholdsrom"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateRoom": {
+  "g": "Rom og romskille",
+  "d": "Endrer nummer, navn og funksjon.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "rommet"
+   },
+   "nr": {
+    "t": "tekst",
+    "d": "romnummer",
+    "som": "addRoom"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "romnavn, f.eks. Stue",
+    "som": "addRoom"
+   },
+   "func": {
+    "t": "tekst",
+    "d": "funksjon, f.eks. Oppholdsrom",
+    "som": "addRoom"
+   }
+  }
+ },
+ "findRooms": {
+  "g": "Rom og romskille",
+  "d": "Lager rom i alle etasjer.",
+  "a": {}
+ },
+ "addRoomSplit": {
+  "g": "Rom og romskille",
+  "d": "Romskille: en usynlig linje som deler et rom uten vegg (stue og kjøkken). Hver del blir et eget rom. Når linjen ikke deler noe rom, lages den likevel, med melding.",
+  "ret": "k",
+  "a": {
+   "pts": {
+    "req": true,
+    "t": "punkter",
+    "d": "minst 2 punkter fra vegg til vegg (eller til et annet romskille), minst 100 mm. Samme første og siste punkt (minst 3 hjørner) gir en lukket sone"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateRoomSplit": {
+  "g": "Rom og romskille",
+  "d": "Endrer punktene i et romskille.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "romskillet"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "minst 2 punkter fra vegg til vegg (eller til et annet romskille), minst 100 mm. Samme første og siste punkt (minst 3 hjørner) gir en lukket sone",
+    "som": "addRoomSplit"
+   }
+  }
+ },
+ "addText": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Tekst i planen, sentrert i (x, y).",
+  "ret": "t",
+  "a": {
+   "x": {
+    "req": true,
+    "t": "tall",
+    "d": "midten, mm mot øst"
+   },
+   "y": {
+    "req": true,
+    "t": "tall",
+    "d": "midten, mm mot nord"
+   },
+   "s": {
+    "t": "tekst",
+    "std": "Tekst",
+    "d": "teksten"
+   },
+   "h": {
+    "t": "tall",
+    "std": 250,
+    "d": "teksthøyde i mm i modellen"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "grader mot klokka"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateText": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Endrer en tekst.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "teksten"
+   },
+   "x": {
+    "t": "tall",
+    "d": "midten, mm mot øst",
+    "som": "addText"
+   },
+   "y": {
+    "t": "tall",
+    "d": "midten, mm mot nord",
+    "som": "addText"
+   },
+   "s": {
+    "t": "tekst",
+    "d": "teksten",
+    "som": "addText"
+   },
+   "h": {
+    "t": "tall",
+    "d": "teksthøyde i mm i modellen",
+    "som": "addText"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "grader mot klokka",
+    "som": "addText"
+   }
+  }
+ },
+ "addDim": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Mål i planen. Et punkt kan festes: {x, y, ref: {w, e}} (endepunkt), {wp, i} (hjørne i veggomrisset), {o, j, side} (karmkant) eller {wm} (midtpunktet av veggen).",
+  "ret": "m",
+  "a": {
+   "kind": {
+    "req": true,
+    "t": "tekst",
+    "v": [
+     "lin",
+     "ang"
+    ],
+    "d": "lin (lengde) eller ang (vinkel)"
+   },
+   "p1": {
+    "req": true,
+    "t": "punkt",
+    "d": "første målepunkt"
+   },
+   "p2": {
+    "req": true,
+    "t": "punkt",
+    "d": "andre målepunkt"
+   },
+   "c": {
+    "t": "punkt",
+    "d": "vinkelmål: toppunktet (påkrevd for ang)"
+   },
+   "mode": {
+    "t": "tekst",
+    "v": [
+     "a",
+     "h",
+     "v"
+    ],
+    "std": "a",
+    "d": "a langs punktene, h vannrett, v loddrett"
+   },
+   "off": {
+    "t": "tall",
+    "std": 500,
+    "d": "avstand til mållinjen i mm. h: positiv mot nord, v: positiv mot vest, a: positiv til venstre for p1→p2"
+   },
+   "r": {
+    "t": "tall",
+    "d": "vinkelmål: buens radius i mm"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateDim": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Endrer et mål.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "målet"
+   },
+   "off": {
+    "t": "tall",
+    "d": "avstand til mållinjen i mm. h: positiv mot nord, v: positiv mot vest, a: positiv til venstre for p1→p2",
+    "som": "addDim"
+   },
+   "mode": {
+    "t": "tekst",
+    "v": [
+     "a",
+     "h",
+     "v"
+    ],
+    "d": "a langs punktene, h vannrett, v loddrett",
+    "som": "addDim"
+   },
+   "r": {
+    "t": "tall",
+    "d": "vinkelmål: buens radius i mm",
+    "som": "addDim"
+   }
+  }
+ },
+ "setDimValue": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Gjør målet styrende: geometrien flyttes til verdien.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "målet"
+   },
+   "value": {
+    "req": true,
+    "t": "tall",
+    "d": "mm, eller grader for vinkelmål"
+   }
+  }
+ },
+ "addFurn": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Møbel fra biblioteket (DNTTegn.furniture()) eller eget møbel. Med ang 0 går bredden langs x og baksiden mot nord. Uten wall og inntil kreves x og y. Møbelet følger ikke veggen etterpå.",
+  "ret": "f",
+  "a": {
+   "type": {
+    "t": "tekst",
+    "stdt": "egen når shape eller pts er gitt",
+    "d": "nøkkelen fra biblioteket (alle i DNTTegn.furniture(), f.eks. koye2, seng1, bord4, benk, skap, vedovn, kjokken, wc, servant, dusj) eller egen"
+   },
+   "shape": {
+    "t": "tekst",
+    "v": [
+     "rect",
+     "oval",
+     "poly"
+    ],
+    "std": "rect",
+    "d": "eget møbel: rect (rektangel w × d), oval (dia for rund, eller w × d) eller poly (fri form, hjørnene i pts)"
+   },
+   "x": {
+    "t": "tall",
+    "d": "midten, mm mot øst. Med inntil: et punkt nær veggen"
+   },
+   "y": {
+    "t": "tall",
+    "d": "midten, mm mot nord. Med inntil: et punkt nær veggen"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "dreining i grader mot klokka. Med 0 går bredden langs x og baksiden mot nord. Settes av wall og inntil"
+   },
+   "w": {
+    "t": "tall",
+    "stdt": "fra biblioteket, eget møbel 1000, oval 800",
+    "d": "bredde i mm"
+   },
+   "d": {
+    "t": "tall",
+    "stdt": "fra biblioteket, eget møbel 600, oval 800",
+    "d": "dybde i mm, fra fronten til baksiden"
+   },
+   "h": {
+    "t": "tall",
+    "stdt": "fra biblioteket, eget møbel 750",
+    "d": "høyde i mm, fra z og opp"
+   },
+   "dia": {
+    "t": "tall",
+    "d": "oval: diameter i mm (setter w og d)"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "poly: hjørnene i planen, minst 3, krysser ikke seg selv"
+   },
+   "z": {
+    "t": "tall",
+    "std": 0,
+    "d": "høyde over gulvet i mm (overskap, hylle)"
+   },
+   "name": {
+    "t": "tekst",
+    "stdt": "typenavnet, eget møbel: Eget møbel",
+    "d": "navnet i planen, på arket og i IFC, høyst 80 tegn"
+   },
+   "label": {
+    "t": "flagg",
+    "stdt": "på for eget møbel, av for biblioteket",
+    "d": "vis navnet i planen og på arket"
+   },
+   "color": {
+    "t": "tekst",
+    "stdt": "#b48c5c, sanitær #ecebe6",
+    "d": "farge i 3D som #rrggbb"
+   },
+   "wall": {
+    "t": "id",
+    "d": "legg baksiden mot denne veggen"
+   },
+   "inntil": {
+    "t": "flagg",
+    "d": "true: legg baksiden mot nærmeste vegg fra x, y"
+   },
+   "offset": {
+    "t": "tall",
+    "stdt": "der x, y er, ellers midt på veggen",
+    "d": "med wall eller inntil: mm fra veggens a til midten av møbelet"
+   },
+   "side": {
+    "t": "tall",
+    "v": [
+     1,
+     -1
+    ],
+    "stdt": "siden x, y ligger på, ellers der det er et rom",
+    "d": "med wall eller inntil: 1 = venstre side sett fra a mot b (innsiden av en yttervegg mot klokka), -1 = høyre"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updateFurn": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Endrer et møbel. Ny w eller d skalerer hjørnene i en fri form. Står baksiden inntil en vegg, blir den der når bare d endres. Tomt name, label '' og z 0 tas bort.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "møbelet"
+   },
+   "type": {
+    "t": "tekst",
+    "d": "nøkkelen fra biblioteket (alle i DNTTegn.furniture(), f.eks. koye2, seng1, bord4, benk, skap, vedovn, kjokken, wc, servant, dusj) eller egen",
+    "som": "addFurn"
+   },
+   "shape": {
+    "t": "tekst",
+    "v": [
+     "rect",
+     "oval",
+     "poly"
+    ],
+    "d": "eget møbel: rect (rektangel w × d), oval (dia for rund, eller w × d) eller poly (fri form, hjørnene i pts)",
+    "som": "addFurn"
+   },
+   "x": {
+    "t": "tall",
+    "d": "midten, mm mot øst. Med inntil: et punkt nær veggen",
+    "som": "addFurn"
+   },
+   "y": {
+    "t": "tall",
+    "d": "midten, mm mot nord. Med inntil: et punkt nær veggen",
+    "som": "addFurn"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "dreining i grader mot klokka. Med 0 går bredden langs x og baksiden mot nord. Settes av wall og inntil",
+    "som": "addFurn"
+   },
+   "w": {
+    "t": "tall",
+    "d": "bredde i mm",
+    "som": "addFurn"
+   },
+   "d": {
+    "t": "tall",
+    "d": "dybde i mm, fra fronten til baksiden",
+    "som": "addFurn"
+   },
+   "h": {
+    "t": "tall",
+    "d": "høyde i mm, fra z og opp",
+    "som": "addFurn"
+   },
+   "dia": {
+    "t": "tall",
+    "d": "oval: diameter i mm (setter w og d)",
+    "som": "addFurn"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "poly: hjørnene i planen, minst 3, krysser ikke seg selv",
+    "som": "addFurn"
+   },
+   "z": {
+    "t": "tall",
+    "d": "høyde over gulvet i mm (overskap, hylle)",
+    "som": "addFurn"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "navnet i planen, på arket og i IFC, høyst 80 tegn",
+    "som": "addFurn"
+   },
+   "label": {
+    "t": "flagg",
+    "d": "vis navnet i planen og på arket",
+    "som": "addFurn"
+   },
+   "color": {
+    "t": "tekst",
+    "d": "farge i 3D som #rrggbb",
+    "som": "addFurn"
+   },
+   "wall": {
+    "t": "id",
+    "d": "legg baksiden mot denne veggen",
+    "som": "addFurn"
+   },
+   "inntil": {
+    "t": "flagg",
+    "d": "true: legg baksiden mot nærmeste vegg fra x, y",
+    "som": "addFurn"
+   },
+   "offset": {
+    "t": "tall",
+    "d": "med wall eller inntil: mm fra veggens a til midten av møbelet",
+    "som": "addFurn"
+   },
+   "side": {
+    "t": "tall",
+    "v": [
+     1,
+     -1
+    ],
+    "d": "med wall eller inntil: 1 = venstre side sett fra a mot b (innsiden av en yttervegg mot klokka), -1 = høyre",
+    "som": "addFurn"
+   }
+  }
+ },
+ "addPost": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Stolpe eller pipe.",
+  "ret": "p",
+  "a": {
+   "x": {
+    "req": true,
+    "t": "tall",
+    "d": "midten, mm mot øst"
+   },
+   "y": {
+    "req": true,
+    "t": "tall",
+    "d": "midten, mm mot nord"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "post",
+     "pipe"
+    ],
+    "std": "post",
+    "d": "post (stolpe) eller pipe"
+   },
+   "w": {
+    "t": "tall",
+    "std": 98,
+    "d": "bredde i mm (rund stolpe: diameter)"
+   },
+   "d": {
+    "t": "tall",
+    "std": 98,
+    "d": "dybde i mm"
+   },
+   "dia": {
+    "t": "tall",
+    "std": 150,
+    "d": "pipe: diameter eller side i mm"
+   },
+   "z0": {
+    "t": "tall",
+    "std": 0,
+    "d": "underkant i mm over etasjens gulv"
+   },
+   "z1": {
+    "t": "tall",
+    "std": 2400,
+    "d": "overkant i mm over etasjens gulv"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "dreining i grader"
+   },
+   "round": {
+    "t": "flagg",
+    "std": false,
+    "d": "rund stolpe"
+   },
+   "sq": {
+    "t": "flagg",
+    "std": false,
+    "d": "firkantet pipe"
+   },
+   "lvl": {
+    "t": "tekst",
+    "stdt": "etasjen som vises",
+    "d": "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil"
+   }
+  }
+ },
+ "updatePost": {
+  "g": "Tekst, mål, møbler og stolper",
+  "d": "Endrer en stolpe eller pipe.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "stolpen eller pipa"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "post",
+     "pipe"
+    ],
+    "d": "post (stolpe) eller pipe",
+    "som": "addPost"
+   },
+   "x": {
+    "t": "tall",
+    "d": "midten, mm mot øst",
+    "som": "addPost"
+   },
+   "y": {
+    "t": "tall",
+    "d": "midten, mm mot nord",
+    "som": "addPost"
+   },
+   "w": {
+    "t": "tall",
+    "d": "bredde i mm (rund stolpe: diameter)",
+    "som": "addPost"
+   },
+   "d": {
+    "t": "tall",
+    "d": "dybde i mm",
+    "som": "addPost"
+   },
+   "dia": {
+    "t": "tall",
+    "d": "pipe: diameter eller side i mm",
+    "som": "addPost"
+   },
+   "z0": {
+    "t": "tall",
+    "d": "underkant i mm over etasjens gulv",
+    "som": "addPost"
+   },
+   "z1": {
+    "t": "tall",
+    "d": "overkant i mm over etasjens gulv",
+    "som": "addPost"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "dreining i grader",
+    "som": "addPost"
+   },
+   "round": {
+    "t": "flagg",
+    "d": "rund stolpe",
+    "som": "addPost"
+   },
+   "sq": {
+    "t": "flagg",
+    "d": "firkantet pipe",
+    "som": "addPost"
+   }
+  }
+ },
+ "delete": {
+  "g": "Sletting og prosjekt",
+  "d": "Sletter ett eller flere elementer. En vegg tar med åpningene på den, men taket over blir stående.",
+  "a": {
+   "id": {
+    "t": "id",
+    "d": "elementet"
+   },
+   "ids": {
+    "t": "ider",
+    "d": "flere elementer"
+   }
+  }
+ },
+ "setName": {
+  "g": "Sletting og prosjekt",
+  "d": "Navnet på tegningen (står i tegningshodet og er standard filnavn).",
+  "a": {
+   "name": {
+    "req": true,
+    "t": "tekst",
+    "d": "navnet"
+   }
+  }
+ },
+ "setSite": {
+  "g": "Sletting og prosjekt",
+  "d": "Tomta og prosjektet.",
+  "a": {
+   "ground": {
+    "t": "tall",
+    "std": -600,
+    "d": "terrenget i mm i forhold til gulvet i 1. etasje, negativ under"
+   },
+   "autoRooms": {
+    "t": "flagg",
+    "std": true,
+    "d": "lag rom av seg selv"
+   },
+   "stairRule": {
+    "t": "tekst",
+    "v": [
+     "boenhet",
+     "generell",
+     "flere",
+     "uu",
+     "unntatt"
+    ],
+    "std": "generell",
+    "d": "regelprofil for trappene (generell: bredde 900, fri høyde 2100. boenhet: 800 og 2000)"
+   }
+  }
+ },
+ "setSheet": {
+  "g": "Tegningsarket",
+  "d": "Tegningshodet og innstillingene for arket. Tom date gir dagens dato.",
+  "a": {
+   "owner": {
+    "t": "tekst",
+    "std": "DNT Oslo og Omegn",
+    "d": "byggherre"
+   },
+   "addr": {
+    "t": "tekst",
+    "d": "adresse"
+   },
+   "gnr": {
+    "t": "tekst",
+    "d": "gårds- og bruksnummer"
+   },
+   "kommune": {
+    "t": "tekst",
+    "d": "kommune"
+   },
+   "drawn": {
+    "t": "tekst",
+    "d": "tegnet av"
+   },
+   "date": {
+    "t": "tekst",
+    "d": "dato"
+   },
+   "rev": {
+    "t": "tekst",
+    "d": "revisjon"
+   },
+   "nr": {
+    "t": "tekst",
+    "d": "tegningsnummer"
+   },
+   "kote": {
+    "t": "tekst",
+    "std": "",
+    "d": "meter over havet for gulvet i 1. etasje (komma godtas)"
+   },
+   "format": {
+    "t": "tekst",
+    "v": [
+     "A3",
+     "A2",
+     "A1"
+    ],
+    "std": "A3",
+    "d": "arkformat"
+   },
+   "pattern": {
+    "t": "tekst",
+    "v": [
+     "full",
+     "corner",
+     "off"
+    ],
+    "std": "full",
+    "d": "kledningsmønster på fasadene: full, corner (700 og 900 mm ved hjørner og gavler) eller off"
+   },
+   "scale": {
+    "t": "tall",
+    "v": [
+     20,
+     50,
+     100,
+     200,
+     500
+    ],
+    "std": 100,
+    "d": "målestokk 1:n"
+   },
+   "autoDims": {
+    "t": "flagg",
+    "std": true,
+    "d": "automatiske målkjeder i planen"
+   },
+   "userDims": {
+    "t": "flagg",
+    "std": false,
+    "d": "målene fra planen på arket"
+   },
+   "furnSec": {
+    "t": "flagg",
+    "std": false,
+    "d": "inventaret på fasadene (snittet viser aldri møbler)"
+   },
+   "vp": {
+    "t": "objekt",
+    "d": "fast plass og målestokk per tegning: {<visning>: {scale, x, y, s}} (x, y = øvre venstre hjørne i mm på ark nr. s, x '' = automatisk, null = alt tilbake)"
+   },
+   "cut": {
+    "t": "objekt",
+    "d": "snittet",
+    "k": {
+     "dir": {
+      "t": "tekst",
+      "v": [
+       "across",
+       "along"
+      ],
+      "std": "across",
+      "d": "på tvers av eller langs mønet"
+     },
+     "pos": {
+      "t": "tall",
+      "eller": [
+       ""
+      ],
+      "std": "",
+      "d": "mm fra ytterveggen, '' = automatisk"
+     },
+     "flip": {
+      "t": "flagg",
+      "std": false,
+      "d": "snu retningen snittet ses i"
+     }
+    }
+   }
+  }
+ },
+ "addAnnot": {
+  "g": "Tegningsarket",
+  "d": "Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.",
+  "ret": "a",
+  "a": {
+   "view": {
+    "req": true,
+    "t": "tekst",
+    "d": "plan, plan-<etasje-id>, snitt eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"
+   },
+   "kind": {
+    "t": "tekst",
+    "v": [
+     "text",
+     "note",
+     "dim"
+    ],
+    "std": "text",
+    "d": "text, note (merknad med pil) eller dim (mål)"
+   },
+   "p": {
+    "t": "punkt",
+    "d": "text: tekstens plass. note: pilspissen"
+   },
+   "q": {
+    "t": "punkt",
+    "d": "note: tekstens plass"
+   },
+   "a": {
+    "t": "punkt",
+    "d": "dim: første målepunkt"
+   },
+   "b": {
+    "t": "punkt",
+    "d": "dim: andre målepunkt"
+   },
+   "off": {
+    "t": "tall",
+    "std": 800,
+    "d": "dim: avstand til mållinjen. h: positiv opp, v: positiv mot venstre, a: positiv over"
+   },
+   "s": {
+    "t": "tekst",
+    "std": "Tekst",
+    "d": "teksten"
+   },
+   "h": {
+    "t": "tall",
+    "std": 2.5,
+    "d": "tekststørrelse i mm på papiret"
+   },
+   "mode": {
+    "t": "tekst",
+    "v": [
+     "a",
+     "h",
+     "v"
+    ],
+    "std": "a",
+    "d": "dim: a langs punktene, h vannrett, v loddrett"
+   }
+  }
+ },
+ "updateAnnot": {
+  "g": "Tegningsarket",
+  "d": "Endrer en påtegning.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "påtegningen"
+   },
+   "p": {
+    "t": "punkt",
+    "d": "text: tekstens plass. note: pilspissen",
+    "som": "addAnnot"
+   },
+   "q": {
+    "t": "punkt",
+    "d": "note: tekstens plass",
+    "som": "addAnnot"
+   },
+   "a": {
+    "t": "punkt",
+    "d": "dim: første målepunkt",
+    "som": "addAnnot"
+   },
+   "b": {
+    "t": "punkt",
+    "d": "dim: andre målepunkt",
+    "som": "addAnnot"
+   },
+   "s": {
+    "t": "tekst",
+    "d": "teksten",
+    "som": "addAnnot"
+   },
+   "h": {
+    "t": "tall",
+    "d": "tekststørrelse i mm på papiret",
+    "som": "addAnnot"
+   },
+   "off": {
+    "t": "tall",
+    "d": "dim: avstand til mållinjen. h: positiv opp, v: positiv mot venstre, a: positiv over",
+    "som": "addAnnot"
+   },
+   "mode": {
+    "t": "tekst",
+    "v": [
+     "a",
+     "h",
+     "v"
+    ],
+    "d": "dim: a langs punktene, h vannrett, v loddrett",
+    "som": "addAnnot"
+   }
+  }
+ },
+ "addMaterialNotes": {
+  "g": "Tegningsarket",
+  "d": "Merknader om kledning og tekking på fasadene. Erstatter de forrige og gir antallet.",
+  "ret": "tall",
+  "a": {}
+ }
+}

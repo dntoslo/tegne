@@ -11,10 +11,10 @@ Lisensfritt tegneprogram for bygningselementer i DNT Oslo og Omegn. Eier: JLo (b
 ## Bygg og kjør
 
 ```
-python build.py          # slår sammen src/ og bibliotekene i vendor/ til index.html
+python build.py          # slår sammen src/ og bibliotekene i vendor/ til index.html, og lager api.md og args.json (tools/lag_api.py)
 ```
 Åpne `index.html` i Edge eller Chrome. three.js r128 og polygon-clipping 0.15.7 ligger i `vendor/` (med lisens, se `vendor/README.md`) og bakes inn, så programmet virker uten nett. Koden regner med at begge finnes. `build.py` leser og skriver UTF-8 eksplisitt (Windows bruker ellers cp1252).
-Alt i `src/*` settes sammen i filnavnrekkefølge (`025_` kommer før `02_`), og JS-filene kjøres i én blokk `{ ... }`. `const` som brukes ved oppstart må ligge før `07_io.js` (derfor `065_example.js`).
+`src/*.html` og `src/*.js` settes sammen i filnavnrekkefølge (`025_` kommer før `02_`), og JS-filene kjøres i én blokk `{ ... }`. Først i blokken setter `build.py` inn `const CMD_ARGS=` fra `src/argumenter.json`, som ellers ikke tas med. `const` som brukes ved oppstart må ligge før `07_io.js` (derfor `065_example.js`).
 
 ## Tester
 
@@ -40,15 +40,16 @@ python tests/kjor.py --alle    # alle test_*.py, ca. 1 min, før commit (også t
 - Åpninger: `offset` = senter fra veggens `a`, `hand` L/R = hengsel ved j1/j2 langs veggen, `swing` ±1 = side av veggnormalen, vindu `hand` er «sett utenfra». Flyttes et veggendepunkt, blir dører, vinduer og T-vegger stående (`keepOpenings()`, `applyT` med `me`). Når hele verten flyttes eller roteres, følger T-veggene forholdsmessig.
 - Tak uten `ridge` skal gi nøyaktig samme geometri som før (`tests/test_tak_regresjon.py`).
 - Snittet har ingen automatiske høydemål. Høydemål legges på manuelt med Mål på arket ved behov.
-- Får en kommando nye argumenter: oppdater `CMD_ARGS` og `mcp/dnt_tegn_mcp/api.md`.
+- Argumentene til kommandoene skrives bare i `src/argumenter.json` (type, standard, gyldige verdier, beskrivelse). `python build.py` lager `CMD_ARGS` i index.html, argumentdelen av `mcp/dnt_tegn_mcp/api.md` og `mcp/dnt_tegn_mcp/args.json`, som MCP-skjemaet henter beskrivelser, gyldige verdier og standardverdier fra. `tests/test_api_dok.py` feiler når de ikke er i takt.
+- Ny kommando: metoden i `CMD` (02), en oppføring i `src/argumenter.json` (`g`, `d`, `ret`, `a`, eller `som` for en `update…`), `python build.py`. Behøver den mer forklaring, skriv den under «Mer om kommandoene» i api.md (utenfor de genererte markørene). `dnt_tegn_kjor` tar den med når MCP-serveren er bygget og installert på nytt, fordi enum-lista kommer fra `args.json` i pakken. Et typet MCP-verktøy er valgfritt, og henter da teksten med `besk`, `gyldige` og `std` i `server.py`. Øk versjonen i `server.py`, `mcp/pyproject.toml` og `tests/test_mcp.py` når `server.py` eller `args.json` endres, altså også hver gang `src/argumenter.json` endres (`uv run --with ./mcp` bygger pakken på nytt bare når versjonen er ny).
 - Endres verktøy eller hurtigtaster: oppdater `hjelp/bruksanvisning.md` (og `tutorial-utebod.md`) og kjør `python tools/lag_hjelp.py` (krever `pip install markdown`). Kjør `tutorial_utebod.py --skriv-repo` på nytt når skjermbildene blir utdaterte.
 - Endrer du et område, oppdater temafilen i `docs/arkitektur/`, ikke CLAUDE.md. Datoer og testrunder føres i `docs/historikk.md`.
 
 **Nye funksjoner (JLo)**. En ny elementtype er ferdig når den har:
-1. Datamodell (`LISTS`, `migrate`, sletting) og kommandoer i `CMD` med `CMD_ARGS`.
+1. Datamodell (`LISTS`, `migrate`, sletting) og kommandoer i `CMD` med argumentene i `src/argumenter.json`.
 2. Plan på skjermen, og kan velges.
 3. Det byggesøknaden krever, og bare det: plan på arket, fasade og snitt bare hvis elementet synes der, helst fra felles geometri.
-4. Panel med tallfelt, én linje i api.md og i bruksanvisningen.
+4. Panel med tallfelt, beskrivelsene i `src/argumenter.json` (utdyping under «Mer om kommandoene» i api.md bare ved behov) og én linje i bruksanvisningen.
 5. Én testfil.
 
 Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade og snitt gir. Bare på bestilling: egen IFC-klasse, regelkontroll mot TEK17 uten kontrollerte tall, automatisk «følger med» ved endret etasje eller flyttet vegg, eget DXF-lag.
@@ -84,7 +85,7 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 - `0297_roof.js`: fløyer, skjæring, valm.
 - `0298_stair.js`: trapper og utsparinger, TEK17-kontroll.
 - `029_clad.js`: kledning og tekking (mønster på fasadene).
-- `02_core.js`: modell, `migrate`, `TYPES`, geometri (`wallPoly`, `tJoins`), `roofFrame`, etasjer (`setLevelZ`, `floorCtx`), `CMD`, `CMD_ARGS`, `run`, transaksjoner, angre.
+- `02_core.js`: modell, `migrate`, `TYPES`, geometri (`wallPoly`, `tJoins`), `roofFrame`, etasjer (`setLevelZ`, `floorCtx`), `CMD`, `run`, transaksjoner, angre. `CMD_ARGS` kommer fra `src/argumenter.json` (build.py).
 - `03_plan.js`: tegning av planen, treff, markering.
 - `04_tools.js`: verktøy, snapping, mus og tastatur, `underAll` (U).
 - `05_panels.js`: egenskapspanel, verktøymenyer, felt og fokus, veggtyper.
@@ -95,7 +96,7 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 - `08_sheet.js`: tegningsark, snitt, fasader, PDF, DXF, resten av API-et og testkrokene.
 - `09_logo.js`: logoen (genereres av `tools/lag_logo.py`).
 
-Andre mapper: `mcp/` (MCP-server og `api.md`), `skill/` (forsøk med skill i claude.ai), `hjelp/` (bruksanvisning og tutorial), `tools/` (`lag_hjelp.py`, `lag_logo.py`, `lag_skill.py`), `vendor/` (bibliotekene), `tests/`, `eksempler/`, `referanse/`.
+Andre mapper: `mcp/` (MCP-server og `api.md`), `skill/` (forsøk med skill i claude.ai), `hjelp/` (bruksanvisning og tutorial), `tools/` (`lag_api.py`, `lag_hjelp.py`, `lag_logo.py`, `lag_skill.py`), `vendor/` (bibliotekene), `tests/`, `eksempler/`, `referanse/`.
 
 ## Det som skjer automatisk
 
@@ -125,7 +126,7 @@ Endrer du noe her, les temafilen først. Det er her nye feil oftest oppstår.
 | Visninger, vinduet, felt og fokus, hurtigtaster | `docs/arkitektur/ui-hurtigtaster.md` |
 | Kommandoer, angre, API-laget, `DNTTegn` | `docs/arkitektur/api.md` |
 | MCP-serveren, skill, innspillknappen | `docs/arkitektur/mcp.md` |
-| Argumentene til kommandoene | `mcp/dnt_tegn_mcp/api.md` |
+| Argumentene til kommandoene | `src/argumenter.json` (kilden), `mcp/dnt_tegn_mcp/api.md` (laget fra den, med utdyping) |
 | Kjente feil, ønsker og begrensninger | `docs/known-bugs.md` |
 | Historikk, testrunder, MCP-versjoner | `docs/historikk.md`, `docs/arbeidsko.md` |
 | Planer | `docs/plan-forenkling.md`, `docs/plan-tak-i-vinkel.md`, `docs/plan-trapper-utsparinger.md` |
@@ -133,7 +134,7 @@ Endrer du noe her, les temafilen først. Det er her nye feil oftest oppstår.
 ## Neste steg (prioritert av JLo)
 
 1. Installerbar nettapp (PWA) med arbeidsmappe i OneDrive/SharePoint, nylig brukte filer og automatisk lagring. Sjekk først med sysadmin at installasjon av nettapper og mappetilgang er tillatt i Edge. Siden er publisert på https://dntoslo.github.io/tegne/. Venter til MCP-serveren og innspillknappen er testet.
-2. Terreng, BRA etter NS 3940. Møbelbiblioteket utvides etter JLos ønsker. Trinn I i `docs/plan-forenkling.md`: api.md og MCP-skjemaet lages fra `CMD_ARGS`.
+2. Terreng, BRA etter NS 3940. Møbelbiblioteket utvides etter JLos ønsker.
 3. Kjente feil og ønsker i `docs/known-bugs.md` (blant annet fase 2 og 3 av tak i vinkel i `docs/plan-tak-i-vinkel.md`, og punkt 2 i `docs/plan-forenkling.md`: lagre sammenhenger i stedet for å gjette dem).
 
 ## Testcase og repo

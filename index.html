@@ -293,6 +293,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 </script>
 <script>
 {
+const CMD_ARGS={"addWall":"a!,b!,type,height,base,lvl","updateWall":"id!,type,height,base,length,a,b,clad,join","moveEndpoint":"id!,end!,to!,join","moveWall":"id!,dx,dy,join","rotateWall":"id!,angle!,pivot","moveSelection":"ids!,dx,dy","rotateSelection":"ids!,angle!,pivot!","setType":"key!,name,t,c,ext,skjerm,clad,cladW","deleteType":"key!","addOpening":"wall!,kind,offset,width,height,sill,hand,swing,win,door","updateOpening":"id!,wall,kind,offset,width,height,sill,hand,swing,win,door","addRoof":"wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends","updateRoof":"id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends","addFound":"kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","updateFound":"id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","addSlab":"kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir","updateSlab":"id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir","editShape":"id!,op!,i!,ring,to,d","addStair":"x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw","updateStair":"id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip","addSlabOpening":"shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl","updateSlabOpening":"id!,x,y,w,d,ang,pts,clear,purpose,slab,free","addLevel":"name,z,copyWalls,slab,thick,below,type","updateLevel":"id!,name,z","deleteLevel":"id!","addRoom":"x!,y!,nr,name,func,lvl","updateRoom":"id!,nr,name,func","findRooms":"","addRoomSplit":"pts!,lvl","updateRoomSplit":"id!,pts","addText":"x!,y!,s,h,ang,lvl","updateText":"id!,x,y,s,h,ang","addDim":"kind!,p1!,p2!,c,mode,off,r,lvl","updateDim":"id!,off,mode,r","setDimValue":"id!,value!","addFurn":"type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl","updateFurn":"id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side","addPost":"x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl","updatePost":"id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq","delete":"id,ids","setName":"name!","setSite":"ground,autoRooms,stairRule","setSheet":"owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,vp,cut","addAnnot":"view!,kind,p,q,a,b,off,s,h,mode","updateAnnot":"id!,p,q,a,b,s,h,off,mode","addMaterialNotes":""};
 /* ================= Rom: finnes automatisk som lukkede områder mellom veggene ================= */
 const ROOM_FUNCS=['','Soverom','Stue','Kjøkken','Spiserom','Bad','WC','Dusj','Gang','Vindfang','Bod','Vedbod','Proviantrom','Teknisk rom','Tørkerom','Annet'];
 let roomCache={key:'',list:[]};
@@ -2305,24 +2306,9 @@ const CMD={
  updateRoomSplit({id,pts}){const s=need(M.roomSplits.find(x=>x.id===id),'Fant ikke romskille '+id);if(pts!=null){s.pts=splitPts(pts);splitNote(s)}}
 };
 /* ================= API-et (DNTTegn.run og DNTTegn.batch, MCP-serveren) ================= */
-// Argumentene til hver kommando. ! = påkrevd. apiCheck avviser manglende argumenter og gir advarsel om ukjente (de ble før ignorert stille).
-// Gjelder bare API-et, ikke musa og panelene. Oppdater lista og mcp/dnt_tegn_mcp/api.md når en kommando får nye argumenter.
-const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height,base,length,a,b,clad,join',moveEndpoint:'id!,end!,to!,join',moveWall:'id!,dx,dy,join',
- rotateWall:'id!,angle!,pivot',moveSelection:'ids!,dx,dy',rotateSelection:'ids!,angle!,pivot!',
- addOpening:'wall!,kind,offset,width,height,sill,hand,swing,win,door',updateOpening:'id!,wall,kind,offset,width,height,sill,hand,swing,win,door',
- addDim:'kind!,p1!,p2!,c,mode,off,r,lvl',updateDim:'id!,off,mode,r',setDimValue:'id!,value!',
- addRoof:'wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends',updateRoof:'id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends',
- addPost:'x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl',updatePost:'id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq',
- addText:'x!,y!,s,h,ang,lvl',updateText:'id!,x,y,s,h,ang',addFurn:'type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl',updateFurn:'id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side',
- addFound:'kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',updateFound:'id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',
- addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
- setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,vp,cut',
- setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',addRoomSplit:'pts!,lvl',updateRoomSplit:'id!,pts',
- addLevel:'name,z,copyWalls,slab,thick,below,type',updateLevel:'id!,name,z',deleteLevel:'id!',
- addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',
- editShape:'id!,op!,i!,ring,to,d',
- addSlabOpening:'shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl',updateSlabOpening:'id!,x,y,w,d,ang,pts,clear,purpose,slab,free',
- addStair:'x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw',updateStair:'id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip'};
+// Argumentene til hver kommando: CMD_ARGS = {kommando: 'a!,b!,type,…'}, ! = påkrevd. Den skrives ikke her, men i src/argumenter.json
+// (med beskrivelse, type, standardverdi og gyldige verdier), og build.py setter den inn øverst i index.html. tools/lag_api.py lager api.md og
+// MCP-skjemaet fra den samme fila. apiCheck avviser manglende argumenter og gir advarsel om ukjente. Gjelder bare API-et, ikke musa og panelene.
 // punktene i et romskille: minst 2, like punkter etter hverandre tas bort, siste punkt innen 1 mm fra det første lukker linjen (minst 3 hjørner)
 function splitPts(pts){need(Array.isArray(pts)&&pts.length>=2,'pts må være en liste med minst 2 punkter {x, y} i mm');need(pts.length<=500,'Romskillet har for mange punkter (høyst 500)');
  for(const p of pts)need(isPt(p),`Punktene skrives som {x, y} i mm, fikk ${JSON.stringify(p)}`);

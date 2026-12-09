@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.10"
+VERSJON = "0.2.12"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -49,16 +49,44 @@ LOKAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share")
 PROFIL = Path(os.environ.get("DNT_TEGN_PROFIL") or LOKAL / "dnt-tegn-mcp" / "profil")
 API_TEKST = (Path(__file__).parent / "api.md").read_text(encoding="utf-8")
 
-# Kommandoene i programmet (DNTTegn.commands). tests/test_mcp.py sjekker at lista er lik den i programmet.
-KOMMANDOER = (
-    "addWall", "updateWall", "moveEndpoint", "moveWall", "rotateWall", "moveSelection", "rotateSelection",
-    "addOpening", "updateOpening", "addDim", "updateDim", "setDimValue", "addRoof", "updateRoof",
-    "addPost", "updatePost", "addText", "updateText", "addFurn", "updateFurn", "addFound", "updateFound",
-    "addMaterialNotes", "addAnnot", "updateAnnot", "delete", "setName", "setType", "deleteType",
-    "setSheet", "setSite", "addRoom", "addLevel", "updateLevel", "deleteLevel", "addSlab", "updateSlab",
-    "editShape", "addSlabOpening", "updateSlabOpening", "addStair", "updateStair", "updateRoom", "findRooms",
-    "addRoomSplit", "updateRoomSplit",
-)
+# Argumentene til kommandoene (laget av tools/lag_api.py fra src/argumenter.json, ikke rediger args.json). Kommandoene, beskrivelsene,
+# gyldige verdier og standardverdiene i de typede verktøyene hentes herfra, så de bare skrives ett sted.
+# tests/test_mcp.py sjekker at kommandoene er de samme som i programmet (DNTTegn.commands).
+ARGS: dict[str, Any] = {k: v for k, v in json.loads((Path(__file__).parent / "args.json").read_text(encoding="utf-8")).items()
+                        if not k.startswith("_")}
+KOMMANDOER = tuple(ARGS)
+
+
+def arg(cmd: str, navn: str, *nokler: str) -> dict[str, Any]:
+    """Argumentet navn i kommandoen cmd, eller en nøkkel inne i det (arg("addOpening", "win", "op"))."""
+    a = ARGS[cmd]["a"][navn]
+    for k in nokler:
+        a = a["k"][k]
+    return a
+
+
+def std(cmd: str, navn: str, *nokler: str) -> Any:
+    """Standardverdien (std) til argumentet."""
+    return arg(cmd, navn, *nokler)["std"]
+
+
+def gyldige(cmd: str, navn: str, *nokler: str) -> Any:
+    """Literal med de gyldige verdiene (v), eller verdiene som godtas i tillegg til typen (eller)."""
+    a = arg(cmd, navn, *nokler)
+    return Literal[tuple(a.get("v") or a["eller"])]  # type: ignore[valid-type]
+
+
+def besk(cmd: str, navn: str, *nokler: str, foran: str = "", etter: str = "", standard: bool = True) -> str:
+    """Beskrivelsen av argumentet, med standardverdien i parentes: «foran beskrivelse (standard x)etter»."""
+    a = arg(cmd, navn, *nokler)
+    t = foran + a.get("d", "")
+    if standard and ("std" in a or a.get("stdt")):
+        v = a.get("std", a.get("stdt"))
+        v = ("''" if v == "" else v) if isinstance(v, str) else json.dumps(v)
+        t += f" (standard {v})"
+    return t + etter
+
+
 Kommando = Literal[KOMMANDOER]  # type: ignore[valid-type]
 
 INSTRUKSJONER = """\
@@ -439,9 +467,9 @@ class Steg(BaseModel):
 
 class Utstikk(Obj):
     """Takutstikk, mm vannrett i plan, målt fra ytterflaten av veggene."""
-    eave: float | None = Field(None, description="ved raftet (langs sidene), standard 400")
-    g1: float | None = Field(None, description="ved gavlen der mønet starter (u = 0, ridge.a), standard 300")
-    g2: float | None = Field(None, description="ved gavlen der mønet slutter (u = L, ridge.b), standard 300")
+    eave: float | None = Field(None, description=besk("addRoof", "over", "eave"))
+    g1: float | None = Field(None, description=besk("addRoof", "over", "g1"))
+    g2: float | None = Field(None, description=besk("addRoof", "over", "g2"))
 
 
 class Monelinje(Obj):
@@ -450,33 +478,26 @@ class Monelinje(Obj):
     b: Punkt = Field(description="slutten av mønet (enden ends.b)")
 
 
-Ende = Literal["gavl", "valm"]
-
-
 class Ender(Obj):
     """Endene av et saltak. Gis bare den ene, blir den andre som før. Halvvalm finnes ikke."""
-    a: Ende | None = Field(None, description="enden ved starten av mønet (u = 0, gavlen g1)")
-    b: Ende | None = Field(None, description="enden ved slutten av mønet (u = L, gavlen g2)")
+    a: gyldige("addRoof", "ends", "a") | None = Field(None, description=besk("addRoof", "ends", "a"))
+    b: gyldige("addRoof", "ends", "b") | None = Field(None, description=besk("addRoof", "ends", "b"))
 
 
 class Vindu(Obj):
     """Vinduet. Standard: sidehengslet med 1 fag, uten sprosser, ramme 60 mm."""
-    op: Literal["side", "top", "bottom", "pivot", "slide", "fixed"] | None = Field(
-        None, description="hengsling: side, top (topphengslet), bottom, pivot (toppsving), slide (skyve), fixed (fast)")
-    sashes: int | None = Field(None, ge=1, le=6, description="antall fag, 1 til 6 (standard 1)")
-    mx: int | None = Field(None, ge=0, description="loddrette sprosser per fag (standard 0)")
-    my: int | None = Field(None, ge=0, description="vannrette sprosser per fag (standard 0)")
-    frame: float | None = Field(None, gt=0, description="rammebredde i mm (standard 60)")
+    op: gyldige("addOpening", "win", "op") | None = Field(None, description=besk("addOpening", "win", "op"))
+    sashes: int | None = Field(None, ge=1, le=6, description=besk("addOpening", "win", "sashes"))
+    mx: int | None = Field(None, ge=0, description=besk("addOpening", "win", "mx"))
+    my: int | None = Field(None, ge=0, description=besk("addOpening", "win", "my"))
+    frame: float | None = Field(None, gt=0, description=besk("addOpening", "win", "frame"))
 
 
 class Dor(Obj):
-    style: Literal["tett", "glass", "snipp", "fylling", "aapning"] = Field(
-        description=("tett, glass (glassfelt), snipp (snippvindu), fylling (fyllingsdør) eller aapning (åpning uten dør: "
-                     "hull i veggen med dørens mål, uten karm og blad, hand og swing brukes ikke). Standard tett."))
+    style: gyldige("addOpening", "door", "style") = Field(description=besk("addOpening", "door", "style"))
 
 
-Lvl = Annotated[str | None, Field(description=(
-    "etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). Standard: etasjen som vises. En etasje som ikke finnes, gir feil"))]
+Lvl = Annotated[str | None, Field(description=besk("addWall", "lvl"))]
 MODELLER = {m.__name__: m for m in (Punkt, Steg, Utstikk, Monelinje, Ender, Vindu, Dor)}
 # argumentet en modell står i (for «Gyldige her» i meldingen om en ukjent nøkkel)
 FELT_MODELL = {"a": "Punkt", "b": "Punkt", "punkter": "Punkt", "pts": "Punkt", "paths": "Punkt", "eave": "Punkt",
@@ -541,9 +562,9 @@ async def dnt_tegn_vegg(
         lukket: Annotated[bool, Field(description=(
             "true: kjeden lukkes (siste punkt kobles til det første), og en ring som går med klokka snus, "
             "så veggene går mot klokka med utsiden til høyre for a→b"))] = False,
-        type: Annotated[str, Field(description="veggtype: yv, lv, iv, gm, lg eller en egen nøkkel fra dnt_tegn_oversikt")] = "yv",
-        height: Annotated[float, Field(description="overkant i mm over etasjens gulv")] = 2400,
-        base: Annotated[float, Field(description="underkant i mm over etasjens gulv")] = 0,
+        type: Annotated[str, Field(description=besk("addWall", "type", standard=False))] = "yv",
+        height: Annotated[float, Field(description=besk("addWall", "height", standard=False))] = 2400,
+        base: Annotated[float, Field(description=besk("addWall", "base", standard=False))] = 0,
         lvl: Lvl = None,
 ) -> str:
     """Tegn én vegg (a, b) eller en kjede av vegger (punkter), som ett angresteg. Yttervegger skal gå MOT klokka (utsiden til høyre for a→b): gi en lukket ring med lukket=true, så snus den om nødvendig. Vegger som møtes i endepunktene, gjæres. Rom lages av seg selv i lukkede ringer. Gir {vegger: [{id, a, b}], snudd, melding, advarsler}. Lager ikke dører, vinduer, tak eller fundament (bruk dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, eller alt i ett med dnt_tegn_flere)."""
@@ -578,19 +599,16 @@ async def dnt_tegn_vegg(
 
 @mcp.tool()
 async def dnt_tegn_apning(
-        wall: Annotated[str, Field(description="id-en til veggen (fra dnt_tegn_vegg eller dnt_tegn_modell)")],
-        kind: Annotated[Literal["window", "door"], Field(description="window (vindu) eller door (dør)")] = "window",
-        offset: Annotated[Mm, Field(description="mm fra veggens a til MIDTEN av åpningen langs a→b (standard: midt på veggen)")] = None,
-        width: Annotated[Mm, Field(gt=0, description="bredde i mm (standard vindu 1000, dør 900)")] = None,
-        height: Annotated[Mm, Field(gt=0, description="høyde i mm (standard vindu 1000, dør 2100)")] = None,
-        sill: Annotated[Mm, Field(description="underkant av åpningen i mm over etasjens gulv (standard vindu 900, dør 0)")] = None,
-        hand: Annotated[Literal["L", "R"], Field(description=(
-            "hengselside. Dør: L = hengsel i enden mot a, R = mot b. Med yttervegg tegnet mot klokka er L hengsel til "
-            "venstre sett utenfra. Vindu: L = hengsel til venstre sett utenfra (rettes opp av programmet)"))] = "L",
-        swing: Annotated[Literal[1, -1], Field(description=(
-            "bare dør: 1 = bladet slår til venstre for a→b, -1 = til høyre. Med yttervegg mot klokka: 1 = slår inn, -1 = slår ut"))] = 1,
-        win: Annotated[Vindu | None, Field(description="vinduet (bare for window)")] = None,
-        door: Annotated[Dor | None, Field(description="dørtypen (bare for door). {\"style\": \"aapning\"} gir åpning uten dør")] = None,
+        wall: Annotated[str, Field(description=besk("addOpening", "wall", etter=" (id fra dnt_tegn_vegg eller dnt_tegn_modell)"))],
+        kind: Annotated[gyldige("addOpening", "kind"), Field(description=besk("addOpening", "kind"))] = std("addOpening", "kind"),
+        offset: Annotated[Mm, Field(description=besk("addOpening", "offset"))] = None,
+        width: Annotated[Mm, Field(gt=0, description=besk("addOpening", "width"))] = None,
+        height: Annotated[Mm, Field(gt=0, description=besk("addOpening", "height"))] = None,
+        sill: Annotated[Mm, Field(description=besk("addOpening", "sill"))] = None,
+        hand: Annotated[gyldige("addOpening", "hand"), Field(description=besk("addOpening", "hand"))] = std("addOpening", "hand"),
+        swing: Annotated[gyldige("addOpening", "swing"), Field(description=besk("addOpening", "swing"))] = std("addOpening", "swing"),
+        win: Annotated[Vindu | None, Field(description=besk("addOpening", "win"))] = None,
+        door: Annotated[Dor | None, Field(description=besk("addOpening", "door", etter=". {\"style\": \"aapning\"} gir åpning uten dør"))] = None,
 ) -> str:
     """Sett en dør, en åpning uten dør (kind door, door {"style": "aapning"}) eller et vindu i en vegg (addOpening). Åpningen følger veggen og får veggens etasje. Overlappende åpninger avvises ikke, så sjekk med skjermbilde. Dører følger a→b på veggen og rettes ikke opp av programmet: tegn ytterveggene mot klokka, så gjelder beskrivelsen av hand og swing (programmet advarer ellers). Gir {id, melding, advarsler}."""
     a = args_av(wall=wall, kind=kind, offset=offset, width=width, height=height, sill=sill, hand=hand, swing=swing)
@@ -608,24 +626,21 @@ async def dnt_tegn_apning(
 
 @mcp.tool()
 async def dnt_tegn_tak(
-        wall: Annotated[str | None, Field(description="tak over bygget denne veggen hører til")] = None,
-        walls: Annotated[list[str] | None, Field(description="tak over akkurat disse veggene (id-er)")] = None,
-        kind: Annotated[Literal["gable", "shed", "flat"], Field(description="gable (saltak), shed (pulttak) eller flat")] = "gable",
-        pitch: Annotated[Mm, Field(ge=0, le=75, description="takvinkel i grader fra vannrett, 0 til 75 (standard 27, flatt tak 0)")] = None,
-        ridge: Annotated[Literal["long", "short"] | Monelinje | None, Field(description=(
-            "long: mønet langs den lengste siden (standard), short: på tvers. Et objekt {a, b} er en mønelinje og gir "
-            "en fløy (tak i vinkel, L-, T- og U-hus: én fløy per del, hver fra gavl til gavl eller inn i den andre)"))] = None,
-        ang: Annotated[Mm, Field(description="mønets retning i grader mot klokka fra øst (overstyrer ridge long/short)")] = None,
-        over: Annotated[Utstikk | None, Field(description="utstikk i mm (standard eave 400, g1 300, g2 300)")] = None,
-        thick: Annotated[Mm, Field(gt=0, description="taktykkelse i mm vinkelrett på takflaten (standard 250)")] = None,
-        mat: Annotated[Literal["papp", "torv", "stal", "skifer", "stein"] | None, Field(description="tekking (standard papp)")] = None,
-        eaveH: Annotated[Mm, Field(description=(
-            "underkant av taket i veggenes ytterflate, mm over etasjens gulv (standard: følger den høyeste veggen)"))] = None,
-        hi: Annotated[bool | None, Field(description=(
-            "bare pulttak: true = høy side til venstre for mønets retning (med ang 0: nord), false = motsatt. Standard true"))] = None,
-        ends: Annotated[Ender | None, Field(description="gavl eller valm i hver ende (bare saltak). Standard gavl i begge")] = None,
-        w: Annotated[Mm, Field(ge=300, description="bare fløy: fast bredde i mm (standard: fra ytterveggene på hver side)")] = None,
-        eave: Annotated[Punkt | None, Field(description="bare fløy: et punkt på raftet, bredden blir 2 x avstanden til mønet")] = None,
+        wall: Annotated[str | None, Field(description=besk("addRoof", "wall"))] = None,
+        walls: Annotated[list[str] | None, Field(description=besk("addRoof", "walls"))] = None,
+        kind: Annotated[gyldige("addRoof", "kind"), Field(description=besk("addRoof", "kind"))] = std("addRoof", "kind"),
+        pitch: Annotated[Mm, Field(ge=0, le=75, description=besk("addRoof", "pitch"))] = None,
+        ridge: Annotated[gyldige("addRoof", "ridge") | Monelinje | None, Field(description=besk(
+            "addRoof", "ridge", etter=". Tak i vinkel, L-, T- og U-hus: én fløy per del, hver fra gavl til gavl eller inn i den andre"))] = None,
+        ang: Annotated[Mm, Field(description=besk("addRoof", "ang"))] = None,
+        over: Annotated[Utstikk | None, Field(description=besk("addRoof", "over"))] = None,
+        thick: Annotated[Mm, Field(gt=0, description=besk("addRoof", "thick"))] = None,
+        mat: Annotated[gyldige("addRoof", "mat") | None, Field(description=besk("addRoof", "mat"))] = None,
+        eaveH: Annotated[Mm, Field(description=besk("addRoof", "eaveH"))] = None,
+        hi: Annotated[bool | None, Field(description=besk("addRoof", "hi"))] = None,
+        ends: Annotated[Ender | None, Field(description=besk("addRoof", "ends"))] = None,
+        w: Annotated[Mm, Field(ge=300, description=besk("addRoof", "w"))] = None,
+        eave: Annotated[Punkt | None, Field(description=besk("addRoof", "eave"))] = None,
         lvl: Lvl = None,
 ) -> str:
     """Legg tak (addRoof). Uten wall, walls og ridge legges taket over det største bygget i etasjen. Taket følger veggene: flyttes en vegg, følger taket med. Et hus som ikke er et rektangel, trenger én fløy per del (ridge som mønelinje). Finnes det alt et tak over bygget, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller takvinkel og utstikk med dnt_tegn_skjermbilde (sør, øst, 3d)."""
@@ -637,20 +652,19 @@ async def dnt_tegn_tak(
 
 @mcp.tool()
 async def dnt_tegn_fundament(
-        kind: Annotated[Literal["ring", "stripe", "slab", "piles"], Field(description=(
-            "ring (ringmur under ytterveggene), stripe (stripemur under hver vegg), slab (såle) eller piles (peler)"))] = "ring",
-        wall: Annotated[str | None, Field(description="under bygget denne veggen hører til (stripe: bare under veggen)")] = None,
-        walls: Annotated[list[str] | None, Field(description="under akkurat disse veggene (id-er), uten kontroll av at de lukker et bygg")] = None,
-        pts: Annotated[list[Punkt] | None, Field(description="frihånd: én figur, minst 3 punkter (stripe: 2)")] = None,
-        paths: Annotated[list[list[Punkt]] | None, Field(description="frihånd: flere streker (stripe). Ring, såle og peler bruker bare den første")] = None,
-        w: Annotated[Mm, Field(gt=0, description="murbredde i mm (standard 200)")] = None,
-        depth: Annotated[Mm, Field(ge=0, description="dybde under terreng i mm (standard 400). Underkant = terreng (setSite ground, standard -600) minus depth")] = None,
-        thick: Annotated[Mm, Field(gt=0, description="tykkelse på såle i mm (standard 250)")] = None,
-        size: Annotated[Mm, Field(gt=0, description="pelens side eller diameter i mm (standard 200)")] = None,
-        round: Annotated[bool | None, Field(description="runde peler (standard false)")] = None,
-        cc: Annotated[Mm, Field(gt=0, description="senteravstand mellom peler i mm (standard 1800)")] = None,
-        inset: Annotated[Mm, Field(ge=0, description="fra ytterkanten til ytterste pelerad i mm (standard 300)")] = None,
-        top: Annotated[Mm, Field(description="overkant i mm over gulvet i 1. etasje (standard: laveste underkant av veggene)")] = None,
+        kind: Annotated[gyldige("addFound", "kind"), Field(description=besk("addFound", "kind"))] = std("addFound", "kind"),
+        wall: Annotated[str | None, Field(description=besk("addFound", "wall"))] = None,
+        walls: Annotated[list[str] | None, Field(description=besk("addFound", "walls"))] = None,
+        pts: Annotated[list[Punkt] | None, Field(description=besk("addFound", "pts"))] = None,
+        paths: Annotated[list[list[Punkt]] | None, Field(description=besk("addFound", "paths"))] = None,
+        w: Annotated[Mm, Field(gt=0, description=besk("addFound", "w"))] = None,
+        depth: Annotated[Mm, Field(ge=0, description=besk("addFound", "depth"))] = None,
+        thick: Annotated[Mm, Field(gt=0, description=besk("addFound", "thick"))] = None,
+        size: Annotated[Mm, Field(gt=0, description=besk("addFound", "size"))] = None,
+        round: Annotated[bool | None, Field(description=besk("addFound", "round"))] = None,
+        cc: Annotated[Mm, Field(gt=0, description=besk("addFound", "cc"))] = None,
+        inset: Annotated[Mm, Field(ge=0, description=besk("addFound", "inset"))] = None,
+        top: Annotated[Mm, Field(description=besk("addFound", "top"))] = None,
 ) -> str:
     """Legg fundament (addFound), alltid i den nederste etasjen (1. etasje, eller kjelleren når den finnes). Uten wall, walls, pts og paths: under det største bygget (stripemur under alle ytterveggene). Ringmur, såle og peler krever vegger som lukker et bygg. Følger veggene når de flyttes. Finnes det alt samme type fundament under bygget, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('fundament')."""
     a = args_av(kind=kind, wall=wall, walls=walls, pts=pts, paths=paths, w=w, depth=depth, thick=thick, size=size,
@@ -661,23 +675,20 @@ async def dnt_tegn_fundament(
 
 @mcp.tool()
 async def dnt_tegn_dekke(
-        kind: Annotated[Literal["bjelkelag", "betong"], Field(description="bjelkelag (tre) eller betong")] = "bjelkelag",
-        wall: Annotated[str | None, Field(description="under bygget denne veggen hører til")] = None,
-        walls: Annotated[list[str] | None, Field(description="under akkurat disse veggene (id-er)")] = None,
-        pts: Annotated[list[Punkt] | None, Field(description="frihånd: omrisset, minst 3 punkter (f.eks. en hems)")] = None,
-        paths: Annotated[list[list[Punkt]] | None, Field(description="frihånd: bare den første lista brukes")] = None,
+        kind: Annotated[gyldige("addSlab", "kind"), Field(description=besk("addSlab", "kind"))] = std("addSlab", "kind"),
+        wall: Annotated[str | None, Field(description=besk("addSlab", "wall"))] = None,
+        walls: Annotated[list[str] | None, Field(description=besk("addSlab", "walls"))] = None,
+        pts: Annotated[list[Punkt] | None, Field(description=besk("addSlab", "pts"))] = None,
+        paths: Annotated[list[list[Punkt]] | None, Field(description=besk("addSlab", "paths"))] = None,
         lvl: Lvl = None,
-        thick: Annotated[Mm, Field(gt=0, description="tykkelse i mm, målt fra overkant og ned (standard 250)")] = None,
-        top: Annotated[Mm, Field(description="overkant i mm over etasjens gulv (standard 0)")] = None,
-        edge: Annotated[Literal["inner", "outer"] | None, Field(description=(
-            "inner (standard): innenfor ytterveggene, i 2. etasje og over går ytterveggene under opp til overkant av dekket. "
-            "outer: oppå veggene under"))] = None,
-        jh: Annotated[Mm, Field(gt=0, description="bjelkehøyde i mm (standard 198)")] = None,
-        jb: Annotated[Mm, Field(gt=0, description="bjelkebredde i mm (standard 48)")] = None,
-        cc: Annotated[Mm, Field(gt=0, description="senteravstand mellom bjelkene i mm (standard 600)")] = None,
-        floor: Annotated[Mm, Field(gt=0, description="gulvtykkelse oppå bjelkene i mm (standard 22)")] = None,
-        dir: Annotated[float | Literal["auto"] | None, Field(description=(
-            "bjelkenes lengderetning i grader mot klokka fra øst (0 = øst-vest), eller auto (over korteste spenn, standard)"))] = None,
+        thick: Annotated[Mm, Field(gt=0, description=besk("addSlab", "thick"))] = None,
+        top: Annotated[Mm, Field(description=besk("addSlab", "top"))] = None,
+        edge: Annotated[gyldige("addSlab", "edge") | None, Field(description=besk("addSlab", "edge"))] = None,
+        jh: Annotated[Mm, Field(gt=0, description=besk("addSlab", "jh"))] = None,
+        jb: Annotated[Mm, Field(gt=0, description=besk("addSlab", "jb"))] = None,
+        cc: Annotated[Mm, Field(gt=0, description=besk("addSlab", "cc"))] = None,
+        floor: Annotated[Mm, Field(gt=0, description=besk("addSlab", "floor"))] = None,
+        dir: Annotated[float | gyldige("addSlab", "dir") | None, Field(description=besk("addSlab", "dir"))] = None,
 ) -> str:
     """Legg et dekke (addSlab): gulv på bjelkelag eller betong, etasjeskiller eller hems. Uten wall, walls, pts og paths: under det største bygget i etasjen. Ligger i etasjen som vises (eller lvl). Finnes det alt et dekke under bygget i etasjen, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('dekker'). Ny etasje med etasjeskiller lages med dnt_tegn_etasje (ny over eller under), ikke her."""
     a = args_av(kind=kind, wall=wall, walls=walls, pts=pts, paths=paths, lvl=lvl, thick=thick, top=top, edge=edge,
@@ -688,31 +699,28 @@ async def dnt_tegn_dekke(
 
 @mcp.tool()
 async def dnt_tegn_trapp(
-        x: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot øst. Utvendig trapp (ute): midt på plattformens kant mot veggen")],
-        y: Annotated[float, Field(description="foten: midt på første opptrinn, mm mot nord. Utvendig trapp (ute): midt på plattformens kant mot veggen")],
-        kind: Annotated[Literal["straight", "L", "U", "bratt", "stige", "ute"] | None, Field(description=(
-            "type: straight (rett, standard), L (repos og sving 90°), U (repos og sving 180°), bratt (bratt trapp til hems, 60°, åpen), "
-            "stige (stige til hems, 75°) eller ute (utvendig trapp fra terrenget opp til en plattform foran inngangen, i samme etasje)"))] = None,
-        ang: Annotated[float | None, Field(description="retningen opp trappen (første løp) i grader mot klokka fra øst (0 = går opp mot øst, standard). Utvendig trapp: retningen opp mot veggen")] = None,
+        x: Annotated[float, Field(description=besk("addStair", "x"))],
+        y: Annotated[float, Field(description=besk("addStair", "y"))],
+        kind: Annotated[gyldige("addStair", "kind") | None, Field(description=besk("addStair", "kind"))] = None,
+        ang: Annotated[float | None, Field(description=besk("addStair", "ang"))] = None,
         lvl: Lvl = None,
-        to: Annotated[str | None, Field(description="etasjen trappen kommer opp i: etasjen rett over (standard). En trapp forbi en etasje avvises, lag én trapp per etasje. Utvendig trapp: samme etasje (lvl)")] = None,
-        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard 900, bratt trapp 700, stige 500)")] = None,
-        side: Annotated[Literal["L", "R"] | None, Field(description="L og U: svingen sett oppover, L = til venstre (standard), R = til høyre")] = None,
-        n1: Annotated[int | Literal["auto"] | None, Field(description="L og U: opptrinn i første løp før reposet, eller auto (halvparten)")] = None,
-        land: Annotated[float | Literal["auto"] | None, Field(description="dybden på reposet (L, U, auto = bredden) eller plattformen (ute, auto = 1200) i gangretningen, mm")] = None,
-        gap: Annotated[Mm, Field(ge=0, description="U: trappeøyet mellom løpene, mm (standard 100)")] = None,
-        lw: Annotated[float | Literal["auto"] | None, Field(description="ute: bredden på plattformen langs veggen, mm, eller auto (minst 1500). L: bredden på reposet på tvers av første løp, minst bredden (auto), det som er bredere ligger på siden andre løp går til")] = None,
-        z0: Annotated[float | Literal["terreng"] | None, Field(description="foten over gulvet i etasjen, mm (standard 0). ute: terreng (standard, setSite ground) eller et tall")] = None,
-        z1: Annotated[float | None, Field(description="toppen i forhold til gulvet den kommer opp på, mm (standard 0). ute: plattformen i forhold til gulvet i etasjen")] = None,
-        n: Annotated[int | Literal["auto"] | None, Field(description="antall opptrinn, eller auto (standard: høyden delt på ønsket opptrinn rt)")] = None,
-        going: Annotated[float | Literal["auto"] | None, Field(description="inntrinn i mm, eller auto (rett trapp, repos og ute: 620 minus 2 ganger opptrinnet, minst 250. Bratt trapp og stige: fra stigningen 60° og 75°, ned til 30 mm)")] = None,
-        rt: Annotated[Mm, Field(gt=0, description="ønsket opptrinn i mm når n er auto (standard 180)")] = None,
-        rail: Annotated[Literal["both", "L", "R", "none"] | None, Field(description="håndløper: both (standard), L, R eller none")] = None,
-        rule: Annotated[Literal["", "boenhet", "generell", "flere", "uu", "unntatt"] | None, Field(description=(
-            "regelprofil for kontrollen mot TEK17 § 12-14. Tom = prosjektets (setSite stairRule, standard generell)"))] = None,
-        hole: Annotated[bool | None, Field(description="lag hull i dekket over (standard true)")] = None,
-        clear: Annotated[Mm, Field(ge=0, description="klaring rundt trappen i hullet, mm (standard 20)")] = None,
-        label: Annotated[str | None, Field(description="teksten ved foten i planen (standard OPP)")] = None,
+        to: Annotated[str | None, Field(description=besk("addStair", "to"))] = None,
+        w: Annotated[Mm, Field(gt=0, description=besk("addStair", "w"))] = None,
+        side: Annotated[gyldige("addStair", "side") | None, Field(description=besk("addStair", "side"))] = None,
+        n1: Annotated[int | gyldige("addStair", "n1") | None, Field(description=besk("addStair", "n1"))] = None,
+        land: Annotated[float | gyldige("addStair", "land") | None, Field(description=besk("addStair", "land"))] = None,
+        gap: Annotated[Mm, Field(ge=0, description=besk("addStair", "gap"))] = None,
+        lw: Annotated[float | gyldige("addStair", "lw") | None, Field(description=besk("addStair", "lw"))] = None,
+        z0: Annotated[float | gyldige("addStair", "z0") | None, Field(description=besk("addStair", "z0"))] = None,
+        z1: Annotated[float | None, Field(description=besk("addStair", "z1"))] = None,
+        n: Annotated[int | gyldige("addStair", "n") | None, Field(description=besk("addStair", "n"))] = None,
+        going: Annotated[float | gyldige("addStair", "going") | None, Field(description=besk("addStair", "going"))] = None,
+        rt: Annotated[Mm, Field(gt=0, description=besk("addStair", "rt"))] = None,
+        rail: Annotated[gyldige("addStair", "rail") | None, Field(description=besk("addStair", "rail"))] = None,
+        rule: Annotated[gyldige("addStair", "rule") | None, Field(description=besk("addStair", "rule"))] = None,
+        hole: Annotated[bool | None, Field(description=besk("addStair", "hole"))] = None,
+        clear: Annotated[Mm, Field(ge=0, description=besk("addStair", "clear"))] = None,
+        label: Annotated[str | None, Field(description=besk("addStair", "label"))] = None,
 ) -> str:
     """Legg en trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over: rett, med repos (L 90°, U 180°), bratt trapp eller stige til hems. kind ute lager en utvendig trapp fra terrenget opp til en plattform foran inngangen i samme etasje (trenger ingen etasje over). Opptrinn, inntrinn, løpene, reposet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {kind, n, rise, going, run, pitch, flights, landing, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning; bratt trapp og stige er unntatt de vanlige kravene). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den, flip: 1 speilvender svingen, kind bytter type). Uten etasje over: lag en etasje først (dnt_tegn_etasje med ny). Fra en kjeller går trappen opp til 1. etasje. Svingt trapp og rekkverk finnes ikke."""
     a = args_av(x=x, y=y, kind=kind, ang=ang, lvl=lvl, to=to, w=w, n=n, going=going, rt=rt, rail=rail, rule=rule,
@@ -724,15 +732,15 @@ async def dnt_tegn_trapp(
 
 @mcp.tool()
 async def dnt_tegn_utsparing(
-        x: Annotated[Mm, Field(description="rektangel: midten, mm mot øst")] = None,
-        y: Annotated[Mm, Field(description="rektangel: midten, mm mot nord")] = None,
-        w: Annotated[Mm, Field(gt=0, description="rektangel: bredde langs ang, mm (standard 600)")] = None,
-        d: Annotated[Mm, Field(gt=0, description="rektangel: dybde på tvers, mm (standard 600)")] = None,
-        ang: Annotated[float | None, Field(description="rektangel: vinkel i grader (standard 0)")] = None,
-        pts: Annotated[list[Punkt] | None, Field(description="frihånd: omrisset, minst 3 punkter")] = None,
-        post: Annotated[str | None, Field(description="rundt denne pipa eller stolpen (id), i etasjen den går opp gjennom gulvet i")] = None,
-        clear: Annotated[Mm, Field(ge=0, description="klaring rundt pipa i mm (standard 50)")] = None,
-        purpose: Annotated[Literal["trapp", "pipe", "luke", "annet"] | None, Field(description="formål: trapp, pipe, luke (loftsluke) eller annet (standard)")] = None,
+        x: Annotated[Mm, Field(description=besk("addSlabOpening", "x"))] = None,
+        y: Annotated[Mm, Field(description=besk("addSlabOpening", "y"))] = None,
+        w: Annotated[Mm, Field(gt=0, description=besk("addSlabOpening", "w"))] = None,
+        d: Annotated[Mm, Field(gt=0, description=besk("addSlabOpening", "d"))] = None,
+        ang: Annotated[float | None, Field(description=besk("addSlabOpening", "ang"))] = None,
+        pts: Annotated[list[Punkt] | None, Field(description=besk("addSlabOpening", "pts"))] = None,
+        post: Annotated[str | None, Field(description=besk("addSlabOpening", "post"))] = None,
+        clear: Annotated[Mm, Field(ge=0, description=besk("addSlabOpening", "clear"))] = None,
+        purpose: Annotated[gyldige("addSlabOpening", "purpose") | None, Field(description=besk("addSlabOpening", "purpose"))] = None,
         lvl: Lvl = None,
 ) -> str:
     """Lag et hull i dekket i en etasje (addSlabOpening): rektangel (x, y, w, d), frihånd (pts) eller rundt en pipe (post). lvl er etasjen dekket hører til (gulvet i etasjen, standard etasjen som vises). En trapp lager sitt eget hull, så bruk ikke denne for trapper. Gir {id, melding, utsparing: {pts, m2, slabs}, advarsler}. Hullet trekkes fra dekket i plan, 3D, snitt og IFC (IfcOpeningElement)."""
@@ -745,17 +753,14 @@ async def dnt_tegn_utsparing(
 
 @mcp.tool()
 async def dnt_tegn_veggtype(
-        key: Annotated[str, Field(pattern=MONSTER_NOKKEL, description=(
-            "nøkkelen til veggtypen: en som finnes (yv, lv, iv, gm, lg eller en egen fra dnt_tegn_oversikt) endres, "
-            "en ny (f.eks. egen1, bod48) lages. Bokstaver, tall, - og _"))],
-        name: Annotated[str | None, Field(max_length=80, description="navnet i lister og IFC, f.eks. Bodvegg 48x98. Påkrevd for en ny type")] = None,
-        t: Annotated[Mm, Field(gt=0, le=2000, description="tykkelse i mm (ny type uten kopi_av: 150)")] = None,
-        c: Annotated[str | None, Field(pattern=MONSTER_FARGE, description="farge i planen og 3D som #rrggbb (ny type uten kopi_av: #cccccc)")] = None,
-        ext: Annotated[bool | None, Field(description="true: yttervegg, lukker et bygg (fundament, dekke, tak). false: innervegg (ny type uten kopi_av: false)")] = None,
-        skjerm: Annotated[bool | None, Field(description="true: levegg, gjerde eller halvvegg, lukker aldri bygg eller rom (setter ext false)")] = None,
-        clad: Annotated[Literal["ingen", "liggende", "staaende", "tommermann", "laft", "plater", "puss"] | None, Field(description=(
-            "kledning på fasadene: ingen, liggende, staaende (stående dobbelfals), tommermann, laft, plater eller puss"))] = None,
-        cladW: Annotated[Mm, Field(ge=30, description="bordbredde, stokkhøyde eller platebredde i mm (minst 30)")] = None,
+        key: Annotated[str, Field(pattern=MONSTER_NOKKEL, description=besk("setType", "key", etter=". Bokstaver, tall, - og _"))],
+        name: Annotated[str | None, Field(max_length=80, description=besk("setType", "name", etter=", f.eks. Bodvegg 48x98"))] = None,
+        t: Annotated[Mm, Field(gt=0, le=2000, description=besk("setType", "t", etter=" (ny type uten kopi_av: 150)"))] = None,
+        c: Annotated[str | None, Field(pattern=MONSTER_FARGE, description=besk("setType", "c", etter=" (ny type uten kopi_av: #cccccc)"))] = None,
+        ext: Annotated[bool | None, Field(description=besk("setType", "ext", etter=". false: innervegg (ny type uten kopi_av: false)"))] = None,
+        skjerm: Annotated[bool | None, Field(description=besk("setType", "skjerm", etter=" (setter ext false)"))] = None,
+        clad: Annotated[gyldige("setType", "clad") | None, Field(description=besk("setType", "clad"))] = None,
+        cladW: Annotated[Mm, Field(ge=30, description=besk("setType", "cladW"))] = None,
         kopi_av: Annotated[str | None, Field(description=(
             "bare for en ny type: kopier tykkelse, farge, rolle og kledning fra denne typen (f.eks. yv), og endre det du gir i tillegg"))] = None,
         slett: Annotated[bool, Field(description=(
@@ -788,11 +793,11 @@ async def dnt_tegn_veggtype(
 @mcp.tool()
 async def dnt_tegn_rom(
         id: Annotated[str | None, Field(description="id-en til rommet som skal endres")] = None,
-        x: Annotated[Mm, Field(description="et punkt inne i rommet, mm mot øst (i stedet for id)")] = None,
-        y: Annotated[Mm, Field(description="et punkt inne i rommet, mm mot nord (i stedet for id)")] = None,
-        nr: Annotated[str | None, Field(description="romnummer (standard 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren)")] = None,
-        name: Annotated[str | None, Field(description="romnavn, f.eks. Stue")] = None,
-        func: Annotated[str | None, Field(description="funksjon, f.eks. Oppholdsrom")] = None,
+        x: Annotated[Mm, Field(description=besk("addRoom", "x", etter=" (i stedet for id)"))] = None,
+        y: Annotated[Mm, Field(description=besk("addRoom", "y", etter=" (i stedet for id)"))] = None,
+        nr: Annotated[str | None, Field(description=besk("addRoom", "nr"))] = None,
+        name: Annotated[str | None, Field(description=besk("addRoom", "name"))] = None,
+        func: Annotated[str | None, Field(description=besk("addRoom", "func"))] = None,
         lvl: Lvl = None,
 ) -> str:
     """Gi et rom nummer, navn og funksjon. Rom lages av seg selv i lukkede veggringer, så finnes det et rom i punktet (x, y), endres det (updateRoom), ellers lages det (addRoom). Med id endres det rommet. Gir {id, laget, rom: {id, nr, name, m2}, melding, advarsler}. Tegner ikke vegger. Et punkt utenfor et lukket område gir feil."""
@@ -809,9 +814,8 @@ async def dnt_tegn_rom(
 
 @mcp.tool()
 async def dnt_tegn_romskille(
-        punkter: Annotated[list[Punkt] | None, Field(description=(
-            "linjen fra vegg til vegg (eller til et annet romskille), minst 2 punkter. Endene kan ligge på veggflaten eller "
-            "inne i veggen (senterlinjen). Samme første og siste punkt (minst 3 hjørner) gir en lukket sone"))] = None,
+        punkter: Annotated[list[Punkt] | None, Field(description=besk(
+            "addRoomSplit", "pts", etter=". Endene kan ligge på veggflaten eller inne i veggen (senterlinjen)"))] = None,
         id: Annotated[str | None, Field(description="id-en til et romskille som skal endres (updateRoomSplit) i stedet for å lage et nytt")] = None,
         lvl: Lvl = None,
 ) -> str:
@@ -828,30 +832,24 @@ async def dnt_tegn_romskille(
 
 @mcp.tool()
 async def dnt_tegn_mobel(
-        type: Annotated[str | None, Field(description=(
-            "møbel fra biblioteket: nøkkelen fra DNTTegn.furniture() (f.eks. koye2, seng1, bord4, benk, skap, vedovn, kjokken, wc, servant, dusj), "
-            "eller egen for eget møbel. Utelatt med shape eller pts: egen"))] = None,
-        shape: Annotated[Literal["rect", "oval", "poly"] | None, Field(description=(
-            "eget møbel: rect (rektangel w × d, standard), oval (rund med dia, eller oval w × d) eller poly (fri form: hjørnene i pts)"))] = None,
-        name: Annotated[str | None, Field(max_length=80, description="navnet i planen, på arket og i IFC (tomt = typenavnet, eget møbel: Eget møbel)")] = None,
-        color: Annotated[str | None, Field(pattern=MONSTER_FARGE, description="farge i 3D som #rrggbb (standard #b48c5c, sanitær #ecebe6)")] = None,
-        x: Annotated[Mm, Field(description="midten av møbelet, mm mot øst. Med inntil: et punkt nær veggen")] = None,
-        y: Annotated[Mm, Field(description="midten av møbelet, mm mot nord. Med inntil: et punkt nær veggen")] = None,
-        ang: Annotated[float | None, Field(description=(
-            "dreining i grader mot klokka (standard 0: bredden langs x, baksiden mot nord). Settes av wall og inntil"))] = None,
-        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard fra biblioteket, eget møbel 1000, oval 800)")] = None,
-        d: Annotated[Mm, Field(gt=0, description="dybde i mm, fra fronten til baksiden (standard fra biblioteket, eget møbel 600, oval 800). Ved endring står baksiden i ro når den er inntil en vegg")] = None,
-        h: Annotated[Mm, Field(gt=0, description="høyde i mm, fra z og opp (standard fra biblioteket, eget møbel 750)")] = None,
-        dia: Annotated[Mm, Field(gt=0, description="oval: diameter i mm (rundt møbel, setter w og d)")] = None,
-        z: Annotated[float | None, Field(description="høyde over gulvet i mm, f.eks. 1400 for et overskap (standard 0)")] = None,
-        pts: Annotated[list[Punkt] | None, Field(description="poly: hjørnene i planen (globale mm), minst 3, krysser ikke seg selv")] = None,
-        label: Annotated[bool | None, Field(description="vis navnet i planen og på arket (standard: på for eget møbel, av for biblioteket)")] = None,
-        wall: Annotated[str | None, Field(description="legg møbelet med baksiden mot denne veggen (id). Følger ikke veggen etterpå")] = None,
-        inntil: Annotated[bool | None, Field(description="true: legg baksiden mot nærmeste vegg fra x, y (eller fra midten av møbelet ved endring)")] = None,
-        offset: Annotated[Mm, Field(ge=0, description="med wall eller inntil: mm fra veggens a til midten av møbelet langs veggen (standard: der x, y er, ellers midt på veggen)")] = None,
-        side: Annotated[Literal[1, -1] | None, Field(description=(
-            "med wall eller inntil: 1 = venstre side av veggen sett fra a mot b (innsiden av en yttervegg tegnet mot klokka), -1 = høyre. "
-            "Standard: siden x, y ligger på, ellers siden der det er et rom"))] = None,
+        type: Annotated[str | None, Field(description=besk("addFurn", "type"))] = None,
+        shape: Annotated[gyldige("addFurn", "shape") | None, Field(description=besk("addFurn", "shape"))] = None,
+        name: Annotated[str | None, Field(max_length=80, description=besk("addFurn", "name"))] = None,
+        color: Annotated[str | None, Field(pattern=MONSTER_FARGE, description=besk("addFurn", "color"))] = None,
+        x: Annotated[Mm, Field(description=besk("addFurn", "x"))] = None,
+        y: Annotated[Mm, Field(description=besk("addFurn", "y"))] = None,
+        ang: Annotated[float | None, Field(description=besk("addFurn", "ang"))] = None,
+        w: Annotated[Mm, Field(gt=0, description=besk("addFurn", "w"))] = None,
+        d: Annotated[Mm, Field(gt=0, description=besk("addFurn", "d", etter=". Ved endring står baksiden i ro når den er inntil en vegg"))] = None,
+        h: Annotated[Mm, Field(gt=0, description=besk("addFurn", "h"))] = None,
+        dia: Annotated[Mm, Field(gt=0, description=besk("addFurn", "dia"))] = None,
+        z: Annotated[float | None, Field(description=besk("addFurn", "z"))] = None,
+        pts: Annotated[list[Punkt] | None, Field(description=besk("addFurn", "pts"))] = None,
+        label: Annotated[bool | None, Field(description=besk("addFurn", "label"))] = None,
+        wall: Annotated[str | None, Field(description=besk("addFurn", "wall", etter=". Følger ikke veggen etterpå"))] = None,
+        inntil: Annotated[bool | None, Field(description=besk("addFurn", "inntil", etter=" (eller fra midten av møbelet ved endring)"))] = None,
+        offset: Annotated[Mm, Field(ge=0, description=besk("addFurn", "offset"))] = None,
+        side: Annotated[gyldige("addFurn", "side") | None, Field(description=besk("addFurn", "side"))] = None,
         lvl: Lvl = None,
         id: Annotated[str | None, Field(description="id-en til et møbel som skal endres (updateFurn) i stedet for å lage et nytt")] = None,
 ) -> str:
@@ -894,14 +892,12 @@ async def dnt_tegn_etasje(
         ny: Annotated[Literal["over", "under"] | None, Field(description=(
             "lag en ny etasje (addLevel): over = over den øverste, under = kjeller under den nederste (negativ z, rom 001, 002 …, "
             "fundamentet flyttes ned under den). Den nye etasjen vises etterpå"))] = None,
-        z: Annotated[float | None, Field(description=(
-            "ny etasje: gulvhøyden i mm over gulvet i 1. etasje, negativ for kjeller (standard: over = øverste gulv + høyeste vegg + thick, "
-            "under = 2400 + thick under gulvet over)"))] = None,
-        name: Annotated[str | None, Field(description="ny etasje: navnet (standard «n. etasje», under: «Kjeller», så «2. kjeller»)")] = None,
-        copyWalls: Annotated[bool | None, Field(description="ny etasje: kopier ytterveggene fra etasjen ved siden av (standard true)")] = None,
-        slab: Annotated[bool | None, Field(description="ny etasje: etasjeskiller (standard true). under: i gulvet i etasjen over, når det ikke ligger et dekke der fra før")] = None,
-        thick: Annotated[float | None, Field(gt=0, description="ny etasje: tykkelsen på etasjeskilleren i mm (standard 250)")] = None,
-        type: Annotated[str | None, Field(description="ny etasje: veggtypen de kopierte ytterveggene får (standard: over samme type, under gm grunnmur)")] = None,
+        z: Annotated[float | None, Field(description=besk("addLevel", "z", foran="ny etasje: "))] = None,
+        name: Annotated[str | None, Field(description=besk("addLevel", "name", foran="ny etasje: "))] = None,
+        copyWalls: Annotated[bool | None, Field(description=besk("addLevel", "copyWalls", foran="ny etasje: "))] = None,
+        slab: Annotated[bool | None, Field(description=besk("addLevel", "slab", foran="ny etasje: "))] = None,
+        thick: Annotated[float | None, Field(gt=0, description=besk("addLevel", "thick", foran="ny etasje: "))] = None,
+        type: Annotated[str | None, Field(description=besk("addLevel", "type", foran="ny etasje: "))] = None,
 ) -> str:
     """Bytt etasje som vises og tegnes i, eller lag en ny etasje over eller under (ny). Nye elementer havner i etasjen som vises, med mindre lvl gis. Uten id og ny: gir etasjene (nedenfra og opp, z = gulvet over gulvet i 1. etasje) og hvilken som vises."""
     if ny:
