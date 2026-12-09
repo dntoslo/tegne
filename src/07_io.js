@@ -109,8 +109,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(body||extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);SO(w).c.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
   pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
   for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
-   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
-   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
+   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr(isGap(o)?DOOR_STYLES.aapning:'Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
+   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);
+   // åpning uten dør: bare hullet (IfcOpeningElement), ingen IfcDoor som fyller det
+   if(isGap(o))continue;const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
    if(o.kind==='door'){el=E(`IFCDOOR(${G()},$,${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.DOOR.,${o.hand==='R'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);
     pset([el],'Pset_DoorCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')})`]])}
    else{const wn=o.win||WIN_DEF,n=Math.round(wn.sashes||1),part=n===1?'.SINGLE_PANEL.':n===2?'.DOUBLE_PANEL_VERTICAL.':n===3?'.TRIPLE_PANEL_VERTICAL.':'.USERDEFINED.';

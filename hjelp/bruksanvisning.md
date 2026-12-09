@@ -51,7 +51,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 |---|---|---|
 | Mellomrom | Velg | Klikk for å velge. Dra mot høyre for alt som er helt innenfor, mot venstre for alt som berøres. Shift-klikk legger til eller fjerner. |
 | W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc, Enter, høyreklikk eller dobbeltklikk avslutter. Tab bytter veggtype, og **Ny veggtype …** i panelet lager en egen (se [Egne veggtyper](#egne-veggtyper)). Bruk **Levegg, gjerde, halvvegg** for levegger, gjerder og halvvegger innendørs: de lukker aldri et bygg eller et rom. |
-| D | Dør | Klikk på en vegg. Du ser døra med hengsel og slag under musa før du klikker. |
+| D | Dør | Klikk på en vegg. Du ser døra med hengsel og slag under musa før du klikker. Tab bytter dørtype: tett dør, glassfelt, snippvindu, fyllingsdør og **Åpning uten dør** (se under). |
 | N | Vindu | Klikk på en vegg. Velg ferdig type, hengsling, antall fag og sprosser i panelet. |
 | R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. S går rundt: mønet langs, mønet på tvers, tegn mønelinje (se Tak i vinkel). |
 | P | Stolpe og pipe | Klikk der den skal stå. |
@@ -111,6 +111,7 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 
 - **Vegger:** Dra en vegg for å flytte den på tvers. Velg en vegg og dra et av endepunktene (de runde håndtakene) for å flytte hjørnet. Vegger som henger sammen, følger med. Dører, vinduer og vegger som står inntil, blir stående. Det er veggstykket mellom hjørnet og nærmeste åpning som strekkes.
 - **Dører og vinduer:** Dra dem langs veggen, også over til en annen vegg.
+- **Åpning uten dør:** En gjennomgang i veggen, for eksempel mellom gang og stue. Velg dørtypen **Åpning uten dør** i dørverktøyet (Tab) eller i panelet for en dør som er valgt. Den har samme bredde, høyde og terskel som en dør, men ingen karm, dørblad eller slag. I planen er den et hull i veggen med overkanten stiplet (ingen overkant når den går helt opp til toppen av veggen), i 3D, snitt og fasader et hull. Klikk i hullet i 3D eller fasaden velger den, og valgt får den rødt omriss. Rommene på hver side er fortsatt egne rom med eget navn og areal. S og Q gjør ingenting med den.
 - **Mål styrer modellen:** Dobbeltklikk et mål og skriv ny verdi. Da flyttes veggen, døra eller vinduet.
 - **Skriv rett i tegningen:** Dobbeltklikk på en tekst, et romnavn eller et tak (i takvisningen) for å endre tekst, romnummer, romnavn eller takvinkel. Det samme virker på tegningsarket, også for tegningshodet. Endrer du ingenting, blir det ikke noe angresteg (2,5 og 2.5 er det samme tallet). Enter eller et klikk utenfor vinduet lagrer, og klikket gjør ikke noe annet. Esc lukker uten å lagre. Tab går mellom feltene i vinduet. Et tomt tallfelt gir meldingen «Skriv et tall». Ctrl+S, Ctrl+O og Ctrl+P lagrer teksten først.
 - **Bytt type eller side:** Velg noe og trykk Tab for neste type (veggtype, dørtype, taktype og så videre), eller S for å snu (dør, vindu, tak, stolpe, møbel). Begge kan angres.

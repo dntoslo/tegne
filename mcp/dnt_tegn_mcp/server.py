@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.6"
+VERSJON = "0.2.7"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -468,8 +468,9 @@ class Vindu(Obj):
 
 
 class Dor(Obj):
-    style: Literal["tett", "glass", "snipp", "fylling"] = Field(
-        description="tett, glass (glassfelt), snipp (snippvindu) eller fylling (fyllingsdør). Standard tett.")
+    style: Literal["tett", "glass", "snipp", "fylling", "aapning"] = Field(
+        description=("tett, glass (glassfelt), snipp (snippvindu), fylling (fyllingsdør) eller aapning (åpning uten dør: "
+                     "hull i veggen med dørens mål, uten karm og blad, hand og swing brukes ikke). Standard tett."))
 
 
 Lvl = Annotated[str | None, Field(description=(
@@ -587,9 +588,9 @@ async def dnt_tegn_apning(
         swing: Annotated[Literal[1, -1], Field(description=(
             "bare dør: 1 = bladet slår til venstre for a→b, -1 = til høyre. Med yttervegg mot klokka: 1 = slår inn, -1 = slår ut"))] = 1,
         win: Annotated[Vindu | None, Field(description="vinduet (bare for window)")] = None,
-        door: Annotated[Dor | None, Field(description="dørtypen (bare for door)")] = None,
+        door: Annotated[Dor | None, Field(description="dørtypen (bare for door). {\"style\": \"aapning\"} gir åpning uten dør")] = None,
 ) -> str:
-    """Sett en dør eller et vindu i en vegg (addOpening). Åpningen følger veggen og får veggens etasje. Overlappende åpninger avvises ikke, så sjekk med skjermbilde. Dører følger a→b på veggen og rettes ikke opp av programmet: tegn ytterveggene mot klokka, så gjelder beskrivelsen av hand og swing (programmet advarer ellers). Gir {id, melding, advarsler}."""
+    """Sett en dør, en åpning uten dør (kind door, door {"style": "aapning"}) eller et vindu i en vegg (addOpening). Åpningen følger veggen og får veggens etasje. Overlappende åpninger avvises ikke, så sjekk med skjermbilde. Dører følger a→b på veggen og rettes ikke opp av programmet: tegn ytterveggene mot klokka, så gjelder beskrivelsen av hand og swing (programmet advarer ellers). Gir {id, melding, advarsler}."""
     a = args_av(wall=wall, kind=kind, offset=offset, width=width, height=height, sill=sill, hand=hand, swing=swing)
     if win is not None:
         if kind != "window":

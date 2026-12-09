@@ -167,6 +167,7 @@ function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;loc
  changed(false)}
 function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
 const SW=[['L',1],['R',1],['R',-1],['L',-1]];
+const GAP_TURN='En åpning uten dør har ingen hengsel eller slag å snu';
 function rotDoor(o){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];run('updateOpening',{id:o.id,hand:h,swing:s})}
 function turnFurn(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}]}))}
 function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id of ids){const f=findEl(id);if(!f)continue;for(const s of shapesOf(f.k,f.e))for(const p of s.pts){a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)}}
@@ -291,7 +292,7 @@ function downMove(e,s,pm){if(act){finishAct();return}
 function downRotate(e,s,pm){
  if(act&&act.type==='rot'){finishAct();return}
  if(act&&act.type==='rotPick'){const ref=snap(s).p;if(V.dist(ref,act.pivot)<1)return;const A=act;act=null;startRot(A.ids,A.pivot,Math.atan2(ref.y-A.pivot.y,ref.x-A.pivot.x));changed(true);return}
- const o=hitOpening(pm)||hitDoorSwing(pm);if(o&&(SEL.length<2||selHas(o.id))){SEL=[o.id];if(o.kind==='door')rotDoor(o);else toast('Vinduer har ingen slagretning å snu');return}
+ const o=hitOpening(pm)||hitDoorSwing(pm);if(o&&(SEL.length<2||selHas(o.id))){SEL=[o.id];if(isGap(o))toast(GAP_TURN);else if(o.kind==='door')rotDoor(o);else toast('Vinduer har ingen slagretning å snu');return}
  const fh=hitAny(s);if(fh&&findEl(fh).k==='furn'&&(SEL.length<2||selHas(fh))){SEL=[fh];turnFurn([fh],e.shiftKey?-90:90);return}
  if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
  const pivot=snap(s).p,one=selOne();
@@ -567,6 +568,7 @@ const JUST_NAMES={C:'senterlinje',L:'venstre flate',R:'høyre flate'};
 function doorPos(h,s){return`hengsel ${h==='R'?'høyre':'venstre'}, slår mot side ${s>=0?1:2}`}
 function sideKey(){const one=selOne();
  if(tool==='select'&&one){const e=one.e;
+  if(one.k==='open'&&isGap(e)){toast(GAP_TURN+'. Tab bytter dørtype.');return}
   if(one.k==='open'&&e.kind==='door'){rotDoor(e);const o=O(e.id);toast('Dør: '+doorPos(o.hand,o.swing)+' (S for neste)');return}
   if(one.k==='open'){const nh=e.hand==='L'?'R':'L';run('updateOpening',{id:e.id,hand:nh});toast('Vindu: hengsler '+(nh==='R'?'høyre':'venstre')+', sett utenfra');return}
   if(one.k==='roof'){if(e.kind==='flat'){toast('Flatt tak har ingen mønretning');return}
@@ -578,7 +580,7 @@ function sideKey(){const one=selOne();
   toast('S snur dør, vindu, tak, stolpe, pipe, møbel og trapp som er valgt');return}
  switch(tool){
   case'wall':TS.wall.just=nextOf(['C','L','R'],TS.wall.just);toast('Klikklinje: '+JUST_NAMES[TS.wall.just]+' (S for neste)');break;
-  case'door':{const i=SW.findIndex(([h,s])=>h===TS.door.hand&&s===(TS.door.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];TS.door.hand=h;TS.door.swing=s;toast('Dør: '+doorPos(h,s)+' (S for neste)');break}
+  case'door':{if(TS.door.door.style==='aapning'){toast('Åpning uten dør har ingen hengsel eller slag. Tab bytter dørtype.');break}const i=SW.findIndex(([h,s])=>h===TS.door.hand&&s===(TS.door.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];TS.door.hand=h;TS.door.swing=s;toast('Dør: '+doorPos(h,s)+' (S for neste)');break}
   case'window':TS.window.hand=TS.window.hand==='L'?'R':'L';toast('Vindu: hengsler '+(TS.window.hand==='L'?'venstre':'høyre')+', sett utenfra');break;
   // S går rundt: mønet langs, mønet på tvers, tegn mønelinje (pulttak også høy side, flatt tak bare klikk på vegg eller mønelinje)
   case'roof':{const t=TS.roof;if(t.ridge==='draw'){ridgeDrop();t.ridge='long';t.hi=1}else if(t.kind==='flat')t.ridge='draw';else if(t.kind==='shed'&&t.hi)t.hi=0;else{t.hi=1;t.ridge=t.ridge==='long'?'short':'draw'}
@@ -825,7 +827,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
  switch(tool){
   case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}h=ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype. Egne veggtyper: «Ny veggtype …» i panelet.`;break;
-  case'door':case'window':h=`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break;
+  case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break}
   case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
    h=`<b>Mønelinje</b>, ${ROOF_KINDS[TS.roof.kind].toLowerCase()}${Wd} · `+(!rdraw?'Klikk start på mønet. Det fester seg til midtpunktet av en vegg. Tab bytter taktype, S bytter måte.':!rdraw.b?L+(typed?'':'skriv lengde og trykk Enter · ')+'klikk slutten av mønet · Shift eller piltast låser retningen · Backspace fjerner punktet · Esc avbryter':'Klikk på raftet for bredden, eller skriv bredden · Enter, høyreklikk eller dobbeltklikk bruker bredden fra veggene · Backspace fjerner siste punkt · Esc avbryter');break}
    h=`Klikk på en yttervegg for ${ROOF_KINDS[TS.roof.kind].toLowerCase()} over bygget den hører til, eller trykk U. Tab bytter taktype${TS.roof.kind==='flat'?'':', S mønets retning'}.`;break;

@@ -1,6 +1,6 @@
 [project]
 name = "dnt-tegn-mcp"
-version = "0.2.6"
+version = "0.2.7"
 description = "MCP-server som lar Claude tegne i DNT Tegn (styrer programmet i Edge)"
 readme = "README.md"
 requires-python = ">=3.10"

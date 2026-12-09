@@ -87,6 +87,13 @@ async def typede(s, tmp):
     op = next(x for x in J(await s.call_tool("dnt_tegn_modell", {"utvalg": "openings"})) if x["id"] == r["id"])
     sjekk("dnt_tegn_apning lager dør med hand, swing og stil", op["hand"] == "R" and op["swing"] == -1 and op["door"]["style"] == "snipp" and op["sill"] == 0, op)
     sjekk("ukjent argument i et typet verktøy gir advarsel", any("hnd" in a and "Gyldige" in a for a in r["advarsler"]), r)
+    # åpning uten dør (0.2.7, 9. desember 2026)
+    r = J(await s.call_tool("dnt_tegn_apning", {"wall": sor, "kind": "door", "offset": 3000, "width": 1000, "door": {"style": "aapning"}}))
+    op = next(x for x in J(await s.call_tool("dnt_tegn_modell", {"utvalg": "openings"})) if x["id"] == r["id"])
+    sjekk("dnt_tegn_apning lager åpning uten dør med dørens høyde", op["kind"] == "door" and op["door"]["style"] == "aapning" and op["height"] == 2100
+          and op["width"] == 1000 and not r["advarsler"], (op, r))
+    f = await s.call_tool("dnt_tegn_apning", {"wall": sor, "kind": "door", "door": {"style": "aapen"}})
+    sjekk("ukjent door.style gir feil med aapning blant de gyldige", f.is_error and "aapning" in tekst(f), tekst(f))
     f = await s.call_tool("dnt_tegn_apning", {"wall": sor, "kind": "dør"})
     sjekk("ugyldig kind gir norsk feil med gyldige verdier", f.is_error and "kind må være 'window' eller 'door'" in tekst(f), tekst(f))
     f = await s.call_tool("dnt_tegn_apning", {"wall": sor, "kind": "door", "win": {"sashes": 2}})
@@ -319,7 +326,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.6", init.server_info.version == "0.2.6", init.server_info)
+        sjekk("versjon 0.2.7", init.server_info.version == "0.2.7", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)
@@ -329,6 +336,7 @@ async def main():
         ap = verktoy["dnt_tegn_apning"].input_schema["properties"]
         sjekk("dnt_tegn_apning har typede hand, swing og offset med fortegn", "enum" in json.dumps(ap["hand"]) and "slår inn" in json.dumps(ap["swing"], ensure_ascii=False)
               and "MIDTEN" in json.dumps(ap["offset"], ensure_ascii=False), ap["swing"])
+        sjekk("dnt_tegn_apning: door.style har aapning (åpning uten dør)", '"aapning"' in json.dumps(verktoy["dnt_tegn_apning"].input_schema), ap["door"])
         fu = verktoy["dnt_tegn_fundament"].input_schema["properties"]
         sjekk("round er ekte boolean", "boolean" in json.dumps(fu["round"]), fu["round"])
         sjekk("dnt_tegn_apne advarer om at tegningen forkastes", "forkastes" in (verktoy["dnt_tegn_apne"].description or ""))

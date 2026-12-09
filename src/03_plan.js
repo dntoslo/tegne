@@ -61,6 +61,8 @@ function drawOpenings(){
   if(o.kind==='window'){line(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));line(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));
    const g=Math.min(t*0.35,30);line(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)));line(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)));
    const ns=o.win?.sashes||1;for(let i=1;i<ns;i++){const p=V.add(j1,V.mul(d,o.width*i/ns));line(V.add(p,V.mul(n,g)),V.add(p,V.mul(n,-g)))}}
+  // åpning uten dør: bare hullet, med overkanten (over snittet) som stiplede linjer i begge veggflatene, ingen når den går helt opp (openThru)
+  else if(isGap(o)){if(openThru(o))continue;ctx.lineWidth=on?1.5:1;ctx.setLineDash([5,4]);line(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));line(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));ctx.setLineDash([])}
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t));
    const leafEnd=V.add(hf,V.mul(n,sg*o.width));line(hf,leafEnd);ctx.setLineDash([4,3]);ctx.beginPath();
    const v0=V.sub(leafEnd,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
@@ -157,7 +159,7 @@ function drawOverlays(){
  if((tool==='door'||tool==='window')&&hover&&hover.wall&&W(hover.wall)){const w=W(hover.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+60,c=V.add(w.a,V.mul(d,hover.off)),h=TS[tool].width/2;
   ctx.strokeStyle=C.red;ctx.lineWidth=2;path([V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]);ctx.stroke()
   // døra under musa med hengsel og slag (S bytter)
-  if(tool==='door'){const sg=TS.door.swing>=0?1:-1,t0=T(w).t/2,R_=TS.door.hand==='R',hf=V.add(V.add(c,V.mul(d,R_?h:-h)),V.mul(n,sg*t0)),of=V.add(V.add(c,V.mul(d,R_?-h:h)),V.mul(n,sg*t0)),wd=2*h,le=V.add(hf,V.mul(n,sg*wd));
+  if(tool==='door'&&TS.door.door.style!=='aapning'){const sg=TS.door.swing>=0?1:-1,t0=T(w).t/2,R_=TS.door.hand==='R',hf=V.add(V.add(c,V.mul(d,R_?h:-h)),V.mul(n,sg*t0)),of=V.add(V.add(c,V.mul(d,R_?-h:h)),V.mul(n,sg*t0)),wd=2*h,le=V.add(hf,V.mul(n,sg*wd));
    ctx.lineWidth=1.5;line(hf,le);ctx.setLineDash([4,3]);ctx.beginPath();const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    for(let i=0;i<=20;i++){const a=a0+da*i/20,q=toS({x:hf.x+Math.cos(a)*wd,y:hf.y+Math.sin(a)*wd});i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke();ctx.setLineDash([])}}
  if(tool==='roof'&&hover&&hover.roof){const F=roofFrame(hover.roof);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
@@ -199,7 +201,7 @@ function drawOverlays(){
 /* ================= Treff og markering ================= */
 function hitWall(pm,extra=4){let best=null,bd=1e18;for(const w of here('walls')){const r=segDist(pm,w.a,w.b);if(r.d<T(w).t/2+extra/view.s&&r.d<bd){bd=r.d;best={w,t:r.t}}}return best}
 function hitOpening(pm){return here('openings').find(o=>W(o.wall)&&inPoly(pm,openRect(o,4/view.s)))}
-function hitDoorSwing(pm){const tol=5/view.s;return here('openings').find(o=>{if(o.kind!=='door'||!W(o.wall))return false;const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,sg=o.swing>=0?1:-1;
+function hitDoorSwing(pm){const tol=5/view.s;return here('openings').find(o=>{if(o.kind!=='door'||isGap(o)||!W(o.wall))return false;const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,sg=o.swing>=0?1:-1;
  const hinge=V.add(c,V.mul(d,o.hand==='R'?h:-h)),other=V.add(c,V.mul(d,o.hand==='R'?-h:h)),hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
  if(segDist(pm,hf,le).d<tol)return true;if(Math.abs(V.dist(pm,hf)-o.width)>tol)return false;const v=V.sub(pm,hf);return V.dot(v,V.sub(le,hf))>=-tol&&V.dot(v,V.sub(of,hf))>=-tol})}
 function hitPost(pm){const tol=4/view.s;return postsOn(curLvl).find(p=>p.kind==='pipe'?V.dist(pm,p)<p.dia/2+tol:inPoly(pm,postPoly({...p,w:p.w+2*tol,d:p.d+2*tol})))}

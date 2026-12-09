@@ -35,7 +35,9 @@ const WIN_PRESETS=[
  {name:'Bunnhengslet lufteluke',win:{op:'bottom',sashes:1,mx:0,my:0}},
  {name:'Skyvevindu, 2 fag',win:{op:'slide',sashes:2,mx:0,my:0}},
  {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
-const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør'};
+const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør',aapning:'Åpning uten dør'};
+// Åpning uten dør (gjennomgang): door.style 'aapning'. Hull i veggen med dørens mål, uten karm, blad og slag. Hengsel og slag (hand, swing) brukes ikke.
+const isGap=o=>!!o&&o.kind==='door'&&o.door?.style==='aapning';
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
 const SHEET_SCALES=[20,50,100,200,500];
@@ -650,7 +652,7 @@ function apiAfter(steps){const out=[],seen=new Set();
     if(d.length)out.push(`${isF?FOUND_KINDS[x.kind]:'Dekket'} ${res} ligger under et bygg som alt har ${isF?'samme type fundament':'et dekke i samme etasje'} (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen.`)}}
   if(cmd==='addRoof'&&res){const r=M.roofs.find(e=>e.id===res);if(r&&!r.ridge){const d=M.roofs.filter(o=>o!==r&&!o.ridge&&lvlOf(o)===lvlOf(r)&&(o.walls||[]).some(id=>r.walls.includes(id)));
    if(d.length)out.push(`Taket ${res} ligger på vegger som alt har tak (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen, eller endre det som fantes med updateRoof.`)}}
-  if(cmd==='addOpening'&&res&&O(res)){const o=O(res),w=W(o.wall);if(o.kind==='door'&&w&&T(w).ext&&ringDir(w)===-1)out.push(`Døra ${res} sitter i en yttervegg som er tegnet med klokka (utsiden til venstre for a→b). Da gir hand L hengsel til høyre sett utenfra, og swing 1 slår ut.`)}}
+  if(cmd==='addOpening'&&res&&O(res)){const o=O(res),w=W(o.wall);if(o.kind==='door'&&!isGap(o)&&w&&T(w).ext&&ringDir(w)===-1)out.push(`Døra ${res} sitter i en yttervegg som er tegnet med klokka (utsiden til venstre for a→b). Da gir hand L hengsel til høyre sett utenfra, og swing 1 slår ut.`)}}
  return out}
 // Frihåndsfundament: lister med punkter. Ringmur, såle og peler trenger minst 3 punkter (lukket), stripemur minst 2.
 // name: hva figuren heter i meldingen (fundamentets type, eller «Dekket»)

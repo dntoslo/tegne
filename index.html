@@ -1439,8 +1439,9 @@ function scanRings(rings,c,vert){const xs=[];for(const r of rings)for(let i=0;i<
 const clipIv=(iv,lo,hi)=>iv.map(([a,b])=>[Math.max(a,lo),Math.min(b,hi)]).filter(([a,b])=>b-a>1);
 // Kledningsstreker på yttersiden av en vegg: [[x,y,z],[x,y,z]]
 function wallPatternSegs(w,mode){const c=cladOf(w);if(!mode||mode==='off'||c==='ingen'||c==='puss'||!CLAD[c])return[];const pr=wallProfile(w);if(!pr)return[];
- const{t,d,n,Pts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
- const outer=Pts.map(([s,z])=>[rm(s),z]),rings=[outer,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
+ const{t,d,n,parts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
+ // flere biter når en åpning uten dør går i full høyde (wallProfile)
+ const outs=parts.map(p=>p.P.map(([s,z])=>[rm(s),z])),outer=outs.flat(),rings=[...outs,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
  const s0=Math.min(...outer.map(p=>p[0])),s1=Math.max(...outer.map(p=>p[0])),z1=Math.max(...outer.map(p=>p[1])),cw=700;
  const P=(s,z)=>{const q=V.add(V.add(w.a,V.mul(d,s)),V.mul(n,off));return[q.x,q.y,z]},segs=[];
  const hz=z=>{let iv=scanRings(rings,z,false);if(mode==='corner')iv=[...clipIv(iv,s0,s0+cw),...clipIv(iv,s1-cw,s1)];for(const[a,b]of iv)segs.push([P(a,z),P(b,z)])};
@@ -1531,7 +1532,9 @@ const WIN_PRESETS=[
  {name:'Bunnhengslet lufteluke',win:{op:'bottom',sashes:1,mx:0,my:0}},
  {name:'Skyvevindu, 2 fag',win:{op:'slide',sashes:2,mx:0,my:0}},
  {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
-const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør'};
+const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør',aapning:'Åpning uten dør'};
+// Åpning uten dør (gjennomgang): door.style 'aapning'. Hull i veggen med dørens mål, uten karm, blad og slag. Hengsel og slag (hand, swing) brukes ikke.
+const isGap=o=>!!o&&o.kind==='door'&&o.door?.style==='aapning';
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
 const SHEET_SCALES=[20,50,100,200,500];
@@ -2146,7 +2149,7 @@ function apiAfter(steps){const out=[],seen=new Set();
     if(d.length)out.push(`${isF?FOUND_KINDS[x.kind]:'Dekket'} ${res} ligger under et bygg som alt har ${isF?'samme type fundament':'et dekke i samme etasje'} (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen.`)}}
   if(cmd==='addRoof'&&res){const r=M.roofs.find(e=>e.id===res);if(r&&!r.ridge){const d=M.roofs.filter(o=>o!==r&&!o.ridge&&lvlOf(o)===lvlOf(r)&&(o.walls||[]).some(id=>r.walls.includes(id)));
    if(d.length)out.push(`Taket ${res} ligger på vegger som alt har tak (${d.map(o=>o.id).join(', ')}), så nå er det to. Slett det ene med delete hvis det ikke var meningen, eller endre det som fantes med updateRoof.`)}}
-  if(cmd==='addOpening'&&res&&O(res)){const o=O(res),w=W(o.wall);if(o.kind==='door'&&w&&T(w).ext&&ringDir(w)===-1)out.push(`Døra ${res} sitter i en yttervegg som er tegnet med klokka (utsiden til venstre for a→b). Da gir hand L hengsel til høyre sett utenfra, og swing 1 slår ut.`)}}
+  if(cmd==='addOpening'&&res&&O(res)){const o=O(res),w=W(o.wall);if(o.kind==='door'&&!isGap(o)&&w&&T(w).ext&&ringDir(w)===-1)out.push(`Døra ${res} sitter i en yttervegg som er tegnet med klokka (utsiden til venstre for a→b). Da gir hand L hengsel til høyre sett utenfra, og swing 1 slår ut.`)}}
  return out}
 // Frihåndsfundament: lister med punkter. Ringmur, såle og peler trenger minst 3 punkter (lukket), stripemur minst 2.
 // name: hva figuren heter i meldingen (fundamentets type, eller «Dekket»)
@@ -2383,6 +2386,8 @@ function drawOpenings(){
   if(o.kind==='window'){line(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));line(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));
    const g=Math.min(t*0.35,30);line(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)));line(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)));
    const ns=o.win?.sashes||1;for(let i=1;i<ns;i++){const p=V.add(j1,V.mul(d,o.width*i/ns));line(V.add(p,V.mul(n,g)),V.add(p,V.mul(n,-g)))}}
+  // åpning uten dør: bare hullet, med overkanten (over snittet) som stiplede linjer i begge veggflatene, ingen når den går helt opp (openThru)
+  else if(isGap(o)){if(openThru(o))continue;ctx.lineWidth=on?1.5:1;ctx.setLineDash([5,4]);line(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));line(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));ctx.setLineDash([])}
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t));
    const leafEnd=V.add(hf,V.mul(n,sg*o.width));line(hf,leafEnd);ctx.setLineDash([4,3]);ctx.beginPath();
    const v0=V.sub(leafEnd,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
@@ -2479,7 +2484,7 @@ function drawOverlays(){
  if((tool==='door'||tool==='window')&&hover&&hover.wall&&W(hover.wall)){const w=W(hover.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2+60,c=V.add(w.a,V.mul(d,hover.off)),h=TS[tool].width/2;
   ctx.strokeStyle=C.red;ctx.lineWidth=2;path([V.add(V.add(c,V.mul(d,-h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,t)),V.add(V.add(c,V.mul(d,h)),V.mul(n,-t)),V.add(V.add(c,V.mul(d,-h)),V.mul(n,-t))]);ctx.stroke()
   // døra under musa med hengsel og slag (S bytter)
-  if(tool==='door'){const sg=TS.door.swing>=0?1:-1,t0=T(w).t/2,R_=TS.door.hand==='R',hf=V.add(V.add(c,V.mul(d,R_?h:-h)),V.mul(n,sg*t0)),of=V.add(V.add(c,V.mul(d,R_?-h:h)),V.mul(n,sg*t0)),wd=2*h,le=V.add(hf,V.mul(n,sg*wd));
+  if(tool==='door'&&TS.door.door.style!=='aapning'){const sg=TS.door.swing>=0?1:-1,t0=T(w).t/2,R_=TS.door.hand==='R',hf=V.add(V.add(c,V.mul(d,R_?h:-h)),V.mul(n,sg*t0)),of=V.add(V.add(c,V.mul(d,R_?-h:h)),V.mul(n,sg*t0)),wd=2*h,le=V.add(hf,V.mul(n,sg*wd));
    ctx.lineWidth=1.5;line(hf,le);ctx.setLineDash([4,3]);ctx.beginPath();const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    for(let i=0;i<=20;i++){const a=a0+da*i/20,q=toS({x:hf.x+Math.cos(a)*wd,y:hf.y+Math.sin(a)*wd});i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke();ctx.setLineDash([])}}
  if(tool==='roof'&&hover&&hover.roof){const F=roofFrame(hover.roof);ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.setLineDash([9,5]);path(roofOutline(F));ctx.stroke();
@@ -2521,7 +2526,7 @@ function drawOverlays(){
 /* ================= Treff og markering ================= */
 function hitWall(pm,extra=4){let best=null,bd=1e18;for(const w of here('walls')){const r=segDist(pm,w.a,w.b);if(r.d<T(w).t/2+extra/view.s&&r.d<bd){bd=r.d;best={w,t:r.t}}}return best}
 function hitOpening(pm){return here('openings').find(o=>W(o.wall)&&inPoly(pm,openRect(o,4/view.s)))}
-function hitDoorSwing(pm){const tol=5/view.s;return here('openings').find(o=>{if(o.kind!=='door'||!W(o.wall))return false;const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,sg=o.swing>=0?1:-1;
+function hitDoorSwing(pm){const tol=5/view.s;return here('openings').find(o=>{if(o.kind!=='door'||isGap(o)||!W(o.wall))return false;const w=W(o.wall),d=wdir(w),n=V.perp(d),t=T(w).t/2,c=V.add(w.a,V.mul(d,o.offset)),h=o.width/2,sg=o.swing>=0?1:-1;
  const hinge=V.add(c,V.mul(d,o.hand==='R'?h:-h)),other=V.add(c,V.mul(d,o.hand==='R'?-h:h)),hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
  if(segDist(pm,hf,le).d<tol)return true;if(Math.abs(V.dist(pm,hf)-o.width)>tol)return false;const v=V.sub(pm,hf);return V.dot(v,V.sub(le,hf))>=-tol&&V.dot(v,V.sub(of,hf))>=-tol})}
 function hitPost(pm){const tol=4/view.s;return postsOn(curLvl).find(p=>p.kind==='pipe'?V.dist(pm,p)<p.dia/2+tol:inPoly(pm,postPoly({...p,w:p.w+2*tol,d:p.d+2*tol})))}
@@ -2739,6 +2744,7 @@ function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;loc
  changed(false)}
 function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
 const SW=[['L',1],['R',1],['R',-1],['L',-1]];
+const GAP_TURN='En åpning uten dør har ingen hengsel eller slag å snu';
 function rotDoor(o){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];run('updateOpening',{id:o.id,hand:h,swing:s})}
 function turnFurn(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}]}))}
 function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id of ids){const f=findEl(id);if(!f)continue;for(const s of shapesOf(f.k,f.e))for(const p of s.pts){a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)}}
@@ -2863,7 +2869,7 @@ function downMove(e,s,pm){if(act){finishAct();return}
 function downRotate(e,s,pm){
  if(act&&act.type==='rot'){finishAct();return}
  if(act&&act.type==='rotPick'){const ref=snap(s).p;if(V.dist(ref,act.pivot)<1)return;const A=act;act=null;startRot(A.ids,A.pivot,Math.atan2(ref.y-A.pivot.y,ref.x-A.pivot.x));changed(true);return}
- const o=hitOpening(pm)||hitDoorSwing(pm);if(o&&(SEL.length<2||selHas(o.id))){SEL=[o.id];if(o.kind==='door')rotDoor(o);else toast('Vinduer har ingen slagretning å snu');return}
+ const o=hitOpening(pm)||hitDoorSwing(pm);if(o&&(SEL.length<2||selHas(o.id))){SEL=[o.id];if(isGap(o))toast(GAP_TURN);else if(o.kind==='door')rotDoor(o);else toast('Vinduer har ingen slagretning å snu');return}
  const fh=hitAny(s);if(fh&&findEl(fh).k==='furn'&&(SEL.length<2||selHas(fh))){SEL=[fh];turnFurn([fh],e.shiftKey?-90:90);return}
  if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
  const pivot=snap(s).p,one=selOne();
@@ -3139,6 +3145,7 @@ const JUST_NAMES={C:'senterlinje',L:'venstre flate',R:'høyre flate'};
 function doorPos(h,s){return`hengsel ${h==='R'?'høyre':'venstre'}, slår mot side ${s>=0?1:2}`}
 function sideKey(){const one=selOne();
  if(tool==='select'&&one){const e=one.e;
+  if(one.k==='open'&&isGap(e)){toast(GAP_TURN+'. Tab bytter dørtype.');return}
   if(one.k==='open'&&e.kind==='door'){rotDoor(e);const o=O(e.id);toast('Dør: '+doorPos(o.hand,o.swing)+' (S for neste)');return}
   if(one.k==='open'){const nh=e.hand==='L'?'R':'L';run('updateOpening',{id:e.id,hand:nh});toast('Vindu: hengsler '+(nh==='R'?'høyre':'venstre')+', sett utenfra');return}
   if(one.k==='roof'){if(e.kind==='flat'){toast('Flatt tak har ingen mønretning');return}
@@ -3150,7 +3157,7 @@ function sideKey(){const one=selOne();
   toast('S snur dør, vindu, tak, stolpe, pipe, møbel og trapp som er valgt');return}
  switch(tool){
   case'wall':TS.wall.just=nextOf(['C','L','R'],TS.wall.just);toast('Klikklinje: '+JUST_NAMES[TS.wall.just]+' (S for neste)');break;
-  case'door':{const i=SW.findIndex(([h,s])=>h===TS.door.hand&&s===(TS.door.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];TS.door.hand=h;TS.door.swing=s;toast('Dør: '+doorPos(h,s)+' (S for neste)');break}
+  case'door':{if(TS.door.door.style==='aapning'){toast('Åpning uten dør har ingen hengsel eller slag. Tab bytter dørtype.');break}const i=SW.findIndex(([h,s])=>h===TS.door.hand&&s===(TS.door.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];TS.door.hand=h;TS.door.swing=s;toast('Dør: '+doorPos(h,s)+' (S for neste)');break}
   case'window':TS.window.hand=TS.window.hand==='L'?'R':'L';toast('Vindu: hengsler '+(TS.window.hand==='L'?'venstre':'høyre')+', sett utenfra');break;
   // S går rundt: mønet langs, mønet på tvers, tegn mønelinje (pulttak også høy side, flatt tak bare klikk på vegg eller mønelinje)
   case'roof':{const t=TS.roof;if(t.ridge==='draw'){ridgeDrop();t.ridge='long';t.hi=1}else if(t.kind==='flat')t.ridge='draw';else if(t.kind==='shed'&&t.hi)t.hi=0;else{t.hi=1;t.ridge=t.ridge==='long'?'short':'draw'}
@@ -3397,7 +3404,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
  switch(tool){
   case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}h=ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype. Egne veggtyper: «Ny veggtype …» i panelet.`;break;
-  case'door':case'window':h=`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break;
+  case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break}
   case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
    h=`<b>Mønelinje</b>, ${ROOF_KINDS[TS.roof.kind].toLowerCase()}${Wd} · `+(!rdraw?'Klikk start på mønet. Det fester seg til midtpunktet av en vegg. Tab bytter taktype, S bytter måte.':!rdraw.b?L+(typed?'':'skriv lengde og trykk Enter · ')+'klikk slutten av mønet · Shift eller piltast låser retningen · Backspace fjerner punktet · Esc avbryter':'Klikk på raftet for bredden, eller skriv bredden · Enter, høyreklikk eller dobbeltklikk bruker bredden fra veggene · Backspace fjerner siste punkt · Esc avbryter');break}
    h=`Klikk på en yttervegg for ${ROOF_KINDS[TS.roof.kind].toLowerCase()} over bygget den hører til, eller trykk U. Tab bytter taktype${TS.roof.kind==='flat'?'':', S mønets retning'}.`;break;
@@ -3641,7 +3648,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
   <h3>Neste vegg med tall</h3>${rowN('Lengde (mm)','len')}${rowN('Retning (°)','ang',1)}
   <div class="btns"><button data-a="add">Legg til fra siste punkt</button></div><p class="muted">Klikk et startpunkt i planen først. 0° er mot høyre (øst), 90° opp (nord). Underkant under 0 gir kledning ned forbi gulvet.</p>`;
- if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}<p class="muted">Neste dør: <b>${doorPos(t.hand,t.swing>=0?1:-1)}</b>. S bytter hengsel og slag, Tab bytter dørtype. Du ser døra under musa før du klikker på veggen. En dør som er valgt, snus med S.</p>`;
+ if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}${t.door.style==='aapning'?'<p class="muted">Åpning uten dør: et hull i veggen med dørens mål, uten karm, dørblad og slag. Rommene på hver side er fortsatt egne rom. Tab bytter dørtype.</p>':`<p class="muted">Neste dør: <b>${doorPos(t.hand,t.swing>=0?1:-1)}</b>. S bytter hengsel og slag, Tab bytter dørtype. Du ser døra under musa før du klikker på veggen. En dør som er valgt, snus med S.</p>`}`;
  if(tool==='window')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Brystning (mm)','sill')}${winForm(t)}`;
  if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over det største bygget <kbd>U</kbd></button></div><p class="muted">${t.ridge==='draw'?'Tegn mønelinjen for en fløy: klikk start og slutt på mønet (det fester seg til midtpunktet av en vegg). Med vegger på begge sider lages fløyen med en gang, ellers klikker du på raftet. Et L-hus får to mønelinjer: én over hovedhuset fra gavl til gavl, og én fra gavlen på fløyen og inn i hovedtaket.':'Klikk på en yttervegg for å legge tak over bygget den hører til. Hvert frittstående bygg får eget tak. Er huset ikke rektangulært, tegner du mønelinjer for fløyene (S).'} Tab bytter taktype, S går rundt: mønet langs, på tvers, tegn mønelinje. V går tilbake til planen.</p>`;
  if(tool==='post')h+=`${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
@@ -3725,11 +3732,11 @@ function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
  P.querySelector('[data-a=door]').onclick=()=>run('addOpening',{wall:w.id,kind:'door',...clone(TS.door)});
  P.querySelector('[data-a=window]').onclick=()=>run('addOpening',{wall:w.id,kind:'window',...clone(TS.window)});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:w.id})}
-function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door';
- P.innerHTML=`<h2>${isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
+function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door',gap=isGap(o);
+ P.innerHTML=`<h2>${gap?'Åpning uten dør':isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
   <div class="row"><label>Fra veggstart (mm)</label><input class="num" type="number" step="10" data-f="edge"></div>
-  ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>':winForm(o)}
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.</p>`;
+  ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+(gap?'':'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>'):winForm(o)}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
  bindForm(P,{...o,edge:Math.round(o.offset-o.width/2)},(path,v)=>run('updateOpening',path==='edge'?{id:o.id,offset:v+o.width/2}:{id:o.id,...argsFor(path,v)}));
  bindPreset(P,win=>run('updateOpening',{id:o.id,win}));
  P.querySelector('[data-a=hand]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,hand:o.hand==='L'?'R':'L'}));
@@ -3776,7 +3783,7 @@ function panelRoom(P,r){const g=roomRegion(r);
 function panelText(P,t){P.innerHTML=`<h2>Tekst</h2><div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}${rowN('Vinkel (°)','ang',1)}
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
  bindForm(P,t,(path,v)=>run('updateText',{id:t.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:t.id})}
-function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forEach(f=>{const k=f.k==='open'?(f.e.kind==='door'?'dør':'vindu'):KNAME[f.k];cnt[k]=(cnt[k]||0)+1});
+function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forEach(f=>{const k=f.k==='open'?(isGap(f.e)?'åpning':f.e.kind==='door'?'dør':'vindu'):KNAME[f.k];cnt[k]=(cnt[k]||0)+1});
  const walls=els.filter(f=>f.k==='wall').map(f=>f.e),wins=els.filter(f=>f.k==='open'&&f.e.kind==='window').map(f=>f.e);
  P.innerHTML=`<h2>${els.length} objekter valgt</h2><table><tbody>${Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>
   ${walls.length?`<h3>Endre ${walls.length} vegger</h3>${rowS('Type','type','<option value="">Uendret</option>'+typeOpts(''))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}`:''}
@@ -3788,11 +3795,11 @@ function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forE
  P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
 function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
- const nd=M.openings.filter(o=>o.kind==='door').length,nw=M.openings.length-nd;
+ const ng=M.openings.filter(isGap).length,nd=M.openings.filter(o=>o.kind==='door').length-ng,nw=M.openings.length-nd-ng;
  // (tallene under gjelder hele bygget, alle etasjer)
  P.innerHTML=`<h2>Prosjekt</h2><div class="row"><label>Navn</label><input data-f="name"></div>
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
- <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr><tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
+ <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr>${ng?`<tr><td>Åpninger uten dør</td><td class="num">${ng}</td></tr>`:''}<tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
  <h3>Etasjer</h3>
  <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===M.levels[0].id&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
  <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
@@ -4019,9 +4026,10 @@ function wallProfile(w){const lz=lvlZ(w),B=lz+(w.base||0),H=lz+w.height,ops=M.op
  const top=wallTop(w),zt0=(x,sd=0)=>top?(top.exact?Math.max(B+10,top.z(x,sd)):Math.max(H,top.z(x))):H,nAt=x=>nt.find(([a,b])=>x>=a-0.01&&x<=b+0.01),zt=x=>{const n=nAt(x);return n?Math.min(n[2],zt0(x)):zt0(x)},flatTop=(a,b)=>Math.abs(zt(a)-H)<1&&Math.abs(zt(b)-H)<1&&zlo(a,b)>H-1;
  // laveste topp over en åpning: endene, og under en fløy også begge sider av knekk og sprang mellom dem (åpningen kappes mot den laveste)
  const zlo=(a,b)=>Math.min(zt(a),zt(b),...(top&&top.exact?top.brk.filter(x=>x>a&&x<b).flatMap(x=>[zt0(x,-1),zt0(x,1)]):[]));
- const bot=[],topN=[],holes=[];
+ const bot=[],topN=[],holes=[],cuts=[],thru=[];
+ // en dør i full høyde får en stripe på 2 mm over seg (karmen dekker den), en åpning uten dør (isGap) deler veggen i to biter (cuts, parts)
  for(const o of ops){const a=Math.max(s0+2,o.offset-o.width/2),b=Math.min(s1-2,o.offset+o.width/2);let z0=Math.max(B,lz+o.sill),z1=Math.min(zlo(a,b),lz+o.sill+o.height);if(b-a<1||z1-z0<1)continue;
-  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tb&&tt)z1=H-2;if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zlo(a,b)-2)])}
+  const tb=z0<=B+1,tt=z1>=H-1&&flatTop(a,b);if(tt)thru.push(o.id);if(tb&&tt){if(isGap(o)){cuts.push([a,b]);continue}z1=H-2}if(tb)bot.push([a,b,z1]);else if(tt)topN.push([a,b,z0]);else holes.push([a,b,z0,Math.min(z1,zlo(a,b)-2)])}
  const Pts=[[s0,B]];bot.sort((p,q)=>p[0]-q[0]).forEach(([a,b,z])=>Pts.push([a,B],[a,z],[b,z],[b,B]));Pts.push([s1,B]);
  const tops=[...new Set([s1,s0,...(top?top.brk:[]).filter(x=>x>s0+1&&x<s1-1)])].filter(x=>!nt.some(([a,b])=>x>a-0.5&&x<b+0.5)).map(x=>{
   // sprang i veggtoppen (under en fløy): to punkter over hverandre, først høyre side (omrisset går fra s1 mot s0)
@@ -4031,17 +4039,27 @@ function wallProfile(w){const lz=lvlZ(w),B=lz+(w.base||0),H=lz+w.height,ops=M.op
  topN.forEach(([a,b,z])=>{tops.push({s:b,p:[[b,H],[b,z]],n:1},{s:a,p:[[a,z],[a,H]],n:1})});
  tops.sort((p,q)=>q.s-p.s||((p.n||0)-(q.n||0))).forEach(e=>Pts.push(...e.p));
  const rmF=x=>Math.abs(x-s0)<0.01?spa:Math.abs(x-s1)<0.01?spb:x,rmB=x=>Math.abs(x-s0)<0.01?sma:Math.abs(x-s1)<0.01?smb:x;
- return{B,H,t,d,n:V.perp(d),Pts,holes:holes.filter(h=>h[3]-h[2]>=1),s0,s1,rmF,rmB,zt}}
+ const hs=holes.filter(h=>h[3]-h[2]>=1);let parts=[{P:Pts,holes:hs}];
+ // åpninger uten dør i full høyde: omrisset kappes i bitene mellom dem (P og hullene i hver bit). Pts er omrisset uten dem.
+ if(cuts.length){const iv=[];let lo=s0;for(const[a,b]of cuts.sort((p,q)=>p[0]-q[0])){if(a-lo>=1)iv.push([lo,a]);lo=Math.max(lo,b)}if(s1-lo>=1)iv.push([lo,s1]);
+  parts=iv.map(([l,h])=>({P:clipS(clipS(Pts,l,1),h,-1),holes:hs.filter(x=>(x[0]+x[1])/2>l&&(x[0]+x[1])/2<h)})).filter(p=>p.P.length>=3)}
+ return{B,H,t,d,n:V.perp(d),Pts,holes:hs,parts,thru,s0,s1,rmF,rmB,zt}}
+// Omrisset (s,z) kappet med en loddrett linje: sd 1 beholder s >= c, sd -1 beholder s <= c (Sutherland-Hodgman)
+function clipS(P,c,sd){const out=[],inn=p=>sd*(p[0]-c)>=-1e-9;
+ for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ip=inn(p),iq=inn(q);if(ip)out.push(p);if(ip!==iq){const t=(c-p[0])/(q[0]-p[0]);out.push([c,p[1]+(q[1]-p[1])*t])}}
+ return out.filter((p,i)=>{const q=out[(i+out.length-1)%out.length];return out.length<2||Math.abs(p[0]-q[0])>1e-6||Math.abs(p[1]-q[1])>1e-6})}
+// Når en åpning (uten dør) går helt opp til toppen av veggen: ingen overkant i planen
+function openThru(o){const w=W(o.wall),pr=w&&wallProfile(w);return!!pr&&pr.thru.includes(o.id)}
 // Veggen som én form med hull for åpninger, gjæret i hjørnene og med gavl: gir rene linjer på fasadene
-function wallMesh(w,m){const pr=wallProfile(w);if(!pr)return;const{t,d,Pts,holes,rmF,rmB}=pr;
- const sh=new THREE.Shape();Pts.forEach(([x,y],i)=>i?sh.lineTo(x/1000,y/1000):sh.moveTo(x/1000,y/1000));
- for(const[a,b,z0,z1]of holes){if(z1-z0<1)continue;const hp=new THREE.Path();hp.moveTo(a/1000,z0/1000);hp.lineTo(b/1000,z0/1000);hp.lineTo(b/1000,z1/1000);hp.lineTo(a/1000,z1/1000);hp.lineTo(a/1000,z0/1000);sh.holes.push(hp)}
- const geo=new THREE.ExtrudeGeometry(sh,{depth:t/1000,bevelEnabled:false}),pos=geo.attributes.position,tt2=t/2000;
+function wallMesh(w,m){const pr=wallProfile(w);if(!pr)return;const{t,d,parts,rmF,rmB}=pr,Pts=parts.flatMap(p=>p.P),holes=parts.flatMap(p=>p.holes);
+ const shs=parts.map(({P,holes})=>{const sh=new THREE.Shape();P.forEach(([x,y],i)=>i?sh.lineTo(x/1000,y/1000):sh.moveTo(x/1000,y/1000));
+  for(const[a,b,z0,z1]of holes){if(z1-z0<1)continue;const hp=new THREE.Path();hp.moveTo(a/1000,z0/1000);hp.lineTo(b/1000,z0/1000);hp.lineTo(b/1000,z1/1000);hp.lineTo(a/1000,z1/1000);hp.lineTo(a/1000,z0/1000);sh.holes.push(hp)}return sh});
+ const geo=new THREE.ExtrudeGeometry(shs.length===1?shs[0]:shs,{depth:t/1000,bevelEnabled:false}),pos=geo.attributes.position,tt2=t/2000;
  for(let i=0;i<pos.count;i++){const x=pos.getX(i)*1000,z=pos.getZ(i);pos.setX(i,(z<tt2?rmF(x):rmB(x))/1000)}
  pos.needsUpdate=true;geo.computeVertexNormals();const n=V.perp(d);
  // egne kantlinjer (EdgesGeometry gir falske linjer fra trianguleringen rundt hull)
  const L=[],T1=t/1000,seg=(x0,y0,z0,x1,y1,z1)=>L.push(x0/1000,y0/1000,z0,x1/1000,y1/1000,z1);
- for(const[rm,z]of[[rmF,0],[rmB,T1]]){for(let i=0;i<Pts.length;i++){const[a0,b0]=Pts[i],[a1,b1]=Pts[(i+1)%Pts.length];seg(rm(a0),b0,z,rm(a1),b1,z)}
+ for(const[rm,z]of[[rmF,0],[rmB,T1]]){for(const{P}of parts)for(let i=0;i<P.length;i++){const[a0,b0]=P[i],[a1,b1]=P[(i+1)%P.length];seg(rm(a0),b0,z,rm(a1),b1,z)}
   for(const[a,b2,z0,z1]of holes)if(z1-z0>=1){seg(a,z0,z,b2,z0,z);seg(b2,z0,z,b2,z1,z);seg(b2,z1,z,a,z1,z);seg(a,z1,z,a,z0,z)}}
  for(const[x,y]of Pts)seg(rmF(x),y,0,rmB(x),y,T1);
  const mesh=addMesh(geo,m,w.id,false),eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
@@ -4049,7 +4067,17 @@ function wallMesh(w,m){const pr=wallProfile(w);if(!pr)return;const{t,d,Pts,holes
  placeBasis(mesh,new THREE.Vector3(d.x,0,-d.y),new THREE.Vector3(0,1,0),new THREE.Vector3(d.y,0,d.x),M3(V.add(w.a,V.mul(n,t/2)),0))}
 // Karmens plassering i veggen: os = utside, nC = karmens midtplan fra senterlinjen, sOf: x fra venstre sett utenfra -> s langs veggen
 function openGeom(o,w){const t=T(w).t,os=outSign(w),fd=Math.max(40,Math.min(100,t-20));return{t,os,fd,nC:os*(t/2-fd/2-15),sOf:x=>o.offset-os*(x-o.width/2)}}
-function buildOpening(o,w,red){const{t,os,fd,nC,sOf}=openGeom(o,w),on=selHas(o.id),z0=lvlZ(w)+o.sill,Wd=o.width,Hd=o.height;
+// åpning uten dør (isGap): bare hullet i veggen (wallProfile), uten karm, foring og blad. En usynlig flate midt i hullet
+// (userData.pane) gjør at den kan velges i 3D og fasadene, og valgt får den rødt omriss og en svak rød flate i 3D.
+function gapPane(o,w,red){const on=selHas(o.id),lz=lvlZ(w),z0=lz+o.sill,z1=Math.min(lz+w.height,z0+o.height);let s0=o.offset-o.width/2,s1=o.offset+o.width/2;
+ const pr=wallProfile(w);if(pr){s0=Math.max(s0,pr.s0+2);s1=Math.min(s1,pr.s1-2)}if(s1-s0<1||z1-z0<1)return;
+ const d=wdir(w),n=V.perp(d),t=T(w).t,pts=[],P=(s,z,k)=>M3(V.add(V.add(w.a,V.mul(d,s)),V.mul(n,k)),z);
+ const g=addMesh(new THREE.BoxGeometry((s1-s0)/1000,(z1-z0)/1000,0.002),mat(red,{transparent:true,opacity:0.18,depthWrite:false,side:THREE.DoubleSide}),o.id,false);
+ g.position.copy(P((s0+s1)/2,(z0+z1)/2,0));g.rotation.y=Math.atan2(d.y,d.x);g.userData.pane=1;g.userData.on=on;g.visible=on&&R.mode==='3d';if(!on)return;
+ for(const k of[t/2+2,-t/2-2]){const r=[[s0,z0],[s1,z0],[s1,z1],[s0,z1]];for(let i=0;i<4;i++)pts.push(P(...r[i],k),P(...r[(i+1)%4],k))}
+ R.selMat=R.selMat&&R.selMat.color.getStyle()===new THREE.Color(red).getStyle()?R.selMat:new THREE.LineBasicMaterial({color:red});
+ const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),R.selMat);l.userData.id=o.id;R.grp.add(l)}
+function buildOpening(o,w,red){if(isGap(o))return gapPane(o,w,red);const{t,os,fd,nC,sOf}=openGeom(o,w),on=selHas(o.id),z0=lvlZ(w)+o.sill,Wd=o.width,Hd=o.height;
  const frameM=mat(on?red:'#f4f1ea'),glassM=mat('#9cc7e0',{transparent:true,opacity:0.45});
  const box=(x0,x1,y0,y1,n0,n1,m)=>{const a=sOf(x0),b=sOf(x1);wallBox(w,Math.min(a,b),Math.max(a,b),z0+y0,z0+y1,n0,n1,m,o.id)};
  const n0=nC-fd/2,n1=nC+fd/2;
@@ -4150,7 +4178,7 @@ function roofMesh3(g,m,id){const pos=[],L=[],seen=new Set(),kk=p=>p.map(v=>Math.
  const mm=m.side===THREE.DoubleSide?m:mat('#'+m.color.getHexString(),{side:THREE.DoubleSide}),mesh=addMesh(geo,mm,id,false);
  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ed=new THREE.LineSegments(eg,edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';mesh.add(ed)}
 let whiteMat=null;
-function render3(){if(!R)return;R.grp.traverse(o=>{if(o.userData.edge)o.visible=R.mode!=='3d'});
+function render3(){if(!R)return;R.grp.traverse(o=>{if(o.userData.edge)o.visible=R.mode!=='3d';if(o.userData.pane)o.visible=o.userData.on&&R.mode==='3d'});
  if(R.mode!=='3d'){const bb=new THREE.Box3();R.grp.children.forEach(o=>{if(!o.userData.ground&&!o.userData.sym)bb.expandByObject(o)});
   R.renderer.setClearColor(0xffffff,1);if(bb.isEmpty()){R.renderer.clear();R.renderer.setClearColor(0x000000,0);return}
   const c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),V3=VIEW[R.mode].v,el=R.renderer.domElement,asp=el.clientWidth/Math.max(1,el.clientHeight);
@@ -4331,8 +4359,10 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
   const wall=E(`IFCWALL(${G()},$,${ifcStr(T(w).name)},$,${ifcStr(T(w).name)},${pl},${shape(body||extrude(polyProf(loc),w.height-base))},${ifcStr(w.id)},.STANDARD.)`);SO(w).c.push(wall);(byType[w.type]||(byType[w.type]=[])).push(wall);
   pset([wall],'Pset_WallCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(T(w).name)})`]]);
   for(const o of M.openings.filter(o=>o.wall===w.id)){const opl=place(pl,pt(o.offset,0,o.sill-base),Z,X);
-   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr('Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
-   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
+   const op=E(`IFCOPENINGELEMENT(${G()},$,${ifcStr(isGap(o)?DOOR_STYLES.aapning:'Åpning')},$,$,${opl},${shape(extrude(rectProf(0,0,o.width,t+20),o.height))},$,.OPENING.)`);
+   E(`IFCRELVOIDSELEMENT(${G()},$,$,$,${wall},${op})`);
+   // åpning uten dør: bare hullet (IfcOpeningElement), ingen IfcDoor som fyller det
+   if(isGap(o))continue;const fpl=E(`IFCLOCALPLACEMENT(${opl},${A0})`);let el;
    if(o.kind==='door'){el=E(`IFCDOOR(${G()},$,${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')},$,$,${fpl},${shape(extrude(rectProf(0,0,o.width,60),o.height))},$,${f(o.height)},${f(o.width)},.DOOR.,${o.hand==='R'?'.SINGLE_SWING_RIGHT.':'.SINGLE_SWING_LEFT.'},$)`);
     pset([el],'Pset_DoorCommon',[['IsExternal',B(T(w).ext)],['Reference',`IFCIDENTIFIER(${ifcStr(DOOR_STYLES[o.door?.style]||'Dør')})`]])}
    else{const wn=o.win||WIN_DEF,n=Math.round(wn.sashes||1),part=n===1?'.SINGLE_PANEL.':n===2?'.DOUBLE_PANEL_VERTICAL.':n===3?'.TRIPLE_PANEL_VERTICAL.':'.USERDEFINED.';
@@ -4519,12 +4549,15 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   for(const r of rs)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];faces.push({rings:[[P3(a,z0),P3(b,z0),P3(b,z1),P3(a,z1)]],...o})}}
  const prism=(ring2,ua,ub,map,o)=>{faces.push({rings:[ring2.map(q=>map(ua,q))],...o},{rings:[ring2.map(q=>map(ub,q))],...o});
   for(let i=0;i<ring2.length;i++){const q0=ring2[i],q1=ring2[(i+1)%ring2.length];faces.push({rings:[[map(ua,q0),map(ua,q1),map(ub,q1),map(ub,q0)]],...o})}};
- for(const w of M.walls){const pr=wallProfile(w);if(!pr)continue;const{t,d,n,Pts,holes,rmF,rmB}=pr,o={id:w.id,grp:'wall',solid:true};
+ for(const w of M.walls){const pr=wallProfile(w);if(!pr)continue;const{t,d,n,parts,rmF,rmB}=pr,o={id:w.id,grp:'wall',solid:true};
   const fr=(s,z)=>P3(V.add(V.add(w.a,V.mul(d,rmF(s))),V.mul(n,t/2)),z),bk=(s,z)=>P3(V.add(V.add(w.a,V.mul(d,rmB(s))),V.mul(n,-t/2)),z);
   const hr=h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]];
+  // bitene av veggen (flere når en åpning uten dør går i full høyde, wallProfile)
+  for(const{P:Pts,holes}of parts){
   faces.push({rings:[Pts.map(q=>fr(...q)),...holes.map(h=>hr(h).map(q=>fr(...q)))],...o},{rings:[Pts.map(q=>bk(...q)),...holes.map(h=>hr(h).map(q=>bk(...q)))],...o});
-  for(const ring of[Pts,...holes.map(hr)])for(let i=0;i<ring.length;i++){const[a0,b0]=ring[i],[a1,b1]=ring[(i+1)%ring.length];faces.push({rings:[[fr(a0,b0),fr(a1,b1),bk(a1,b1),bk(a0,b0)]],...o})}
-  for(const op of M.openings.filter(x=>x.wall===w.id)){const g=openGeom(op,w),z0=lvlZ(w)+op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
+  for(const ring of[Pts,...holes.map(hr)])for(let i=0;i<ring.length;i++){const[a0,b0]=ring[i],[a1,b1]=ring[(i+1)%ring.length];faces.push({rings:[[fr(a0,b0),fr(a1,b1),bk(a1,b1),bk(a0,b0)]],...o})}}
+  // åpning uten dør: ingen karmflate og ingen streker, hullet i veggen gir omrisset (og det bak synes gjennom)
+  for(const op of M.openings.filter(x=>x.wall===w.id&&!isGap(x))){const g=openGeom(op,w),z0=lvlZ(w)+op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
    const Q=(x,y)=>P3(V.add(V.add(w.a,V.mul(d,g.sOf(x))),V.mul(n,nn)),z0+y),rect=(x0,y0,x1,y1)=>[Q(x0,y0),Q(x1,y0),Q(x1,y1),Q(x0,y1)];
    faces.push({rings:[rect(0,0,Wd,Hd)],id:op.id,grp:'open',solid:false});
    const R=(x0,y0,x1,y1,ly='SYNLIG')=>{const r=rect(x0,y0,x1,y1);for(let i=0;i<4;i++)lines.push({a:r[i],b:r[(i+1)%4],ly})};
@@ -4664,6 +4697,8 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
   if(o.kind==='window'){L(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));L(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));const g=Math.min(t*0.35,30);
    L(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)),LW.vis);L(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)),LW.vis);
    const ns=o.win?.sashes||1;for(let i=1;i<ns;i++){const p=V.add(j1,V.mul(d,o.width*i/ns));L(V.add(p,V.mul(n,g)),V.add(p,V.mul(n,-g)))}}
+  // åpning uten dør: overkanten over snittet som stiplede linjer i begge veggflatene, ingen når den går helt opp (openThru)
+  else if(isGap(o)){if(!openThru(o))for(const sg of[1,-1])D.line(pt(V.add(j1,V.mul(n,sg*t))),pt(V.add(j2,V.mul(n,sg*t))),LW.thin,'SKJULT','dash')}
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
    L(hf,le,LW.vis);const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    const arc=[];for(let i=0;i<=16;i++){const a=a0+da*i/16;arc.push([hf.x+Math.cos(a)*o.width,hf.y+Math.sin(a)*o.width])}D.poly([arc],{w:LW.thin,open:true,ly:'SYNLIG'})}}
@@ -5271,7 +5306,9 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
-window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes}:null};
+// (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
+window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
+window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};
 

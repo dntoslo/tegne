@@ -52,12 +52,15 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   for(const r of rs)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];faces.push({rings:[[P3(a,z0),P3(b,z0),P3(b,z1),P3(a,z1)]],...o})}}
  const prism=(ring2,ua,ub,map,o)=>{faces.push({rings:[ring2.map(q=>map(ua,q))],...o},{rings:[ring2.map(q=>map(ub,q))],...o});
   for(let i=0;i<ring2.length;i++){const q0=ring2[i],q1=ring2[(i+1)%ring2.length];faces.push({rings:[[map(ua,q0),map(ua,q1),map(ub,q1),map(ub,q0)]],...o})}};
- for(const w of M.walls){const pr=wallProfile(w);if(!pr)continue;const{t,d,n,Pts,holes,rmF,rmB}=pr,o={id:w.id,grp:'wall',solid:true};
+ for(const w of M.walls){const pr=wallProfile(w);if(!pr)continue;const{t,d,n,parts,rmF,rmB}=pr,o={id:w.id,grp:'wall',solid:true};
   const fr=(s,z)=>P3(V.add(V.add(w.a,V.mul(d,rmF(s))),V.mul(n,t/2)),z),bk=(s,z)=>P3(V.add(V.add(w.a,V.mul(d,rmB(s))),V.mul(n,-t/2)),z);
   const hr=h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]];
+  // bitene av veggen (flere når en åpning uten dør går i full høyde, wallProfile)
+  for(const{P:Pts,holes}of parts){
   faces.push({rings:[Pts.map(q=>fr(...q)),...holes.map(h=>hr(h).map(q=>fr(...q)))],...o},{rings:[Pts.map(q=>bk(...q)),...holes.map(h=>hr(h).map(q=>bk(...q)))],...o});
-  for(const ring of[Pts,...holes.map(hr)])for(let i=0;i<ring.length;i++){const[a0,b0]=ring[i],[a1,b1]=ring[(i+1)%ring.length];faces.push({rings:[[fr(a0,b0),fr(a1,b1),bk(a1,b1),bk(a0,b0)]],...o})}
-  for(const op of M.openings.filter(x=>x.wall===w.id)){const g=openGeom(op,w),z0=lvlZ(w)+op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
+  for(const ring of[Pts,...holes.map(hr)])for(let i=0;i<ring.length;i++){const[a0,b0]=ring[i],[a1,b1]=ring[(i+1)%ring.length];faces.push({rings:[[fr(a0,b0),fr(a1,b1),bk(a1,b1),bk(a0,b0)]],...o})}}
+  // åpning uten dør: ingen karmflate og ingen streker, hullet i veggen gir omrisset (og det bak synes gjennom)
+  for(const op of M.openings.filter(x=>x.wall===w.id&&!isGap(x))){const g=openGeom(op,w),z0=lvlZ(w)+op.sill,Wd=op.width,Hd=op.height,nn=g.nC+g.os*g.fd/2;
    const Q=(x,y)=>P3(V.add(V.add(w.a,V.mul(d,g.sOf(x))),V.mul(n,nn)),z0+y),rect=(x0,y0,x1,y1)=>[Q(x0,y0),Q(x1,y0),Q(x1,y1),Q(x0,y1)];
    faces.push({rings:[rect(0,0,Wd,Hd)],id:op.id,grp:'open',solid:false});
    const R=(x0,y0,x1,y1,ly='SYNLIG')=>{const r=rect(x0,y0,x1,y1);for(let i=0;i<4;i++)lines.push({a:r[i],b:r[(i+1)%4],ly})};
@@ -197,6 +200,8 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
   if(o.kind==='window'){L(V.add(j1,V.mul(n,t)),V.add(j2,V.mul(n,t)));L(V.add(j1,V.mul(n,-t)),V.add(j2,V.mul(n,-t)));const g=Math.min(t*0.35,30);
    L(V.add(j1,V.mul(n,g)),V.add(j2,V.mul(n,g)),LW.vis);L(V.add(j1,V.mul(n,-g)),V.add(j2,V.mul(n,-g)),LW.vis);
    const ns=o.win?.sashes||1;for(let i=1;i<ns;i++){const p=V.add(j1,V.mul(d,o.width*i/ns));L(V.add(p,V.mul(n,g)),V.add(p,V.mul(n,-g)))}}
+  // åpning uten dør: overkanten over snittet som stiplede linjer i begge veggflatene, ingen når den går helt opp (openThru)
+  else if(isGap(o)){if(!openThru(o))for(const sg of[1,-1])D.line(pt(V.add(j1,V.mul(n,sg*t))),pt(V.add(j2,V.mul(n,sg*t))),LW.thin,'SKJULT','dash')}
   else{const sg=o.swing>=0?1:-1,hinge=o.hand==='R'?j2:j1,other=o.hand==='R'?j1:j2,hf=V.add(hinge,V.mul(n,sg*t)),of=V.add(other,V.mul(n,sg*t)),le=V.add(hf,V.mul(n,sg*o.width));
    L(hf,le,LW.vis);const v0=V.sub(le,hf),v1=V.sub(of,hf),a0=Math.atan2(v0.y,v0.x);let da=Math.atan2(v1.y,v1.x)-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
    const arc=[];for(let i=0;i<=16;i++){const a=a0+da*i/16;arc.push([hf.x+Math.cos(a)*o.width,hf.y+Math.sin(a)*o.width])}D.poly([arc],{w:LW.thin,open:true,ly:'SYNLIG'})}}
@@ -804,6 +809,8 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
-window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes}:null};
+// (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
+window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
+window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};

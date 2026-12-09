@@ -219,7 +219,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
   <h3>Neste vegg med tall</h3>${rowN('Lengde (mm)','len')}${rowN('Retning (°)','ang',1)}
   <div class="btns"><button data-a="add">Legg til fra siste punkt</button></div><p class="muted">Klikk et startpunkt i planen først. 0° er mot høyre (øst), 90° opp (nord). Underkant under 0 gir kledning ned forbi gulvet.</p>`;
- if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}<p class="muted">Neste dør: <b>${doorPos(t.hand,t.swing>=0?1:-1)}</b>. S bytter hengsel og slag, Tab bytter dørtype. Du ser døra under musa før du klikker på veggen. En dør som er valgt, snus med S.</p>`;
+ if(tool==='door')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Terskel (mm)','sill')}${rowS('Dørtype','door.style',opts(DOOR_STYLES,t.door.style))}${t.door.style==='aapning'?'<p class="muted">Åpning uten dør: et hull i veggen med dørens mål, uten karm, dørblad og slag. Rommene på hver side er fortsatt egne rom. Tab bytter dørtype.</p>':`<p class="muted">Neste dør: <b>${doorPos(t.hand,t.swing>=0?1:-1)}</b>. S bytter hengsel og slag, Tab bytter dørtype. Du ser døra under musa før du klikker på veggen. En dør som er valgt, snus med S.</p>`}`;
  if(tool==='window')h+=`${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN('Brystning (mm)','sill')}${winForm(t)}`;
  if(tool==='roof')h+=roofForm(t,null,true)+`<div class="btns"><button data-a="allroof">Tak over det største bygget <kbd>U</kbd></button></div><p class="muted">${t.ridge==='draw'?'Tegn mønelinjen for en fløy: klikk start og slutt på mønet (det fester seg til midtpunktet av en vegg). Med vegger på begge sider lages fløyen med en gang, ellers klikker du på raftet. Et L-hus får to mønelinjer: én over hovedhuset fra gavl til gavl, og én fra gavlen på fløyen og inn i hovedtaket.':'Klikk på en yttervegg for å legge tak over bygget den hører til. Hvert frittstående bygg får eget tak. Er huset ikke rektangulært, tegner du mønelinjer for fløyene (S).'} Tab bytter taktype, S går rundt: mønet langs, på tvers, tegn mønelinje. V går tilbake til planen.</p>`;
  if(tool==='post')h+=`${rowS('Type','kind','<option value="post">Stolpe</option><option value="pipe">Pipe</option>')}
@@ -303,11 +303,11 @@ function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
  P.querySelector('[data-a=door]').onclick=()=>run('addOpening',{wall:w.id,kind:'door',...clone(TS.door)});
  P.querySelector('[data-a=window]').onclick=()=>run('addOpening',{wall:w.id,kind:'window',...clone(TS.window)});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:w.id})}
-function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door';
- P.innerHTML=`<h2>${isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
+function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door',gap=isGap(o);
+ P.innerHTML=`<h2>${gap?'Åpning uten dør':isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
   <div class="row"><label>Fra veggstart (mm)</label><input class="num" type="number" step="10" data-f="edge"></div>
-  ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>':winForm(o)}
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.</p>`;
+  ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+(gap?'':'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>'):winForm(o)}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
  bindForm(P,{...o,edge:Math.round(o.offset-o.width/2)},(path,v)=>run('updateOpening',path==='edge'?{id:o.id,offset:v+o.width/2}:{id:o.id,...argsFor(path,v)}));
  bindPreset(P,win=>run('updateOpening',{id:o.id,win}));
  P.querySelector('[data-a=hand]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,hand:o.hand==='L'?'R':'L'}));
@@ -354,7 +354,7 @@ function panelRoom(P,r){const g=roomRegion(r);
 function panelText(P,t){P.innerHTML=`<h2>Tekst</h2><div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}${rowN('Vinkel (°)','ang',1)}
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
  bindForm(P,t,(path,v)=>run('updateText',{id:t.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:t.id})}
-function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forEach(f=>{const k=f.k==='open'?(f.e.kind==='door'?'dør':'vindu'):KNAME[f.k];cnt[k]=(cnt[k]||0)+1});
+function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forEach(f=>{const k=f.k==='open'?(isGap(f.e)?'åpning':f.e.kind==='door'?'dør':'vindu'):KNAME[f.k];cnt[k]=(cnt[k]||0)+1});
  const walls=els.filter(f=>f.k==='wall').map(f=>f.e),wins=els.filter(f=>f.k==='open'&&f.e.kind==='window').map(f=>f.e);
  P.innerHTML=`<h2>${els.length} objekter valgt</h2><table><tbody>${Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>
   ${walls.length?`<h3>Endre ${walls.length} vegger</h3>${rowS('Type','type','<option value="">Uendret</option>'+typeOpts(''))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}`:''}
@@ -366,11 +366,11 @@ function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forE
  P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
 function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
- const nd=M.openings.filter(o=>o.kind==='door').length,nw=M.openings.length-nd;
+ const ng=M.openings.filter(isGap).length,nd=M.openings.filter(o=>o.kind==='door').length-ng,nw=M.openings.length-nd-ng;
  // (tallene under gjelder hele bygget, alle etasjer)
  P.innerHTML=`<h2>Prosjekt</h2><div class="row"><label>Navn</label><input data-f="name"></div>
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
- <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr><tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
+ <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr>${ng?`<tr><td>Åpninger uten dør</td><td class="num">${ng}</td></tr>`:''}<tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
  <h3>Etasjer</h3>
  <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===M.levels[0].id&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
  <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>

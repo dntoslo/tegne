@@ -16,8 +16,9 @@ function scanRings(rings,c,vert){const xs=[];for(const r of rings)for(let i=0;i<
 const clipIv=(iv,lo,hi)=>iv.map(([a,b])=>[Math.max(a,lo),Math.min(b,hi)]).filter(([a,b])=>b-a>1);
 // Kledningsstreker på yttersiden av en vegg: [[x,y,z],[x,y,z]]
 function wallPatternSegs(w,mode){const c=cladOf(w);if(!mode||mode==='off'||c==='ingen'||c==='puss'||!CLAD[c])return[];const pr=wallProfile(w);if(!pr)return[];
- const{t,d,n,Pts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
- const outer=Pts.map(([s,z])=>[rm(s),z]),rings=[outer,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
+ const{t,d,n,parts,holes,rmF,rmB,B}=pr,os=outSign(w),rm=os>0?rmF:rmB,off=os*(t/2+1),W=Math.max(30,cladW(w));
+ // flere biter når en åpning uten dør går i full høyde (wallProfile)
+ const outs=parts.map(p=>p.P.map(([s,z])=>[rm(s),z])),outer=outs.flat(),rings=[...outs,...holes.map(h=>[[h[0],h[2]],[h[1],h[2]],[h[1],h[3]],[h[0],h[3]]])];
  const s0=Math.min(...outer.map(p=>p[0])),s1=Math.max(...outer.map(p=>p[0])),z1=Math.max(...outer.map(p=>p[1])),cw=700;
  const P=(s,z)=>{const q=V.add(V.add(w.a,V.mul(d,s)),V.mul(n,off));return[q.x,q.y,z]},segs=[];
  const hz=z=>{let iv=scanRings(rings,z,false);if(mode==='corner')iv=[...clipIv(iv,s0,s0+cw),...clipIv(iv,s1-cw,s1)];for(const[a,b]of iv)segs.push([P(a,z),P(b,z)])};

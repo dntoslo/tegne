@@ -100,9 +100,10 @@ Felles:
 | hand | `'L'` | `'L'` eller `'R'`, se regelen over |
 | swing | 1 | 1 eller −1, bare dører, se regelen over |
 | win | `{op:'side', sashes:1, mx:0, my:0, frame:60}` | `op`: side, top, bottom, pivot (toppsving), slide, fixed. `sashes` 1 til 6, `mx`/`my` sprosser |
-| door | `{style:'tett'}` | `style`: tett, glass, snipp (snippvindu), fylling |
+| door | `{style:'tett'}` | `style`: tett, glass, snipp (snippvindu), fylling, aapning (åpning uten dør) |
 
   Åpningen følger veggen (ingen `lvl`). Overlappende åpninger avvises ikke.
+  Åpning uten dør (gjennomgang): `kind:'door'` med `door:{style:'aapning'}`. Hull i veggen med dørens mål (900 × 2100, terskel 0), uten karm, dørblad og slagbue. `hand` og `swing` brukes ikke. Planen viser overkanten stiplet (ikke når åpningen går helt opp til toppen av veggen, da deles veggen i to i 3D og på tegningene), IFC har bare `IfcOpeningElement` (ingen `IfcDoor`). Rommene på hver side er fortsatt egne rom (rom deles av veggene, ikke av åpningene).
 - `updateOpening {`**`id`**`, wall, kind, offset, width, height, sill, hand, swing, win, door}` → null. Kontrolleres som `addOpening` (`kind`, `hand`, `swing`, `win.op` og nøklene i `win` og `door`).
 
 ### Tak
