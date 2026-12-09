@@ -536,22 +536,6 @@ function furnPlace(f,{wall,inntil,offset,side,x,y}){const lv=lvlOf(f),hasP=x!=nu
  Bare deklarasjoner her: filen lastes før 02_core.js. */
 const FOUND_KINDS={ring:'Ringmur',stripe:'Stripemur',slab:'Såle',piles:'Peler'};
 const FOUND_DEF={w:200,depth:400,thick:250,size:200,round:0,cc:1800,inset:300,top:''};
-// Fotavtrykket: ytterkonturen av veggene (største sammenhengende flate), mot klokka, uten punkter på rett linje
-// Når veggene danner én lukket ring (vanlig for yttervegger), regnes fotavtrykket direkte fra utsiden av veggene.
-// En liten glipe i et hjørne (innenfor halv veggtykkelse, som meetsWall) tåles: hjørnet regnes ut fra veggflatene.
-function loopFootprint(ws){if(ws.length<3)return null;const tl=w=>Math.max(1,(T(w).t||0)/2),nr=(w,p)=>Math.min(V.dist(w.a,p),V.dist(w.b,p));
- const used=new Set([ws[0].id]),seq=[{w:ws[0],d:wdir(ws[0]),s:ws[0].a,e:ws[0].b}];let cur=ws[0].b;
- while(seq.length<2||V.dist(cur,seq[0].s)>Math.max(tl(seq[0].w),tl(seq[seq.length-1].w))){const lw=seq[seq.length-1].w,nx=ws.filter(w=>!used.has(w.id)&&nr(w,cur)<=Math.max(tl(w),tl(lw))).sort((a,b)=>nr(a,cur)-nr(b,cur))[0];if(!nx)return null;used.add(nx.id);
-  const fw=V.dist(nx.a,cur)<=V.dist(nx.b,cur),s=fw?nx.a:nx.b,e=fw?nx.b:nx.a;seq.push({w:nx,d:V.norm(V.sub(e,s)),s,e});cur=e;if(seq.length>ws.length)return null}
- if(used.size!==ws.length)return null;let A=0;for(const q of seq)A+=q.s.x*q.e.y-q.e.x*q.s.y;const sg=A>0?1:-1;
- // ute er til høyre når ringen går mot klokka
- const L=seq.map(q=>({p:V.add(q.s,V.mul(V.perp(q.d),-sg*T(q.w).t/2)),u:q.d,s:q.s,h:T(q.w).t/2})),n=L.length;
- // vegger etter hverandre på linje med ulik tykkelse gir et trinn der de møtes, og en knekk på opptil 11 grader skjæres bare nær møtepunktet
- const H=L.map((l,i)=>{const pl=L[(i+n-1)%n],cr=Math.abs(pl.u.x*l.u.y-pl.u.y*l.u.x),x=cr>1e-6?inter(pl.p,pl.u,l.p,l.u):null;
-  if(x&&(cr>=0.2||V.dist(x,l.s)<=4*Math.max(pl.h,l.h)+1))return[x];const q=V.add(pl.p,V.mul(pl.u,V.dot(V.sub(l.s,pl.p),pl.u)));return V.dist(q,l.p)>0.5?[q,l.p]:[q]});
- // en kant som går baklengs (et innhakk smalere enn veggtykkelsen, som veggene fyller) gir ingen ring her, og outerFootprint tar over
- for(let i=0;i<n;i++){const a=H[i][H[i].length-1],b=H[(i+1)%n][0];if(V.dot(V.sub(b,a),L[i].u)<-0.5)return null}
- let r=H.flat();if(sg<0)r=r.reverse();return r}
 // Vegger som henger sammen (ende mot ende, eller ende mot en annen vegg): ett sett per bygg
 // En veggende møter en annen vegg når den ligger innenfor halve tykkelsen av den (inntil flaten), så en liten glipe i et hjørne tåles.
 // 0,5 mm slingringsmonn, for en ende festet til flaten av en rotert vegg kan havne litt utenfor etter avrunding til 0,1 mm.
@@ -605,116 +589,10 @@ function wallCore(ws){const{E,br,inNode,key}=wallGraph(ws),ring=E.filter((e,m)=>
   for(const i of todo){const ks=new Set(base.filter(v=>touch(ws[i],v)).map(v=>gi.get(v)));
    if([...ks].filter(k=>closed[k]).length<2){keep.add(i);todo=todo.filter(j=>j!==i);ch=true;break}}}
  return ws.filter((w,i)=>keep.has(i))}
-// Ytterkanten av et bygg fra vegggrafen: bitene som ligger på en ring (wallGraph), følges rundt utenfra, mot klokka med skarpeste sving
-// til høyre, fra det nederste knutepunktet. Hver kant er veggens egen senterlinje flyttet ut halv veggtykkelse, og kantene skjæres med hverandre
-// som i loopFootprint. Tåler T (skillevegger, tilbygg), krysninger (laftehoder, svalgang), vegger forbi hjørnet, skrå hjørner og vegger som
-// overlapper. Et tun inne i bygget kommer med. Er veggene flere bygg som ikke henger sammen, gis det største (som unionen i footprint).
-function outerFootprint(ws){const G=wallGraph(ws),EPS=1e-3;
- // en vegg tegnet to ganger gir like kanter mellom de samme knutepunktene. Begge er med, og den som ligger ytterst, følges (pick).
- const E=G.E.filter((e,m)=>!G.br.has(m));
- if(E.length<3)return null;
- const P=new Map();G.J.forEach((q,m)=>{const r=G.f(m),w=ws[q.i],p=V.add(w.a,V.mul(wdir(w),q.t)),s=P.get(r)||{x:0,y:0,n:0};s.x+=p.x;s.y+=p.y;s.n++;P.set(r,s)});
- const pos=r=>{const s=P.get(r);return{x:s.x/s.n,y:s.y/s.n}},adj=new Map(),nb=x=>adj.get(x)||(adj.set(x,[]),adj.get(x)),ang=d=>Math.atan2(d.y,d.x);
- E.forEach((e,m)=>{const d=wdir(ws[e.i]);nb(e.a).push({to:e.b,m,d,i:e.i});nb(e.b).push({to:e.a,m,d:V.mul(d,-1),i:e.i})});
- // veggene som har en bit på ringen i hvert knutepunkt
- const nodeW=new Map();E.forEach(e=>{for(const r of[e.a,e.b]){if(!nodeW.has(r))nodeW.set(r,new Set());nodeW.get(r).add(e.i)}});
- const ht=w=>(T(w).t||0)/2,face=(w,d)=>V.add(w.a,V.mul(V.perp(d),-ht(w))),
-  // høyre flate (utsiden) av kanten: mindre er lenger ut
-  off=x=>V.dot(ws[x.i].a,V.perp(x.d))-ht(ws[x.i]),
-  // kanten med minst nøkkel, og ved lik nøkkel den som ligger lengst ut (to vegger fra samme knutepunkt i samme retning, eller en vegg tegnet to ganger)
-  pick=(xs,key)=>{let best=null,bk=0;for(const x of xs){const k=key(x);if(!best||k<bk-EPS||k<=bk+EPS&&off(x)<off(best)-0.5){best=x;bk=k}}return best},
-  // svingen fra kanten man kom på, skarpest til høyre er minst. Tilbake langs en parallell vegg er skarpest når den ligger til høyre, ellers verst.
-  turn=(cur,x)=>{let b=ang(x.d)-ang(V.mul(cur.d,-1));while(b<=0)b+=2*Math.PI;while(b>2*Math.PI)b-=2*Math.PI;
-   return b<EPS||b>2*Math.PI-EPS?(V.dot(V.sub(ws[x.i].a,ws[cur.i].a),V.perp(cur.d))<-0.5?0:2*Math.PI):b},
-  a0=x=>{let a=ang(x.d);if(a<-0.01)a+=2*Math.PI;return a},
-  // aldri rett tilbake til knutepunktet man kom fra (langs en vegg tegnet to ganger), så lenge det finnes andre veier
-  trace=s=>{const first=pick(adj.get(s),a0),seq=[];let cur=first,from=s;
-   for(let k=0;k<=2*E.length+2;k++){seq.push({i:cur.i,d:cur.d,p:pos(from),r:from});const v=cur.to,c0=adj.get(v).filter(x=>x.m!==cur.m),c=c0.filter(x=>x.to!==from),
-    best=pick(c.length?c:c0.length?c0:adj.get(v),x=>turn(cur,x));
-    if(v===s&&best.m===first.m&&best.to===first.to)return seq;from=v;cur=best}
-   return null},
-  // punktet på vegg i i knutepunktet r som ligger lengst fram (mx) eller lengst bak langs u
-  ext=(i,r,u,mx)=>{let best=null,bv=0;G.J.forEach((q,m)=>{if(q.i!==i||G.f(m)!==r)return;const p=V.add(ws[i].a,V.mul(wdir(ws[i]),q.t)),v=V.dot(p,u);if(!best||(mx?v>bv:v<bv)){best=p;bv=v}});return best},
-  // rekker flaten til vegg i (høyre side for retning d) fra p1 til p2? Veggens omriss (wallPoly, som polygon-clipping bruker) må ha hjørner på
-  // flaten som spenner over begge punktene. En vegg som er gjæret i hjørnet, rekker ut til ytterkanten, en vegg kuttet mot andre (T) gjør det ikke.
-  reach=(i,d,p1,p2)=>{const w=ws[i],sp=face(w,d),n=V.perp(d),s=wallPoly(w).filter(p=>Math.abs(V.dot(V.sub(p,sp),n))<1).map(p=>V.dot(p,d));if(!s.length)return false;
-   const lo=Math.min(...s)-1,hi=Math.max(...s)+1;return[p1,p2].every(p=>{const v=V.dot(p,d);return v>=lo&&v<=hi})},
-  // korte vegger i knutepunktet (inNode) som går fra veggen før til veggen etter (skrått hjørne, sprang, Z, utspring): kanten følger yttersiden
-  // av dem. Den første starter på veggen før, og hver neste der den forrige slutter (nærmest først), til det ikke er flere. Ugyldig når den siste
-  // ikke møter veggen etter, når en kant går baklengs (et innhakk smalere enn veggtykkelsen, som veggene fyller), eller når nesten parallelle
-  // kanter skjæres langt unna.
-  chain=(pl,l)=>{const S=G.inNode.get(l.r);if(!S||!S.length)return null;const Pw=ws[pl.i],Nw=ws[l.i],used=new Set(),F=[];let cw=Pw,q=null;
-   for(;;){let nx=null,bs=Infinity;
-    for(const i of S){if(used.has(i))continue;const w=ws[i];
-     // en vegg tegnet to ganger følges én gang
-     if([...used].some(j=>{const v=ws[j];return V.dist(v.a,w.a)<1&&V.dist(v.b,w.b)<1||V.dist(v.a,w.b)<1&&V.dist(v.b,w.a)<1}))continue;for(const[s,e]of[[w.a,w.b],[w.b,w.a]]){
-     const sc=q?(V.dist(s,q)<=Math.max(ht(w),ht(cw))+0.5?V.dist(s,q):meetsWall(s,cw)?1e4+segDist(s,cw.a,cw.b).d:Infinity):meetsWall(s,Pw)?segDist(s,Pw.a,Pw.b).d:Infinity;
-     if(sc<bs){bs=sc;nx={i,s,e}}}}
-    if(!nx)break;used.add(nx.i);const w=ws[nx.i],d=V.norm(V.sub(nx.e,nx.s));F.push({p:face(w,d),u:d,h:ht(w),s:nx.s});cw=w;q=nx.e}
-   if(!q||!meetsWall(q,Nw))return null;
-   const Ls=[pl,...F,l],J=[...F.map(f=>f.s),q],vs=[];
-   for(let k=1;k<Ls.length;k++){const A=Ls[k-1],B=Ls[k],cr=Math.abs(A.u.x*B.u.y-A.u.y*B.u.x),x=cr>1e-6?inter(A.p,A.u,B.p,B.u):null;
-    if(!x||cr<0.2&&V.dist(x,J[k-1])>4*Math.max(A.h,B.h)+1)return null;vs.push(x)}
-   for(let k=1;k<vs.length;k++)if(V.dot(V.sub(vs[k],vs[k-1]),F[k-1].u)<-0.5)return null;
-   return vs},
-  ring=seq=>{if(!seq)return null;
-   // biter av samme vegg etter hverandre er én kant
-   const runs=[];for(const q of seq)if(!runs.length||runs[runs.length-1].i!==q.i)runs.push(q);if(runs.length>1&&runs[runs.length-1].i===runs[0].i){const q=runs.pop();runs[0]={...runs[0],p:q.p,r:q.r}}
-   if(runs.length<3)return null;
-   const L=runs.map(q=>{const w=ws[q.i];return{p:face(w,q.d),u:q.d,n:q.p,r:q.r,h:ht(w),i:q.i}}),n=L.length,pr=(l,p)=>V.add(l.p,V.mul(l.u,V.dot(V.sub(p,l.p),l.u)));
-   let r=[];for(let k=0;k<n;k++){const pl=L[(k+n-1)%n],l=L[k],cr=Math.abs(pl.u.x*l.u.y-pl.u.y*l.u.x),xi=cr>1e-6?inter(pl.p,pl.u,l.p,l.u):null,
-     // nesten parallelle linjer (en knekk på opptil 11 grader) skjæres bare når skjæringen ligger der veggene gjæres (wallPoly)
-     x=xi&&(cr>=0.2||V.dist(xi,l.n)<=4*Math.max(pl.h,l.h)+1)?xi:null;
-    // begge veggene rekker ut til skjæringen (gjæret eller krysser i hjørnet): et vanlig hjørne, også med en kort vegg på skrå inne i hjørnet,
-    // men ikke når kjeden av korte vegger går utenfor hjørnet (en kasse i et inner- eller ytterhjørne)
-    const c=chain(pl,l);
-    if(x&&reach(pl.i,pl.u,x,x)&&reach(l.i,l.u,x,x)){const cvx=pl.u.x*l.u.y-pl.u.y*l.u.x>0,
-      ou=p=>{const a=V.dot(V.sub(p,pl.p),V.perp(pl.u))<-0.5,b=V.dot(V.sub(p,l.p),V.perp(l.u))<-0.5;return cvx?a||b:a&&b};
-     if(!(c&&c.some(ou))){r.push(x);continue}}
-    if(c){r.push(...c);continue}
-    if(x){r.push(x);continue}
-    // ellers et trinn ved knutepunktet. Ligger veggene på samme linje (ulik tykkelse), går trinnet der den ytterste veggen slutter.
-    // Er de forskjøvet (sprang, tilbygg eller bislag nær et hjørne), går trinnet langs yttersiden av veggen på tvers som ligger lengst ut
-    // og rekker ut til ytterkanten.
-    const Pw=ws[pl.i],Nw=ws[l.i],col=cr<1e-3&&Math.abs(V.dot(V.sub(Nw.a,Pw.a),V.perp(pl.u)))<1,ut=V.dot(V.sub(l.p,pl.p),V.perp(pl.u))<0;
-    const q=col&&(ut?ext(l.i,l.r,l.u,false):ext(pl.i,l.r,pl.u,true))||l.n,a=pr(pl,q),b=pr(l,q);if(V.dist(a,b)<=0.5){r.push(a);continue}
-    let best=null;if(!col){const d0=V.norm(V.sub(b,a)),rt=V.mul(V.perp(d0),-1);let bs=-Infinity;
-     for(const i of new Set([...(G.inNode.get(l.r)||[]),...(nodeW.get(l.r)||[])])){const w=ws[i];let d=wdir(w);if(Math.abs(d.x*l.u.y-d.y*l.u.x)<=0.5)continue;if(V.dot(d,d0)<0)d=V.mul(d,-1);
-      const sp=face(w,d),p1=inter(pl.p,pl.u,sp,d),p2=inter(sp,d,l.p,l.u);if(!p1||!p2||!reach(i,d,p1,p2))continue;const sc=V.dot(sp,rt);if(sc>bs){bs=sc;best=[p1,p2]}}}
-    if(best)r.push(...best);else r.push(a,b)}
-   r=untangle(r);if(!r)return null;
-   const out=[];for(let k=0;k<r.length;k++){const a=r[(k+r.length-1)%r.length],b=r[k],c=r[(k+1)%r.length],cr=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(Math.abs(cr)>1e-3*V.dist(a,b)*V.dist(b,c)+1e-9)out.push(b)}
-   return out.length>=3&&sArea(out)>0?out:null};
- // hvert sammenhengende bygg for seg, fra det nederste knutepunktet i det
- const comp=new Map(),low=new Map();
- for(const r0 of adj.keys())if(!comp.has(r0)){comp.set(r0,r0);const st=[r0];while(st.length){const u=st.pop();for(const x of adj.get(u))if(!comp.has(x.to)){comp.set(x.to,r0);st.push(x.to)}}}
- for(const[r,c]of comp){const p=pos(r),s=low.get(c);if(!s||p.y<s.p.y-0.5||Math.abs(p.y-s.p.y)<=0.5&&p.x<s.p.x)low.set(c,{r,p})}
- let best=null,ba=0;for(const{r}of low.values()){const R=ring(trace(r)),a=R?sArea(R):0;if(a>ba){ba=a;best=R}}
- return best}
-// Arealet av en ring med fortegn (positivt mot klokka)
-function sArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=r[j].x*r[i].y-r[i].x*r[j].y;return a/2}
-// Løs opp en ring som krysser seg selv (vegger som overlapper, som to tilbygg tett inntil hverandre): ringen deles der to kanter krysser,
-// eller der et hjørne ligger på en annen kant (et innhakk smalere enn veggtykkelsen, som veggene fyller), og delen med størst areal mot
-// klokka beholdes. Gir null når det ikke går.
-function untangle(r){const onE=(p,a,b)=>{const L=V.dist(a,b);if(L<1)return-1;const t=V.dot(V.sub(p,a),V.sub(b,a))/(L*L);if(t<=1e-6||t>=1-1e-6)return-1;
-  return V.dist(p,V.add(a,V.mul(V.sub(b,a),t)))<=0.5?t:-1};
- for(let g=0;g<50;g++){const n=r.length;let hit=null;
-  for(let i=0;i<n&&!hit;i++)for(let j=i+2;j<n&&!hit;j++){if(i===0&&j===n-1)continue;const x=segCross(r[i],r[i+1],r[j],r[(j+1)%n]);if(x)hit=[i,j,x[0]]}
-  for(let i=0;i<n&&!hit;i++)for(let j=i+2;j<n&&!hit;j++){if(i===0&&j===n-1)continue;let t=onE(r[j],r[i],r[i+1]);if(t>=0){hit=[i,j,t];break}
-   if(onE(r[i+1],r[j],r[(j+1)%n])>=0)hit=[i,j,1-1e-9]}
-  if(!hit)return r;const[i,j,t]=hit,X=V.add(r[i],V.mul(V.sub(r[i+1],r[i]),t)),A=[X,...r.slice(i+1,j+1)],B=[...r.slice(0,i+1),X,...r.slice(j+1)];
-  r=sArea(A)>=sArea(B)?A:B;if(r.length<3)return null}
- return null}
 // Lukker veggene et bygg? Minst tre vegger ligger på en lukket ring.
 function closedWalls(ws){return wallCore(ws).length>=3}
 // Byggene i en etasje: ytterveggene som lukker hvert bygg, ett sett per bygg (en levegg mellom to bygg binder dem ikke sammen)
 function buildingsOn(lv){return wallGroups(wallCore(M.walls.filter(w=>T(w).ext&&lvlOf(w)===lv&&wlen(w)>1))).filter(g=>g.length>=3)}
-// Rydder en ring: tar bort punkter nærmere enn 1 mm det neste, og punkter der ringen snur rett tilbake (en spalte med null bredde, som et
-// innhakk akkurat like bredt som veggtykkelsen gir). Gjentas til ingen endring. Under tre punkter gir null.
-function cleanRing(r){if(!r)return r;r=r.slice();for(let g=0;g<200;g++){const n=r.length;if(n<3)return null;let k=-1;
-  for(let i=0;i<n&&k<0;i++){const a=r[(i+n-1)%n],b=r[i],c=r[(i+1)%n],u=V.sub(b,a),v=V.sub(c,b),lu=Math.hypot(u.x,u.y),lv=Math.hypot(v.x,v.y);
-   if(lv<1||lu>0&&Math.abs(u.x*v.y-u.y*v.x)<=0.5*Math.max(lu,lv)&&V.dot(u,v)<0)k=i}
-  if(k<0)return r;r.splice(k,1)}return r}
 // Det største av byggene gs: fotavtrykket med størst areal. Null når gs er tom (eller ingen har fotavtrykk).
 function largestBuilding(gs){let best=null,ba=-1;for(const g of gs){const fp=footprint(g),a=fp?ringArea(fp):-1;if(fp&&a>ba){ba=a;best=g}}
  return best}
@@ -723,15 +601,63 @@ function largestBuilding(gs){let best=null,ba=-1;for(const g of gs){const fp=foo
 function pickBuilding(lv,hva){const gs=buildingsOn(lv),best=largestBuilding(gs);if(!best)return null;
  if(gs.length>1)cmdNote=`${hva} det største av ${gs.length} bygg. Klikk på en vegg i et annet bygg for å legge det samme der.`;
  return best}
-// Fotavtrykket (ytterkanten) av veggene: én enkel ring (loopFootprint), ellers ytterkanten av vegggrafen (outerFootprint), og til sist
-// polygon-clipping (union av veggene) når grafen ikke gir en ring.
-function footprint(ws){ws=ws.filter(w=>wlen(w)>1);const lp=cleanRing(loopFootprint(ws)||outerFootprint(ws));if(lp)return lp;if(!ws.length)return null;
- const q=v=>Math.round(v*100)/100,polys=ws.map(w=>{const P=wallPoly(w).map(p=>[q(p.x),q(p.y)]);return[[...P,P[0]]]});
- let U;try{U=polygonClipping.union(...polys)}catch(e){return null}if(!U.length)return null;
- let best=null,ba=0;for(const p of U){const r=p[0].slice(0,-1).map(([x,y])=>({x,y})),a=ringArea(r);if(a>ba){ba=a;best=r}}
- let r=best;const sa=(()=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j].x-r[i].x)*(r[j].y+r[i].y);return s})();if(sa<0)r=r.slice().reverse();
- const out=[];for(let i=0;i<r.length;i++){const a=r[(i+r.length-1)%r.length],b=r[i],c=r[(i+1)%r.length],cr=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(Math.abs(cr)>1e-3*V.dist(a,b)*V.dist(b,c)+1e-9)out.push(b)}
- return out.length>=3?out:null}
+// Fotavtrykket (ytterkanten) av veggene: veggbitene som ligger på en ring i vegggrafen (wallGraph, uten broer: laftehoder, vegger forbi
+// hjørnet og andre løse ender tas ikke med), og korte vegger inne i et knutepunkt på ringen (sprang). Hver bit blir en firkant, og firkantene
+// slås sammen med polygon-clipping. Ytterste omriss av den største delen, mot klokka, uten punkter nærmere enn 1 mm og uten punkter på rett linje.
+// Uten ring (en carport) brukes hele veggene. Enden av en bit (cut): gjæret mot en vegg som fortsetter nesten på linje, ellers mot den nærmeste
+// veggen på tvers (hjørnet blir helt, et laftehode kappes i ytterflaten), og kappet langs senterlinjen til en vegg som går videre (T).
+function footprint(ws){ws=ws.filter(w=>wlen(w)>1);if(!ws.length)return null;
+ const G=wallGraph(ws),ring=G.E.filter((e,m)=>!G.br.has(m)),on=new Set(ring.flatMap(e=>[e.a,e.b])),R=new Map(),
+  span=(i,s,e)=>{const r=R.get(i);R.set(i,r?[Math.min(r[0],s),Math.max(r[1],e)]:[s,e])},
+  jt=(i,r)=>G.J.map((q,m)=>[q,m]).filter(([q,m])=>q.i===i&&G.f(m)===r).map(([q])=>q.t);
+ for(const e of ring)span(e.i,Math.min(...jt(e.i,e.a)),Math.max(...jt(e.i,e.b)));
+ for(const[r,is]of G.inNode)if(on.has(r))for(const i of is){const t=jt(i,r);span(i,Math.min(...t),Math.max(...t))}
+ if(!ring.length)ws.forEach((w,i)=>R.set(i,[0,wlen(w)]));
+ const node=(i,t)=>{const m=G.J.findIndex(q=>q.i===i&&Math.abs(q.t-t)<1e-6);return m<0?null:G.f(m)},ht=w=>(T(w).t||0)/2,
+  pt=(i,t)=>V.add(ws[i].a,V.mul(wdir(ws[i]),t)),
+  // veggene i knutepunktet ved enden t av vegg i, og den nærmeste av dem på tvers (minst 11,5 grader) som rekker fram til enden
+  near=(i,t,u)=>{const r=node(i,t);if(r==null)return null;const p=pt(i,t),os=[...new Set(G.J.filter((q,m)=>q.i!==i&&G.f(m)===r).map(q=>q.i))];
+   let k=null,kd=Infinity,ks=0;for(const x of os){const v=ws[x],s=V.dot(V.sub(p,v.a),wdir(v)),dd=segDist(p,v.a,v.b).d;
+    if(Math.abs(V.dot(u,V.perp(wdir(v))))>=0.2&&s>=-0.5&&s<=wlen(v)+0.5&&dd<kd){kd=dd;k=x;ks=s}}
+   return{r,os,k,ks}},
+  // enden av vegg i ved t, ut i retning u: to punkter, venstre og høyre side sett utover
+  cut=(i,t,u)=>{const w=ws[i],h=ht(w),p=pt(i,t),n=V.perp(u),sL=V.add(p,V.mul(n,h)),sR=V.sub(p,V.mul(n,h)),
+    flat=()=>[sL,sR],X=near(i,t,u);
+   if(!X)return flat();
+   const{r,os,k,ks}=X,L=wlen(w),endI=t<0.5||t>L-0.5;
+   // en vegg som fortsetter nesten i samme retning fra samme endepunkt: gjæret som i wallPoly, og rett av når de ligger på linje
+   for(const k of os){const v=ws[k],tv=jt(k,r).find(x=>x<0.5||x>wlen(v)-0.5);if(!endI||tv==null)continue;
+    const q=pt(k,tv),e=tv<0.5?wdir(v):V.mul(wdir(v),-1);if(V.dot(e,u)<0.98||V.dist(q,p)>1)continue;
+    const ne=V.perp(e),hv=ht(v),a=inter(sL,u,V.add(q,V.mul(ne,hv)),e),b=inter(sR,u,V.sub(q,V.mul(ne,hv)),e),lim=4*Math.max(h,hv);
+    return a&&b&&V.dist(a,p)<lim&&V.dist(b,p)<lim?[a,b]:flat()}
+   if(k==null)return flat();
+   // mot veggen på tvers: går den videre på begge sider (T), kappes enden langs senterlinjen av den. Har den enden sin her og vegg i som sin
+   // nærmeste vegg, gjæres de mot hverandre: yttersiden av vegg i (bort fra den andre veggen) møter den ytterste flaten, innersiden den innerste.
+   // Ellers går enden ut til den ytterste flaten (et hjørne med en liten glipe).
+   const v=ws[k],dv=wdir(v),nv=V.perp(dv),hv=ht(v),[ka,kb]=R.get(k)||[0,wlen(v)],lim=4*Math.max(h,hv)+1,
+    mit=q=>{const a=inter(sL,u,q[0],dv),b=inter(sR,u,q[1],dv);return a&&b&&V.dist(a,p)<=lim&&V.dist(b,p)<=lim?[a,b]:flat()};
+   if(ks>ka+h+0.5&&ks<kb-h-0.5)return mit([v.a,v.a]);
+   const atA=ks-ka<kb-ks,body=atA?dv:V.mul(dv,-1),far=V.dot(u,nv)>0?1:-1,F=V.add(v.a,V.mul(nv,far*hv)),N=V.sub(v.a,V.mul(nv,far*hv)),
+    Y=near(k,atA?ka:kb,V.mul(body,-1));
+   if(!Y||Y.k!==i)return mit([F,F]);
+   return mit(V.dot(n,body)<0?[F,N]:[N,F])};
+ // bitene samles per bygg (knutepunktene de henger sammen i), så to bygg med ytterflatene inntil hverandre ikke blir ett
+ const P0=new Map(),fd=x=>{if(!P0.has(x))P0.set(x,x);while(P0.get(x)!==x)x=P0.get(x);return x},un=(a,b)=>P0.set(fd(a),fd(b));
+ for(const e of ring){un('w'+e.i,'n'+e.a);un('w'+e.i,'n'+e.b)}
+ for(const[r,is]of G.inNode)if(on.has(r))for(const i of is)un('w'+i,'n'+r);
+ const rd=p=>[Math.round(p.x*100)/100,Math.round(p.y*100)/100],grp=new Map();
+ for(const[i,[s,e]]of R){const w=ws[i],d=wdir(w),A=cut(i,s,V.mul(d,-1)),B=cut(i,e,d),g=ring.length?fd('w'+i):0;
+  // A går ut fra a-enden og B fra b-enden, så A[0] og B[1] er på høyre side av veggen (sett fra a mot b)
+  const P=[A[1],B[0],B[1],A[0]].map(rd);if(!grp.has(g))grp.set(g,[]);grp.get(g).push([[...P,P[0]]])}
+ let best=null,ba=0;
+ for(const polys of grp.values()){let U;try{U=polygonClipping.union(...polys)}catch(e){return null}
+  for(const p of U){const r=p[0].slice(0,-1).map(([x,y])=>({x,y})),a=ringArea(r);if(a>ba){ba=a;best=r}}}
+ return best?tidyRing(best):null}
+// Rydder en ring: tar bort punkter nærmere enn 1 mm det neste og punkter som ligger på linja mellom naboene (innen 0,5 mm), og legger den mot klokka.
+function tidyRing(r){r=r.slice();for(let ch=true;ch&&r.length>=3;){ch=false;
+  for(let i=0;i<r.length&&r.length>=3;i++){const n=r.length,a=r[(i+n-1)%n],b=r[i],c=r[(i+1)%n],u=V.sub(b,a),v=V.sub(c,b),lu=Math.hypot(u.x,u.y),lv=Math.hypot(v.x,v.y);
+   if(lv<1||Math.abs(u.x*v.y-u.y*v.x)<=0.5*Math.max(lu,lv)){r.splice(i,1);i--;ch=true}}}
+ if(r.length<3)return null;let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=r[j].x*r[i].y-r[i].x*r[j].y;return s<0?r.reverse():r}
 // Flytt hver kant innover med d (ringen er mot klokka, så innsiden er til venstre) og finn nye hjørner
 function insetRing(r,d){const n=r.length,L=[];for(let i=0;i<n;i++){const a=r[i],b=r[(i+1)%n],u=V.norm(V.sub(b,a)),nn=V.perp(u);L.push({p:V.add(a,V.mul(nn,d)),u})}
  return L.map((l,i)=>{const pl=L[(i+n-1)%n];return inter(pl.p,pl.u,l.p,l.u)||l.p})}
@@ -1063,7 +989,7 @@ function wingPlanes(r,F){const K=roofK(r),pl=(z0,k)=>({gx:k*F.v.x,gy:k*F.v.y,c:z
  return[{n:1,...pl(F.H+K.th,r.kind==='shed'?K.t:0),R:ccw2(E)}]}
 const qz=(P,p)=>P.c+P.gx*p.x+P.gy*p.y;
 function ccw2(P){let a=0;for(let i=0,j=P.length-1;i<P.length;j=i++)a+=(P[j].x+P[i].x)*(P[j].y-P[i].y);return a>0?P.slice().reverse():P.slice()}
-// sArea (028): areal med fortegn, positivt mot klokka
+// sArea (0296): areal med fortegn, positivt mot klokka
 // halvplan {a,b,c}: a·x + b·y + c ≥ 0 beholdes
 function clipHP(P,h){const out=[],d=P.map(p=>h.a*p.x+h.b*p.y+h.c),e=1e-7;
  for(let i=0;i<P.length;i++){const j=(i+1)%P.length,p=P[i],q=P[j];if(d[i]>=-e)out.push(p);
@@ -5812,9 +5738,6 @@ window.DNTTegn._sectionPolys=()=>(viewSection(100)||[]).filter(i=>i.t==='p').map
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
-// Testkrok: fotavtrykket fra vegggrafen alene (loopFootprint eller outerFootprint, uten unionen fra polygon-clipping), for veggene ids.
-// Null når grafen ikke gir en ring. Viser at ytterkanten ikke hviler på reserven i footprint().
-window.DNTTegn._graphFp=ids=>{const ws=ids.map(W).filter(w=>w&&wlen(w)>1);return cleanRing(loopFootprint(ws)||outerFootprint(ws))||null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};
 

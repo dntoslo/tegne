@@ -154,7 +154,7 @@ function wingPlanes(r,F){const K=roofK(r),pl=(z0,k)=>({gx:k*F.v.x,gy:k*F.v.y,c:z
  return[{n:1,...pl(F.H+K.th,r.kind==='shed'?K.t:0),R:ccw2(E)}]}
 const qz=(P,p)=>P.c+P.gx*p.x+P.gy*p.y;
 function ccw2(P){let a=0;for(let i=0,j=P.length-1;i<P.length;j=i++)a+=(P[j].x+P[i].x)*(P[j].y-P[i].y);return a>0?P.slice().reverse():P.slice()}
-// sArea (028): areal med fortegn, positivt mot klokka
+// sArea (0296): areal med fortegn, positivt mot klokka
 // halvplan {a,b,c}: a·x + b·y + c ≥ 0 beholdes
 function clipHP(P,h){const out=[],d=P.map(p=>h.a*p.x+h.b*p.y+h.c),e=1e-7;
  for(let i=0;i<P.length;i++){const j=(i+1)%P.length,p=P[i],q=P[j];if(d[i]>=-e)out.push(p);

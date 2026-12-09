@@ -845,8 +845,5 @@ window.DNTTegn._sectionPolys=()=>(viewSection(100)||[]).filter(i=>i.t==='p').map
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
-// Testkrok: fotavtrykket fra vegggrafen alene (loopFootprint eller outerFootprint, uten unionen fra polygon-clipping), for veggene ids.
-// Null når grafen ikke gir en ring. Viser at ytterkanten ikke hviler på reserven i footprint().
-window.DNTTegn._graphFp=ids=>{const ws=ids.map(W).filter(w=>w&&wlen(w)>1);return cleanRing(loopFootprint(ws)||outerFootprint(ws))||null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};

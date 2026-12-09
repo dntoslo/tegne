@@ -7,7 +7,8 @@ Modellene: eksempler/*.dnt.json, tests/ref/*.dnt.json, Slettningsbu (?eksempel) 
 (modellen som er åpen hver gang testen åpner en ny med DNTTegn.load). For hver etasje: byggene (buildingsOn), fotavtrykket
 (footprint, ringen avrundet til 0,1 mm), areal (mm², avrundet til 1), antall hjørner, veggene i bygget og hvilket bygg som er størst
 (largestBuilding). Modellene lagres i referansen, så testen (test_fotavtrykk_ref.py) regner på de samme.
-Referansen ble laget 9. desember 2026 med koden før bibliotekene ble bakt inn (trinn B og C)."""
+Referansen ble laget 9. desember 2026 med koden før bibliotekene ble bakt inn (trinn B og C), og laget på nytt samme dag med den nye
+ytterkanten (trinn G). Avvikene mellom den gamle og den nye står i docs/fotavtrykk-sammenligning.md."""
 import asyncio, glob, json, os, runpy, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common

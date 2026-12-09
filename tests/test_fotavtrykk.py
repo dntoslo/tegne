@@ -1,7 +1,7 @@
 """Bygg og fotavtrykk med bare kall til API-et (delt ut av test_runde5.py 9. desember 2026, docs/plan-forenkling.md trinn F).
 Hvilke vegger som lukker et bygg, ringmur og dekke under riktig bygg (vegg forbi hjørnet, carport, laft, glipe, levegg, flere bygg),
 to tak som deler en vegg når en etasje slettes, hvilke vegger og stolper som følger når høyden på en etasje med hems endres,
-og ytterkanten fra vegggrafen (loopFootprint og outerFootprint, som brukes før polygon-clipping): trinn, sprang, doble vegger, innhakk, tilbygg, bislag,
+og ytterkanten (footprint: veggbitene på ringen slått sammen med polygon-clipping): trinn, sprang, doble vegger, innhakk, tilbygg, bislag,
 rotert hus, karnapp, kort vegg mellom to hus og de tre kontrollrundene etter hemsregelen (r12 og r13).
 Sjekkene med mus og tastatur (U, klikk på vegger, takknappen) står fortsatt i test_runde5.py."""
 import asyncio, math, os, sys
@@ -235,16 +235,11 @@ async def main():
         # ytterkanten: kantene følger veggene, trinn, sprang, overlappende vegger, doble vegger og flere bygg
         WT=lambda a,c,t='yv': R('addWall',{'a':{'x':a[0],'y':a[1]},'b':{'x':c[0],'y':c[1]},'type':t,'height':2400})
         FD=lambda fid: pg.evaluate('id=>DNTTegn.foundation(id)',fid)
-        # Sjekkene under ble skrevet uten polygon-clipping og viste da at vegggrafen alene gir ytterkanten. Med biblioteket lastet kan footprint()
-        # falle tilbake på unionen, så ring_ ser også etter at grafen selv gir en ring for veggene under ringmuren (DNTTegn._graphFp).
-        UTEN_GRAF=[]
         async def ring_(segs,ty='yv'):
             await pg.evaluate("DNTTegn.load({name:'Test',walls:[],types:null})")
             ids=[await WT(q[0],q[1],q[2] if len(q)>2 else ty) for q in segs]
             fid=await pg.evaluate('([c,a])=>{try{return DNTTegn.run(c,a)}catch(e){return "FEIL "+e.message}}',['addFound',{'kind':'ring','wall':ids[0]}])
             if fid.startswith('FEIL'): return {'feil':fid},ids
-            g=await pg.evaluate('id=>DNTTegn._graphFp(DNTTegn.model().found.find(f=>f.id===id).walls)',fid)
-            if not g: UTEN_GRAF.append(segs[:3])
             return await FD(fid),ids
         f,_=await ring_([((0,0),(6000,0)),((6000,0),(6000,4000)),((6000,4000),(100,4000)),((0,4000),(0,0)),((3000,0),(3000,4000))])
         ok(f.get('outer')==[6250,4250] and f.get('m2')==26.56, f"ytterkant: glipe i hjørnet og skillevegg gir ringmur langs veggene: {f}")
@@ -421,7 +416,6 @@ async def main():
         # innhakk akkurat like bredt som veggtykkelsen (250): ingen spalte, og hullet i ringmuren er helt
         f,_=await ring_(P([(0,0),(6000,0),(6000,4000),(3250,4000),(3250,3000),(3000,3000),(3000,4000),(0,4000)]))
         ok(f.get('outer')==[6250,4250] and f.get('m2')==26.56 and f.get('inner')==[5850,3850], f"ytterkant: innhakk like bredt som veggtykkelsen gir ingen spalte: {f}")
-        ok(not UTEN_GRAF, f"ytterkant: vegggrafen gir ringen alene i alle sjekkene over (ikke unionen fra polygon-clipping): {UTEN_GRAF}")
         # laftebygg med sprang og laftehoder (rotert) og et større hus: ringmur uten vegg går under det største huset
         await fresh()
         a_=math.radians(30); rr=lambda p: (round(math.cos(a_)*p[0]-math.sin(a_)*p[1],1),round(math.sin(a_)*p[0]+math.cos(a_)*p[1],1))
@@ -434,6 +428,11 @@ async def main():
         for a,c in P([(0,0),(8000,0),(8000,6000),(0,6000)])+P([(12000,0),(16000,0),(16000,3000),(12000,3000)]): await WT(a,c)
         await pg.evaluate("DNTTegn.run('addFound',{kind:'ring'})"); await neste_bilde(pg); ts=await toast()
         ok('det største av 2 bygg' in ts and 'Klikk på en vegg i et annet bygg' in ts, f"ringmur uten vegg med to bygg: {ts}")
+        # to bygg med ytterflatene helt inntil hverandre (x = 6125), såle med veggene til begge: bare det største, ikke ett felles omriss
+        await fresh(); ws=[]
+        for a,c in P([(0,0),(6000,0),(6000,4000),(0,4000)])+P([(6250,0),(10000,0),(10000,3000),(6250,3000)]): ws.append(await WT(a,c))
+        f=await pg.evaluate('([c,a])=>{try{return DNTTegn.foundation(DNTTegn.run(c,a))}catch(e){return "FEIL "+e.message}}',['addFound',{'kind':'slab','walls':ws}])
+        ok(isinstance(f,dict) and f.get('outer')==[6250,4250] and f.get('corners')==4, f"to bygg med flatene inntil hverandre gir ikke ett felles fotavtrykk: {f}")
         if errs: ok(False, f'ingen sidefeil: {errs}')
         await b.close()
 
