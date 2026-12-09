@@ -311,7 +311,7 @@ Tastene følger de felles reglene fra 4. desember 2026:
 | `029_clad.js` | tekking klippet mot flaten |
 | `07_io.js` | IFC (brep, senere aggregat), `DNTTegn.roof` |
 | `01_head.html` | knappen Mønelinje |
-| Dokumentasjon | `mcp/dnt_tegn_mcp/api.md`, `hjelp/bruksanvisning.md` (deretter `python tools/lag_hjelp.py`), CLAUDE.md, `docs/known-bugs.md` |
+| Dokumentasjon | `mcp/dnt_tegn_mcp/api.md`, `hjelp/bruksanvisning.md` (deretter `python tools/lag_hjelp.py`), CLAUDE.md (nå `docs/arkitektur/tak.md`), `docs/known-bugs.md` |
 
 ## 11. Tester
 

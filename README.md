@@ -88,9 +88,8 @@ Eksempel:
 
 ## Tester
 
-Se `CLAUDE.md` for hvordan testene kjøres.
+`python tests/kjor.py --rask` (ca. 25 s) etter endringer, `python tests/kjor.py --alle` (ca. 1 min) før commit. Oppsett og regler står i `CLAUDE.md`, og hvordan koden er bygd i `docs/arkitektur/`.
 
 ## Videre
 
-1. MCP-server, slik at Claude kan lese markeringen og kjøre kommandoer i det åpne programmet.
-2. Flere etasjer, dekker, trapper og terreng.
+MCP-serveren (`mcp/`), flere etasjer, dekker og trapper er laget. Neste steg står i `CLAUDE.md`, kjente feil og ønsker i `docs/known-bugs.md`, og historikken i `docs/historikk.md`.

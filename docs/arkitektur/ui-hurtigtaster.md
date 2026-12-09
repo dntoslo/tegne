@@ -1,0 +1,48 @@
+# Visninger, vinduet, snapping, felt og fokus, hurtigtaster
+
+Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp/bruksanvisning.md` (oppdater den og kjør `python tools/lag_hjelp.py` når tastene endres). Felt og fokus i panelet er **fryst**: ingen nye tilstander, kritiske feil rettes.
+
+## Hovedvisninger
+
+- `mainView` er plan, found, slab, roof eller sheet (i `026_snap.js`, sammen med `SNAP`). Fanene `#modes [data-mv]` øverst, verktøystolpen `#tools` til venstre i planen.
+- Knappene har `data-in` (visningene de vises i) og enten `data-t` (verktøy), `data-k` (`verktøy:type`, f.eks. `roof:shed`), `data-free`, `data-fm` (flytt i fundament/dekke) eller `data-sa` (påtegning på arket).
+- `setTool()` utleder visningen (found, slab, roof gir sin visning, et verktøy som ikke finnes i visningen gir plan), `setMainView(v)`, `syncPal()` (kalles også fra `renderProps`). `setTool` beholder bare det som kan velges i visningen (`selectableIn`, `VIEW_KINDS`), og vindusmarkering bruker det samme.
+
+## Vinduet
+
+- Planen fyller `main`, og panelet (`aside`) flyter over til høyre. `#v3` (3D) har en knapperad `#v3bar` med skjul (`#b3Hide`), forstørr (`#b3Big`, flytter `#v3` inn i `main` over planen) og skjul panel (`#bPanelHide`, `#bPanelShow` henter det).
+- Tilstanden `UI3 {v3:'small'|'hidden'|'big', panel}` lagres i localStorage `dnttegn.vis`, og `layoutUI()` (06) setter `PANEL_R` (bredden panelet dekker) og CSS-variabelen `--pr`, som `fit()`, `#hud`, `#sheetWrap` og `SHEET_PAD.r` bruker. Under 900 px bredde ligger panelet under planen.
+- `05_panels.js`: egenskapspanel og verktøymenyer, vindusoppsett (`winLayout`) og SVG-forhåndsvisning.
+- Uten utkast starter programmet blankt, `?eksempel` i adressen åpner Slettningsbu (testene bruker det).
+- 3D: `warm3D` tegner 3D i hvert bilde de første 5 sekundene (kjent feil 41 i `known-bugs.md`). K = 3D og fasader (`cycle3D`, Shift+K motsatt).
+
+## Snapping og mål i planen
+
+- `SNAP` (pkt, hjorne, midt, vegg, linje, grid, step), lagret i localStorage `dnttegn.snap`, `setSnap()`.
+- `snap()` i 04: endepunkter, hjørner i veggomrisset (`wallCorners`, ref `{wp,i}` så mål følger veggen), midtpunkter, rutenettpunkt, rett vinkel/treff på vegg, på vegg, på linje. Med rutenett på rundes frie punkter og lengder langs rette vinkler til `SNAP.step`.
+- Mål i planen: `dimOffFor` legger mållinjen på linje med andre mål i samme retning (8 px), og målverktøyet fester til punktene andre mål måler mellom. Retning på mål i planen kan overstyres (Tab).
+- `03_plan.js`: canvas-tegning av planen, treff (`hitAny`), markering (vindu/kryss). `04_tools.js`: verktøytilstand `TS`, vegg-kjede, Flytt/Roter med basispunkt (`act`), gjentak med nytt tall (`lastOp`), mus og tastatur, statuslinje.
+
+## Felt og fokus
+
+- Hurtigtaster blokkeres bare når man skriver i et tekstfelt (`typingInField`), ikke i avkrysningsbokser og knapper.
+- Felles feltregler i `05_panels.js` (window capture, før arkets tastebehandling): Enter i et tekst- eller tallfelt bekrefter, Esc setter tilbake verdien fra fokus (`_v0`), begge slipper fokus og går ikke videre til hurtigtastene. Nedtrekkslister slipper fokus ved change (`bindForm`), knapper etter klikk (også Angre, Gjør om og Tilpass). Enter på en knapp med fokus trykker knappen og går ikke til hurtigtastene.
+- Hoppes panelet over mens et felt har fokus, tegnes det når feltet slippes (`propsStale`). Under en change fra et panelfelt (`inPropsChange`) venter omtegningen til fokus har landet, så Tab til neste felt virker. Panelet tegnes heller ikke mens en museknapp er nede i det (`propsPtr`). Står fokus på en knapp eller avkrysningsboks (Tab fra et felt), tegner `propsLater` panelet og setter fokus tilbake på samme element (`focusKey`), mens et felt eller en liste med fokus venter til det slippes.
+- `_ok` i `bindForm` er siste godtatte verdi, og en avvist verdi settes tilbake til den med en gang. `numField` gjør det samme for tallfelt med egen behandling. Tomt eller ugyldig tall i `bindForm` og etasjehøyden gir «Skriv et tall» og settes tilbake. Avvist endring fra Tab, S eller nedtrekksliste gir melding fra `run` og tegner panelet på nytt (ingen sidefeil).
+- Esc etter piltaster i et tallfelt tar bort stegene feltet lagret, også når verdien er tilbake der den var, og henter gjør om-lista fra før feltet (`_h0`, `_f0` fra focusin, `undoTo(n,f)`). Har API-et endret modellen mens feltet hadde fokus (`apiTouch`, telles av `DNTTegn.run` og `load`), tas ingen steg bort.
+- Tekstvinduet (`textEd`) lagrer bare når noe er endret (tall sammenlignes som tall, og `numIn` avviser tomt felt). Tab går rundt mellom feltene, og har de mistet fokus, lukker Esc vinduet og Enter lagrer. Klikk utenfor i planen eller på arket lagrer og lukker, og klikket brukes ikke til noe annet. Ctrl+S, Ctrl+O og Ctrl+P lagrer teksten og går videre. Dobbeltklikk åpner tekstvindu for tekst, rom, mål og takvinkel i planen. `dlgOpen()` tar med dialogene (også innspillskjemaet), så hurtigtastene står i ro.
+
+## Hurtigtaster (felles regler i keydown i `04_tools.js` og arkets keydown i `08_sheet.js`)
+
+- Visninger: V plan, G fundament, B dekker, R tak, A tegningsark (A igjen går til `prevView`). Visningstastene virker også fra arket.
+- Samme verktøytast to ganger beholder verktøyet. Mellomrom = Velg i visningen du står i (`toSelect`). Esc avbryter i rekkefølge: act, frihånd (fullføres), M-valg, mål, veggkjede, dra, frihånd av, Velg, markering.
+- Tab = type (`CYCLE`, og `cycleSel` på et valgt element, kan angres). S = side eller måte (`sideKey`: klikklinje, dørens hengsel og slag `doorPos`, vinduets hengsel, mønets retning, rund/firkantet, inntil vegg, frihånd). U = under (eller over) det største bygget (`underAll`). Q = roter (møbler valgt: 90°). I = Inventar, J = romskille, E = trapp, H = utsparing.
+- Piltaster låser retning (`lockBy='arrow'`, samme tast låser opp, slippes etter neste punkt). Shift låser mens den holdes (`lockBy='shift'`).
+- Backspace tar bort siste punkt i frihånd, veggkjeden og målet. Ctrl+Z mens du tegner vegger tar bort siste vegg i kjeden.
+- Høyreklikk virker når knappen slippes uten å dra (`rightClick`), ellers panorerer høyre og midtre knapp.
+- Backspace sletter bare i Velg (og i fundament og dekke uten frihånd), Delete i alle verktøy.
+- Ctrl+Z midt i `act`, en draging (`dragging()`), et mål (`dimSt`), M-valg i fundament eller en påtegning på arket avbryter bare det. Gjør om nektes (melding) midt i veggkjede, frihånd, mål eller påtegning.
+- Mens noe dras, gir bokstaver, mellomrom, Tab og PgUp/PgDn bare meldingen «Slipp musa først», og `lostpointercapture` avbryter draget. Tab, S, U og Q midt i en flytting gir bare en melding.
+- Dobbeltklikk på et mål med Mål-verktøyet glemmer målet første klikk startet.
+- Ctrl+A velger alt i visningen (`selectAllInView`). Ctrl+S, Ctrl+Shift+S, Ctrl+O, Ctrl+P (PDF), F1 (hjelp).
+- Tastene på arket står i `ark.md`, grep i `dekker-grep.md`, mønelinjen i `tak.md`, trapp og utsparing i `trapper.md`.

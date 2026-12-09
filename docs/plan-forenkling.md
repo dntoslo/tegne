@@ -355,7 +355,7 @@ Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DN
 | F | **Gjort 9. desember 2026.** Fjerne faste pauser (byttet med skript i én omgang, hver fil kjørt alene etterpå), dele `test_runde5.py` (skriving til repoet ble flyttet i trinn A) | 1 til 2 økter | Lav |
 | B | **Gjort 9. desember 2026.** Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
 | C | **Gjort 9. desember 2026.** Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» (`test_fotavtrykk.py` og resten i `test_runde5.py`) med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
-| D | Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
+| D | **Gjort 9. desember 2026.** Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` (se under) | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
 | E | **Gjort 9. desember 2026** (uten høydemål, JLos avgjørelse): møbler og mønster av i snittet, bjelkelag som ett felt. Se avsnitt 5 | 1 økt | Lav |
 | I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
 | G | **Gjort 9. desember 2026** (godkjent av JLo samme dag): bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning. Ingen egne regler for laft | 2 til 3 økter | Høy |
@@ -382,6 +382,16 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 - Målt på JLos PC, `--alle`: 2004 OK, 0 FAIL hver gang. Fire samtidig (`-j 4`) 56, 56 og 56 s (før: 81 s samme dag). Én om gangen (`-j 1`) 178 og 179 s (før: 279 s i trinn A). `--rask` (17 filer) 25 s. Tregest: `test_mcp` 21 s, `test_fotavtrykk` 14 s, `test_runde4` 12 s (arket tegnes på nytt mange ganger).
 - `visuell_*.py` og `tutorial_utebod.py` har fortsatt faste pauser (ikke med i `--alle`).
 
+### Trinn D, gjort 9. desember 2026
+
+- CLAUDE.md er skrevet om etter innholdsfortegnelsen i avsnitt 4: formål, bygg og kjør, tester med `kjor.py`, regler (også regelen for nye funksjoner, frysliste, grensetilfeller, ønsker i `known-bugs.md` og snitt uten automatiske høydemål), datamodell, kart over `src/` (én linje per fil), det som skjer automatisk, tabellen «Endrer du, les først», neste steg, testcase og repo. 10 690 ord før, ca. 1 650 etter (målt med `wc -w`).
+- Detaljene står i `docs/arkitektur/` etter tabellen i avsnitt 4. **Avvik:** én fil til, `vegger-mobler.md` (vegger, veggtyper, kledning, stolper og møbler), fordi de ikke hørte hjemme i noen av de andre. Historikken (status, testrunder, kontrollrunder, MCP-versjoner, datoer og avtaler) står i `docs/historikk.md`.
+- «Kjente begrensninger» er flyttet fra CLAUDE.md til `docs/known-bugs.md`.
+- Kontrollert mot koden og rettet under flyttingen: `GRIP` har `slab`, `sopen` og `furn` (ikke bare `slab`), `footprint` gir null (ingen reserve) når polygon-clipping kaster en feil, skill-pakken har bare index.html, MCP-verktøylista (også hjelp, mobel, romskille, trapp, utsparing, veggtype), `window.DNTTegn` utvides i `src/08_sheet.js` (hjelperne for elementene og testkrokene), og `setSheet` tar også `furnSec` og `vp`.
+- Alle funksjonsnavn i den gamle CLAUDE.md finnes i CLAUDE.md eller `docs/` (kontrollert med et skript som sammenligner navnene i backticks).
+- Ny regel for vedlikehold: oppdater temafilen for området du endret, ikke CLAUDE.md.
+- **Gjenstår:** temafilene er ikke krympet. De har ca. 10 300 ord (anslaget i avsnitt 4 var 8 000 til 9 000, som kunne krympes 20 til 30 prosent), og teksten er stort sett flyttet ordrett. De største er `ui-hurtigtaster.md` (felt og fokus), `ark.md` (hjulzoom) og `bygg-fotavtrykk.md` (`inNode`, `wallCore`). Krympes i en egen økt, og leses gjennom av JLo.
+
 ### Trinn B og C, gjort 9. desember 2026
 
 - `vendor/` har `three.min.js` (r128) og `polygon-clipping.umd.min.js` (0.15.7), byte for byte like filene på CDN-adressene (SHA-256 i `vendor/README.md`), og lisensene (`LICENSE-three.txt`, `LICENSE-polygon-clipping.txt`, MIT). `build.py` setter dem inn som egne `<script>`-blokker før programmet. index.html er 1 370 394 byte i UTF-8 (før 738 944). `build.py` skrev tidligere antall tegn og kalte det byte, nå skriver den byte.
@@ -406,13 +416,13 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 ### Hva JLo må avgjøre
 
 1. Skal **three.js** også bakes inn (index.html blir ca. 1,4 MB), eller bare polygon-clipping? **Avgjort og gjort 9. desember 2026:** begge er bakt inn (trinn B).
-2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er? **Avgjort 9. desember 2026:** trinn G er godkjent og lagt i køen, og gjøres ved behov. **Gjort 9. desember 2026** (se «Trinn G, gjort 9. desember 2026»). Laftevegger tegnes manuelt med utstikk, «det er godt nok», så ytterkanten trenger ingen egne regler for laft.
+2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er? **Avgjort 9. desember 2026:** trinn G er godkjent og lagt i køen, og gjøres ved behov (JLo: «legg det i køen og implementer ved behov den integrerte algoritmen»). **Gjort 9. desember 2026** (se «Trinn G, gjort 9. desember 2026»). Laftevegger tegnes manuelt med utstikk, «det er godt nok», så ytterkanten trenger ingen egne regler for laft.
 3. Møbler i snitt og fasader er **av som standard**. Er det greit at valget fjernes helt? **Avgjort 9. desember 2026:** aldri møbler i snittet, valget gjelder bare fasadene.
 4. Er det greit at **bjelkelaget** vises som ett felt i snittet, uten hver bjelke? **Avgjort og gjort 9. desember 2026.**
 5. Er det greit at **høydemålene i snittet** først går fra bakkelinja vi har i dag? Gjennomsnittlig planert terreng, som kommunene ber om, krever terreng-punktet i «Neste steg» og kommer først da. **Avgjort 9. desember 2026:** ingen automatiske høydemål, de legges på manuelt ved behov.
 6. Kan **TEK17-kontrollen av trapper** og typene bratt, stige og ute fryses (ingen utvidelser, kritiske feil rettes) til tallene er kontrollert? **Avgjort 9. desember 2026:** ja, frys (se «Prioritert i punkt 4»).
-7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)? **Avgjort 9. desember 2026:** regelen for nye funksjoner er godtatt, sammen med de andre forslagene i punkt 4. Regelen om grensetilfeller er ikke avgjort særskilt.
-8. Skal `docs/arbeidsko.md` slås sammen med den nye historikkfilen?
+7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)? **Avgjort 9. desember 2026:** regelen for nye funksjoner er godtatt, sammen med de andre forslagene i punkt 4. Regelen om grensetilfeller er ikke avgjort særskilt, men står i CLAUDE.md under «Feil og ønsker» fra trinn D, sammen med regelen om at bare kritiske feil rettes i testfasen.
+8. Skal `docs/arbeidsko.md` slås sammen med den nye historikkfilen? **Valgt i trinn D (det enkleste):** nei. `docs/arbeidsko.md` står som den er, og `docs/historikk.md` peker til den. Ingen tekst er flyttet mellom dem.
 9. Skal api.md og MCP-skjemaet lages fra `CMD_ARGS` (trinn I), eller skal vi heller ha færre typede MCP-verktøy? **Avgjort 9. desember 2026:** fra `CMD_ARGS` (trinn I).
 10. Lisenskommentaren til splaytree, som ligger i `vendor/polygon-clipping.umd.min.js`, har forfatterens e-postadresse (`@author`-linja), og den bakes inn i index.html i det offentlige repoet. Regelen er ingen e-postadresser i repoet, men dette er en offentlig tredjeparts lisensmerknad, uendret fra npm-pakken. Skal den stå (og regelen gjelde våre egne adresser), eller skal `build.py` ta adressen ut av kommentaren? **Avgjort 9. desember 2026:** den står uendret. Det er en offentlig lisensmerknad fra tredjeparts kode, og den stopper ikke commit. Regelen om e-postadresser gjelder tekst vi skriver selv.
 

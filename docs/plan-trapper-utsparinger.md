@@ -248,7 +248,7 @@ DNTTegn.run('addStair',{x:1200,y:600,ang:90,w:900,lvl:'L1',to:'L2',rule:'boenhet
 DNTTegn.run('addSlabOpening',{post:'p_pipe1',clear:50,purpose:'pipe'})
 ```
 
-Når fase 1 og 2 er ferdige, får CLAUDE.md de nye kommandoene i lista og et avsnitt om `0296_stair.js`.
+Når fase 1 og 2 er ferdige, får CLAUDE.md de nye kommandoene i lista og et avsnitt om `0296_stair.js`. (Laget som `src/0298_stair.js`. Avsnittet står nå i `docs/arkitektur/trapper.md`.)
 
 ## 5. Plansymbol
 
@@ -584,7 +584,7 @@ Endres paletten, må `tutorial_utebod.py` kjøres på nytt for å lage nye skjer
 - Verktøyet Trapp (E) med spøkelse, statuslinje, skrevet lengde og klikklinje, og panel med kontroll.
 - Plansymbol på lerretet og på arket: knekklinje, OPP/NED og stiplet over snittet.
 - 3D, `sceneFaces`, snitt med fylt løp, knapp for snitt gjennom trappen og IFC med `IfcStair` og `IfcStairFlight`.
-- Hjelp: nytt avsnitt i `hjelp/bruksanvisning.md`, deretter `python tools/lag_hjelp.py`. CLAUDE.md oppdateres.
+- Hjelp: nytt avsnitt i `hjelp/bruksanvisning.md`, deretter `python tools/lag_hjelp.py`. CLAUDE.md oppdateres (nå `docs/arkitektur/trapper.md`).
 
 **Fase 3. Trapp med repos (middels)**
 
