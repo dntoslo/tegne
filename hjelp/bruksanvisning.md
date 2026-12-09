@@ -50,7 +50,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | Tast | Verktøy | Slik bruker du det |
 |---|---|---|
 | Mellomrom | Velg | Klikk for å velge. Dra mot høyre for alt som er helt innenfor, mot venstre for alt som berøres. Shift-klikk legger til eller fjerner. |
-| W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc, Enter, høyreklikk eller dobbeltklikk avslutter. Tab bytter veggtype. Bruk **Levegg, gjerde, halvvegg** for levegger, gjerder og halvvegger innendørs: de lukker aldri et bygg eller et rom. |
+| W | Vegg | Klikk punkt for punkt. Skriv lengden og trykk Enter. Esc, Enter, høyreklikk eller dobbeltklikk avslutter. Tab bytter veggtype, og **Ny veggtype …** i panelet lager en egen (se [Egne veggtyper](#egne-veggtyper)). Bruk **Levegg, gjerde, halvvegg** for levegger, gjerder og halvvegger innendørs: de lukker aldri et bygg eller et rom. |
 | D | Dør | Klikk på en vegg. Du ser døra med hengsel og slag under musa før du klikker. |
 | N | Vindu | Klikk på en vegg. Velg ferdig type, hengsling, antall fag og sprosser i panelet. |
 | R | Tak | Klikk på en yttervegg. Saltak, pulttak eller flatt tak. Hvert frittstående bygg får eget tak. Åpner takvisningen. S går rundt: mønet langs, mønet på tvers, tegn mønelinje (se Tak i vinkel). |
@@ -117,6 +117,22 @@ Velg en ting, så viser panelet til høyre alle innstillingene: lengde, høyde, 
 - **Levegg, gjerde og halvvegg:** tegn dem med veggtypen **Levegg, gjerde, halvvegg** (Tab i veggverktøyet). Den lukker aldri et bygg eller et rom, så en levegg mellom hytta og uthuset binder dem ikke sammen, og en halvvegg deler ikke rommet. Høyden settes i panelet.
 - **Tak og fundament** følger veggene de ligger på. Klikker du med takverktøyet på en vegg der bygget allerede har tak, velges taket i stedet for at det lages et til. Et tak som følger veggene, flyttes ved å flytte veggene (M på taket gir en melding).
 - **Rom** finnes automatisk når vegger lukker et område, med nettoareal målt mellom veggflatene.
+
+<a id="egne-veggtyper"></a>
+
+## Egne veggtyper
+
+Programmet har fem veggtyper fra start: yttervegg, laftevegg, innervegg, grunnmur og levegg (gjerde, halvvegg). Du kan lage så mange egne du vil, for eksempel en bodvegg på 148 mm eller en tykkere yttervegg.
+
+- **Ny veggtype …:** trykk knappen under **Veggtype** i panelet, eller velg **Ny veggtype …** nederst i lista. Det virker i veggverktøyet (W) og når en vegg er valgt. Den nye typen er en kopi av typen du sto på, og får navnet «Ny veggtype 1». Skriv et nytt navn med en gang (feltet har fokus) og trykk Enter.
+- **Hvem får den nye typen:** i veggverktøyet blir den valgt, så veggene du tegner etterpå får den. Er en vegg valgt, får veggen den nye typen med en gang (Ctrl+Z tar bort både typen og byttet).
+- **Rediger veggtyper:** åpner alle veggtypene rett i panelet, under knappene. Der endrer du navn, farge (i planen og 3D), tykkelse, hva typen gjør og kledning med bordbredde. **Lukk veggtyper** lukker det igjen. Det samme står alltid under **Prosjekt → Veggtyper** (trykk Esc til ingenting er valgt).
+- **Hva typen gjør:** en **yttervegg** lukker et bygg (fundament, dekke og tak legges under og over det), en **innervegg** deler rom, og en **levegg eller et gjerde** lukker aldri et bygg eller et rom.
+- **Tykkelsen** gjelder alle veggene med typen. Skal bare noen vegger bli tykkere, lager du en ny type og gir den til dem.
+- **Slette:** × sletter en type ingen vegger bruker. Tallet ved × er hvor mange vegger som bruker typen.
+- **Tab** i veggverktøyet går gjennom alle typene, også de egne. På en valgt vegg hoppes levegger og gjerder over (typer med rollen levegg), så rommene ikke slås sammen underveis. Gi veggen en slik type i lista Veggtype i panelet. Står veggen alt som levegg, går Tab gjennom alle.
+
+Veggtypene lagres i tegningen (`.dnt.json`), og navnet kommer med i IFC som materiale.
 
 ## Tak i vinkel (L-hus, T-hus og fløyer)
 
@@ -222,8 +238,8 @@ Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.
 
 Kledningen vises som mønster på fasadene, i snittet og i fasadevisningene øverst til høyre. Mønsteret skjules der vinduer, dører, tak og stolper ligger foran.
 
-- **Egne veggtyper:** under **Prosjekt → Veggtyper** (klikk på tomt område i planen) kan du endre navn, farge, tykkelse, hva typen gjør (yttervegg, innervegg eller levegg og gjerde) og kledning. **Ny veggtype** lager en kopi av typen veggverktøyet bruker, som du så gir navn. Tallet til høyre er hvor mange vegger som bruker typen, og × sletter en type ingen vegger bruker. Yttervegger lukker et bygg (fundament, dekke og tak), innervegger deler rom, og levegger og gjerder lukker aldri noe.
-- **Kledning** velges på veggtypen under **Prosjekt → Veggtyper** (klikk på tomt område i planen for å se Prosjekt): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.
+- **Egne veggtyper:** se avsnittet [Egne veggtyper](#egne-veggtyper). Kledningen er en del av veggtypen.
+- **Kledning** velges på veggtypen (**Rediger veggtyper** ved veggtypen, eller **Prosjekt → Veggtyper**): liggende kledning, stående dobbelfals, tømmermannskledning, laft, plater, pusset mur eller ingen. Bordbredden (stokkhøyden for laft) settes ved siden av.
 - **Én vegg med annen kledning:** velg veggen og velg **Kledning** i panelet. «Som veggtypen» går tilbake til veggtypens kledning.
 - **Tekking** velges på taket (Tekking): takpapp, torvtak, stålplater, skifer eller takstein.
 - **På tegningsarket** velger du **Mønster på fasader**: fullt mønster, bare ved hjørnene eller av. Knappen **Lag materialtekster på fasadene** legger en merknad for kledning og tekking på hver fasade. Trykker du igjen, erstattes de. De kan flyttes, endres og slettes som andre påtegninger.

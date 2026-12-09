@@ -2,8 +2,10 @@
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 // lagret tilstand: angresteget da tegningen sist ble åpnet eller lagret til fil. unsaved() er true når tegningen har innhold og er endret siden (MCP: ulagret i summary, varsel i dnt_tegn_apne)
 let SAVED_MARK=null;const markSaved=()=>{SAVED_MARK={n:hist.length,top:hist[hist.length-1]}};
-const unsaved=()=>['walls','roofs','found','slabs','posts','texts','furn','stairs','dims','annots','slabOpenings'].some(k=>(M[k]||[]).length)&&!(SAVED_MARK&&SAVED_MARK.n===hist.length&&SAVED_MARK.top===hist[hist.length-1]);
-function changed(dragging){pruneSel();renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
+// egne eller endrede veggtyper teller også (typene lages gjerne før veggene)
+const typesEdited=()=>JSON.stringify(M.types)!==JSON.stringify(emptyModel().types);
+const unsaved=()=>(['walls','roofs','found','slabs','posts','texts','furn','stairs','dims','annots','slabOpenings'].some(k=>(M[k]||[]).length)||typesEdited())&&!(SAVED_MARK&&SAVED_MARK.n===hist.length&&SAVED_MARK.top===hist[hist.length-1]);
+function changed(dragging){pruneSel();if(!hasType(TS.wall.type))TS.wall.type=WT_PREV&&WT_PREV.key===TS.wall.type&&hasType(WT_PREV.prev)?WT_PREV.prev:Object.keys(M.types).find(k=>M.types[k].ext)||Object.keys(M.types)[0];renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
  if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
  clearTimeout(changed.t);changed.t=setTimeout(saveDraft,400)}

@@ -249,6 +249,8 @@ const flag=(v,d)=>v==null||v===''?d:v===true?1:v===false?0:typeof v==='string'?(
 const valid=o=>(Array.isArray(o)?o:Object.keys(o)).join(', ');
 const numArg=(v,k,d,unit='mm')=>{if(v==null||v==='')return d;need(typeof v!=='boolean'&&typeof v!=='object'&&isFinite(+v),`${k} må være et tall (${unit}), fikk ${JSON.stringify(v)}`);return +v};
 const typeErr=t=>`Ukjent veggtype ${t}. Gyldige: ${valid(M.types)}`;
+// veggtypen finnes i M.types (egen nøkkel, ikke arvet som toString eller __proto__)
+const hasType=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(M.types,k);
 // vegger fra en liste med id-er (walls): alle må finnes
 const roofKindErr=k=>`Ukjent taktype ${k}. Gyldige: gable (saltak), shed (pulttak), flat (flatt tak)`;
 // utstikk {eave, g1, g2} i mm (bare tallene som er gitt)
@@ -265,12 +267,12 @@ function overIn(o){if(o==null)return o;need(typeof o==='object'&&!Array.isArray(
  for(const[k,v]of Object.entries(o)){need(['eave','g1','g2'].includes(k),`Ukjent over.${k}. Gyldige: eave, g1, g2`);if(v!=null&&v!=='')r[k]=numArg(v,'over.'+k)}return r}
 const wallsIn=ws=>{need(Array.isArray(ws),'walls må være en liste med vegg-id-er');return ws.map(id=>need(W(id),'Fant ikke vegg '+id))};
 const CMD={
- addWall({a,b,type,height,base,lvl}){type=type||TS.wall.type;need(M.types[type],typeErr(type));
+ addWall({a,b,type,height,base,lvl}){type=type||TS.wall.type;need(hasType(type),typeErr(type));
   need(isPt(a)&&isPt(b),'addWall trenger a og b som punkter {x, y} i mm');need(V.dist({x:+a.x,y:+a.y},{x:+b.x,y:+b.y})>=1,'Veggen har ingen lengde (a og b er samme punkt)');
   const w={id:uid('v'),a:rp({x:+a.x,y:+a.y}),b:rp({x:+b.x,y:+b.y}),type,height:numArg(height,'height',TS.wall.height),base:numArg(base,'base',TS.wall.base),lvl:newLvl(lvl)};
   need(w.height>w.base+10,'Høyden må være over underkanten (height større enn base)');M.walls.push(w);return w.id},
  updateWall({id,type,height,base,length,a,b,clad,join=true}){const w=need(W(id),'Fant ikke vegg '+id);join=flag(join,1);if(clad!=null){need(clad===''||CLAD[clad],`Ukjent kledning ${clad}. Gyldige: ${valid(CLAD)}, eller '' for veggtypens kledning`);if(clad==='')delete w.clad;else w.clad=clad}
-  if(type){need(M.types[type],typeErr(type));w.type=type}
+  if(type){need(hasType(type),typeErr(type));w.type=type}
   if(base!=null){need(isFinite(+base),'Ugyldig underkant: base må være et tall (mm)');w.base=+base}if(height!=null){need(isFinite(+height),'Ugyldig høyde: height må være et tall (mm)');w.height=+height}
   if(height!=null||base!=null)need(w.height>(w.base||0)+10,'Høyden må være over underkanten');
   for(const[k,p]of[['a',a],['b',b]])if(p)need(isPt(p),`${k} må være et punkt {x, y} i mm`);if(length!=null&&length!=='')need(isFinite(+length),'length må være et tall (mm)');
@@ -393,9 +395,9 @@ const CMD={
  delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);L.forEach(delElement)},
  setName({name}){need(name!=null,'Mangler name');M.name=String(name)},
  // veggtype: ny nøkkel lager en ny type (krever navn), ellers endres den som finnes. skjerm (levegg) lukker aldri bygg eller rom, ext lukker bygg.
- setType({key,name,t,c,ext,skjerm,clad,cladW}){need(typeof key==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(key),'Ugyldig nøkkel for veggtypen (bokstaver, tall, - og _)');const nu=!M.types[key];
+ setType({key,name,t,c,ext,skjerm,clad,cladW}){need(typeof key==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(key),'Ugyldig nøkkel for veggtypen (bokstaver, tall, - og _)');need(!(key in Object.prototype),`Nøkkelen ${key} er reservert i JavaScript. Velg en annen, f.eks. egen1`);const nu=!hasType(key);
   if(nu)need(name!=null&&String(name).trim(),'En ny veggtype trenger et navn');
-  const ty=M.types[key]||(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'});
+  const ty=nu?(M.types[key]={name:key,t:150,c:'#cccccc',ext:false,clad:'ingen'}):M.types[key];
   if(clad!=null){need(CLAD[clad],`Ukjent kledning ${clad}. Gyldige: ${valid(CLAD)}`);ty.clad=clad}if(cladW!=null&&cladW!==''){need(+cladW>=30,'Bordbredde må være minst 30 mm');ty.cladW=+cladW}
   if(name!=null){const n=String(name).trim();need(n,'Navnet på veggtypen kan ikke være tomt');need(n.length<=80,'Navnet er for langt (høyst 80 tegn)');ty.name=n}
   if(t!=null&&t!==''){need(isFinite(+t)&&+t>0,'Veggtykkelsen må være over 0');need(+t<=2000,'Veggtykkelsen kan høyst være 2000 mm');ty.t=+t}
@@ -403,7 +405,7 @@ const CMD={
   if(skjerm!=null){if(flag(skjerm,0)){ty.skjerm=true;ty.ext=false}else delete ty.skjerm}
   if(ext!=null){ty.ext=!!flag(ext,0);if(ty.ext)delete ty.skjerm}},
  // sletter en veggtype som ingen vegger bruker
- deleteType({key}){need(M.types[key],'Ukjent veggtype '+key);const n=M.walls.filter(w=>w.type===key).length;
+ deleteType({key}){need(hasType(key),`Ukjent veggtype ${key}. Gyldige: ${valid(M.types)}`);const n=M.walls.filter(w=>w.type===key).length;
   need(!n,`${M.types[key].name} brukes av ${n} ${n===1?'vegg':'vegger'}. Bytt type på dem først.`);need(Object.keys(M.types).length>1,'Den siste veggtypen kan ikke slettes');
   delete M.types[key];if(!M.types[TS.wall.type])TS.wall.type=Object.keys(M.types).find(k=>M.types[k].ext)||Object.keys(M.types)[0]},
  setSheet({cut,...p}){const S=M.sheet;

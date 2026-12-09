@@ -34,7 +34,7 @@ Tegn ytterveggene **mot klokka**, som en lukket ring der `b` på én vegg er `a`
 
 Kledningen følger veggtypen (`lv` laft, `yv` liggende panel, `gm` puss, `lg` stående) og kan endres per vegg med `updateWall {id, clad}` eller for typen med `setType {key, clad}`. Laft vises i fasadene som vannrette stokker (200 mm), uten laftehoder i hjørnene.
 
-Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny eller endret type: `setType`.
+Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny, endret eller slettet type: `dnt_tegn_veggtype` (`key`, `name`, `t`, `c`, `ext`, `skjerm`, `clad`, `cladW`, `kopi_av`, `slett`), som bruker `setType` og `deleteType`. En ny type trenger `name`, og `kopi_av` (f.eks. `yv`) tar med tykkelse, farge, rolle og kledning fra en annen type. Gi veggene typen med `dnt_tegn_vegg type=nøkkel` eller `updateWall {id, type}`. Eksempel: `{key:'bod48', name:'Bodvegg 48x98', kopi_av:'yv', t:148, clad:'staaende'}`. Nøkler som finnes på alle objekter i JavaScript (`__proto__`, `toString`, `constructor` osv.) avvises. Egne typer i en tom tegning gir `ulagret: true`. Slettes `yv`, må `dnt_tegn_vegg` få `type` (standard er `yv`). Brukeren finner det samme i panelet: «Ny veggtype …» og «Rediger veggtyper» ved veggtypen (veggverktøyet og en valgt vegg), og i Prosjekt-panelet.
 
 ## Verktøyene
 | verktøy | bruk |
@@ -49,6 +49,7 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny elle
 | `dnt_tegn_rom` | nummer, navn og funksjon på et rom (updateRoom, eller addRoom når rommet ikke finnes) |
 | `dnt_tegn_trapp` | trapp opp til etasjen over (addStair): rett, med repos (90° og 180°), bratt trapp eller stige til hems, eller utvendig med plattform, med hullet i dekket og kontrollen mot TEK17 |
 | `dnt_tegn_utsparing` | hull i et dekke: rektangel, frihånd eller rundt en pipe (addSlabOpening) |
+| `dnt_tegn_veggtype` | lag, endre eller slett en veggtype (setType, deleteType), også som kopi av en annen (`kopi_av`) |
 | `dnt_tegn_kjor` | én kommando, alle kommandoene under |
 | `dnt_tegn_flere` | flere kommandoer som ett angresteg, med `$n` |
 | `dnt_tegn_skjermbilde` | plan, fundament, dekker, tak, ark, 3d, nord, sør, øst, vest |

@@ -3,7 +3,46 @@ const getPath=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 const opts=(obj,cur)=>Object.entries(obj).map(([k,n])=>`<option value="${esc(k)}"${String(k)===String(cur)?' selected':''}>${esc(typeof n==='string'?n:n.name)}</option>`).join('');
 const TYPE_ROLES={ext:'Yttervegg',inner:'Innervegg',skjerm:'Levegg, gjerde'};
 const typeRole=t=>t.skjerm?'skjerm':t.ext?'ext':'inner';
-function typeOpts(cur){return Object.entries(M.types).map(([k,t])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(t.name)} (${t.t})</option>`).join('')}
+// withNew: siste valg i lista er «Ny veggtype …» (NEW_TYPE), som lager en ny type (veggverktøyet og en valgt vegg)
+const NEW_TYPE='+ny';
+function typeOpts(cur,withNew){return Object.entries(M.types).map(([k,t])=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(t.name)} (${t.t})</option>`).join('')+(withNew?`<option value="${NEW_TYPE}">Ny veggtype …</option>`:'')}
+/* ---------- Egne veggtyper ----------
+   Redigeringen (typesHTML, bindTypes) står i Prosjekt-panelet, og kan åpnes rett i panelet for veggverktøyet og en valgt vegg
+   med «Rediger veggtyper» (TYPES_OPEN, huskes til den lukkes). «Ny veggtype …» (knapp eller siste valg i lista) kopierer typen,
+   gir den til veggen eller verktøyet, åpner redigeringen og setter fokus i navnefeltet. */
+let TYPES_OPEN=false;
+// siste «Ny veggtype …»: nøkkelen og typen veggverktøyet sto på før, så angre setter den tilbake (changed i 07)
+let WT_PREV=null;
+const TYPES_HELP='Egne veggtyper får navn, tykkelse, farge, rolle (yttervegg, innervegg eller levegg) og kledning. Kledningen vises som mønster på fasadene og i tegningsarket, og kan overstyres på hver vegg. En type kan slettes når ingen vegger bruker den.';
+function typesHTML(){return`<div class="types">${Object.entries(M.types).map(([k,t])=>{const n=M.walls.filter(w=>w.type===k).length,cw=CLAD[t.clad]?.w;return`<div class="ty">
+  <div class="tyA"><input type="color" data-tcol="${esc(k)}" value="${esc(t.c)}" aria-label="Farge på ${esc(t.name)}" title="Farge i planen og 3D"><input data-tn="${esc(k)}" value="${esc(t.name)}" maxlength="80" aria-label="Navn på veggtypen"><span class="tyT"><input class="num" data-ty="${esc(k)}" type="number" step="1" min="1" value="${t.t}" aria-label="Tykkelse for ${esc(t.name)}"> mm</span></div>
+  <div class="tyB"><select data-trole="${esc(k)}" aria-label="Hva veggtypen gjør" title="Yttervegger lukker et bygg (fundament, dekke, tak). Levegg og gjerde lukker aldri bygg eller rom.">${opts(TYPE_ROLES,typeRole(t))}</select><select data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${cw?`<span class="tyT"><input class="num" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||cw}" aria-label="Bordbredde"> ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}</span>`:''}
+  <span class="tyN" title="Vegger med denne typen">${n||''}</span><button class="tyDel" data-tdel="${esc(k)}" ${n?`disabled title="Brukes av ${n} ${n===1?'vegg':'vegger'}"`:'title="Slett veggtypen"'} aria-label="Slett ${esc(t.name)}">×</button></div></div>`}).join('')}</div>`}
+function bindTypes(P){
+ P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.ty,t:v})));
+ P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
+ P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.tw,cladW:v})));
+ P.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>{const k=i.dataset.tn;try{run('setType',{key:k,name:i.value})}catch(e){i.value=M.types[k].name}});
+ P.querySelectorAll('[data-tcol]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tcol,c:i.value})}catch(e){}});
+ P.querySelectorAll('[data-trole]').forEach(i=>i.onchange=()=>{i.blur();const r=i.value;try{run('setType',{key:i.dataset.trole,ext:r==='ext',skjerm:r==='skjerm'})}catch(e){renderProps()}});
+ P.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{b.blur();try{run('deleteType',{key:b.dataset.tdel})}catch(e){}})}
+// Knappene «Ny veggtype …» og «Rediger veggtyper» med redigeringen under når den er åpen (veggverktøyet og en valgt vegg)
+function typesTools(){return`<div class="btns"><button data-a="newtype" title="Lag en ny veggtype (kopi av denne) med eget navn, tykkelse, farge og kledning">Ny veggtype …</button><button data-a="types" aria-expanded="${TYPES_OPEN}" title="Endre navn, tykkelse, farge, rolle og kledning på veggtypene. Det samme står i Prosjekt-panelet (Esc til ingenting er valgt).">${TYPES_OPEN?'Lukk veggtyper':'Rediger veggtyper'}</button></div>
+ ${TYPES_OPEN?`<div id="typesEd"><h3>Veggtyper</h3>${typesHTML()}<p class="muted">${TYPES_HELP}</p></div>`:''}`}
+// src: typen som kopieres. wall: id til veggen som får den nye typen (ett angresteg med typen).
+function bindTypesTools(P,src,wall){
+ P.querySelector('[data-a=newtype]')?.addEventListener('click',e=>{e.currentTarget.blur();newWallType(src,wall)});
+ P.querySelector('[data-a=types]')?.addEventListener('click',e=>{e.currentTarget.blur();TYPES_OPEN=!TYPES_OPEN;renderProps();if(TYPES_OPEN)$('#typesEd')?.scrollIntoView({block:'nearest'})});
+ if(TYPES_OPEN)bindTypes(P)}
+function newWallType(srcKey,wall){const src=M.types[srcKey]||Object.values(M.types)[0]||TYPES.yv,prev=TS.wall.type;let i=1;while(M.types['egen'+i])i++;const key='egen'+i;
+ const a={key,name:'Ny veggtype '+i,t:src.t,c:src.c,ext:!!src.ext,skjerm:!!src.skjerm,clad:src.clad||'ingen',...(src.cladW?{cladW:src.cladW}:{})};
+ if(wall&&W(wall))runBatch([['setType',a],['updateWall',{id:wall,type:key}]]);else try{run('setType',a)}catch(e){}
+ if(!M.types[key]){renderProps();return null}
+ TS.wall.type=key;WT_PREV={key,prev};TYPES_OPEN=true;renderProps();draw();
+ toast(`${a.name} er laget${wall?' og gitt til veggen':' og valgt i veggverktøyet'}. Skriv navnet og trykk Enter.`,4000);
+ setTimeout(()=>{const f=document.querySelector(`#props [data-tn="${key}"]`);if(f){f.scrollIntoView({block:'nearest'});f.focus();f.select();
+  // Ctrl+Z før navnet er endret angrer den nye typen (feltet har fått fokus av programmet, ikke av brukeren)
+  f.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&!ev.altKey&&ev.key.toLowerCase()==='z'&&f.value===a.name&&M.types[key]?.name===a.name){ev.preventDefault();ev.stopPropagation();f.blur();undo()}})}},0);return key}
 const rowN=(lbl,f,step=10,extra='')=>`<div class="row"><label>${lbl}</label><input class="num" type="number" step="${step}" data-f="${f}"${extra}></div>`;
 const rowS=(lbl,f,options)=>`<div class="row"><label>${lbl}</label><select data-f="${f}">${options}</select></div>`;
 // Kobler felt med data-f="sti" til et objekt; onSet(sti, verdi) kalles ved endring
@@ -176,7 +215,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   bindFoundList(P);P.querySelector('[data-a=newfound]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
  let h=`<h2>${TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
  const setT=(path,v)=>{setPath(t,path,v);renderProps();draw()};
- if(tool==='wall')h+=`${rowS('Veggtype','type',typeOpts(t.type))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
+ if(tool==='wall')h+=`${rowS('Veggtype','type',typeOpts(t.type,1))}${typesTools()}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
   ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
   <h3>Neste vegg med tall</h3>${rowN('Lengde (mm)','len')}${rowN('Retning (°)','ang',1)}
   <div class="btns"><button data-a="add">Legg til fra siste punkt</button></div><p class="muted">Klikk et startpunkt i planen først. 0° er mot høyre (øst), 90° opp (nord). Underkant under 0 gir kledning ned forbi gulvet.</p>`;
@@ -227,8 +266,9 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  // stolpe og pipe: mål over 0 og overkant over underkant, som for en valgt stolpe (en avvist verdi settes tilbake)
  const postBad=(path,v)=>{if(tool!=='post')return'';if(['w','d','dia'].includes(path)&&!(+v>0))return'Målene på stolpen eller pipa må være over 0';
   if(t.kind!=='pipe'&&(path==='z0'||path==='z1')&&!((path==='z1'?+v:+t.z1)>(path==='z0'?+v:+t.z0)+10))return'Overkant må være over underkant';return''};
- P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);if(tool==='stair'&&path==='kind'){const c=CYCLE.stair();c.set(v);syncPal();renderProps();draw();return}const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
+ P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);if(tool==='wall'&&path==='type'&&v===NEW_TYPE){newWallType(t.type);return}if(tool==='stair'&&path==='kind'){const c=CYCLE.stair();c.set(v);syncPal();renderProps();draw();return}const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
  P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>pickFurn(b.dataset.g));
+ if(tool==='wall')bindTypesTools(P,t.type);
  bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
  P.querySelector('[data-a=allfound]')?.addEventListener('click',()=>underAll());
  if(tool==='found')bindFoundList(P);
@@ -250,7 +290,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
 
 /* ---------- Valgte objekter ---------- */
 function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
- P.innerHTML=`<h2>Vegg</h2>${rowS('Type','type',typeOpts(w.type))}
+ P.innerHTML=`<h2>Vegg</h2>${rowS('Type','type',typeOpts(w.type,1))}${typesTools()}
   <div class="row"><label>Lengde (mm)</label><input class="num" type="number" step="10" data-f="length" value="${Math.round(wlen(w))}"></div>
   ${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
   ${rowS('Kledning','clad',`<option value="">Som veggtypen (${esc(CLAD[T(w).clad||'ingen']?.name||'Ingen')})</option>`+opts(CLAD,w.clad))}
@@ -258,7 +298,8 @@ function panelWall(P,w){const d=wdir(w),ang=(Math.atan2(d.y,d.x)/D2R+360)%360;
   <div class="row"><label>Start x / y</label><span class="num">${fmt(w.a.x)} / ${fmt(w.a.y)}</span></div>
   <div class="btns"><button data-a="door">Sett inn dør midt på</button><button data-a="window">Sett inn vindu midt på</button><button class="danger" data-a="del">Slett</button></div>
   <p class="muted">Lengden endres fra startpunktet. Vegger som henger i enden, eller står mot veggen, følger med.</p>`;
- bindForm(P,{...w,clad:w.clad||'',length:Math.round(wlen(w))},(path,v)=>run('updateWall',{id:w.id,[path]:v}));
+ bindForm(P,{...w,clad:w.clad||'',length:Math.round(wlen(w))},(path,v)=>{if(path==='type'&&v===NEW_TYPE){newWallType(w.type,w.id);return}run('updateWall',{id:w.id,[path]:v})});
+ bindTypesTools(P,w.type,w.id);
  P.querySelector('[data-a=door]').onclick=()=>run('addOpening',{wall:w.id,kind:'door',...clone(TS.door)});
  P.querySelector('[data-a=window]').onclick=()=>run('addOpening',{wall:w.id,kind:'window',...clone(TS.window)});
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:w.id})}
@@ -335,28 +376,17 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
  <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje. Ny etasje legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
  <h3>Veggtyper</h3>
- <div class="types">${Object.entries(M.types).map(([k,t])=>{const n=M.walls.filter(w=>w.type===k).length,cw=CLAD[t.clad]?.w;return`<div class="ty">
-  <div class="tyA"><input type="color" data-tcol="${esc(k)}" value="${esc(t.c)}" aria-label="Farge på ${esc(t.name)}" title="Farge i planen og 3D"><input data-tn="${esc(k)}" value="${esc(t.name)}" maxlength="80" aria-label="Navn på veggtypen"><span class="tyT"><input class="num" data-ty="${esc(k)}" type="number" step="1" min="1" value="${t.t}" aria-label="Tykkelse for ${esc(t.name)}"> mm</span></div>
-  <div class="tyB"><select data-trole="${esc(k)}" aria-label="Hva veggtypen gjør" title="Yttervegger lukker et bygg (fundament, dekke, tak). Levegg og gjerde lukker aldri bygg eller rom.">${opts(TYPE_ROLES,typeRole(t))}</select><select data-tc="${esc(k)}" aria-label="Kledning for ${esc(t.name)}">${opts(CLAD,t.clad||'ingen')}</select>${cw?`<span class="tyT"><input class="num" data-tw="${esc(k)}" type="number" step="10" value="${t.cladW||cw}" aria-label="Bordbredde"> ${t.clad==='laft'?'stokk':t.clad==='plater'?'plate':'bord'}</span>`:''}
-  <span class="tyN" title="Vegger med denne typen">${n||''}</span><button class="tyDel" data-tdel="${esc(k)}" ${n?`disabled title="Brukes av ${n} ${n===1?'vegg':'vegger'}"`:'title="Slett veggtypen"'} aria-label="Slett ${esc(t.name)}">×</button></div></div>`}).join('')}</div>
- <div class="btns"><button data-a="newtype">Ny veggtype</button></div>
- <p class="muted">Kledningen vises som mønster på fasadene og i tegningsarket, og kan overstyres på hver vegg. Ny veggtype kopierer typen veggverktøyet bruker. En type kan slettes når ingen vegger bruker den.</p>
+ ${typesHTML()}
+ <div class="btns"><button data-a="newtype">Ny veggtype …</button></div>
+ <p class="muted">${TYPES_HELP} Ny veggtype kopierer typen veggverktøyet bruker.</p>
  <h3>Trapper</h3><div class="row"><label>Regelprofil</label><select data-srule="1">${opts(STAIR_RULES,M.site.stairRule||'generell')}</select></div>
  <p class="muted">Kravene trappene kontrolleres mot (TEK17 § 12-14). En trapp kan ha egen profil. Kontrollen er en hjelp, ikke en godkjenning.</p>
  <h3>Tomt</h3>${rowN('Terreng (mm)','ground',10)}
  <p class="muted">Terreng er høyden på bakken i forhold til gulvet, og vises som bakkelinje på fasadene.</p>`;
  bindForm(P,{name:M.name,ground:M.site.ground},(path,v)=>path==='name'?run('setName',{name:v}):run('setSite',{ground:v}));
- P.querySelectorAll('[data-ty]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.ty,t:v})));
+ bindTypes(P);
  P.querySelector('[data-srule]').onchange=e=>{e.target.blur();try{run('setSite',{stairRule:e.target.value})}catch(er){renderProps()}};
- P.querySelectorAll('[data-tc]').forEach(i=>i.onchange=()=>{i.blur();run('setType',{key:i.dataset.tc,clad:i.value})});
- P.querySelectorAll('[data-tw]').forEach(i=>i.onchange=()=>numField(i,v=>run('setType',{key:i.dataset.tw,cladW:v})));
- P.querySelectorAll('[data-tn]').forEach(i=>i.onchange=()=>{const k=i.dataset.tn;try{run('setType',{key:k,name:i.value})}catch(e){i.value=M.types[k].name}});
- P.querySelectorAll('[data-tcol]').forEach(i=>i.onchange=()=>{try{run('setType',{key:i.dataset.tcol,c:i.value})}catch(e){}});
- P.querySelectorAll('[data-trole]').forEach(i=>i.onchange=()=>{i.blur();const r=i.value;try{run('setType',{key:i.dataset.trole,ext:r==='ext',skjerm:r==='skjerm'})}catch(e){renderProps()}});
- P.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{b.blur();try{run('deleteType',{key:b.dataset.tdel})}catch(e){}});
- P.querySelector('[data-a=newtype]').onclick=e=>{e.currentTarget.blur();const src=M.types[TS.wall.type]||Object.values(M.types)[0]||TYPES.yv;let i=1;while(M.types['egen'+i])i++;const key='egen'+i;
-  run('setType',{key,name:'Ny veggtype '+i,t:src.t,c:src.c,ext:!!src.ext,skjerm:!!src.skjerm,clad:src.clad||'ingen',...(src.cladW?{cladW:src.cladW}:{})});TS.wall.type=key;renderProps();
-  setTimeout(()=>{const f=document.querySelector(`[data-tn="${key}"]`);if(f){f.focus();f.select()}},0)};
+ P.querySelector('[data-a=newtype]').onclick=e=>{e.currentTarget.blur();newWallType(TS.wall.type)};
  P.querySelectorAll('[data-ln]').forEach(i=>i.onchange=()=>run('updateLevel',{id:i.dataset.ln,name:i.value}));
  // en høyde som ikke går, settes tilbake (meldingen kommer fra run)
  P.querySelectorAll('[data-lz]').forEach(i=>i.onchange=()=>{const v=String(i.value).trim().replace(',','.');if(v===''||!isFinite(+v))toast('Skriv et tall');else try{run('updateLevel',{id:i.dataset.lz,z:+v})}catch(e){}

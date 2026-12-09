@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.5"
+VERSJON = "0.2.6"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -79,6 +79,7 @@ Fast regel: yttervegger tegnes MOT klokka, som en lukket ring der b på én vegg
 
 Veggtyper (standard): yv yttervegg 250 mm, lv laftevegg 150, iv innervegg 120, gm grunnmur betong 200,
 lg levegg/gjerde/halvvegg 100 (lukker aldri bygg eller rom). Filen kan ha egne typer, se dnt_tegn_oversikt.
+Egen veggtype (lag, endre, slett): dnt_tegn_veggtype, og gi den til veggene med type = nøkkelen.
 
 Arbeidsmåte
 1. dnt_tegn_oversikt først (etasjer, antall elementer, rom, veggtyper). dnt_tegn_modell gir id-er og koordinater.
@@ -253,6 +254,13 @@ def gyldige_nokler(loc: tuple) -> str:
     return ""
 
 
+# mønstrene i skjemaet, forklart (dnt_tegn_veggtype)
+MONSTER_NOKKEL = r"^[A-Za-z0-9_-]{1,40}$"
+MONSTER_FARGE = r"^#[0-9a-fA-F]{6}$"
+MONSTRE = {MONSTER_NOKKEL: "må bestå av bokstaver (a til z), tall, - og _, høyst 40 tegn",
+           MONSTER_FARGE: "må skrives som #rrggbb, f.eks. #8a6d4b"}
+
+
 def norsk_feil(verktoy: str, exc: ValidationError) -> str:
     """Skjemafeil fra pydantic på norsk: hvilket argument, hva som er gyldig og hva som kom inn."""
     grupper: dict[str, list] = {}
@@ -287,6 +295,10 @@ def norsk_feil(verktoy: str, exc: ValidationError) -> str:
                     "less_than_equal": "høyst"}[t]
             g = next(iter(ctx.values()), "")
             m = f"må være {ord_} {int(g) if isinstance(g, float) and g.is_integer() else g}"
+        elif t == "string_pattern_mismatch":
+            m = MONSTRE.get(ctx.get("pattern"), f"må passe mønsteret {ctx.get('pattern')}")
+        elif t == "string_too_long":
+            m = f"kan ha høyst {ctx.get('max_length')} tegn"
         elif t == "too_short":
             m = f"må ha minst {ctx.get('min_length')} elementer"
         elif t == "too_long":
@@ -725,6 +737,48 @@ async def dnt_tegn_utsparing(
         raise ToolError("Gi x og y (rektangel), pts (frihånd) eller post (en pipe). Ingenting er endret.")
     a = args_av(x=x, y=y, w=w, d=d, ang=ang, pts=pts, post=post, clear=clear, purpose=purpose, lvl=lvl)
     r = await NB.js("(a)=>{const id=DNTTegn.run('addSlabOpening',a);return{id,...DNTTegn.last(),utsparing:DNTTegn.slabOpening(id)}}", a, endrer=True)
+    return svar(r)
+
+
+@mcp.tool()
+async def dnt_tegn_veggtype(
+        key: Annotated[str, Field(pattern=MONSTER_NOKKEL, description=(
+            "nøkkelen til veggtypen: en som finnes (yv, lv, iv, gm, lg eller en egen fra dnt_tegn_oversikt) endres, "
+            "en ny (f.eks. egen1, bod48) lages. Bokstaver, tall, - og _"))],
+        name: Annotated[str | None, Field(max_length=80, description="navnet i lister og IFC, f.eks. Bodvegg 48x98. Påkrevd for en ny type")] = None,
+        t: Annotated[Mm, Field(gt=0, le=2000, description="tykkelse i mm (ny type uten kopi_av: 150)")] = None,
+        c: Annotated[str | None, Field(pattern=MONSTER_FARGE, description="farge i planen og 3D som #rrggbb (ny type uten kopi_av: #cccccc)")] = None,
+        ext: Annotated[bool | None, Field(description="true: yttervegg, lukker et bygg (fundament, dekke, tak). false: innervegg (ny type uten kopi_av: false)")] = None,
+        skjerm: Annotated[bool | None, Field(description="true: levegg, gjerde eller halvvegg, lukker aldri bygg eller rom (setter ext false)")] = None,
+        clad: Annotated[Literal["ingen", "liggende", "staaende", "tommermann", "laft", "plater", "puss"] | None, Field(description=(
+            "kledning på fasadene: ingen, liggende, staaende (stående dobbelfals), tommermann, laft, plater eller puss"))] = None,
+        cladW: Annotated[Mm, Field(ge=30, description="bordbredde, stokkhøyde eller platebredde i mm (minst 30)")] = None,
+        kopi_av: Annotated[str | None, Field(description=(
+            "bare for en ny type: kopier tykkelse, farge, rolle og kledning fra denne typen (f.eks. yv), og endre det du gir i tillegg"))] = None,
+        slett: Annotated[bool, Field(description=(
+            "true: slett veggtypen (deleteType). Går bare når ingen vegger bruker den. "
+            "Er yv slettet, må dnt_tegn_vegg få type (standard der er yv)"))] = False,
+) -> str:
+    """Lag, endre eller slett en veggtype (setType, deleteType). Ny nøkkel lager en ny type (krever name, kopier gjerne en standardtype med kopi_av), en nøkkel som finnes endres (bare det du gir). Endret tykkelse gjelder alle vegger med typen. Gir {key, type: {name, t, c, ext, skjerm, clad, cladW} eller null når den er slettet, vegger (antall vegger med typen), typer (alle veggtypene), melding, advarsler}. Gi veggene typen med dnt_tegn_vegg type=key, eller dnt_tegn_kjor updateWall {id, type}. Brukeren finner det samme i panelet: Ny veggtype … og Rediger veggtyper ved veggtypen."""
+    if slett:
+        if any(v is not None for v in (name, t, c, ext, skjerm, clad, cladW, kopi_av)):
+            raise ToolError("slett=true sletter veggtypen og tar ikke andre argumenter. Ingenting er endret.")
+        r = await NB.js("(k)=>{DNTTegn.run('deleteType',{key:k});return{...DNTTegn.last()}}", key, endrer=True)
+        typer = await NB.js("()=>DNTTegn.summary().types")
+        mer = ["yv er slettet: gi dnt_tegn_vegg type, standardverdien der er yv."] if key == "yv" else []
+        return svar({"key": key, "type": None, "vegger": 0, "typer": typer, "melding": r.get("melding")}, advarsler=r.get("advarsler", []) + mer)
+    if ext and skjerm:
+        raise ToolError("ext og skjerm kan ikke begge være true: en levegg (skjerm) lukker aldri et bygg. Ingenting er endret.")
+    a = args_av(key=key, name=name, t=t, c=c, ext=ext, skjerm=skjerm, clad=clad, cladW=cladW)
+    r = await NB.js("""([a,kopi])=>{const T=DNTTegn.model().types;
+        const har=k=>Object.prototype.hasOwnProperty.call(T,k);
+        if(kopi!=null){if(har(a.key))throw new Error('kopi_av gjelder bare en ny veggtype, og '+a.key+' finnes alt');
+         const s=har(kopi)?T[kopi]:null;if(!s)throw new Error('Ukjent veggtype i kopi_av: '+kopi+'. Gyldige: '+Object.keys(T).join(', '));
+         const b={t:s.t,c:s.c,ext:!!s.ext,skjerm:!!s.skjerm,clad:s.clad||'ingen'};if(s.cladW)b.cladW=s.cladW;
+         for(const k of Object.keys(b))if(a[k]===undefined)a[k]=b[k];if(a.ext)a.skjerm=false;if(a.skjerm)a.ext=false}
+        DNTTegn.run('setType',a);const l=DNTTegn.last(),m=DNTTegn.model(),t=m.types[a.key];
+        return{key:a.key,type:{name:t.name,t:t.t,c:t.c,ext:!!t.ext,skjerm:!!t.skjerm,clad:t.clad||'ingen',...(t.cladW?{cladW:t.cladW}:{})},
+         vegger:m.walls.filter(w=>w.type===a.key).length,typer:DNTTegn.summary().types,...l}}""", [a, kopi_av], endrer=True)
     return svar(r)
 
 

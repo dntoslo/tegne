@@ -19,7 +19,7 @@ Køen og rekkefølgen for punktene under står i `docs/arbeidsko.md` (avtalt med
 
 - **Laftehoder i fasadene og 3D** (fra testen med en ny Claude-økt, 9. desember 2026): laft vises i dag bare som vannrette stokker, uten laftehoder i hjørnene. Laftehoder (stokkendene som stikker forbi hjørnet) i fasader, 3D og plan ville gjort laftede hytter mer gjenkjennelige.
 
-- **Egne veggtyper:** løst 8. desember 2026. Prosjekt → Veggtyper har navn, farge, tykkelse, rolle (yttervegg, innervegg, levegg), kledning, ny type og sletting av ubrukte typer (`setType`, `deleteType`).
+- **Egne veggtyper:** løst 8. desember 2026. Prosjekt → Veggtyper har navn, farge, tykkelse, rolle (yttervegg, innervegg, levegg), kledning, ny type og sletting av ubrukte typer (`setType`, `deleteType`). 9. desember 2026 (JLo fant den ikke): «Ny veggtype …» og «Rediger veggtyper» ved veggtypen i veggverktøyet og panelet for en valgt vegg, og MCP-verktøyet `dnt_tegn_veggtype` (test i `tests/test_veggtype_knapper.py`). Gjenstår (lav): knappene finnes ikke når flere vegger er valgt.
 - **Tak på bygg med arker og fløyer:** fase 1 (fløyer med mønelinje, L, T og U) er laget 8. desember 2026. Fase 2 og 3 i `docs/plan-tak-i-vinkel.md` gjenstår: arker og takopplett med egne arkvegger, sprang i veggtoppen under en fløy med annen raftehøyde, halvvalm (valm er laget 8. desember 2026), grep for å dra endene av mønet, «Gjør om til fløyer» og forslag til fløyer ved klikk og U, materialtekster og koter per fløy, og piper mot den skårne takflaten (`roofTopAt` finnes nå i `0297_roof.js` og brukes av materialtekstene, men ikke av pipene).
 
 ## Fundament, dekke og tak

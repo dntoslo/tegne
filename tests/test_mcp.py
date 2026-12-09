@@ -246,6 +246,64 @@ async def ulagret(s, tmp):
     sjekk("ulagret: en tegning som er åpnet fra fil, er ikke ulagret", J(await s.call_tool("dnt_tegn_oversikt", {}))["ulagret"] is False)
 
 
+async def veggtype(s, verktoy, ins):
+    """dnt_tegn_veggtype: lage, kopiere, endre og slette egne veggtyper (0.2.6, 9. desember 2026, JLo fant ikke funksjonen)."""
+    J = lambda r: json.loads(tekst(r))
+    sk = verktoy["dnt_tegn_veggtype"].input_schema
+    sjekk("veggtype: skjema med key påkrevd og kledning som enum", sk.get("required") == ["key"] and "staaende" in json.dumps(sk["properties"]["clad"])
+          and "boolean" in json.dumps(sk["properties"]["slett"]), sk.get("required"))
+    sjekk("veggtype: nevnt i instruksjonene", "dnt_tegn_veggtype" in ins)
+    await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
+    r = await s.call_tool("dnt_tegn_veggtype", {"key": "bod48", "name": "Bodvegg 48x98", "kopi_av": "yv", "t": 148})
+    v = J(r)
+    sjekk("veggtype: ny type som kopi av yv med egen tykkelse", not r.is_error and v["type"]["t"] == 148 and v["type"]["ext"] is True
+          and v["type"]["clad"] == "liggende" and v["type"]["c"] and v["typer"]["bod48"] == "Bodvegg 48x98 (148 mm)" and v["advarsler"] == [], v)
+    await s.call_tool("dnt_tegn_vegg", {"punkter": [{"x": 0, "y": 0}, {"x": 3000, "y": 0}, {"x": 3000, "y": 2000}, {"x": 0, "y": 2000}], "lukket": True, "type": "bod48"})
+    v = J(await s.call_tool("dnt_tegn_veggtype", {"key": "bod48", "clad": "staaende", "cladW": 180, "c": "#8A6D4B"}))
+    sjekk("veggtype: endring av kledning og farge, fire vegger bruker den", v["type"]["clad"] == "staaende" and v["type"]["cladW"] == 180
+          and v["type"]["c"] == "#8a6d4b" and v["vegger"] == 4 and v["type"]["name"] == "Bodvegg 48x98", v)
+    v = J(await s.call_tool("dnt_tegn_veggtype", {"key": "gjerde2", "name": "Gjerde", "skjerm": True, "t": 60}))
+    sjekk("veggtype: ny levegg uten kopi", v["type"]["skjerm"] is True and v["type"]["ext"] is False and v["type"]["t"] == 60, v)
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "ny3"})
+    sjekk("veggtype: ny type uten navn gir feil", f.is_error and "trenger et navn" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "bod 48", "name": "x"})
+    sjekk("veggtype: ugyldig nøkkel gir norsk skjemafeil", f.is_error and "key må bestå av bokstaver" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "bod48", "c": "brun"})
+    sjekk("veggtype: ugyldig farge gir norsk skjemafeil", f.is_error and "#rrggbb" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "x1", "name": "X", "ext": True, "skjerm": True})
+    sjekk("veggtype: ext og skjerm samtidig avvises", f.is_error and "skjerm" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "x2", "name": "X", "kopi_av": "finnes-ikke"})
+    sjekk("veggtype: ukjent kopi_av gir feil med gyldige", f.is_error and "Gyldige" in tekst(f) and "yv" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "bod48", "slett": True})
+    sjekk("veggtype: sletting avvises når vegger bruker typen", f.is_error and "brukes av 4 vegger" in tekst(f), tekst(f))
+    v = J(await s.call_tool("dnt_tegn_veggtype", {"key": "gjerde2", "slett": True}))
+    sjekk("veggtype: sletting av ubrukt type", v["type"] is None and "gjerde2" not in v["typer"], v)
+    o = J(await s.call_tool("dnt_tegn_oversikt", {}))
+    sjekk("veggtype: oversikten viser den egne typen", "bod48" in o["types"] and "gjerde2" not in o["types"], o["types"])
+    r = tekst(await s.call_tool("dnt_tegn_angre", {"antall": 1}))
+    o = J(await s.call_tool("dnt_tegn_oversikt", {}))
+    sjekk("veggtype: angre henter den slettede typen tilbake", "gjerde2" in o["types"], r)
+    h = tekst(await s.call_tool("dnt_tegn_hjelp", {}))
+    sjekk("veggtype: hjelpen nevner verktøyet", "dnt_tegn_veggtype" in h)
+    # funn fra kontrollen 9. desember 2026
+    for k in ["__proto__", "toString", "constructor"]:
+        f = await s.call_tool("dnt_tegn_veggtype", {"key": k, "name": "X", "t": 77})
+        sjekk(f"veggtype: nøkkelen {k} avvises", f.is_error and "reservert" in tekst(f), tekst(f))
+    sjekk("veggtype: Object.prototype er urørt", J(await s.call_tool("dnt_tegn_js", {"kode": "({}).t===undefined&&({}).name===undefined"})) is True)
+    f = await s.call_tool("dnt_tegn_veggtype", {"key": "x5", "name": "X5", "kopi_av": "hasOwnProperty"})
+    sjekk("veggtype: kopi_av hasOwnProperty gir feil", f.is_error and "Ukjent veggtype i kopi_av" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_vegg", {"a": {"x": 0, "y": 0}, "b": {"x": 1000, "y": 0}, "type": "toString"})
+    sjekk("veggtype: dnt_tegn_vegg med type toString avvises", f.is_error and "Ukjent veggtype toString" in tekst(f), tekst(f))
+    await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
+    await s.call_tool("dnt_tegn_veggtype", {"key": "bod48", "name": "Bodvegg", "kopi_av": "yv", "t": 148})
+    sjekk("veggtype: en egen type i en tom tegning gir ulagret", J(await s.call_tool("dnt_tegn_oversikt", {}))["ulagret"] is True)
+    r = tekst(await s.call_tool("dnt_tegn_apne", {"fil": "ny"}))
+    sjekk("veggtype: dnt_tegn_apne sier fra når egne typer forkastes", "OBS" in r, r)
+    v = J(await s.call_tool("dnt_tegn_veggtype", {"key": "yv", "slett": True}))
+    sjekk("veggtype: sletting av yv gir advarsel om type i dnt_tegn_vegg", any("dnt_tegn_vegg" in x for x in v["advarsler"]), v["advarsler"])
+    await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
+
+
 async def main():
     tmp = Path(tempfile.mkdtemp(prefix="dnttegn-mcp-"))
     env = {**os.environ, "DNT_TEGN_URL": str(ROT / "index.html"), "DNT_TEGN_SKJULT": "1",
@@ -257,11 +315,11 @@ async def main():
         navn = set(verktoy)
         sjekk("verktøyene finnes", {"dnt_tegn_kjor", "dnt_tegn_flere", "dnt_tegn_skjermbilde", "dnt_tegn_eksporter", "dnt_tegn_vegg",
                                      "dnt_tegn_apning", "dnt_tegn_tak", "dnt_tegn_fundament", "dnt_tegn_dekke", "dnt_tegn_rom",
-                                     "dnt_tegn_trapp", "dnt_tegn_utsparing"} <= navn, navn)
+                                     "dnt_tegn_trapp", "dnt_tegn_utsparing", "dnt_tegn_veggtype"} <= navn, navn)
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.5", init.server_info.version == "0.2.5", init.server_info)
+        sjekk("versjon 0.2.6", init.server_info.version == "0.2.6", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)
@@ -387,6 +445,7 @@ async def main():
         await typede(s, tmp)
         await kontrollfunn(s)
         await ulagret(s, tmp)
+        await veggtype(s, verktoy, ins)
         # det siste som tegnes, skal være med i neste økt selv om klienten lukkes med en gang
         await s.call_tool("dnt_tegn_apne", {"fil": "ny"})
         await s.call_tool("dnt_tegn_vegg", {"a": {"x": 0, "y": 0}, "b": {"x": 4321, "y": 0}})
