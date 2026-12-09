@@ -1,7 +1,7 @@
 /* ================= 3D og fasader ================= */
 let R=null,first3=true;
 const VIEW={N:{v:[0,0,-1],t:'Fasade mot nord'},S:{v:[0,0,1],t:'Fasade mot sør'},E:{v:[1,0,0],t:'Fasade mot øst'},W:{v:[-1,0,0],t:'Fasade mot vest'}};
-function init3D(){if(!window.THREE){$('#v3 .tip').textContent='3D-biblioteket lastet ikke (krever nett).';return}
+function init3D(){
  const c=$('#c3d'),renderer=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,0.05,800);
  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(8,14,6);scene.add(sun);
  const grp=new THREE.Group();scene.add(grp);const ocam=new THREE.OrthographicCamera(-5,5,5,-5,0.1,800);

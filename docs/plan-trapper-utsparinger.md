@@ -1,5 +1,7 @@
 # Plan: trapper og utsparinger i dekker
 
+**Merknad 9. desember 2026:** three.js og polygon-clipping er nå bakt inn i index.html (trinn B i `docs/plan-forenkling.md`), og programmet virker uten nett. Det som står her om drift og tester uten polygon-clipping eller CDN, og varsler om det, er avløst og skal ikke bygges inn igjen.
+
 **Status 8. desember 2026:** fase 1 (utsparing) og fase 2 (rett trapp) er laget i `src/0298_stair.js` (ikke `0296_stair.js`, det navnet var tatt av grepene), med test i `tests/test_trapp.py` og `tests/test_utsparing.py`. Avvik fra planen og valg underveis står i `docs/arbeidsko.md` under «Avgjørelser tatt underveis». Fase 3 og 4 (trapp med repos 90° og 180°, bratt trapp og stige til hems, utvendig trapp med plattform) er laget samme dag som typer (`kind`) på trappen, med test i `tests/test_trapp_typer.py`. Fase 5 (svingt trapp) og rekkverk gjenstår, se `docs/known-bugs.md`.
 
 Utkast 3. desember 2026, hurtigtastene oppdatert 4. desember 2026 etter hurtigtastrevisjonen. Dette er en plan for implementeringen, ikke kode. Planen bygger på `src/` slik koden ser ut etter at flere etasjer og dekker kom på plass (se CLAUDE.md). TEK17-tallene er hentet fra DiBKs utskrift av § 12-14 (se Kilder). Tall som må sjekkes mot gjeldende versjon før bruk, er merket **må kontrolleres**.

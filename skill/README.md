@@ -4,7 +4,7 @@ DNT Tegn i sandkassen til claude.ai, uten MCP-server, så det kan brukes fra mob
 
 - `dnt-tegn/SKILL.md`: instruksjonene til Claude.
 - `dnt-tegn/scripts/tegn.py`: `sjekk` (Playwright, Chromium, nett) og `kjor` (kjører steg med `DNTTegn.batch`, lagrer `.dnt.json`, PDF, plan-PNG og ved ønske IFC og DXF).
-- Pakken: `python build.py` og så `python tools/lag_skill.py` gir `tests/ut/dnt-tegn.zip` med `index.html`, three.js, polygon-clipping og `api.md` i tillegg. Siden trenger da ikke nett, bare Chromium.
+- Pakken: `python build.py` og så `python tools/lag_skill.py` gir `tests/ut/dnt-tegn.zip` med `index.html` (bibliotekene er bakt inn) og `api.md` i tillegg. Siden trenger da ikke nett, bare Chromium.
 
 ## Test i claude.ai
 

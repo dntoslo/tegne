@@ -9,7 +9,7 @@
       NAVN.dnt.json, NAVN.pdf og NAVN-plan.png i MAPPE (standard /mnt/user-data/outputs eller ./ut).
       STEG.json kan også være en tom liste [] for bare å eksportere en modell.
 
-Programmet (index.html) og bibliotekene (three.js, polygon-clipping) ligger i pakken (mappen app/),
+Programmet (index.html, med bibliotekene three.js og polygon-clipping bakt inn) ligger i pakken (mappen app/),
 så siden trenger ikke nett. Bare Chromium må finnes eller kunne lastes ned.
 """
 import json, os, shutil, subprocess, sys, time, socket
@@ -18,8 +18,6 @@ from pathlib import Path
 HER = Path(__file__).resolve().parent.parent  # skill-mappen
 APP = HER / "app"
 INDEX = APP / "index.html"
-THREE = APP / "three.min.js"
-PC = APP / "polygon-clipping.umd.min.js"
 ARGS = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"]
 SYS_CHROME = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable"]
 
@@ -91,8 +89,6 @@ def apne_side(b):
     side = b.new_page(viewport={"width": 1400, "height": 900})
     feil = []
     side.on("pageerror", lambda e: feil.append(str(e)))
-    side.route("**/three.min.js", lambda r: r.fulfill(path=str(THREE), content_type="application/javascript"))
-    side.route("**/polygon-clipping.umd.min.js", lambda r: r.fulfill(path=str(PC), content_type="application/javascript"))
     side.goto(INDEX.as_uri())
     side.wait_for_function("window.DNTTegn && DNTTegn.commands", timeout=30000)
     return side, feil
@@ -100,11 +96,10 @@ def apne_side(b):
 
 def sjekk():
     logg = [f"Python {sys.version.split()[0]} på {sys.platform}"]
-    for f in (INDEX, THREE, PC):
-        logg.append(f"{f.name}: {'finnes' if f.exists() else 'MANGLER'}")
+    logg.append(f"{INDEX.name}: {'finnes' if INDEX.exists() else 'MANGLER'}")
     logg.append("Nett (TCP 443):")
     for v in ("pypi.org", "files.pythonhosted.org", "cdn.playwright.dev", "playwright.azureedge.net",
-              "playwright.download.prss.microsoft.com", "dntoslo.github.io", "cdnjs.cloudflare.com", "cdn.jsdelivr.net"):
+              "playwright.download.prss.microsoft.com", "dntoslo.github.io"):
         logg.append(f"  {v}: {nett(v)}")
     logg.append(f"  https://pypi.org/simple/playwright/: {https('https://pypi.org/simple/playwright/')}")
     logg.append(f"  https://dntoslo.github.io/tegne/: {https('https://dntoslo.github.io/tegne/')}")

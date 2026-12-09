@@ -15,7 +15,7 @@ function slabOutline(s){if(isFree(s))return s.paths[0].length>=3?ccw(s.paths[0])
 function slabDetach(s){if(isFree(s))return;const o=slabOutline(s);s.paths=o?[o.map(rp)]:[];s.walls=[];if(lvlIdx(lvlOf(s))>0)s.under=1}
 // Høyder over 1. etasjes gulv
 const slabTop=s=>lvlZ(s.lvl)+(+s.top||0);
-// Utsparingene i etasjen (0298_stair.js) trekkes fra: hull inne i dekket, og med polygon-clipping også hull over kanten (da kan dekket bli flere biter)
+// Utsparingene i etasjen (0298_stair.js) trekkes fra, også hull over kanten (da kan dekket bli flere biter), se slabCut
 function slabSolids(s){const o=slabOutline(s);if(!o)return[];const z1=slabTop(s),z0=z1-(+s.thick);return slabCut(s,o).map(c=>({outer:c.outer,holes:c.holes,z0,z1}))}
 // Bjelkenes retning: oppgitt i grader, ellers over det korteste spennet
 function joistDir(s){if(s.dir!=null&&s.dir!=='auto'&&isFinite(+s.dir)){const a=+s.dir*Math.PI/180;return{x:Math.cos(a),y:Math.sin(a)}}

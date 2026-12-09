@@ -1,6 +1,4 @@
-tests/node_modules/
 tests/ut/
-tests/package-lock.json
 __pycache__/
 *.pyc
 

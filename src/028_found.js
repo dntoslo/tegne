@@ -10,7 +10,6 @@ const FOUND_KINDS={ring:'Ringmur',stripe:'Stripemur',slab:'Såle',piles:'Peler'}
 const FOUND_DEF={w:200,depth:400,thick:250,size:200,round:0,cc:1800,inset:300,top:''};
 // Fotavtrykket: ytterkonturen av veggene (største sammenhengende flate), mot klokka, uten punkter på rett linje
 // Når veggene danner én lukket ring (vanlig for yttervegger), regnes fotavtrykket direkte fra utsiden av veggene.
-// Trenger ikke polygon-clipping, så det virker også uten nett.
 // En liten glipe i et hjørne (innenfor halv veggtykkelse, som meetsWall) tåles: hjørnet regnes ut fra veggflatene.
 function loopFootprint(ws){if(ws.length<3)return null;const tl=w=>Math.max(1,(T(w).t||0)/2),nr=(w,p)=>Math.min(V.dist(w.a,p),V.dist(w.b,p));
  const used=new Set([ws[0].id]),seq=[{w:ws[0],d:wdir(ws[0]),s:ws[0].a,e:ws[0].b}];let cur=ws[0].b;
@@ -78,10 +77,10 @@ function wallCore(ws){const{E,br,inNode,key}=wallGraph(ws),ring=E.filter((e,m)=>
   for(const i of todo){const ks=new Set(base.filter(v=>touch(ws[i],v)).map(v=>gi.get(v)));
    if([...ks].filter(k=>closed[k]).length<2){keep.add(i);todo=todo.filter(j=>j!==i);ch=true;break}}}
  return ws.filter((w,i)=>keep.has(i))}
-// Ytterkanten av et bygg uten polygon-clipping: bitene som ligger på en ring (wallGraph), følges rundt utenfra, mot klokka med skarpeste sving
+// Ytterkanten av et bygg fra vegggrafen: bitene som ligger på en ring (wallGraph), følges rundt utenfra, mot klokka med skarpeste sving
 // til høyre, fra det nederste knutepunktet. Hver kant er veggens egen senterlinje flyttet ut halv veggtykkelse, og kantene skjæres med hverandre
 // som i loopFootprint. Tåler T (skillevegger, tilbygg), krysninger (laftehoder, svalgang), vegger forbi hjørnet, skrå hjørner og vegger som
-// overlapper. Et tun inne i bygget kommer med. Er veggene flere bygg som ikke henger sammen, gis det største (som med polygon-clipping).
+// overlapper. Et tun inne i bygget kommer med. Er veggene flere bygg som ikke henger sammen, gis det største (som unionen i footprint).
 function outerFootprint(ws){const G=wallGraph(ws),EPS=1e-3;
  // en vegg tegnet to ganger gir like kanter mellom de samme knutepunktene. Begge er med, og den som ligger ytterst, følges (pick).
  const E=G.E.filter((e,m)=>!G.br.has(m));
@@ -188,11 +187,8 @@ function cleanRing(r){if(!r)return r;r=r.slice();for(let g=0;g<200;g++){const n=
   for(let i=0;i<n&&k<0;i++){const a=r[(i+n-1)%n],b=r[i],c=r[(i+1)%n],u=V.sub(b,a),v=V.sub(c,b),lu=Math.hypot(u.x,u.y),lv=Math.hypot(v.x,v.y);
    if(lv<1||lu>0&&Math.abs(u.x*v.y-u.y*v.x)<=0.5*Math.max(lu,lv)&&V.dot(u,v)<0)k=i}
   if(k<0)return r;r.splice(k,1)}return r}
-// Det største av byggene gs: fotavtrykket med størst areal. Bygg uten fotavtrykk regnes bare når ingen har det, og da de som lukker (closedWalls)
-// først, med boksen rundt veggene som areal. Null når gs er tom.
-function largestBuilding(gs){const c=gs.map(g=>({g,fp:footprint(g)})),cl=c.filter(x=>closedWalls(x.g)),pool=c.some(x=>x.fp)?c.filter(x=>x.fp):cl.length?cl:c;
- let best=null,ba=-1;for(const{g,fp}of pool){const xs=g.flatMap(w=>[w.a.x,w.b.x]),ys=g.flatMap(w=>[w.a.y,w.b.y]),
-  a=fp?ringArea(fp):(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys));if(a>ba){ba=a;best=g}}
+// Det største av byggene gs: fotavtrykket med størst areal. Null når gs er tom (eller ingen har fotavtrykk).
+function largestBuilding(gs){let best=null,ba=-1;for(const g of gs){const fp=footprint(g),a=fp?ringArea(fp):-1;if(fp&&a>ba){ba=a;best=g}}
  return best}
 // addFound, addSlab og addRoof uten vegg: det største bygget i etasjen lv, eller null. Med flere bygg sier meldingen (cmdNote) at de andre
 // byggene får det samme ved klikk på en vegg (eller med wall i API-et). hva = «Ringmur er lagt under».
@@ -201,7 +197,7 @@ function pickBuilding(lv,hva){const gs=buildingsOn(lv),best=largestBuilding(gs);
  return best}
 // Fotavtrykket (ytterkanten) av veggene: én enkel ring (loopFootprint), ellers ytterkanten av vegggrafen (outerFootprint), og til sist
 // polygon-clipping (union av veggene) når grafen ikke gir en ring.
-function footprint(ws){ws=ws.filter(w=>wlen(w)>1);const lp=cleanRing(loopFootprint(ws)||outerFootprint(ws));if(lp)return lp;if(!window.polygonClipping||!ws.length)return null;
+function footprint(ws){ws=ws.filter(w=>wlen(w)>1);const lp=cleanRing(loopFootprint(ws)||outerFootprint(ws));if(lp)return lp;if(!ws.length)return null;
  const q=v=>Math.round(v*100)/100,polys=ws.map(w=>{const P=wallPoly(w).map(p=>[q(p.x),q(p.y)]);return[[...P,P[0]]]});
  let U;try{U=polygonClipping.union(...polys)}catch(e){return null}if(!U.length)return null;
  let best=null,ba=0;for(const p of U){const r=p[0].slice(0,-1).map(([x,y])=>({x,y})),a=ringArea(r);if(a>ba){ba=a;best=r}}

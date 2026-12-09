@@ -1,8 +1,8 @@
 """Rettinger etter kontrollrunde 5 (7. desember 2026): klikk på en skjermvegg lager ikke fundament, dekke eller tak nummer to, vegg som går
 forbi hjørnet og levegg mellom to bygg, carport (vegger som ikke lukker), bytte mellom ringmur, såle og peler, to tak som deler en vegg når en
-etasje slettes, U velger frihåndsfundament, glipe uten polygon-clipping, stolpeverktøyet, Esc etter piltaster når API-et har endret modellen,
+etasje slettes, U velger frihåndsfundament, glipe i hjørnet, stolpeverktøyet, Esc etter piltaster når API-et har endret modellen,
 Enter på en knapp med fokus, fokus etter Tab på arket, hjulzoom oppe til venstre for arket og under siste ark, og draging rett etter ny tekst.
-Etterpå: når høyden på en etasje med bare hems endres, står uthus og frittstående stolper i ro. Ytterkanten uten polygon-clipping følger
+Etterpå: når høyden på en etasje med bare hems endres, står uthus og frittstående stolper i ro. Ytterkanten (vegggrafen) følger
 veggene (glipe, korte laftehoder, trinn, sprang med kort vegg, overlappende tilbygg), en dobbel levegg binder ikke to bygg sammen, og ringmur
 uten vegg valgt går under det største bygget. Kontrollrunden etter det: smalt innhakk, doble vegger i begge rekkefølger, tilbygg og bislag nær
 hjørnet, T-vegg ved skifte i veggtykkelse, korte vegger med laftet skillevegg, knekk på 2 grader, bislag mot flaten av et rotert hus, kort vegg
@@ -158,9 +158,9 @@ async def main():
         ok(not errs, f'ingen sidefeil: {errs}')
         await b.close()
 
-        # ================= uten polygon-clipping (nettleserpanelet i Claude-appen) =================
+        # ================= U, klikk og takknappen med flere bygg (skrevet uten polygon-clipping, kjøres med biblioteket fra 9. desember 2026) =================
         b = await p.chromium.launch(**launch_args()); pg = await b.new_page(viewport={'width':1500,'height':900})
-        await route(pg); await pg.route('**/polygon-clipping.umd.min.js', lambda r: r.abort()); await pg.goto(INDEX); await vent_klar(pg)
+        await route(pg); await pg.goto(INDEX); await vent_klar(pg)
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a]); key=pg.keyboard.press
         WT=lambda a,c,t='yv': R('addWall',{'a':{'x':a[0],'y':a[1]},'b':{'x':c[0],'y':c[1]},'type':t,'height':2400})
         P=lambda pts: [(pts[i],pts[(i+1)%len(pts)]) for i in range(len(pts))]

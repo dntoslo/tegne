@@ -1,8 +1,7 @@
 # Known bugs (kjente feil) og forbedringsliste
 
 Feil som er funnet i testing og ikke rettet. I testfasen rettes bare kritiske feil. Resten samles her og tas med videre.
-Mål i mm, x øst, y nord. yv = yttervegg 250 mm, lv = laft 150 mm, lg = levegg, gjerde, halvvegg. «Uten pc» = uten polygon-clipping
-(som nettleserpanelet i Claude-appen).
+Mål i mm, x øst, y nord. yv = yttervegg 250 mm, lv = laft 150 mm, lg = levegg, gjerde, halvvegg.
 
 Sist oppdatert 9. desember 2026.
 
@@ -44,7 +43,7 @@ U og takknappen gjelder bare det største bygget. Andre bygg får fundament, dek
 | 5 | Et tak fra en eldre fil med vegger fra to bygg regnes som tak for begge (riktig, taket dekker begge), men gir ikke varsel. | To hus og `addRoof {walls: alle 8}`. | Ønske | Varsel når et tak har vegger fra flere bygg. |
 | 6 | Meldingen etter U («Klikk på en vegg i et annet bygg …») kommer også når de andre byggene allerede har fundament, dekke eller tak, eller når «det andre bygget» bare er en gapahuk, carport eller frittstående yttervegg (som ikke kan få fundament eller dekke). | Hytte og uthus med tak på begge, R U. Hus og gapahuk, G U. | Kosmetisk | For G og B: nevn andre bygg bare når `buildingsOn` har flere enn ett og noen mangler det. |
 | 14 | R U uten noe lukket bygg (to gapahuker) gir ett tak over begge og mellomrommet. Det samme med `addRoof {}`. | To gapahuker med tre yv hver, 10 m fra hverandre, R U. | Lav | Bruk den største veggruppen (`wallGroups`) i stedet for alle ytterveggene. |
-| 15 | Klikk på vegger som ikke lukker et bygg (gapahuk, gjerde av lg) i dekkevisningen lager et dekke uten flate (uten pc) eller formet som veggene (med pc), uten melding. Takvisningen legger tak over et gjerde av lg. Et lukket gjerde av lg (hundegård, gjerde rundt huset) får ringmur, dekke og tak ved klikk på gjerdet. | Gapahuk, B og klikk. L-gjerde av lg, R og klikk. Kvadrat av lg, G og klikk. | Lav | `addSlab` med vegg krever `closedWalls` som `addFound`. `foundWallsFor` tar bort skjermvegger i reserven `connected(w)` og gir melding «Et gjerde eller en levegg lukker ikke et bygg». |
+| 15 | Klikk på vegger som ikke lukker et bygg (gapahuk, gjerde av lg) i dekkevisningen lager et dekke formet som veggene, uten melding. Takvisningen legger tak over et gjerde av lg. Et lukket gjerde av lg (hundegård, gjerde rundt huset) får ringmur, dekke og tak ved klikk på gjerdet. | Gapahuk, B og klikk. L-gjerde av lg, R og klikk. Kvadrat av lg, G og klikk. | Lav | `addSlab` med vegg krever `closedWalls` som `addFound`. `foundWallsFor` tar bort skjermvegger i reserven `connected(w)` og gir melding «Et gjerde eller en levegg lukker ikke et bygg». |
 | 16 | U midt i M-valg i fundamentvisningen bytter hva som flyttes (velger fundamentet under det største bygget). | To hus med ringmur, klikk på den lille, M, U, flytt. | Lav | Ta med `foundMovePick` i sperren for Tab, S, U og Q («Fullfør flyttingen først»). |
 | 17 | U med frihånd på (S) legger likevel fundament eller dekke under bygget, i tillegg til frihåndsfiguren. | G, S, klikk fire punkter, U. | Lav | Når frihånd er på: fullfør figuren og gi meldingen «Frihånd er på. Slå den av med S for å legge under bygget.» |
 | 18 | G U legger ringmur under et bygg som allerede har peler eller såle (Utebod-eksempelet). | Fil, Eksempel Utebod, G, U. | Lav | Finnes et lukket fundament av annen type under bygget, velg det og si fra. |
@@ -137,7 +136,7 @@ Laget: utsparing (H) og trapp (E) med typene rett, repos 90° og 180°, bratt tr
 - **Tekstene ved trappen på arket** legges utenfor langs sidene når de ikke får plass i løpet (stige, bratt trapp, kort utvendig trapp). De kan da komme borti snittmarkeringen eller andre tegninger ved siden av trappen.
 - **Utvendig trapp** går bare fra terrenget (eller `z0`) opp til en plattform i samme etasje. Plattformen er massiv (ikke dekke på stolper), og terrenget er flatt (`setSite ground`). Trapp fra terrenget opp til en annen etasje, og trapp med repos ute, finnes ikke. Plattformen kontrolleres ikke mot døra (plassering og slagretning).
 - **Bratt trapp og stige** er tegnet med vanger og trinnplater uten neser. Stigen er en bratt leider med trinn, ikke en stige med runde trinn. Unntaket i TEK17 (hems, ikke rømningsvei) kontrolleres ikke, det står bare i kontrollen.
-- **Hullet til en trapp med repos** er et polygon rundt det som trenger fri høyde. Uten polygon-clipping vises det bare når det ligger helt inne i dekket.
+- **Hullet til en trapp med repos** er et polygon rundt det som trenger fri høyde.
 - **Rekkverk og håndløper** tegnes ikke (JLo valgte å vente), heller ikke rundt plattformen på en utvendig trapp. `rail` brukes bare i kontrollen.
 - **TEK17-tallene** i `STAIR_TEK` og `STAIR_RULES` er ikke kontrollert mot gjeldende versjon (`kontrollert:false`, panelet sier fra). Avstand fra dør til trapp og rekkverk rundt åpningen kontrolleres ikke.
 - **Neser** (`nose`) finnes i modellen, men tegnes ikke og er ikke i panelet. Rett trapp og trapp med repos er lukkede (massivt løp med `waist`), bare bratt trapp og stige er åpne.
@@ -147,7 +146,6 @@ Laget: utsparing (H) og trapp (E) med typene rett, repos 90° og 180°, bratt tr
 - **Avsatser** ved foten og toppen av trappen er ikke en del av modellen og kontrolleres ikke. Reposet i L og U og plattformen kontrolleres (dybde minst bredden, og 1500 mm for flere boenheter).
 - **Skjermbildene i tutorialen og hjelpen** viser verktøystolpen uten knappene Trapp og Utsparing, og hjelpen har ikke bilder av trappetypene (`tutorial_utebod.py` er ikke kjørt på nytt).
 - **Plansymbolet** i etasjen over viser hele trappen under hullet med NED. Trapper som går gjennom flere etasjer over hverandre, er ikke prøvd.
-- **Uten polygon-clipping** (nettleserpanelet i Claude-appen) vises bare hull som ligger helt inne i dekket. Hull over kanten eller som overlapper, gir melding i panelet.
 
 ## Kjeller (9. desember 2026)
 

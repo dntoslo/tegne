@@ -28,7 +28,7 @@ function segT(A,B,P,Q){const rx=B[0]-A[0],ry=B[1]-A[1],sx=Q[0]-P[0],sy=Q[1]-P[1]
  const qx=P[0]-A[0],qy=P[1]-A[1],t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den;return t>1e-9&&t<1-1e-9&&u>=-1e-9&&u<=1+1e-9?t:null}
 function inRings(x,y,rings){let c=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function ringArea2(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);return a/2}
-function unionRings(list){if(!list.length)return[];if(!window.polygonClipping)return list;
+function unionRings(list){if(!list.length)return[];
  try{return polygonClipping.union(...list.map(r=>[[...r,r[0]]])).flatMap(p=>p.map(r=>r.slice(0,-1)))}catch(e){return list}}
 // Hovedretninger for bygget: u langs mønet (eller lengste yttervegg), v på tvers
 function mainAxis(){const wr=M.roofs.filter(r=>r.ridge),r=wr.length?wr.reduce((p,q)=>roofFrame(q).L>roofFrame(p).L?q:p):M.roofs.find(r=>(r.walls||[]).some(W))||M.roofs[0];let a=0;
@@ -782,7 +782,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  stair:id=>stairInfo(id),
  // slabOpening(id): omrisset (pts), arealet, hva den følger (trapp, pipe) og dekkene den treffer
  slabOpening:id=>{const o=M.slabOpenings.find(x=>x.id===id);if(!o)return null;const r=openingRing(o),S=openingSlabs(o);
-  return{id:o.id,lvl:lvlOf(o),shape:o.post||o.stair?'follows':o.shape,purpose:o.purpose,follows:o.stair?{stair:o.stair}:o.post?{post:o.post}:null,pts:r?r.map(rp):[],m2:r?Math.round(Math.abs(ringArea(r))/1e4)/100:0,slabs:S.slabs,...(S.warn?{warn:S.warn}:{})}},
+  return{id:o.id,lvl:lvlOf(o),shape:o.post||o.stair?'follows':o.shape,purpose:o.purpose,follows:o.stair?{stair:o.stair}:o.post?{post:o.post}:null,pts:r?r.map(rp):[],m2:r?Math.round(Math.abs(ringArea(r))/1e4)/100:0,slabs:S.slabs}},
  // stairRules(): regelprofilene, prosjektets profil og tallene fra TEK17 med kilde
  // roomSplit(id): romskillet med punktene, lengden, om det deler et rom (deler) og rommene på hver side (rom)
  roomSplit:id=>splitInfo(id),
@@ -845,5 +845,8 @@ window.DNTTegn._sectionPolys=()=>(viewSection(100)||[]).filter(i=>i.t==='p').map
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
+// Testkrok: fotavtrykket fra vegggrafen alene (loopFootprint eller outerFootprint, uten unionen fra polygon-clipping), for veggene ids.
+// Null når grafen ikke gir en ring. Viser at ytterkanten ikke hviler på reserven i footprint().
+window.DNTTegn._graphFp=ids=>{const ws=ids.map(W).filter(w=>w&&wlen(w)>1);return cleanRing(loopFootprint(ws)||outerFootprint(ws))||null};
 window.DNTTegn._wallTop=(id,s)=>{const w=W(id),pr=w&&wallProfile(w);if(!pr)return null;if(s==null)return Math.max(...pr.Pts.map(p=>p[1]));
  let z=null;const P=pr.Pts;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];if((a[0]-s)*(b[0]-s)>0||Math.abs(b[0]-a[0])<1e-9)continue;const zz=a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]);if(z==null||zz>z)z=zz}return z};

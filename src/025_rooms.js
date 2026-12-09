@@ -19,7 +19,7 @@ function splitStrips(s){const P=s.pts,n=P.length,cl=splitClosed(s),out=[];
   A=V.sub(a,V.mul(d,i===0&&!cl?SPLIT_EXT:SPLIT_W/2)),B=V.add(b,V.mul(d,i===n-2&&!cl?SPLIT_EXT:SPLIT_W/2)),Q=[V.add(A,h),V.add(B,h),V.sub(B,h),V.sub(A,h)];
   out.push([[...Q.map(p=>[p.x,p.y]),[Q[0].x,Q[0].y]]])}return out}
 // Alle lukkede områder i en etasje: hullene i unionen av veggene (og romskillene) i etasjen. skip: et romskille som ikke tas med (splitDivides), uten buffer.
-function roomRegions(lv=curLvl,skip){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!T(w).skjerm);if(!window.polygonClipping||!ws.length)return[];
+function roomRegions(lv=curLvl,skip){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!T(w).skjerm);if(!ws.length)return[];
  const sp=(M.roomSplits||[]).filter(s=>lvlOf(s)===lv&&s.id!==skip);
  const key=lv+JSON.stringify(ws.map(w=>[w.a,w.b,w.type]))+JSON.stringify(M.types)+(sp.length?JSON.stringify(sp.map(s=>s.pts)):'');if(!skip&&roomCache[lv]&&roomCache[lv].key===key)return roomCache[lv].list;
  const polys=ws.filter(w=>wlen(w)>1).map(w=>{const d=V.mul(wdir(w),1),P=wallPoly(w),Q=[V.sub(P[0],d),V.add(P[1],d),V.add(P[2],d),V.sub(P[3],d)];return[[...Q.map(p=>[p.x,p.y]),[Q[0].x,Q[0].y]]]});
@@ -31,7 +31,7 @@ function roomRegions(lv=curLvl,skip){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!
  if(!skip)roomCache[lv]={key,list};return list}
 // Deler romskillet et rom? (flere lukkede områder med det enn uten). Rommene på hver side: områdene som ligger inntil linjen
 // (punkter langs hver strek, omtrent hver 100 mm, så et romskille som krysser en innervegg eller går gjennom flere rom, får med alle).
-const splitDivides=s=>!!window.polygonClipping&&roomRegions(lvlOf(s),s.id).length<roomRegions(lvlOf(s)).length;
+const splitDivides=s=>roomRegions(lvlOf(s),s.id).length<roomRegions(lvlOf(s)).length;
 function splitRooms(s){const lv=lvlOf(s),P=[];
  for(let i=1;i<s.pts.length;i++){const a=s.pts[i-1],ab=V.sub(s.pts[i],a),N=Math.min(200,Math.max(2,Math.ceil(V.len(ab)/100)));for(let k=0;k<N;k++)P.push(V.add(a,V.mul(ab,(k+.5)/N)))}
  const near=g=>P.some(m=>edgeDist(m,g.ring)<2||g.isl.some(o=>edgeDist(m,o)<2));
@@ -87,7 +87,7 @@ const roomRegion=r=>regionAt(r,lvlOf(r));
 function nextRoomNr(lv=curLvl){const f=floorNo(lv),n=M.rooms.filter(r=>lvlOf(r)===lv).map(r=>Math.abs(parseInt(r.nr,10))).filter(x=>isFinite(x));
  const k=n.length?Math.max(...n)+1:Math.abs(f)*100+1;return f<0?'-'+k:f===0?String(k).padStart(3,'0'):String(k)}
 // Holder romobjektene i takt med veggene, etasje for etasje. Kalles i samme transaksjon som endringen, så angre virker.
-function syncRooms(){roomsGone=[];if(!window.polygonClipping)return;
+function syncRooms(){roomsGone=[];
  for(const L of M.levels){const lv=L.id,regs=roomRegions(lv),used=new Set(),hasSp=(M.roomSplits||[]).some(s=>lvlOf(s)===lv);
   for(const r of M.rooms.filter(r=>lvlOf(r)===lv)){let i=regs.findIndex(g=>inPoly(r,g.ring)&&!g.isl.some(o=>inPoly(r,o)));
    // punktet ligger på et nytt romskille (midt i rommet, bare i etasjer med romskiller): rommet beholdes i det nærmeste området innen 5 mm, så nummer og navn ikke går tapt

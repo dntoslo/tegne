@@ -1,5 +1,7 @@
 # Plan: tak i vinkel (fløyer med mønelinje)
 
+**Merknad 9. desember 2026:** three.js og polygon-clipping er nå bakt inn i index.html (trinn B i `docs/plan-forenkling.md`), og programmet virker uten nett. Det som står her om drift og tester uten polygon-clipping eller CDN, og varsler om det, er avløst og skal ikke bygges inn igjen.
+
 Utkast 8. desember 2026. Dette er en plan for implementeringen. Den inneholder ikke kode. Planen bygger på `src/` slik koden ser ut 8. desember 2026, og på tre designforslag: tegnet raft med takstreker, vektet straight skeleton og fløyer som skjæres mot hverandre. Påstandene som betyr mest, er kontrollert mot koden. Linjenumre er ikke oppgitt, fordi filene endres parallelt.
 
 Ønsket fra JLo: «Takmodulen må forbedres slik at man kan få tak som går i vinkel. Eksempelvis ved at man kan manuelt tegne opp mønelinjer og ytterkanter.»

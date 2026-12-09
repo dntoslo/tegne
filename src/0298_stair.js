@@ -2,8 +2,8 @@
  Etter docs/plan-trapper-utsparinger.md med JLos svar i avsnitt 14 (fase 1: utsparing, fase 2: rett trapp).
  Utsparing (M.slabOpenings, k 'sopen'): hull i dekkene i sin etasje (lvl, gulvdekket i etasjen). shape rect (x, y = senter, w langs ang,
  d på tvers), poly (pts), eller koblet: stair (hullet trappen lager, stairGeom) eller post (rundt en pipe eller stolpe, clear mm klaring).
- slabSolids (0295) trekker hullene fra dekket: med polygon-clipping som differanse (også hull over kanten og hull som overlapper),
- uten bare hull som ligger helt inne i omrisset (nettleserpanelet i Claude-appen).
+ slabSolids (0295) trekker hullene fra dekket som differanse med polygon-clipping (også hull over kanten og hull som overlapper). Kaster
+ polygon-clipping en feil, tas bare hull som ligger helt inne i omrisset med (slabCut).
  Trapp (M.stairs, k 'stair'): starter i lvl og kommer opp i to (etasjen rett over). x, y = midt på første opptrinn, ang = retningen opp (grader).
  n og going er auto eller tall. Resten regnes ut hver gang (stairGeom), så trappen og hullet følger etasjehøyden og dekket over.
  Regelprofilen (rule) er prosjektets (M.site.stairRule, standard generell) når trappen ikke har egen.
@@ -65,22 +65,21 @@ function slabHoleInfo(s,o){const out={inne:[],part:[]};if(!o||!M.slabOpenings||!
  for(const op of M.slabOpenings){if(lvlOf(op)!==lvlOf(s)||!opOnSlab(op,s))continue;const r=openingRing(op);if(!r||r.length<3||ringArea(r)<1)continue;
   if(ringInside(r,o))out.inne.push({id:op.id,r:ccw(r)});else if(polysOverlap(o,r))out.part.push({id:op.id,r:ccw(r)})}
  return out}
-// Dekket med hullene: [{outer, holes}] i plan. Med polygon-clipping trekkes alle hullene fra (også over kanten og når de overlapper).
+// Dekket med hullene: [{outer, holes}] i plan. Alle hullene trekkes fra med polygon-clipping (også over kanten og når de overlapper).
 function slabCut(s,o){const h=slabHoleInfo(s,o);if(!h.inne.length&&!h.part.length)return[{outer:o,holes:[]}];
- if(window.polygonClipping){try{const q=v=>Math.round(v*100)/100,P=r=>{const a=r.map(p=>[q(p.x),q(p.y)]);return[[...a,a[0]]]};
+ try{const q=v=>Math.round(v*100)/100,P=r=>{const a=r.map(p=>[q(p.x),q(p.y)]);return[[...a,a[0]]]};
   const D=polygonClipping.difference(P(o),...[...h.inne,...h.part].map(x=>P(x.r))),out=[];
   for(const poly of D){const R=poly.map(r=>r.slice(0,-1).map(([x,y])=>({x,y})));if(!R[0]||R[0].length<3||ringArea(R[0])<1)continue;out.push({outer:ccw(R[0]),holes:R.slice(1).filter(r=>r.length>=3).map(r=>ccw(r).reverse())})}
-  return out}catch(e){}}
- // uten polygon-clipping: bare hull helt inne i omrisset, og ikke hull som overlapper et annet (panelet sier fra)
+  return out}catch(e){}
+ // feiler polygon-clipping: bare hull helt inne i omrisset, og ikke hull som overlapper et annet
  const ok=[];for(const x of h.inne)if(!ok.some(y=>polysOverlap(x.r,y.r)))ok.push(x);
  return[{outer:o,holes:ok.map(x=>x.r.slice().reverse())}]}
 // Utsparingen kan gjelde dekket s: den er ikke bundet til et dekke, eller dekket den er bundet til, er s eller finnes ikke lenger (slettet)
 const opOnSlab=(op,s)=>!op.slab||op.slab===s.id||!M.slabs.some(x=>x.id===op.slab&&lvlOf(x)===lvlOf(op));
-// Hvilke dekker utsparingen treffer, og om den går utenfor dekket uten polygon-clipping (melding i panelet)
-function openingSlabs(op){const r=openingRing(op),out={slabs:[],warn:''};if(!r)return out;
+// Hvilke dekker utsparingen treffer
+function openingSlabs(op){const r=openingRing(op),out={slabs:[]};if(!r)return out;
  for(const s of M.slabs){if(lvlOf(s)!==lvlOf(op)||!opOnSlab(op,s))continue;const o=slabOutline(s);if(!o)continue;
-  if(ringInside(r,o)){out.slabs.push(s.id);if(!window.polygonClipping&&M.slabOpenings.some(x=>x!==op&&lvlOf(x)===lvlOf(op)&&(()=>{const q=openingRing(x);return q&&polysOverlap(q,r)})()))out.warn='Utsparingen overlapper en annen. Uten nett (polygon-clipping) vises den ikke.'}
-  else if(polysOverlap(o,r)){out.slabs.push(s.id);if(!window.polygonClipping)out.warn='Utsparingen går utenfor dekket. Uten nett (polygon-clipping) vises bare hull som ligger helt inne i dekket.'}}
+  if(ringInside(r,o)||polysOverlap(o,r))out.slabs.push(s.id)}
  return out}
 // Utsparingen som pipa (eller stolpen) har i etasjen lv
 const postHole=(pid,lv)=>M.slabOpenings.find(o=>o.post===pid&&lvlOf(o)===lv);

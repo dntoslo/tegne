@@ -275,7 +275,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <div class="btns"><button data-a="findrooms">Finn alle rom nå</button></div>
   <table style="margin-top:10px"><tbody>${here('rooms').map(r=>`<tr data-room="${esc(r.id)}" style="cursor:pointer"><td>${esc(roomTitle(r)||'Rom')}</td><td class="num">${dec((roomRegion(r)?.area||0)/1e6,1)} m²</td></tr>`).join('')||'<tr><td class="muted">Ingen rom ennå</td></tr>'}
   <tr><td><b>Sum nettoareal</b></td><td class="num"><b>${dec(tot/1e6,1)} m²</b></td></tr></tbody></table>
-  <p class="muted">${regs.length} lukkede områder. Nettoareal er målt innvendig mellom veggflatene. ${window.polygonClipping?'':'Biblioteket for romberegning lastet ikke (krever nett).'}</p>`}
+  <p class="muted">${regs.length} lukkede områder. Nettoareal er målt innvendig mellom veggflatene.</p>`}
  if(tool==='rsplit')h+=`<p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(curLvl).name)}</b></p>
   <p>Et romskille deler et rom uten vegg, for eksempel stue, spisestue og kjøkken i ett åpent rom. Hver del blir et eget rom med nummer, navn og areal.</p>
   <p class="muted">Klikk punktene fra vegg til vegg, eller til et annet romskille. Enter, Esc, høyreklikk eller dobbeltklikk avslutter linjen, og klikk på første punkt lukker den rundt en sone. Punktene fester seg til veggflater, hjørner og andre romskiller. Shift eller en piltast låser retningen, og du kan skrive en lengde og trykke Enter. Backspace tar bort siste punkt. Linjen tegnes stiplet i planen og på arket, men ikke i 3D og fasadene.</p>${splitList()}`;
@@ -498,7 +498,6 @@ function panelSopen(P,o){const r=openingRing(o),S=openingSlabs(o),st=o.stair&&ST
   ${rowS('Formål','purpose',opts(SOPEN_PURPOSE,o.purpose))}
   ${st?`<p>Følger trappen. Endre trappen, så følger hullet med.</p>`:pp?`<p>Følger ${pp.kind==='pipe'?'pipa':'stolpen'}.</p>${rowN('Klaring (mm)','clear',5)}`:o.shape==='poly'?`<p>Tegnet på frihånd, ${(o.pts||[]).length} hjørner.</p>`:`${rowN('Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Vinkel (°)','ang',1)}${rowN('x, midten (mm)','x')}${rowN('y, midten (mm)','y')}`}
   <table><tbody><tr><td>Areal</td><td class="num">${r?dec(Math.abs(ringArea(r))/1e6,2):'–'} m²</td></tr><tr><td>Dekker</td><td class="num">${S.slabs.length?S.slabs.map(id=>esc(SLAB_KINDS[SL(id)?.kind]||id)).join(', '):'treffer ikke noe dekke'}</td></tr></tbody></table>
-  ${S.warn?`<p class="muted" style="color:var(--red)">${esc(S.warn)}</p>`:''}
   ${gp?`<h3>Hjørner og kanter</h3>${gs?`<p>Hjørne ${gs.i+1} er valgt (${fmt(gs.p.x)}, ${fmt(gs.p.y)}).</p><div class="btns"><button data-a="gripdel">Ta bort hjørnet <kbd>Delete</kbd></button></div>`:''}<p class="muted">${gripHelp()}${free?'':' Hullet blir fritt (følger ikke lenger) når et hjørne eller en kant endres.'}</p>`:''}
   <div class="btns">${free?'':`<button data-a="free">Gjør fri</button>`}<button class="danger" data-a="del">Slett</button></div>
   <p class="muted">${mainView==='slab'?'':'Trykk B for dekkevisningen, der hullet kan endres med grepene. '}${st?'Slettes hullet, lager trappen ikke nytt (slå det på igjen i panelet for trappen).':'Flytt med M eller dra.'}</p>`;

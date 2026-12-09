@@ -37,7 +37,7 @@ De seks punktene fra samtalen, til oversikt:
 
 1. **Bake inn bibliotekene** (polygon-clipping og three.js) i index.html. Da virker rom, utsparinger, 3D og fasader også uten nett, og PWA-planen blir enklere. Ingen endring i selve tegnekoden. Lite arbeid, lav risiko.
 2. **Fjerne de rene reservegreinene** for drift uten polygon-clipping. Det gir færre veier gjennom koden, men lite kode spart (anslagsvis 20 til 40 linjer, ikke talt nøyaktig). `enclosed` blir stående, fordi den også brukes med biblioteket lastet. Lav risiko.
-3. **Ikke bytte ut den egne ytterkant-logikken (`outerFootprint`) nå** (trinn G, som er punkt 1, trinn 5). Den er hovedveien til fotavtrykket, også når polygon-clipping er lastet, og den håndterer laftehoder og vegger forbi hjørnet. Et bytte er den store gevinsten, men endrer geometrien. Det bør bare gjøres etter en sammenligningstest og en avgjørelse fra JLo.
+3. **Ikke bytte ut den egne ytterkant-logikken (`outerFootprint`) nå** (trinn G, som er punkt 1, trinn 5). Den er hovedveien til fotavtrykket, også når polygon-clipping er lastet, og den håndterer laftehoder og vegger forbi hjørnet. Et bytte er den store gevinsten, men endrer geometrien. Det bør bare gjøres etter en sammenligningstest og en avgjørelse fra JLo. **JLo 9. desember 2026:** trinn G er godkjent og lagt i køen, og implementeres ved behov. Laftevegger tegnes manuelt med utstikk («det er godt nok»), så ytterkanten trenger ingen egne regler for laft.
 4. **Raskere tester** med et felles kjøreskript (`tests/kjor.py`), en rask kjerne på under ett minutt med parallell kjøring, og venting på at siden er klar i stedet for faste pauser. Full pakke anslagsvis 1,5 minutter i stedet for 4,5 med parallell kjøring, og under ett minutt når pausene også er borte (se tabellen i avsnitt 3).
 5. **Kortere CLAUDE.md**: fra ca. 10 600 ord til ca. 1 200 til 1 600. Detaljene flyttes til temafiler i `docs/arkitektur/`, og historikken til `docs/historikk.md`.
 6. **Snittet** skal først og fremst dokumentere høyder. Det mangler høydemål (fri høyde, gesims og møne fra terreng). Forskriften krever ikke disse målene, men kommunenes veiledere ber om dem. Bjelker, kledningsmønster og møbler i snittet ber ingen om, og de kan forenkles eller tas bort.
@@ -68,7 +68,7 @@ Det viktigste funnet: det meste av den egne geometrien er **ikke** reserve. Funk
 | 2 | Forenkle `skill/` (`tegn.py`, `lag_skill.py`) og `tests/common.py`, som i dag kopierer eller ruter bibliotekene. MCP-serveren har ingen egen kopi (den åpner github.io eller en lokal index.html), men virker uten nett når bibliotekene er bakt inn | `test_mcp.py`, skill-`sjekk` og et utvalg tester |
 | 3 | Kjør sjekkene «uten polygon-clipping» i `test_fotavtrykk.py` (og de tre med U, klikk og takknappen i `test_runde5.py`) med biblioteket lastet | Viser hvilke sjekker som faktisk avhenger av at biblioteket mangler. De fleste bør gi samme tall |
 | 4 | Fjern de rene reservegreinene (tabellen over, `enclosed` blir stående) og tekstene om «krever nett» i hjelpen og `known-bugs.md` | Hele pakken, pluss en ekstra sjekk av hems og endret etasjehøyde |
-| 5 | Valgfritt, krever avgjørelse (trinn G): bytt `outerFootprint` med flere mot en union fra polygon-clipping, med en egen regel for laftehoder og vegger forbi hjørnet | Sammenligningstest først (se under) |
+| 5 | Trinn G, godkjent av JLo 9. desember 2026, i køen og gjøres ved behov: bytt `outerFootprint` med flere mot en union fra polygon-clipping. Ingen egen regel for laft (lafteveggene tegnes manuelt med utstikk) | Sammenligningstest først (se under) |
 | 6 | Oppdater CLAUDE.md og temafilene | |
 
 Størrelse på index.html: i dag ca. 740 kB. Med bare polygon-clipping ca. 770 kB, med begge bibliotekene ca. 1,37 MB. Det er uproblematisk lokalt og på GitHub Pages.
@@ -76,7 +76,7 @@ Størrelse på index.html: i dag ca. 740 kB. Med bare polygon-clipping ca. 770 k
 ### Risiko
 
 - **Trinn 1 til 4**: lav, så lenge `enclosed` blir stående. Når polygon-clipping er lastet, som er det vanlige i Edge og Chrome, endres ingen geometri. Det eneste som endres, er oppførselen når biblioteket manglet. Å fjerne `enclosed` helt ville derimot endre hva som følger med når etasjehøyden endres (glipe og carport), og er ikke med i planen.
-- **Usikkert**: om det finnes helt spesielle tilfeller der polygon-clipping ikke gir noe fotavtrykk for et bygg, og der `enclosed` i dag redder resultatet gjennom `b.fp`-greinene. Trinn 3 skal avdekke det.
+- **Usikkert**: om det finnes helt spesielle tilfeller der polygon-clipping ikke gir noe fotavtrykk for et bygg, og der `enclosed` i dag redder resultatet gjennom `b.fp`-greinene. Trinn 3 skal avdekke det. **Sjekket i trinn C:** alle 145 byggene i referansen fikk fotavtrykk med biblioteket lastet.
 - **Trinn 5**: høy. Fotavtrykket brukes av ringmur, såle, dekker med kant inner, gulvplata i 3D, omrisset på arket, kontrollen av tak på rektangel og valget av største bygg (U). Laftehus går alltid gjennom `outerFootprint`, så typiske DNT-hytter blir berørt.
 - **Lisens**: begge bibliotekene er MIT. Den lokale kopien av polygon-clipping har verken lisensfil eller lisenskommentar. three.min.js har MIT-kommentaren i filhodet, men heller ingen lisensfil. Legg ved lisensfil for begge i `vendor/` (mappen der de innbakte bibliotekene skal ligge).
 
@@ -307,7 +307,7 @@ Matrisen bygger på søk i koden, ikke på at hver celle er prøvd i programmet.
 | Felt og fokus i panelet | mange små tilstander | Frys, ikke utvid |
 | Samme argumenter skrevet 4 til 5 steder (`CMD_ARGS`, MCP-skjema, api.md, CLAUDE.md, hjelpen) | Ikke målt | Lag skjema og dokumentasjon fra `CMD_ARGS`, eller ha færre typede MCP-verktøy (trinn I) |
 
-### Regel for nye funksjoner (forslag)
+### Regel for nye funksjoner (godtatt av JLo 9. desember 2026)
 
 En ny elementtype regnes som ferdig når den har:
 
@@ -324,6 +324,8 @@ Bare med konkret bestilling: egen IFC-klasse, regelkontroll mot TEK17 uten kontr
 Det som mangler utover dette, føres i `known-bugs.md` som ønske, ikke som feil.
 
 ### Prioritert i punkt 4
+
+**JLo 9. desember 2026:** alle forslagene under er godtatt. Argumentene skrives ett sted (api.md og MCP-skjemaet fra `CMD_ARGS`), valgt framfor færre typede MCP-verktøy. Frys gjelder tak i vinkel, trappetyper utover rett trapp og repos og TEK17-kontrollen, interaksjonen på arket, felt og fokus i panelet, og IFC. Ingen nye varianter av elementene som finnes, nå. Kjeller-flyttingen av fundament utvides ikke. Mangler utover regelen for nye funksjoner føres som ønske i `known-bugs.md`.
 
 1. **Regelen for nye funksjoner** (over). Den koster ingenting og hindrer at problemet vokser.
 2. **Argumentene skrives ett sted** (trinn I): api.md og MCP-skjemaet lages fra `CMD_ARGS`, så en ny kommando bare skrives inn én gang.
@@ -351,12 +353,12 @@ Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DN
 |---|---|---|---|
 | A | **Gjort 9. desember 2026.** Kjøreskript `tests/kjor.py`, `test_mcp` med `uv` og regnet med, skriving til repoet bak `--skriv-repo` (se under) | 1 økt | Lav |
 | F | **Gjort 9. desember 2026.** Fjerne faste pauser (byttet med skript i én omgang, hver fil kjørt alene etterpå), dele `test_runde5.py` (skriving til repoet ble flyttet i trinn A) | 1 til 2 økter | Lav |
-| B | Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
-| C | Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» (`test_fotavtrykk.py` og resten i `test_runde5.py`) med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
+| B | **Gjort 9. desember 2026.** Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
+| C | **Gjort 9. desember 2026.** Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» (`test_fotavtrykk.py` og resten i `test_runde5.py`) med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
 | D | Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
 | E | **Gjort 9. desember 2026** (uten høydemål, JLos avgjørelse): møbler og mønster av i snittet, bjelkelag som ett felt. Se avsnitt 5 | 1 økt | Lav |
 | I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
-| G | Valgfritt: bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning | 2 til 3 økter | Høy |
+| G | Godkjent av JLo 9. desember 2026, i køen og gjøres ved behov: bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning. Ingen egne regler for laft | 2 til 3 økter | Høy |
 | H | Senere: punkt 2 (lagrede sammenhenger) | Egen plan | Høy |
 
 «Økt» betyr en arbeidsøkt med Claude Code. Anslagene er grove.
@@ -380,22 +382,33 @@ Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testen
 - Målt på JLos PC, `--alle`: 2004 OK, 0 FAIL hver gang. Fire samtidig (`-j 4`) 56, 56 og 56 s (før: 81 s samme dag). Én om gangen (`-j 1`) 178 og 179 s (før: 279 s i trinn A). `--rask` (17 filer) 25 s. Tregest: `test_mcp` 21 s, `test_fotavtrykk` 14 s, `test_runde4` 12 s (arket tegnes på nytt mange ganger).
 - `visuell_*.py` og `tutorial_utebod.py` har fortsatt faste pauser (ikke med i `--alle`).
 
+### Trinn B og C, gjort 9. desember 2026
+
+- `vendor/` har `three.min.js` (r128) og `polygon-clipping.umd.min.js` (0.15.7), byte for byte like filene på CDN-adressene (SHA-256 i `vendor/README.md`), og lisensene (`LICENSE-three.txt`, `LICENSE-polygon-clipping.txt`, MIT). `build.py` setter dem inn som egne `<script>`-blokker før programmet. index.html er 1 370 394 byte i UTF-8 (før 738 944). `build.py` skrev tidligere antall tegn og kalte det byte, nå skriver den byte.
+- `tests/common.py`: `route(pg)` stopper alle nettforespørsler (en test kan svare på egne adresser etterpå, som `test_innspill.py`), så hele pakken viser at programmet virker uten nett. `tests/node_modules` og `tests/package.json` er borte. `skill/` (`tegn.py`, `tools/lag_skill.py`) tar bare med index.html. Ny test `test_uten_nett.py`: ingen nettforespørsler, bibliotekene finnes, 3D, rom og ringmur.
+- Referanse for fotavtrykket: `tests/ref_fotavtrykk.py` lager `tests/ref/fotavtrykk.json` (95 modeller: eksemplene, `tests/ref/*.dnt.json`, Slettningsbu og 91 modeller samlet fra `test_fotavtrykk.py`, 145 bygg), og `test_fotavtrykk_ref.py` sammenligner byggene, ringen (0,1 mm), areal, hjørner og største bygg per etasje. Laget med koden før trinn B. Null avvik etter trinn B og C.
+- Trinn 3: sjekkene «uten polygon-clipping» i `test_fotavtrykk.py` og `test_runde5.py` ga samme resultat med biblioteket lastet. Den eneste som feilet, var selve kontrollen av at biblioteket manglet. Den er tatt bort, og alle sjekkene av geometrien står, nå med biblioteket (tekstene sier «ytterkant»). Ingen test er slettet. Etter kontrollen ser `ring_` i `test_fotavtrykk.py` også etter at vegggrafen alene gir ringen (testkroken `DNTTegn._graphFp`), så sjekkene fortsatt viser at ytterkanten ikke hviler på unionen fra polygon-clipping. Det trengs når grafen skal sammenlignes med unionen i trinn G.
+- Trinn 4: borte er `!window.polygonClipping` i `roomRegions`, `splitDivides`, `syncRooms`, `groupRigid`, `splitNote`, `footprint`, `unionRings` og romlista i panelet, meldingene om utsparinger «uten nett» (`openingSlabs` har ikke lenger `warn`, heller ikke i `DNTTegn.slabOpening`), meldingen om at 3D krever nett, og bygg uten fotavtrykk i `largestBuilding`. `slabCut` beholder reserven for hull helt inne, men bare når polygon-clipping kaster en feil.
+- **Avvik fra planen:** i `floorCtx` er bare grenen i `inL2` (byggene i etasjen over) tatt bort. Greinene `b.fp?…:enclosed(…)` i `inFp` og `hitsB` står, fordi `carries({g,fp:null})` for vegger som ikke lukker et bygg (glipe, carport) går gjennom dem. De er altså ikke rene reservegreiner. Arealet for et bygg uten fotavtrykk i etasjen under er fortsatt boksen rundt veggene (`box`), som før, så `innermost` ikke velger det som innerste bygg.
+- Hjelpen (`bruksanvisning.md`), `known-bugs.md`, README og CLAUDE.md er oppdatert. Målt på JLos PC, `--alle`: 2015 OK, 0 FAIL, 57 s.
+
 ### Hva JLo må avgjøre
 
-1. Skal **three.js** også bakes inn (index.html blir ca. 1,4 MB), eller bare polygon-clipping?
-2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er?
+1. Skal **three.js** også bakes inn (index.html blir ca. 1,4 MB), eller bare polygon-clipping? **Avgjort og gjort 9. desember 2026:** begge er bakt inn (trinn B).
+2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er? **Avgjort 9. desember 2026:** trinn G er godkjent og lagt i køen, og gjøres ved behov. Laftevegger tegnes manuelt med utstikk, «det er godt nok», så ytterkanten trenger ingen egne regler for laft.
 3. Møbler i snitt og fasader er **av som standard**. Er det greit at valget fjernes helt? **Avgjort 9. desember 2026:** aldri møbler i snittet, valget gjelder bare fasadene.
 4. Er det greit at **bjelkelaget** vises som ett felt i snittet, uten hver bjelke? **Avgjort og gjort 9. desember 2026.**
 5. Er det greit at **høydemålene i snittet** først går fra bakkelinja vi har i dag? Gjennomsnittlig planert terreng, som kommunene ber om, krever terreng-punktet i «Neste steg» og kommer først da. **Avgjort 9. desember 2026:** ingen automatiske høydemål, de legges på manuelt ved behov.
-6. Kan **TEK17-kontrollen av trapper** og typene bratt, stige og ute fryses (ingen utvidelser, kritiske feil rettes) til tallene er kontrollert?
-7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)?
+6. Kan **TEK17-kontrollen av trapper** og typene bratt, stige og ute fryses (ingen utvidelser, kritiske feil rettes) til tallene er kontrollert? **Avgjort 9. desember 2026:** ja, frys (se «Prioritert i punkt 4»).
+7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)? **Avgjort 9. desember 2026:** regelen for nye funksjoner er godtatt, sammen med de andre forslagene i punkt 4. Regelen om grensetilfeller er ikke avgjort særskilt.
 8. Skal `docs/arbeidsko.md` slås sammen med den nye historikkfilen?
-9. Skal api.md og MCP-skjemaet lages fra `CMD_ARGS` (trinn I), eller skal vi heller ha færre typede MCP-verktøy?
+9. Skal api.md og MCP-skjemaet lages fra `CMD_ARGS` (trinn I), eller skal vi heller ha færre typede MCP-verktøy? **Avgjort 9. desember 2026:** fra `CMD_ARGS` (trinn I).
+10. Lisenskommentaren til splaytree, som ligger i `vendor/polygon-clipping.umd.min.js`, har forfatterens e-postadresse (`@author`-linja), og den bakes inn i index.html i det offentlige repoet. Regelen er ingen e-postadresser i repoet, men dette er en offentlig tredjeparts lisensmerknad, uendret fra npm-pakken. Skal den stå (og regelen gjelde våre egne adresser), eller skal `build.py` ta adressen ut av kommentaren? Ikke avgjort, se `vendor/README.md`.
 
 ### Det som er usikkert, samlet
 
 - Linjetall og byte er målt fra kildefilene. Tidene for testene er målt fra en kjøring og kan variere.
-- Om polygon-clipping kan gi tomt fotavtrykk i tilfeller der `enclosed` redder resultatet i dag.
+- Om polygon-clipping kan gi tomt fotavtrykk i tilfeller der `enclosed` redder resultatet i dag. Ingen av de 145 byggene i referansen (trinn C) mangler fotavtrykk, men greinene for grupper uten fotavtrykk i `floorCtx` står (se trinn B og C).
 - Om «gesims» i koden er der kommunene måler fra.
 - DiBKs gjeldende veiledning er ikke lest, bare versjonen for 2017 til 2023.
 - Hvor mye tid som spares på testene, og hvorfor en tidligere kjøring tok rundt 30 minutter.

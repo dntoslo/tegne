@@ -1,12 +1,9 @@
 """Felles oppsett for testene. Kjør fra repo-roten: python3 tests/<fil>.py
-Krever: pip install playwright && python -m playwright install chromium, og (cd tests && npm install)."""
+Krever: pip install playwright && python -m playwright install chromium. Bibliotekene er bakt inn i index.html (vendor/)."""
 import os, sys
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # ?eksempel: start med Slettningsbu som før (uten utkast starter programmet ellers blankt)
 INDEX='file://'+os.path.join(ROOT,'index.html')+'?eksempel'
-NM=os.path.join(ROOT,'tests','node_modules')
-THREE=os.path.join(NM,'three','build','three.min.js')
-PC=os.path.join(NM,'polygon-clipping','dist','polygon-clipping.umd.min.js')
 OUT=os.path.join(ROOT,'tests','ut'); os.makedirs(OUT,exist_ok=True)
 CHROME=os.environ.get('CHROME')  # valgfritt: sti til egen Chrome
 def launch_args():
@@ -14,11 +11,11 @@ def launch_args():
     if CHROME: a['executable_path']=CHROME
     return a
 async def route(pg):
-    """Felles oppsett av en ny side: bibliotekene fra tests/node_modules i stedet for CDN, og 5 s tidsgrense for handlinger
-    (Playwright venter ellers 30 s før en handling som ikke lar seg gjøre, gir feil)."""
+    """Felles oppsett av en ny side: 5 s tidsgrense for handlinger (Playwright venter ellers 30 s før en handling som ikke lar seg
+    gjøre, gir feil), og ingen nettforespørsler, så testene viser at programmet virker uten nett (bibliotekene er bakt inn).
+    En test kan svare på egne adresser med pg.route etterpå (den siste ruten som passer, brukes)."""
     pg.set_default_timeout(5000)
-    await pg.route('**/three.min.js', lambda r: r.fulfill(path=THREE, content_type='application/javascript'))
-    await pg.route('**/polygon-clipping.umd.min.js', lambda r: r.fulfill(path=PC, content_type='application/javascript'))
+    await pg.route(lambda u: u.startswith(('http:','https:','ws:','wss:')), lambda r: r.abort())
 # Venting uten faste pauser. Hendelser fra Playwright (klikk, taster, evaluate) behandles før kallet returnerer, men planen,
 # panelet og 3D tegnes i neste bilde (requestAnimationFrame), og noen ting venter på en tidtaker i programmet.
 NESTE_BILDE='''()=>new Promise(r=>{

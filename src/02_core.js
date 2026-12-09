@@ -241,7 +241,7 @@ function groupRigid(set,walls){const rig=new Set(),out=[],RS=M.roomSplits||[];
  const bounded=(g,lv)=>!!g&&g.ring.every((p,i)=>by(p,lv)&&by(V.mul(V.add(p,g.ring[(i+1)%g.ring.length]),.5),lv));
  const lvs=new Set(walls.map(lvlOf));let more=RS.length>0;
  while(more){more=false;for(const sp of RS){if(set.has(sp.id)||rig.has(sp.id)||!lvs.has(lvlOf(sp)))continue;const lv=lvlOf(sp);let ok;
-   if(splitClosed(sp)){const regs=window.polygonClipping?roomRegions(lv,sp.id):[],g=regs.find(g=>sp.pts.some(p=>inPoly(p,g.ring)));ok=bounded(g,lv)}
+   if(splitClosed(sp)){const regs=roomRegions(lv,sp.id),g=regs.find(g=>sp.pts.some(p=>inPoly(p,g.ring)));ok=bounded(g,lv)}
    else ok=[sp.pts[0],sp.pts[sp.pts.length-1]].every(q=>inW(q,lv,SPLIT_EXT+0.5)||onRig(q,lv));
    if(ok){rig.add(sp.id);more=true}}}
  for(const sp of RS)if(rig.has(sp.id))for(const q of sp.pts)out.push({o:q,p0:{x:q.x,y:q.y}});
@@ -632,7 +632,7 @@ const CMD={
   else{o.lvl=newLvl(lvl);if(pts!=null||shape==='poly'){o.shape='poly';o.pts=checkPaths([pts],'ring','Utsparingen')[0]}
    else{need(isPt({x,y}),'addSlabOpening trenger x og y (midten i mm), pts (frihånd) eller post (en pipe)');o.x=r1(+x);o.y=r1(+y)}}
   CMD.updateSlabOpening({id:null,_o:o,w,d,ang,clear,purpose,slab});M.slabOpenings.push(o);
-  const S=openingSlabs(o);if(!S.slabs.length)cmdNote=(cmdNote?cmdNote+' ':'')+`Utsparingen treffer ikke noe dekke i ${LVL(o.lvl).name} ennå.`;else if(S.warn)cmdNote=(cmdNote?cmdNote+' ':'')+S.warn;
+  const S=openingSlabs(o);if(!S.slabs.length)cmdNote=(cmdNote?cmdNote+' ':'')+`Utsparingen treffer ikke noe dekke i ${LVL(o.lvl).name} ennå.`;
   return o.id},
  // free: 1 gjør en utsparing som følger en trapp eller pipe, fri (samme omriss). Mål på en koblet utsparing gjør den også fri.
  // Et mål (x, y, w, d, ang) på en frihåndsutsparing gjør den til et rektangel rundt omrisset først.
@@ -722,7 +722,7 @@ function splitPts(pts){need(Array.isArray(pts)&&pts.length>=2,'pts må være en 
  const P=pts.map(p=>rp({x:+p.x,y:+p.y})).filter((p,i,a)=>!i||V.dist(p,a[i-1])>=1);need(P.length>=2,'Romskillet har ingen lengde (punktene er like)');
  const n=P.length;if(n>2&&V.dist(P[0],P[n-1])<1){need(n>=4,'Et lukket romskille trenger minst 3 hjørner');P[n-1]={...P[0]}}
  let L=0;for(let i=1;i<P.length;i++)L+=V.dist(P[i-1],P[i]);need(L>=100,'Romskillet er for kort (under 100 mm)');return P}
-function splitNote(s){if(window.polygonClipping&&!splitDivides(s))cmdNote=(cmdNote?cmdNote+' ':'')+'Romskillet deler ikke noe rom. Det må gå fra vegg til vegg, eller til et annet romskille.'}
+function splitNote(s){if(!splitDivides(s))cmdNote=(cmdNote?cmdNote+' ':'')+'Romskillet deler ikke noe rom. Det må gå fra vegg til vegg, eller til et annet romskille.'}
 const unknownCmd=c=>`Ukjent kommando: ${c}. Gyldige: ${Object.keys(CMD).join(', ')}`;
 // Kontroll før kommandoen kjøres fra API-et: kommandoen finnes, args er et objekt, de påkrevde argumentene er med. Gir advarsler om ukjente argumenter.
 function apiCheck(cmd,args){need(CMD[cmd],unknownCmd(cmd));need(args&&typeof args==='object'&&!Array.isArray(args),`Argumentene til ${cmd} må være et objekt {…}`);
@@ -861,15 +861,16 @@ function setLevelUp(l,z){const i=M.levels.indexOf(l),old=l.z,dz=r1(z-old);if(!dz
 // rundt eller rett over veggene, eller tak over de fleste veggene. Da følger også vegger som henger fast i det (skjermvegg, levegg), og innervegger
 // og stolper inne i det. Innervegger og stolper hører til det innerste bygget de står i, så en bod inne i en hall følger bare når boden har noe over seg.
 // Vegger som ikke lukker et bygg (glipe, carport), følger samlet når noe i etasjen er over dem eller inne i dem. Det som selv står under noe, følger.
-// Uten fotavtrykk (uten polygon-clipping og ikke én enkel ring) er et punkt inne når det er omsluttet av veggene i bygget (enclosed).
+// Byggene har nesten alltid fotavtrykk (footprint gir null bare når polygon-clipping kaster en feil). Et bygg i etasjen under (B) uten fotavtrykk, og en
+// gruppe av vegger som ikke lukker et bygg (own, carries med fp null), har et punkt inne når det er omsluttet av veggene (enclosed), og arealet er boksen rundt veggene.
 function floorCtx(l,lb,sl,lwi,ros){
  const mid=w=>V.mul(V.add(w.a,w.b),0.5),ht=w=>(T(w).t||0)/2,near=(p,ws,pad=0)=>ws.some(w=>segDist(p,w.a,w.b).d<=ht(w)+pad+20),
   pr=p=>(+p.round?(+p.w||0):Math.max(+p.w||0,+p.d||0))/2,outl=s=>{try{return slabOutline(s)}catch(e){return null}},
   fpOf=g=>{try{return footprint(g)}catch(e){return null}},
   box=g=>{const xs=g.flatMap(w=>[w.a.x,w.b.x]),ys=g.flatMap(w=>[w.a.y,w.b.y]);return(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys))},
-  // byggene i etasjen over (med fotavtrykk eller omsluttet av veggene), og grupper av vegger der som ikke lukker et bygg
+  // byggene i etasjen over (med fotavtrykk), og grupper av vegger der som ikke lukker et bygg
   L2=buildingsOn(l.id).map(g=>({g,fp:fpOf(g)})),c2=new Set(L2.flatMap(b=>b.g)),og=wallGroups(lwi.filter(w=>wlen(w)>1&&!c2.has(w))),
-  inL2=p=>L2.some(b=>b.fp?inPoly(p,b.fp):enclosed(p,b.g))||og.some(g=>enclosed(p,g)),
+  inL2=p=>L2.some(b=>!!b.fp&&inPoly(p,b.fp))||og.some(g=>enclosed(p,g)),
   B=buildingsOn(lb.id).map(g=>{const fp=fpOf(g);return{g,fp,area:fp?ringArea(fp):box(g)}}),core=new Set(B.flatMap(b=>b.g)),
   inFp=(p,b)=>b.fp?inPoly(p,b.fp):enclosed(p,b.g),
   innermost=p=>{let r=null;for(const b of B)if(inFp(p,b)&&(!r||b.area<r.area))r=b;return r},
