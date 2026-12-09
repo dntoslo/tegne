@@ -150,6 +150,16 @@ async def typede(s, tmp):
     f = await s.call_tool("dnt_tegn_rom", {"name": "Stue"})
     sjekk("rom uten id og punkt gir feil", f.is_error and "id, eller x og y" in tekst(f), tekst(f))
 
+    # dnt_tegn_romskille (0.2.9, 9. desember 2026): deler stua i to rom uten vegg, melding når linjen ikke når fram
+    r = J(await s.call_tool("dnt_tegn_romskille", {"punkter": [{"x": 4000, "y": 125}, {"x": 4000, "y": 4875}]}))
+    sjekk("dnt_tegn_romskille deler rommet i to", r["romskille"]["deler"] and len(r["romskille"]["rom"]) == 2 and not r.get("melding"), r)
+    r2 = J(await s.call_tool("dnt_tegn_romskille", {"id": r["id"], "punkter": [{"x": 4000, "y": 125}, {"x": 4000, "y": 3000}]}))
+    sjekk("dnt_tegn_romskille med id: kortere linje deler ikke, og gir melding", not r2["romskille"]["deler"]
+          and "vegg til vegg" in (r2.get("melding") or ""), r2)
+    f = await s.call_tool("dnt_tegn_romskille", {"punkter": [{"x": 0, "y": 0}]})
+    sjekk("romskille med ett punkt gir feil", f.is_error and "minst 2 punkter" in tekst(f), tekst(f))
+    await s.call_tool("dnt_tegn_angre", {"antall": 2})
+
     # $n i dnt_tegn_flere, også inne i lister, og feil når det viser feil
     f0 = J(await s.call_tool("dnt_tegn_oversikt", {}))["levels"][0]["walls"]
     r = J(await s.call_tool("dnt_tegn_flere", {"steg": [
@@ -322,11 +332,11 @@ async def main():
         navn = set(verktoy)
         sjekk("verktøyene finnes", {"dnt_tegn_kjor", "dnt_tegn_flere", "dnt_tegn_skjermbilde", "dnt_tegn_eksporter", "dnt_tegn_vegg",
                                      "dnt_tegn_apning", "dnt_tegn_tak", "dnt_tegn_fundament", "dnt_tegn_dekke", "dnt_tegn_rom",
-                                     "dnt_tegn_trapp", "dnt_tegn_utsparing", "dnt_tegn_veggtype"} <= navn, navn)
+                                     "dnt_tegn_trapp", "dnt_tegn_utsparing", "dnt_tegn_veggtype", "dnt_tegn_romskille"} <= navn, navn)
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.8", init.server_info.version == "0.2.8", init.server_info)
+        sjekk("versjon 0.2.9", init.server_info.version == "0.2.9", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)

@@ -223,6 +223,8 @@ function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
  for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
+ // romskille: tynn stiplet linje utenfor veggene, laget ROMSKILLE
+ for(const sp of PL('roomSplits'))for(const[a,b]of splitSegs(sp))D.line(pt(a),pt(b),LW.thin,'ROMSKILLE','dash');
  // utsparinger: i gulvet i etasjen omriss med kryss (trappeåpningen og hullet rundt en pipe uten kryss), i taket (dekket over) stiplet
  {const up=M.levels[lvlIdx(lv)+1]?.id;for(const o of M.slabOpenings){const own=lvlOf(o)===lv;if(!own&&(lvlOf(o)!==up||o.stair))continue;const r=openingRing(o);if(!r)continue;
   if(!own){D.poly([r.map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});continue}D.poly([r.map(pt)],{w:LW.vis,ly:'SYNLIG'});
@@ -433,8 +435,10 @@ function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(Str
  g(0,'TABLE');g(2,'LTYPE');g(70,3);
  for(const[n,desc,pat]of[['CONTINUOUS','Heltrukket',[]],['DASHED','Stiplet __ __',DASH.dash],['DASHDOT','Strekpunkt __ . __',DASH.dashdot]]){
   g(0,'LTYPE');g(2,n);g(70,0);g(3,desc);g(72,65);g(73,pat.length);g(40,f(pat.reduce((a,b)=>a+b,0)));pat.forEach((x,i)=>g(49,f(i%2?-x:x)))}
- g(0,'ENDTAB');g(0,'TABLE');g(2,'LAYER');g(70,Object.keys(DXF_LAYERS).length);
- for(const[n,col]of Object.entries(DXF_LAYERS)){g(0,'LAYER');g(2,n);g(70,0);g(62,col);g(6,n==='SKJULT'?'DASHED':'CONTINUOUS')}
+ // laget ROMSKILLE tas bare med når tegningen har romskiller (ellers er DXF-en som før)
+ const LAYS={...DXF_LAYERS};if(sheets.some(sh=>sh.items.some(it=>it.ly==='ROMSKILLE')))LAYS.ROMSKILLE=8;
+ g(0,'ENDTAB');g(0,'TABLE');g(2,'LAYER');g(70,Object.keys(LAYS).length);
+ for(const[n,col]of Object.entries(LAYS)){g(0,'LAYER');g(2,n);g(70,0);g(62,col);g(6,n==='SKJULT'||n==='ROMSKILLE'?'DASHED':'CONTINUOUS')}
  g(0,'ENDTAB');g(0,'TABLE');g(2,'STYLE');g(70,1);g(0,'STYLE');g(2,'STANDARD');g(70,0);g(40,0);g(41,1);g(50,0);g(71,0);g(42,2.5);g(3,'arial.ttf');g(4,'');g(0,'ENDTAB');
  g(0,'ENDSEC');g(0,'SECTION');g(2,'ENTITIES');
  sheets.forEach((sh,si)=>{const ox=si*(sh.W+20),X=x=>f(ox+x),Y=y=>f(sh.H-y),lt=d=>d==='dash'?'DASHED':d==='dashdot'?'DASHDOT':null;
@@ -748,7 +752,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  _feedback:o=>Object.assign(FEEDBACK,o),
  // busy(): melding når brukeren holder på med noe i vinduet (flytting, draging, veggkjede, frihånd, mål, påtegning), ellers ''.
  // MCP-serveren venter med kommandoer da, så Esc eller angre hos brukeren ikke tar med seg det Claude gjorde.
- busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':stdraw?'tegner trapp':sodraw?'tegner utsparing':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',
+ busy:()=>act?'flytter eller roterer':dragging()||txSnap?'drar noe':chain?'tegner vegger':rdraw?'tegner mønelinje':stdraw?'tegner trapp':sodraw?'tegner utsparing':fdraw&&tool==='rsplit'?'tegner romskille':fdraw?'tegner på frihånd':dimSt?'setter mål':sheetOn&&(ANN.pts.length||ANN.mv||annDrag||vDrag)?'arbeider på tegningsarket':textEd.cur?'skriver i et tekstvindu':'',
  // note(): meldingen fra siste kommando eller batch, med advarslene fra API-et til slutt
  note:()=>[cmdNote,...apiWarn].filter(Boolean).join(' '),blank:()=>emptyModel(),undo:()=>{undo();return hist.length},redo:()=>{redo();return hist.length},file:()=>fileData(),
  // batch([{cmd, args}]): alle stegene som ett angresteg, alt eller ingenting. "$n" (hele strengen) i args, også inne i objekter og lister,
@@ -759,17 +763,17 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
     need(out[n-1]!=null,`${v}: steg ${n} (${done[n-1].cmd}) gir ikke noe resultat`);return out[n-1]}
    if(Array.isArray(v))return v.map(x=>refs(x,s));if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=refs(v[k],s);return o}return v};
   try{for(;i<list.length;i++){const s=list[i];need(s&&typeof s==='object'&&!Array.isArray(s),'Hvert steg må være et objekt {cmd, args}');need(CMD[s.cmd],unknownCmd(s.cmd));
-    const a=refs(s.args==null?{}:s.args,i),w=apiCheck(s.cmd,a);const n=cmdNote;let r;try{r=CMD[s.cmd](a)}catch(e){if(w.length)e.message=String(e.message).replace(/[.\s]+$/,'')+'. '+w[0];throw e}
+    const a=refs(s.args==null?{}:s.args,i),w=apiCheck(s.cmd,a);const n=cmdNote;let r;try{r=cmdRun(s.cmd,a)}catch(e){if(w.length)e.message=String(e.message).replace(/[.\s]+$/,'')+'. '+w[0];throw e}
     // kommandoer som nullstiller meldingen (addLevel, deleteLevel), skal ikke ta med seg meldingene fra stegene før
     if(n&&!cmdNote.startsWith(n))cmdNote=n+(cmdNote?' '+cmdNote:'');
     out.push(r??null);done.push({cmd:s.cmd,args:a,res:r});warn.push(...w.map(t=>`Steg ${i+1}: ${t}`))}}
   catch(e){M=snap;cmdNote='';apiWarn=[];changed();throw new Error(`Steg ${i+1} (${list[i]&&list[i].cmd}): ${String(e.message).replace(/[.\s]+$/,'')}. Ingenting er endret.`)}
-  syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;done.forEach(s=>logCmd(s.cmd,s.args))}lastOp=null;changed();
+  syncRooms();addGone();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;done.forEach(s=>logCmd(s.cmd,s.args))}lastOp=null;changed();
   apiWarn=warn.concat(apiAfter(done));const nt=[cmdNote,...apiWarn].filter(Boolean).join(' ');if(nt)toast(nt,apiWarn.length?7000:5000);return out},
  summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
    return{id:l.id,name:l.name,z:l.z,floor:floorNo(l.id),walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
     rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
-    roofs:on('roofs').length,slabs:on('slabs').length,stairs:on('stairs').length,slabOpenings:on('slabOpenings').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
+    roofs:on('roofs').length,slabs:on('slabs').length,stairs:on('stairs').length,slabOpenings:on('slabOpenings').length,roomSplits:on('roomSplits').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
   // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
   const bx=ps=>ps.length?{x0:r1(Math.min(...ps.map(p=>p.x))),y0:r1(Math.min(...ps.map(p=>p.y))),x1:r1(Math.max(...ps.map(p=>p.x))),y1:r1(Math.max(...ps.map(p=>p.y)))}:null;
   const poly=w=>{try{return wallPoly(w)}catch(e){return[w.a,w.b]}};
@@ -783,6 +787,8 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  slabOpening:id=>{const o=M.slabOpenings.find(x=>x.id===id);if(!o)return null;const r=openingRing(o),S=openingSlabs(o);
   return{id:o.id,lvl:lvlOf(o),shape:o.post||o.stair?'follows':o.shape,purpose:o.purpose,follows:o.stair?{stair:o.stair}:o.post?{post:o.post}:null,pts:r?r.map(rp):[],m2:r?Math.round(Math.abs(ringArea(r))/1e4)/100:0,slabs:S.slabs,...(S.warn?{warn:S.warn}:{})}},
  // stairRules(): regelprofilene, prosjektets profil og tallene fra TEK17 med kilde
+ // roomSplit(id): romskillet med punktene, lengden, om det deler et rom (deler) og rommene på hver side (rom)
+ roomSplit:id=>splitInfo(id),
  stairRules:()=>({project:M.site.stairRule||'generell',rules:clone(STAIR_RULES),tek:clone(STAIR_TEK)}),
  slab:id=>{const s=M.slabs.find(x=>x.id===id);if(!s)return null;const S=slabSolids(s),o=S[0],A=S.reduce((a,x)=>a+Math.abs(ringArea(x.outer))-x.holes.reduce((b,h)=>b+Math.abs(ringArea(h)),0),0);
   return o?{top:o.z1,bot:o.z0,joists:joistLines(s).length,area:r1(A/1e6*100)/100,holes:S.reduce((a,x)=>a+x.holes.length,0),openings:openingsOf(s),free:isFree(s),...(s.under?{under:true}:{}),pts:o.outer.map(rp)}:null},
@@ -826,6 +832,8 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) romskillet under musa i Velg (rødt), ellers null
+window.DNTTegn._hoverSplit=()=>hover&&hover.splitId||null;
 // (testene) strekene i en fasade sett fra retningen e ({x, y}, f.eks. {x:0,y:-1} = fasade mot sør): [[x, z], [x, z], lag], z over gulvet i 1. etasje
 window.DNTTegn._facade=e=>(viewFacade(e,100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
 // (testene) strekene i snitt A-A, som _facade

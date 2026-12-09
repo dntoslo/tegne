@@ -44,8 +44,8 @@ const SHEET_SCALES=[20,50,100,200,500];
 const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
-const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots',stair:'stairs',sopen:'slabOpenings'};
-const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning',stair:'trapp',sopen:'utsparing'};
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots',stair:'stairs',sopen:'slabOpenings',rsplit:'roomSplits'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning',stair:'trapp',sopen:'utsparing',rsplit:'romskille'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
  m.types=m.types||clone(TYPES);if(!m.types.lg)m.types.lg=clone(TYPES.lg);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true,stairRule:'generell'},m.site||{});if(!STAIR_RULES[m.site.stairRule])m.site.stairRule='generell';
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
@@ -59,7 +59,9 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  for(const r of m.rooms){r.nr=r.nr??'';r.name=r.name??'';r.func=r.func??''}for(const p of m.posts){p.ang=p.ang||0}for(const t of m.texts){t.ang=t.ang||0;t.h=t.h||250}
  // etasjer: alt uten etasje hører til den første. Høyder på elementene er fra etasjens gulv.
  if(!Array.isArray(m.levels)||!m.levels.length)m.levels=[{id:'L1',name:'1. etasje',z:0}];for(const l of m.levels){l.z=+l.z||0;l.name=l.name||'Etasje'}
- const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
+ // romskille (9. desember 2026): minst to gyldige punkter
+ m.roomSplits=m.roomSplits.filter(s=>s&&Array.isArray(s.pts)&&s.pts.length>=2&&s.pts.every(okPt)).map(s=>({...s,pts:s.pts.map(p=>({x:+p.x,y:+p.y}))}));
+ const l0=m.levels[0].id,ids=new Set(m.levels.map(l=>l.id));for(const k of['walls','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings','roomSplits'])for(const e of m[k])if(!ids.has(e.lvl))e.lvl=l0;
  // trapper og utsparinger (8. desember 2026): standardverdier, etasjen trappen går opp til, og hull som viser til noe som er borte, tas bort
  m.stairs=m.stairs.filter(st=>STAIR_KINDS[st.kind||'straight']&&isFinite(+st.x)&&isFinite(+st.y)).map(st=>{const q=Object.assign({},STAIR_DEF,st);q.ang=+q.ang||0;
   const i=m.levels.findIndex(l=>l.id===q.lvl),j=m.levels.findIndex(l=>l.id===q.to);if(!ids.has(q.to)||(j!==i&&j!==i+1))q.to=m.levels[i+1]?m.levels[i+1].id:q.lvl;
@@ -215,13 +217,33 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   // trapp: foten og retningen (hullet følger). Utsparing: midtpunkt og retning, eller hjørnene. En utsparing som flyttes uten trappen eller pipa, blir fri.
   if(f.k==='stair')pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true});
   if(f.k==='sopen'){if(f.e.stair&&!set.has(f.e.stair)||f.e.post&&!set.has(f.e.post))sopenDetach(f.e);
-   if(!f.e.stair&&!f.e.post){if(f.e.shape==='poly')for(const q of f.e.pts||[])pts.push({o:q,p0:{x:q.x,y:q.y}});else pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true})}}}
+   if(!f.e.stair&&!f.e.post){if(f.e.shape==='poly')for(const q of f.e.pts||[])pts.push({o:q,p0:{x:q.x,y:q.y}});else pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true})}}
+  // romskille: alle punktene (et lukket romskille har det første punktet to ganger, begge flyttes like mye)
+  if(f.k==='rsplit')for(const q of f.e.pts)pts.push({o:q,p0:{x:q.x,y:q.y}})}
+ // romskiller og rom som ikke er valgt, men ligger helt i det som flyttes eller dreies (hele huset): følger med som en helhet (groupRigid).
+ // Andre ender av romskiller i vegger som endres, følger etter med splitFollow (cmdRun, endTx, under drag).
+ if(walls.length)pts.push(...groupRigid(set,walls));
  for(const r of M.roofs){const bound=(r.walls||[]).filter(W),all=bound.length&&bound.every(id=>wset.has(id));
   if(all||(set.has(r.id)&&!bound.length)){roofFrame(r);rfs.push({r,o0:{...r.rect.o},a0:r.ang,free:!bound.length,rd:r.ridge&&clone(r.ridge)})}
   // en fløy som flyttes uten veggene sine (M, moveSelection, rotateSelection): hele mønelinjen flyttes, og endene festes på nytt der de havner (whole)
   else if(set.has(r.id)&&r.ridge){roofFrame(r);rfs.push({r,rd:clone(r.ridge),whole:true})}}
  const keep=keepOpenings([...ends.filter(q=>!wset.has(q.w.id)),...tjs.flatMap(tj=>tj.list)]);
  return{ids:[...ids],ends,tjs,ops,pts,rfs,keep,ex:[...ek,...ids]}}
+// Romskiller og rompunkter som følger valgte vegger som en helhet: et åpent romskille når begge endene ligger i valgte vegger (eller på et romskille som følger),
+// et lukket romskille og et rom når området det ligger i, bare grenser mot dem (hvert hjørne og midt på hver kant i omrisset).
+function groupRigid(set,walls){const rig=new Set(),out=[],RS=M.roomSplits||[];
+ const inW=(q,lv,pad)=>walls.some(w=>lvlOf(w)===lv&&wlen(w)>1&&segDist(q,w.a,w.b).d<=T(w).t/2+pad);
+ const onRig=(q,lv)=>RS.some(o=>rig.has(o.id)&&lvlOf(o)===lv&&o.pts.some((p,j)=>j&&segDist(q,o.pts[j-1],p).d<=SPLIT_EXT+0.5));
+ const by=(q,lv)=>inW(q,lv,2)||onRig(q,lv);
+ const bounded=(g,lv)=>!!g&&g.ring.every((p,i)=>by(p,lv)&&by(V.mul(V.add(p,g.ring[(i+1)%g.ring.length]),.5),lv));
+ const lvs=new Set(walls.map(lvlOf));let more=RS.length>0;
+ while(more){more=false;for(const sp of RS){if(set.has(sp.id)||rig.has(sp.id)||!lvs.has(lvlOf(sp)))continue;const lv=lvlOf(sp);let ok;
+   if(splitClosed(sp)){const regs=window.polygonClipping?roomRegions(lv,sp.id):[],g=regs.find(g=>sp.pts.some(p=>inPoly(p,g.ring)));ok=bounded(g,lv)}
+   else ok=[sp.pts[0],sp.pts[sp.pts.length-1]].every(q=>inW(q,lv,SPLIT_EXT+0.5)||onRig(q,lv));
+   if(ok){rig.add(sp.id);more=true}}}
+ for(const sp of RS)if(rig.has(sp.id))for(const q of sp.pts)out.push({o:q,p0:{x:q.x,y:q.y}});
+ for(const r of M.rooms)if(lvs.has(lvlOf(r))&&bounded(roomRegion(r),lvlOf(r)))out.push({o:r,p0:{x:r.x,y:r.y}});
+ return out}
 function applyGroup(G,Tf,ang=0){for(const q of G.ends)q.w[q.e]=rp(Tf(q.p0));
  G.tjs.forEach(applyT);G.keep();
  for(const{o,c0}of G.ops)placeOpening(o,Tf(c0));
@@ -504,7 +526,7 @@ const CMD={
   // den nederste kjelleren slettes: fundamentet flyttes opp under etasjen over (følger veggene på samme sted der, ellers frihånd)
   const G0=LG();let fUp=0;if(i===0&&i<lvlIdx(G0))fUp=foundUp(M.levels[0],M.levels[1]);
   ws.forEach(delElement);
-  for(const k of['posts','texts','rooms','furn','dims','slabs','roofs'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
+  for(const k of['posts','texts','rooms','furn','dims','slabs','roofs','roomSplits'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
   // trapper som starter eller kommer opp i etasjen, og utsparingene i den, slettes med etasjen
   const st0=M.stairs.length;M.stairs=M.stairs.filter(st=>st.lvl!==id&&st.to!==id);const sids=new Set(M.stairs.map(st=>st.id)),pids=new Set(M.posts.map(p=>p.id));
   M.slabOpenings=M.slabOpenings.filter(o=>lvlOf(o)!==id&&(!o.stair||sids.has(o.stair))&&(!o.post||pids.has(o.post)));const stLost=st0-M.stairs.length;
@@ -629,7 +651,11 @@ const CMD={
     if(g.kind==='L'){const ld=st.land,lb=st.lw;st.land=isAuto(lb)?'auto':lb;st.lw=isAuto(ld)?'auto':ld}}}
   stairOk(st);if(!_s)stairSync(st)},
  updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
- findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a}
+ findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a},
+ // Romskille (9. desember 2026): en linje som deler et rom uten vegg (stue, spisestue og kjøkken). pts: minst 2 punkter, lukket når siste punkt er det første.
+ // Linjen må nå fra vegg til vegg (eller til et annet romskille) for å dele. Ellers lages den likevel, med melding.
+ addRoomSplit({pts,lvl}){const s={id:uid('k'),pts:splitPts(pts),lvl:newLvl(lvl)};M.roomSplits.push(s);splitNote(s);return s.id},
+ updateRoomSplit({id,pts}){const s=need(M.roomSplits.find(x=>x.id===id),'Fant ikke romskille '+id);if(pts!=null){s.pts=splitPts(pts);splitNote(s)}}
 };
 /* ================= API-et (DNTTegn.run og DNTTegn.batch, MCP-serveren) ================= */
 // Argumentene til hver kommando. ! = påkrevd. apiCheck avviser manglende argumenter og gir advarsel om ukjente (de ble før ignorert stille).
@@ -644,12 +670,19 @@ const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height
  addFound:'kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',updateFound:'id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',
  addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
  setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,vp,cut',
- setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',
+ setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',addRoomSplit:'pts!,lvl',updateRoomSplit:'id!,pts',
  addLevel:'name,z,copyWalls,slab,thick,below,type',updateLevel:'id!,name,z',deleteLevel:'id!',
  addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',
  editShape:'id!,op!,i!,ring,to,d',
  addSlabOpening:'shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl',updateSlabOpening:'id!,x,y,w,d,ang,pts,clear,purpose,slab,free',
  addStair:'x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw',updateStair:'id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip'};
+// punktene i et romskille: minst 2, like punkter etter hverandre tas bort, siste punkt innen 1 mm fra det første lukker linjen (minst 3 hjørner)
+function splitPts(pts){need(Array.isArray(pts)&&pts.length>=2,'pts må være en liste med minst 2 punkter {x, y} i mm');need(pts.length<=500,'Romskillet har for mange punkter (høyst 500)');
+ for(const p of pts)need(isPt(p),`Punktene skrives som {x, y} i mm, fikk ${JSON.stringify(p)}`);
+ const P=pts.map(p=>rp({x:+p.x,y:+p.y})).filter((p,i,a)=>!i||V.dist(p,a[i-1])>=1);need(P.length>=2,'Romskillet har ingen lengde (punktene er like)');
+ const n=P.length;if(n>2&&V.dist(P[0],P[n-1])<1){need(n>=4,'Et lukket romskille trenger minst 3 hjørner');P[n-1]={...P[0]}}
+ let L=0;for(let i=1;i<P.length;i++)L+=V.dist(P[i-1],P[i]);need(L>=100,'Romskillet er for kort (under 100 mm)');return P}
+function splitNote(s){if(window.polygonClipping&&!splitDivides(s))cmdNote=(cmdNote?cmdNote+' ':'')+'Romskillet deler ikke noe rom. Det må gå fra vegg til vegg, eller til et annet romskille.'}
 const unknownCmd=c=>`Ukjent kommando: ${c}. Gyldige: ${Object.keys(CMD).join(', ')}`;
 // Kontroll før kommandoen kjøres fra API-et: kommandoen finnes, args er et objekt, de påkrevde argumentene er med. Gir advarsler om ukjente argumenter.
 function apiCheck(cmd,args){need(CMD[cmd],unknownCmd(cmd));need(args&&typeof args==='object'&&!Array.isArray(args),`Argumentene til ${cmd} må være et objekt {…}`);
@@ -884,12 +917,17 @@ function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('
 // apiWarn: advarsler fra siste kommando i API-et (ukjente argumenter, vegger med klokka), med i DNTTegn.note() og DNTTegn.last()
 let cmdNote='',lastNoop=false,apiWarn=[];
 const sameModel=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// cmdRun: én kommando, og romskillene følger veggene etterpå (splitFollow). Brukes av run, runBatch og DNTTegn.batch.
+function cmdRun(cmd,args){const S=splitSnap(),r=CMD[cmd](args);splitFollow(S);return r}
+// etter syncRooms: rom som er slått sammen i en etasje med romskiller, legges til meldingen
+const addGone=()=>{const g=goneNote();if(g)cmdNote=cmdNote?cmdNote+' '+g:g};
 function run(cmd,args={},opt={}){if(!CMD[cmd])throw new Error(unknownCmd(cmd));const snap=clone(M);cmdNote='';apiWarn=[];
- try{const r=CMD[cmd](args);syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;logCmd(cmd,args)}if(!opt.keepLast)lastOp=null;changed();if(cmdNote)toast(cmdNote,5000);return r}catch(e){M=snap;toast(e.message);throw e}}
-let txSnap=null;
-const beginTx=()=>{txSnap=clone(M)};
-function endTx(cmd,args){if(!txSnap)return;apiWarn=[];syncRooms();lastNoop=sameModel(txSnap,M);if(!lastNoop){hist.push(txSnap);fut.length=0;logCmd(cmd,args)}txSnap=null;changed()}
-function cancelTx(){if(txSnap){M=txSnap;txSnap=null}}
+ try{const r=cmdRun(cmd,args);syncRooms();addGone();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;logCmd(cmd,args)}if(!opt.keepLast)lastOp=null;changed();if(cmdNote)toast(cmdNote,5000);return r}catch(e){M=snap;toast(e.message);throw e}}
+// txSplit: romskillene og veggene da transaksjonen startet (splitSnap), så romskillene følger veggene under drag og flytting (splitFollow)
+let txSnap=null,txSplit=null;
+const beginTx=()=>{txSnap=clone(M);txSplit=splitSnap()};
+function endTx(cmd,args){if(!txSnap)return;apiWarn=[];splitFollow(txSplit);txSplit=null;syncRooms();lastNoop=sameModel(txSnap,M);if(!lastNoop){hist.push(txSnap);fut.length=0;logCmd(cmd,args)}txSnap=null;changed();const g=goneNote();if(g)toast(g,5000)}
+function cancelTx(){if(txSnap){M=txSnap;txSnap=null}txSplit=null}
 // Midt i en flytting (act) eller mens noe dras, avbryter angre bare den (som Esc), uten å angre steget før
 // Det samme gjelder et mål eller en påtegning på arket med punkter klikket, og M i fundament- og dekkevisningen før basispunktet.
 const dragging=()=>!!drag&&drag.type!=='pan'&&drag.type!=='band';
@@ -914,7 +952,7 @@ function lvlIn(m,e){if(!e)return m.levels[0].id;if(e.lvl)return e.lvl;const w=id
 // Kandidatene er etasjene til elementene som ble endret, i rekkefølge. Den første som finnes etter angre, vises.
 // Finnes ikke etasjen som vises lenger (en ny etasje ble angret), vises den øverste av kandidatene eller den øverste etasjen.
 function showUndoLvl(b,what){const a=M,has=id=>a.levels.some(l=>l.id===id),c=[];
- for(const k of['walls','openings','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings']){const A=new Map((a[k]||[]).map(e=>[e.id,JSON.stringify(e)])),B=new Map((b[k]||[]).map(e=>[e.id,JSON.stringify(e)]));
+ for(const k of['walls','openings','posts','texts','rooms','furn','dims','slabs','roofs','stairs','slabOpenings','roomSplits']){const A=new Map((a[k]||[]).map(e=>[e.id,JSON.stringify(e)])),B=new Map((b[k]||[]).map(e=>[e.id,JSON.stringify(e)]));
   for(const e of a[k]||[])if(B.get(e.id)!==A.get(e.id))c.push(lvlIn(a,e));
   for(const e of b[k]||[])if(!A.has(e.id))c.push(lvlIn(b,e))}
  // etasjer med ny høyde eller nytt navn (angre høyden på 2. etasje mens 2. etasje vises, blir stående der)

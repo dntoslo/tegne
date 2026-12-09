@@ -11,7 +11,7 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
- drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawSlabOpenings();drawStairs();drawFurn();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawSlabOpenings();drawStairs();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
  // (også med Utsparing, H). Utsparingene tegnes med omriss (valgt eller under musa: rødt), og pipene vises, så de kan klikkes.
@@ -102,6 +102,11 @@ const hitSopen=(pm,only)=>here('slabOpenings').slice().reverse().find(o=>{if(onl
 function drawFound(){if(tool==='found')return;for(const f of here('found')){const on=selHas(f.id);drawFoundOne(f,on?C.red:C.mute,on?C.soft:null)}}
 const hitFound=pm=>[...here('found')].reverse().find(f=>foundSolids(f).some(s=>inPoly(pm,s.outer)&&!s.holes.some(h=>inPoly(pm,h))));
 function strokeFurn(f,col,lw){ctx.strokeStyle=col;ctx.lineWidth=lw;for(const q of furnPolys(f)){ctx.setLineDash(q.dash?[4,3]:[]);ctx.beginPath();q.pts.forEach((p,i)=>{const s=toS(p);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});if(q.closed)ctx.closePath();ctx.stroke()}ctx.setLineDash([])}
+// Romskille: tynn stiplet linje, bare der den ligger utenfor veggene (splitSegs). Valgt eller under musa: rødt.
+function drawRoomSplits(){ctx.save();for(const s of here('roomSplits')){const on=selHas(s.id)||(hover&&hover.splitId===s.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1;ctx.setLineDash([8,5]);
+ for(const[a,b]of splitSegs(s))line(a,b)}ctx.restore()}
+// Romskillet under musa (innen 5 px fra linjen)
+const hitSplit=pm=>{const tol=5/view.s;return here('roomSplits').slice().reverse().find(s=>s.pts.some((p,i)=>i&&segDist(pm,s.pts[i-1],p).d<tol))};
 function drawFurn(){for(const f of here('furn')){const on=selHas(f.id);if(on){path(furnRect(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1)}}
 function postPoly(p){const c=Math.cos(p.ang*D2R),s=Math.sin(p.ang*D2R),hw=p.w/2,hd=p.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>({x:p.x+x*c-y*s,y:p.y+x*s+y*c}))}
 function drawPosts(){for(const p of postsOn(curLvl)){const on=selHas(p.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.3;ctx.fillStyle=on?C.soft:C.paper;
@@ -169,11 +174,11 @@ function drawOverlays(){
   for(const p of[rdraw.a,rdraw.b])if(p){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-4,q.y-4,8,8)}}
  if(tool==='found'&&hover&&hover.found){drawFoundOne(hover.found,C.red,null)}
  // frihåndsfundament under tegning: punktene, strek til musa og fundamentet slik det blir
- if(fdOn()&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
-  if(tool!=='found'){if(pts.length>=3){ctx.save();ctx.globalAlpha=.45;path(pts);ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
+ if(fdAny()&&fdraw&&fdraw.pts.length){const pts=[...fdraw.pts,...(hover&&hover.p?[hover.p]:[])],k=TS.found.kind;
+  if(tool==='rsplit'){}else if(tool!=='found'){if(pts.length>=3){ctx.save();ctx.globalAlpha=.45;path(pts);ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
   else if(pts.length>=(k==='stripe'?2:3))drawFoundOne({...foundArgs(),walls:[],paths:[pts]},C.red,C.soft);
   // ring rundt første punkt: klikk der for å lukke
-  if(fdraw.pts.length>=2&&!(tool==='found'&&k==='stripe')){const a=toS(fdraw.pts[0]);ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.beginPath();ctx.arc(a.x,a.y,8,0,7);ctx.stroke()}
+  if(fdraw.pts.length>=(tool==='rsplit'?3:2)&&!(tool==='found'&&k==='stripe')){const a=toS(fdraw.pts[0]);ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.beginPath();ctx.arc(a.x,a.y,8,0,7);ctx.stroke()}
   ctx.strokeStyle=C.red;ctx.lineWidth=1.5;ctx.setLineDash([]);ctx.beginPath();pts.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.stroke();
   for(const p of fdraw.pts){const q=toS(p);ctx.fillStyle=C.red;ctx.fillRect(q.x-3,q.y-3,6,6)}
   if(hover&&hover.p)dimLabel(fdraw.pts[fdraw.pts.length-1],hover.p,250)}
@@ -189,12 +194,12 @@ function drawOverlays(){
  if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
   ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
   ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
- const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
+ const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab','rsplit'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
   ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'hjorne':ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+8,s.y);ctx.lineTo(s.x,s.y+8);ctx.lineTo(s.x-8,s.y);ctx.closePath();break;
    case'grid':ctx.arc(s.x,s.y,3,0,7);ctx.moveTo(s.x-8,s.y);ctx.lineTo(s.x+8,s.y);ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x,s.y+8);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
-   case'vegg':case'kryss':case'mone':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
+   case'vegg':case'kryss':case'mone':case'skille':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
    default:ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x+7,s.y);ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x,s.y+7)}ctx.stroke();
   if(KIND[hover.kind]){ctx.font='600 12px system-ui';ctx.fillStyle=C.red;ctx.fillText(KIND[hover.kind],s.x+10,s.y-10)}}}
 
@@ -215,6 +220,7 @@ function hitAny(s){if(mainView==='roof'){const pm=toM(s),p=hitPost(pm);if(p)retu
 function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(roofFrame(r)));return cg.faces.some(f=>inPoly(p,f.rings[0])&&!f.rings.slice(1).some(h=>inPoly(p,h)))}
  const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
  const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w&&w.w&&segDist(pm,w.w.a,w.w.b).d<T(w.w).t/2)return w.w.id;
+ const rs=hitSplit(pm);if(rs)return rs.id;
  const fu=[...here('furn')].reverse().find(f=>inPoly(pm,furnRect(f)));if(fu)return fu.id;
  const st=hitStair(pm);if(st)return st.id;const so=hitSopen(pm,true);if(so)return so.id;
  if(!w){const fo=hitFound(pm);if(fo&&(fo.kind!=='slab'||!regionAt(pm)))return fo.id}if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&here('rooms').find(x=>roomRegion(x)===g);return q?q.id:null}
@@ -230,6 +236,7 @@ function shapesOf(k,e){
  if(k==='text')return[{pts:textBox(e),closed:true,area:true}];
  if(k==='room'){const g=roomRegion(e);return g?[{pts:g.ring,closed:true}]:[]}
  if(k==='furn')return[{pts:furnRect(e),closed:true,area:true}];
+ if(k==='rsplit')return[{pts:e.pts}];
  if(k==='found')return foundSolids(e).map(s=>({pts:s.outer,closed:true}));
  if(k==='slab')return slabSolids(e).map(s=>({pts:s.outer,closed:true}));
  if(k==='stair')return[{pts:stairGeom(e).outline,closed:true,area:true}];

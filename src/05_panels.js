@@ -100,7 +100,7 @@ addEventListener('keydown',e=>{const t=document.activeElement;if(!t||t===documen
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t===document.activeElement&&plainField(t))t._live=true;if(t.tagName==='SELECT')t.blur();
  if($('#props').contains(t)){inPropsChange=true;setTimeout(()=>{inPropsChange=false},0)}},true);
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,summary');if(b&&!b.closest('#txEd')&&document.activeElement===b)b.blur()});
-function runBatch(list){if(!list.length)return;const snap=clone(M);try{for(const[c,a]of list)CMD[c](a);syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;list.forEach(([c,a])=>logCmd(c,a))}lastOp=null;changed()}catch(e){M=snap;toast(e.message)}}
+function runBatch(list){if(!list.length)return;const snap=clone(M);try{for(const[c,a]of list)cmdRun(c,a);syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;list.forEach(([c,a])=>logCmd(c,a))}lastOp=null;changed();const g=goneNote();if(g)toast(g,5000)}catch(e){M=snap;toast(e.message)}}
 
 let sheetOn=false,propsStale=false;
 // Panelet tegnes ikke på nytt mens man skriver i et felt i det (ellers mister man det man skriver). Knapper og avkrysningsbokser hindrer ikke.
@@ -115,7 +115,7 @@ function renderProps(){const P=$('#props');syncPal();if(P.contains(document.acti
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen})[one.k](P,one.e);
+ if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -198,7 +198,7 @@ function panelFound(P,f){const n=foundSolids(f).length;
  bindForm(P,f,(path,v)=>run('updateFound',{id:f.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Velg møbel i galleriet: standardmålene fra biblioteket blir målene for neste møbel
 function pickFurn(k){const L=FURN[k];if(!L)return;Object.assign(TS.furn,{type:k,w:L.w,d:L.d,h:L.h});renderProps();draw()}
-const TNAME={stair:'Trapp',sopen:'Utsparing',slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
+const TNAME={rsplit:'Romskille',stair:'Trapp',sopen:'Utsparing',slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
 // Liste over fundamentene i modellen (fundamentvisningen)
 function foundList(){return M.found.length?`<h3>Fundament i modellen</h3><table><tbody>${M.found.map(f=>`<tr data-fo="${esc(f.id)}" style="cursor:pointer${selHas(f.id)?';color:var(--red);font-weight:650':''}"><td>${esc(FOUND_KINDS[f.kind])}</td><td class="num">${f.kind==='piles'?foundSolids(f).length+' peler':f.kind==='slab'?f.thick+' mm':f.w+' mm'}, ${isFree(f)?'frihånd':'under '+f.walls.length+' vegg'+(f.walls.length===1?'':'er')}</td></tr>`).join('')}</tbody></table>`:''}
 function bindFoundList(P){P.querySelectorAll('[data-fo]').forEach(tr=>tr.onclick=()=>{document.activeElement?.blur?.();SEL=[tr.dataset.fo];changed(false)})}
@@ -256,6 +256,9 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <table style="margin-top:10px"><tbody>${here('rooms').map(r=>`<tr data-room="${esc(r.id)}" style="cursor:pointer"><td>${esc(roomTitle(r)||'Rom')}</td><td class="num">${dec((roomRegion(r)?.area||0)/1e6,1)} m²</td></tr>`).join('')||'<tr><td class="muted">Ingen rom ennå</td></tr>'}
   <tr><td><b>Sum nettoareal</b></td><td class="num"><b>${dec(tot/1e6,1)} m²</b></td></tr></tbody></table>
   <p class="muted">${regs.length} lukkede områder. Nettoareal er målt innvendig mellom veggflatene. ${window.polygonClipping?'':'Biblioteket for romberegning lastet ikke (krever nett).'}</p>`}
+ if(tool==='rsplit')h+=`<p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(curLvl).name)}</b></p>
+  <p>Et romskille deler et rom uten vegg, for eksempel stue, spisestue og kjøkken i ett åpent rom. Hver del blir et eget rom med nummer, navn og areal.</p>
+  <p class="muted">Klikk punktene fra vegg til vegg, eller til et annet romskille. Enter, Esc, høyreklikk eller dobbeltklikk avslutter linjen, og klikk på første punkt lukker den rundt en sone. Punktene fester seg til veggflater, hjørner og andre romskiller. Shift eller en piltast låser retningen, og du kan skrive en lengde og trykke Enter. Backspace tar bort siste punkt. Linjen tegnes stiplet i planen og på arket, men ikke i 3D og fasadene.</p>${splitList()}`;
  if(tool==='move'){const ids=SEL.filter(id=>findEl(id));
   h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">Flytt ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:'<p class="muted">Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.</p>';
   h+='<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
@@ -278,6 +281,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  $('#fFree')?.addEventListener('change',e=>{if(fdraw)finishFdraw(true);t.free=e.target.checked?1:0;renderProps();draw()});
  $('#oFree')?.addEventListener('change',e=>{if(fdraw)finishFdraw(true);sodraw=null;t.free=e.target.checked?1:0;renderProps();draw()});
  if(tool==='sopen')bindSopenList(P);
+ P.querySelectorAll('[data-rs]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.rs];setTool('select');changed(false)});
  $('#fWall')?.addEventListener('change',e=>{t.wall=e.target.checked?1:0;renderProps()});
  $('#rAutoRooms')?.addEventListener('change',e=>run('setSite',{autoRooms:e.target.checked}));
  P.querySelector('[data-a=findrooms]')?.addEventListener('click',()=>run('findRooms',{}));
@@ -351,6 +355,16 @@ function panelRoom(P,r){const g=roomRegion(r);
   <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''}</p>
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
  bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+// Romskille: rommene på hver side, punktene (kan endres) og lengden
+function splitList(){const L=here('roomSplits');return L.length?`<h3>Romskiller i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>{const i=splitInfo(s.id);return`<tr data-rs="${esc(s.id)}" style="cursor:pointer"><td>${i.rom.length?esc(i.rom.map(r=>[r.nr,r.name].filter(Boolean).join(' ')||'Rom').join(' / ')):'Deler ikke noe rom'}</td><td class="num">${dec(i.length/1000,2)} m</td></tr>`}).join('')}</tbody></table>`:''}
+function panelRSplit(P,s){const i=splitInfo(s.id),cl=i.closed,n=cl?s.pts.length-1:s.pts.length;
+ P.innerHTML=`<h2>Romskille</h2><p class="muted" style="margin-top:0">Etasje: <b>${esc(LVL(lvlOf(s)).name)}</b>. Lengde ${dec(i.length/1000,2)} m${cl?', lukket sone':''}.</p>
+  ${i.deler?`<p>Deler ${i.rom.length>1?'rommet i':'rommet'}: <b>${esc(i.rom.map(r=>[r.nr,r.name].filter(Boolean).join(' ')||'Rom').join(', '))}</b>. Hver del er et eget rom med nummer, navn og areal.</p>`:'<p style="color:var(--red)"><b>Romskillet deler ikke noe rom.</b> Det må gå fra vegg til vegg, eller til et annet romskille. Flytt endepunktene inn til veggflaten (under), eller tegn det på nytt.</p>'}
+  <h3>Punkter</h3>${Array.from({length:n},(_,k)=>`<div class="row"><label>Punkt ${k+1} x / y</label><div class="row2"><input class="num" type="number" step="10" data-f="pts.${k}.x" aria-label="Punkt ${k+1} x"><input class="num" type="number" step="10" data-f="pts.${k}.y" aria-label="Punkt ${k+1} y"></div></div>`).join('')}
+  <div class="btns"><button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Romskillet tegnes stiplet i planen og på arket, ikke i 3D og fasadene. Flytt det med M eller ved å dra det, og en ende i en vegg følger veggen når den flyttes. Klikk i et av rommene for å gi det navn.</p>`;
+ bindForm(P,s,(path,v)=>{const o={pts:clone(s.pts)};setPath(o,path,v);if(cl&&path.startsWith('pts.0.'))o.pts[o.pts.length-1]={...o.pts[0]};run('updateRoomSplit',{id:s.id,pts:o.pts})});
+ P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:s.id})}
 function panelText(P,t){P.innerHTML=`<h2>Tekst</h2><div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}${rowN('Vinkel (°)','ang',1)}
   <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
  bindForm(P,t,(path,v)=>run('updateText',{id:t.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:t.id})}

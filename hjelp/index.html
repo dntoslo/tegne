@@ -156,6 +156,11 @@ li{margin:3px 0}
 <td>Klikk i et rom for å gi det nummer og navn.</td>
 </tr>
 <tr>
+<td>J</td>
+<td>Romskille</td>
+<td>Deler et åpent rom uten vegg, for eksempel stue og kjøkken. Klikk fra vegg til vegg (se <a href="#romskille-j">Romskille</a>).</td>
+</tr>
+<tr>
 <td>G</td>
 <td>Fundament</td>
 <td>Ringmur, stripemur, såle eller peler. Åpner fundamentvisningen.</td>
@@ -355,6 +360,18 @@ li{margin:3px 0}
 </ul>
 <p><strong>Valm:</strong> velg et saltak (en fløy eller et vanlig tak), og velg <strong>Gavl</strong> eller <strong>Valm</strong> i lista <strong>Ende mot</strong> nord, sør, øst eller vest i panelet. Valmflaten får samme vinkel som sidene, og raftet med utstikket ved takfoten går rundt enden. Utstikket ved gavlen vises bare for ender med gavl. Ender inne i et annet tak har verken gavl eller valm, og panelet viser <strong>Inne i et annet tak</strong>. Bare saltak kan ha valm, og bytter du til pulttak eller flatt tak, blir endene gavl igjen. Valm angres med Ctrl+Z som alt annet.</p>
 <p><strong>L-hus med valm på hjørnet:</strong> tegn mønet på fløyen fra midten av gavlveggen og helt fram til veggen på den andre siden av huset, og mønet på hoveddelen fra midten av den andre gavlveggen og inn til mønet på fløyen. Velg fløyen og sett enden mot veggen den går helt fram til, til <strong>Valm</strong>. Da ligger valmflaten i samme plan som siden av hoveddelen, uten strek mellom dem, og kilrenna går fra mønet på hoveddelen til innerhjørnet. Mønet på hoveddelen blir lavere når den er smalere enn fløyen.</p>
+<p><a id="romskille-j"></a></p>
+<h2>Romskille (J)</h2>
+<p>Et romskille deler ett åpent rom i flere rom uten vegg, for eksempel stue, spisestue og kjøkken. Hver del blir et eget rom med nummer, navn og areal i planen, på tegningsarket og i IFC.</p>
+<ul>
+<li>Trykk <strong>J</strong> (eller <strong>Romskille</strong> i verktøystolpen) og klikk punktene fra vegg til vegg. Punktene fester seg til veggflatene, hjørnene og andre romskiller. Linjen kan også slutte på et annet romskille, så et rom kan deles i tre.</li>
+<li>Enter, Esc, høyreklikk eller dobbeltklikk avslutter linjen. Skriv en lengde og trykk Enter for et punkt i nøyaktig avstand, og hold Shift eller trykk en piltast for å låse retningen. Backspace tar bort siste punkt.</li>
+<li>Klikk på første punkt (etter minst tre punkter) for å lukke linjen rundt en sone midt i rommet, for eksempel et spisested.</li>
+<li>Når linjen ikke når fra vegg til vegg, sier programmet fra, og rommet er ikke delt. Velg linjen og rett punktene i panelet, eller tegn den på nytt.</li>
+<li>Linjen tegnes tynn og stiplet i planen og på arket (laget ROMSKILLE i DXF), men ikke i 3D og fasadene.</li>
+<li>Rommet beholder navnet i den delen der romteksten står. Gi de andre delene navn med <strong>Rom (O)</strong> eller dobbeltklikk på romteksten.</li>
+<li>Velg linjen med et klikk på den. Den flyttes med <strong>M</strong> eller ved å dra den, roteres med <strong>Q</strong> og slettes med Delete. En ende som ligger i en vegg, følger veggen når veggen flyttes, dreies, blir lengre eller får ny tykkelse, og hele linjen følger med når hele huset flyttes eller dreies. Slås to rom sammen fordi ingen vegg eller romskille skiller dem lenger, sier programmet fra.</li>
+</ul>
 <h2>Etasjer</h2>
 <p>Lista øverst til venstre (ved Fil) viser etasjen du ser og tegner i. <strong>PgUp</strong> og <strong>PgDn</strong> bytter etasje.</p>
 <ul>

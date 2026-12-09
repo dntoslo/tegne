@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.8"
+VERSJON = "0.2.9"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -57,6 +57,7 @@ KOMMANDOER = (
     "addMaterialNotes", "addAnnot", "updateAnnot", "delete", "setName", "setType", "deleteType",
     "setSheet", "setSite", "addRoom", "addLevel", "updateLevel", "deleteLevel", "addSlab", "updateSlab",
     "editShape", "addSlabOpening", "updateSlabOpening", "addStair", "updateStair", "updateRoom", "findRooms",
+    "addRoomSplit", "updateRoomSplit",
 )
 Kommando = Literal[KOMMANDOER]  # type: ignore[valid-type]
 
@@ -85,7 +86,7 @@ Arbeidsmåte
 1. dnt_tegn_oversikt først (etasjer, antall elementer, rom, veggtyper). dnt_tegn_modell gir id-er og koordinater.
 2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom,
    dnt_tegn_trapp (rett, med repos, bratt trapp eller stige til hems, utvendig med plattform, lager også hullet i dekket over)
-   og dnt_tegn_utsparing (hull i et dekke).
+   dnt_tegn_utsparing (hull i et dekke) og dnt_tegn_romskille (deler et åpent rom, f.eks. stue og kjøkken, uten vegg).
    Ny etasje over eller under (kjeller, negativ z) med dnt_tegn_etasje (ny). Andre kommandoer (flytte, endre, slette, tekst, mål, ark) med dnt_tegn_kjor.
 3. Et helt hus som ett angresteg: dnt_tegn_flere. "$n" i et argument byttes med resultatet fra steg n i samme kall,
    talt fra 1, f.eks. {"wall": "$1"} = id-en til veggen fra første steg.
@@ -802,6 +803,25 @@ async def dnt_tegn_rom(
         if(id){if(Object.keys(u).length){DNTTegn.run('updateRoom',{id,...u});l=DNTTegn.last()}}
         else{id=DNTTegn.run('addRoom',{x:a.x,y:a.y,...(a.lvl?{lvl:a.lvl}:{}),...u});laget=true;l=DNTTegn.last()}
         const rom=DNTTegn.summary().levels.flatMap(v=>v.rooms).find(r=>r.id===id)||null;return{id,laget,rom,...l}}""", a, endrer=True)
+    return svar(r)
+
+
+@mcp.tool()
+async def dnt_tegn_romskille(
+        punkter: Annotated[list[Punkt] | None, Field(description=(
+            "linjen fra vegg til vegg (eller til et annet romskille), minst 2 punkter. Endene kan ligge på veggflaten eller "
+            "inne i veggen (senterlinjen). Samme første og siste punkt (minst 3 hjørner) gir en lukket sone"))] = None,
+        id: Annotated[str | None, Field(description="id-en til et romskille som skal endres (updateRoomSplit) i stedet for å lage et nytt")] = None,
+        lvl: Lvl = None,
+) -> str:
+    """Del et rom uten vegg (addRoomSplit, eller updateRoomSplit med id): en usynlig linje, f.eks. mellom stue, spisestue og kjøkken i ett åpent rom. Hver del blir et eget rom med nummer, navn og areal (gi dem navn med dnt_tegn_rom), og eget IfcSpace. Linjen tegnes stiplet i planen og på arket, ikke i 3D og fasadene. Gir {id, melding, romskille: {pts, closed, length, deler, rom: [{id, nr, name, m2}]}, advarsler}. deler=false og en melding når linjen ikke når fra vegg til vegg. Slett med dnt_tegn_kjor delete {id}."""
+    if punkter is None:
+        raise ToolError("Gi punkter (minst 2), fra vegg til vegg. Ingenting er endret.")
+    a = args_av(id=id, pts=punkter, lvl=lvl)
+    if id is not None and lvl is not None:
+        raise ToolError("lvl gjelder bare et nytt romskille. Ingenting er endret.")
+    r = await NB.js("""(a)=>{const id=a.id?(DNTTegn.run('updateRoomSplit',a),a.id):DNTTegn.run('addRoomSplit',a);
+        return{id,...DNTTegn.last(),romskille:DNTTegn.roomSplit(id)}}""", a, endrer=True)
     return svar(r)
 
 

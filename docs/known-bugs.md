@@ -24,6 +24,13 @@ Køen og rekkefølgen for punktene under står i `docs/arbeidsko.md` (avtalt med
 - **Egne veggtyper:** løst 8. desember 2026. Prosjekt → Veggtyper har navn, farge, tykkelse, rolle (yttervegg, innervegg, levegg), kledning, ny type og sletting av ubrukte typer (`setType`, `deleteType`). 9. desember 2026 (JLo fant den ikke): «Ny veggtype …» og «Rediger veggtyper» ved veggtypen i veggverktøyet og panelet for en valgt vegg, og MCP-verktøyet `dnt_tegn_veggtype` (test i `tests/test_veggtype_knapper.py`). Gjenstår (lav): knappene finnes ikke når flere vegger er valgt.
 - **Tak på bygg med arker og fløyer:** fase 1 (fløyer med mønelinje, L, T og U) er laget 8. desember 2026. Fase 2 og 3 i `docs/plan-tak-i-vinkel.md` gjenstår: arker og takopplett med egne arkvegger, sprang i veggtoppen under en fløy med annen raftehøyde, halvvalm (valm er laget 8. desember 2026), grep for å dra endene av mønet, «Gjør om til fløyer» og forslag til fløyer ved klikk og U, materialtekster og koter per fløy, og piper mot den skårne takflaten (`roofTopAt` finnes nå i `0297_roof.js` og brukes av materialtekstene, men ikke av pipene).
 
+## Romskille (9. desember 2026)
+
+- **Ikke i IFC:** delene blir egne IfcSpace, men selve romskillet (linjen) er ikke med i IFC (for eksempel som IfcVirtualElement). IfcSpace bruker bare ytterkanten av rommet, så en lukket sone midt i et rom blir ikke trukket fra IfcSpace for rommet rundt (arealet i programmet er riktig).
+- **Endene følger veggen langs romskillets retning:** en ende som ligger i en vegg som flyttes, dreies, får nytt endepunkt eller ny tykkelse, flyttes langs linjen til veggflaten. Er linjen nesten parallell med veggen, eller treffer den ikke lenger veggen, står enden like langt ut på veggen som før, og da kan romskillet slutte å dele rommet (meldingen sier fra at rommene er slått sammen). Punktene midt på en linje med flere punkter står i ro.
+- **Grep:** punktene endres med tall i panelet, ikke ved å dra dem i planen. Et punkt kan ikke legges til eller tas bort i panelet (tegn linjen på nytt).
+- **Arket:** romtekstene for små deler kan komme oppå den stiplede linjen.
+
 ## Fundament, dekke og tak
 
 U og takknappen gjelder bare det største bygget. Andre bygg får fundament, dekke og tak ved klikk på en vegg (avgjort av JLo 8. desember 2026).

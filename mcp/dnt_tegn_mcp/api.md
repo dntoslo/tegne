@@ -47,6 +47,7 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny, end
 | `dnt_tegn_fundament` | ringmur, stripemur, såle eller peler (addFound) |
 | `dnt_tegn_dekke` | bjelkelag eller betong (addSlab) |
 | `dnt_tegn_rom` | nummer, navn og funksjon på et rom (updateRoom, eller addRoom når rommet ikke finnes) |
+| `dnt_tegn_romskille` | deler et åpent rom uten vegg (addRoomSplit, eller updateRoomSplit med `id`), f.eks. stue og kjøkken |
 | `dnt_tegn_trapp` | trapp opp til etasjen over (addStair): rett, med repos (90° og 180°), bratt trapp eller stige til hems, eller utvendig med plattform, med hullet i dekket og kontrollen mot TEK17 |
 | `dnt_tegn_utsparing` | hull i et dekke: rektangel, frihånd eller rundt en pipe (addSlabOpening) |
 | `dnt_tegn_veggtype` | lag, endre eller slett en veggtype (setType, deleteType), også som kopi av en annen (`kopi_av`) |
@@ -190,6 +191,8 @@ Felles:
 ### Rom, tekst, mål og møbler
 - `addRoom {`**`x`**`, `**`y`**`, nr, name, func, lvl}` → id `q…`. Punktet må ligge i et lukket område uten rom. Rom lages av seg selv, så bruk heller `dnt_tegn_rom` (som endrer rommet som finnes) eller `addRoom` i samme `dnt_tegn_flere` som veggene. Nummer: 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren.
 - `updateRoom {`**`id`**`, nr, name, func}` → null. `findRooms {}` → null (lager rom i alle etasjer). `DNTTegn.roomAt(x, y, lvl)` gir id-en til rommet i punktet.
+- `addRoomSplit {`**`pts`**`, lvl}` → id `k…`. Romskille: en usynlig linje som deler et rom uten vegg (stue, spisestue og kjøkken i ett åpent rom). `pts` er minst 2 punkter fra vegg til vegg, eller til et annet romskille. Endene kan ligge på veggflaten eller inne i veggen. Samme første og siste punkt (minst 3 hjørner) gir en lukket sone midt i rommet. Hver del blir et eget rom med nummer, navn og areal, og eget IfcSpace (romskillet selv er ikke i IFC). Når linjen ikke deler noe rom, lages den likevel, og `melding` sier fra. Linjen må være minst 100 mm.
+- `updateRoomSplit {`**`id`**`, pts}` → null. Slett med `delete {id}`. `DNTTegn.roomSplit(id)` gir `{pts, closed, length, deler, rom: [{id, nr, name, m2}]}`. En ende som ligger i en vegg, følger veggen (flyttet, dreid, nytt endepunkt, ny lengde eller tykkelse), og hele romskillet følger når alle veggene rundt flyttes eller dreies. `melding` sier fra når to rom slås sammen. Romnavnet blir i den delen der punktet til rommet ligger.
 - `addText {`**`x`**`, `**`y`**`, s, h, ang, lvl}` → id `t…`. Teksten sentreres i (x, y). `s` standard `'Tekst'`, `h` = teksthøyde i mm i modellen (standard 250), `ang` grader (0).
 - `updateText {`**`id`**`, x, y, s, h, ang}` → null.
 - `addDim {`**`kind`**`:'lin'|'ang', `**`p1`**`, `**`p2`**`, c, mode, off, r, lvl}` → id `m…` (mål i planen). `mode`: `'a'` langs punktene (standard), `'h'` vannrett, `'v'` loddrett. `off` = avstand til mållinjen (standard 500): mode h: positiv mot nord, mode v: positiv mot vest, mode a: positiv til venstre for p1→p2. Vinkelmål: `c` er toppunktet, `r` buens radius. Et punkt kan festes: `{x, y, ref:{w, e}}` (endepunkt), `{wp, i}` (hjørne i veggomrisset), `{o, j, side}` (karmkant) eller `{wm}` (midtpunktet av veggen).
