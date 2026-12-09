@@ -1,12 +1,12 @@
 """Tutorial: tegn en utebod. Skriptet følger stegene i docs/tutorial-utebod.md med mus og tastatur,
 sjekker resultatet (OK/FAIL) og lager skjermbildene til hjelpesiden (hjelp/bilder/) og eksempelfilen
-eksempler/Utebod.dnt.json. Kjør fra repo-roten: python tests/tutorial_utebod.py, deretter python tools/lag_hjelp.py"""
+eksempler/Utebod.dnt.json. Kjør fra repo-roten: python tests/tutorial_utebod.py --skriv-repo, deretter python build.py og python tools/lag_hjelp.py.
+Uten --skriv-repo havner filene i tests/ut/repo/ (samme undermapper), og repoet endres ikke."""
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from common import *
 def ok(c,m): print(('OK   ' if c else 'FAIL ')+m)
-IMG=os.path.join(ROOT,'hjelp','bilder'); os.makedirs(IMG,exist_ok=True)
 
 async def main():
     async with async_playwright() as p:
@@ -16,7 +16,7 @@ async def main():
         await route(pg); await pg.goto(INDEX); await pg.wait_for_timeout(800)
         Mo=lambda: pg.evaluate('DNTTegn.model()')
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y})
-        async def shot(name): await pg.wait_for_timeout(250); await pg.screenshot(path=os.path.join(IMG,name+'.jpg'),type='jpeg',quality=82)
+        async def shot(name): await pg.wait_for_timeout(250); await pg.screenshot(path=repo_fil('hjelp','bilder',name+'.jpg'),type='jpeg',quality=82)
         async def field(sel,val): await pg.fill('#props '+sel,str(val)); await pg.press('#props '+sel,'Enter'); await pg.wait_for_timeout(80)
         async def move(x,y,steps=4): s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=steps)
         async def click(x,y): s=await S(x,y); await pg.mouse.move(s['x'],s['y'],steps=3); await pg.mouse.click(s['x'],s['y']); await pg.wait_for_timeout(80)
@@ -111,13 +111,13 @@ async def main():
         await shot('13-tegningsark')
         sh=await pg.evaluate('DNTTegn.sheets()'); svg=sh[0]['svg']
         ok(len(sh)==1 and 'FASADE MOT SØR' in svg and 'Utebod' in svg and '3000' in svg and '2400' in svg, 'tegningsarket har plan, snitt, fasader og målene 3000 og 2400')
-        pdf=await pg.evaluate('DNTTegn.toPDF()'); open(os.path.join(ROOT,'hjelp','utebod-tegninger.pdf'),'wb').write(pdf.encode('latin-1'))
+        pdf=await pg.evaluate('DNTTegn.toPDF()'); open(repo_fil('hjelp','utebod-tegninger.pdf'),'wb').write(pdf.encode('latin-1'))
         await pg.click('#bSheet'); await pg.wait_for_timeout(200)
 
         # eksempelfil
-        m=await Mo(); open(os.path.join(ROOT,'eksempler','Utebod.dnt.json'),'w',encoding='utf-8').write(json.dumps(m,ensure_ascii=False,indent=1))
+        m=await Mo(); open(repo_fil('eksempler','Utebod.dnt.json'),'w',encoding='utf-8').write(json.dumps(m,ensure_ascii=False,indent=1))
         # samme modell som eksempel i programmet (Fil → Åpne eksempel: Utebod). Kjør python build.py etterpå.
-        open(os.path.join(ROOT,'src','066_utebod.js'),'w',encoding='utf-8',newline='\n').write(
+        open(repo_fil('src','066_utebod.js'),'w',encoding='utf-8',newline='\n').write(
             '/* Eksempel: utebod fra tutorialen (docs/tutorial-utebod.md). Laget av tests/tutorial_utebod.py, ikke rediger for hånd. */\n'
             'const EXAMPLE_UTEBOD='+json.dumps(m,ensure_ascii=False,separators=(',',':'))+';\n')
         print('ERR',errs); await b.close()

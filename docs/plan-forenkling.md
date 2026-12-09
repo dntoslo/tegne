@@ -1,0 +1,377 @@
+# Plan for forenkling av DNT Tegn
+
+Forslag, 9. desember 2026. Ingen kode er endret. Planen bygger på en kartlegging av koden, testene og CLAUDE.md. Tall for linjer, byte og tid er målt eller anslått, og det står når de er usikre.
+
+Om ordene i planen:
+
+- **Punkt 1 til 6** er de seks problemene fra samtalen (tabellen under). **Avsnitt 1 til 8** er overskriftene i dette dokumentet. **Trinn 1 til 6** er trinnene for punkt 1 i avsnitt 2. **Trinn A til H** er den samlede rekkefølgen i avsnitt 8. Samme sak kan derfor ha to navn, og da står begge, for eksempel «trinn G (punkt 1, trinn 5)».
+- **Frys** betyr: ingen nye varianter eller utvidelser, men kritiske feil rettes fortsatt. Ingenting fjernes.
+- **Reservegrein**: kode som bare brukes når et bibliotek mangler, for eksempel når siden er åpnet uten nett.
+- **CDN**: bibliotekene (polygon-clipping og three.js) lastes fra nettet hver gang programmet åpnes. **Bake inn** betyr at de ligger i selve index.html.
+- **polygon-clipping**: et bibliotek som slår sammen og trekker fra flater, for eksempel alle veggene til én figur (en union).
+- **PWA**: nettside som kan installeres som et program.
+- **Tokens**: enheten Claude måler tekstlengde i. Færre tokens gir mer plass til selve arbeidet.
+- **Parallell kjøring**: flere testfiler kjøres samtidig i stedet for én om gangen.
+- Avsnittet «Konkrete grep» under tester er skrevet for Claude Code og kan hoppes over.
+
+JLo ba om en plan der tre punkter er stedene å starte:
+
+- Punkt 1: bake inn polygon-clipping og fjerne egen reserveløsning.
+- Punkt 5: raskere tester.
+- Punkt 6: kortere CLAUDE.md.
+
+I tillegg en vurdering av hva snittet faktisk skal vise, og hva som skal prioriteres i punkt 4 (at hver ny funksjon må inn overalt). IFC har lavest prioritet nå.
+
+De seks punktene fra samtalen, til oversikt:
+
+| Nr | Problem | I denne planen |
+|---|---|---|
+| 1 | Egen reserveløsning når polygon-clipping mangler | Start her |
+| 2 | Programmet gjetter sammenhenger i stedet for å lagre dem | Senere, kort omtalt |
+| 3 | For mange grensetilfeller er rettet | Senere, forslag til regel |
+| 4 | Hver funksjon må inn overalt | Støttematrise og regel |
+| 5 | Treg tilbakemelding fra tester | Start her |
+| 6 | CLAUDE.md er blitt en detaljlogg | Start her |
+
+## 1. Sammendrag
+
+1. **Bake inn bibliotekene** (polygon-clipping og three.js) i index.html. Da virker rom, utsparinger, 3D og fasader også uten nett, og PWA-planen blir enklere. Ingen endring i selve tegnekoden. Lite arbeid, lav risiko.
+2. **Fjerne de rene reservegreinene** for drift uten polygon-clipping. Det gir færre veier gjennom koden, men lite kode spart (anslagsvis 20 til 40 linjer, ikke talt nøyaktig). `enclosed` blir stående, fordi den også brukes med biblioteket lastet. Lav risiko.
+3. **Ikke bytte ut den egne ytterkant-logikken (`outerFootprint`) nå** (trinn G, som er punkt 1, trinn 5). Den er hovedveien til fotavtrykket, også når polygon-clipping er lastet, og den håndterer laftehoder og vegger forbi hjørnet. Et bytte er den store gevinsten, men endrer geometrien. Det bør bare gjøres etter en sammenligningstest og en avgjørelse fra JLo.
+4. **Raskere tester** med et felles kjøreskript (`tests/kjor.py`), en rask kjerne på under ett minutt med parallell kjøring, og venting på at siden er klar i stedet for faste pauser. Full pakke anslagsvis 1,5 minutter i stedet for 4,5 med parallell kjøring, og under ett minutt når pausene også er borte (se tabellen i avsnitt 3).
+5. **Kortere CLAUDE.md**: fra ca. 10 600 ord til ca. 1 200 til 1 600. Detaljene flyttes til temafiler i `docs/arkitektur/`, og historikken til `docs/historikk.md`.
+6. **Snittet** skal først og fremst dokumentere høyder. Det mangler høydemål (fri høyde, gesims og møne fra terreng). Forskriften krever ikke disse målene, men kommunenes veiledere ber om dem. Bjelker, kledningsmønster og møbler i snittet ber ingen om, og de kan forenkles eller tas bort.
+7. **Regel for nye funksjoner**: en ny elementtype trenger bare det byggesøknaden og angre krever. Typet MCP-verktøy, grep med mus, IFC og automatisk «følger med» kommer bare ved konkret behov. Argumentene til kommandoene bør på sikt skrives ett sted (trinn I).
+8. **Rekkefølge**: tester først (kjøreskript og faste pauser, så resten kan sjekkes raskt), så polygon-clipping, så CLAUDE.md, så snittet. Punkt 2 og 3 tas senere.
+
+## 2. Punkt 1: polygon-clipping
+
+### Hva som er reserve, og hva som ikke er det
+
+Det viktigste funnet: det meste av den egne geometrien er **ikke** reserve. Funksjonen `footprint()` i `src/028_found.js` prøver først den egne logikken (`loopFootprint`, så `outerFootprint`). Polygon-clipping brukes bare når ingen av dem gir en ring, også når biblioteket er lastet. Det er kontrollert i koden.
+
+| Del | Hva den gjør | Brukes bare når polygon-clipping mangler? | Forslag |
+|---|---|---|---|
+| `loopFootprint`, `outerFootprint`, `untangle`, `cleanRing` (ca. 115 tette linjer, 11 kB) | Ytterkanten av bygget, med laft, sprang, doble vegger | Nei, brukes alltid | Behold nå. Mulig bytte senere (trinn 5, som er trinn G) |
+| `wallGraph`, `wallCore`, `bridges`, `buildingsOn`, `cornerCross` | Hvilke vegger som er et bygg | Nei | Behold. Polygon-clipping kan ikke erstatte dette |
+| `enclosed` (seksten retninger) | Hva som er omsluttet av en gruppe vegger | Nei. `floorCtx` (src/02_core.js) bruker den alltid for vegger som ikke lukker et bygg (glipe, carport): `og` i etasjen over, `own` og `carries({g,fp:null})` | Behold |
+| Greinene `b.fp?…:enclosed(…)` i `floorCtx` | Bygg uten fotavtrykk | Ja, i praksis | Fjern greinene, ikke selve `enclosed` |
+| Bygg uten fotavtrykk i `largestBuilding` | Største bygg målt med boks | Ja, i praksis | Fjern |
+| `!window.polygonClipping`-greiner i 025, 02, 0298, 05, 08 | Meldinger og tomme svar uten biblioteket | Ja | Fjern |
+| Meldingen «krever nett» for 3D | Sperre når three.js mangler | Ja | Fjern når three.js er bakt inn |
+
+### Trinn
+
+| Trinn | Hva | Test |
+|---|---|---|
+| 1 | Legg polygon-clipping og three.js med lisenstekst i en ny mappe `vendor/`. `build.py` setter dem inn i index.html i stedet for CDN-lenkene. Ingen endring i `src/` | Hele pakken skal gi likt resultat. Åpne index.html med nett av, og i Claude-appens nettleserpanel |
+| 2 | Forenkle `skill/` (`tegn.py`, `lag_skill.py`) og `tests/common.py`, som i dag kopierer eller ruter bibliotekene. MCP-serveren har ingen egen kopi (den åpner github.io eller en lokal index.html), men virker uten nett når bibliotekene er bakt inn | `test_mcp.py`, skill-`sjekk` og et utvalg tester |
+| 3 | Kjør sjekkene «uten polygon-clipping» i `test_runde5.py` med biblioteket lastet | Viser hvilke sjekker som faktisk avhenger av at biblioteket mangler. De fleste bør gi samme tall |
+| 4 | Fjern de rene reservegreinene (tabellen over, `enclosed` blir stående) og tekstene om «krever nett» i hjelpen og `known-bugs.md` | Hele pakken, pluss en ekstra sjekk av hems og endret etasjehøyde |
+| 5 | Valgfritt, krever avgjørelse (trinn G): bytt `outerFootprint` med flere mot en union fra polygon-clipping, med en egen regel for laftehoder og vegger forbi hjørnet | Sammenligningstest først (se under) |
+| 6 | Oppdater CLAUDE.md og temafilene | |
+
+Størrelse på index.html: i dag ca. 740 kB. Med bare polygon-clipping ca. 770 kB, med begge bibliotekene ca. 1,37 MB. Det er uproblematisk lokalt og på GitHub Pages.
+
+### Risiko
+
+- **Trinn 1 til 4**: lav, så lenge `enclosed` blir stående. Når polygon-clipping er lastet, som er det vanlige i Edge og Chrome, endres ingen geometri. Det eneste som endres, er oppførselen når biblioteket manglet. Å fjerne `enclosed` helt ville derimot endre hva som følger med når etasjehøyden endres (glipe og carport), og er ikke med i planen.
+- **Usikkert**: om det finnes helt spesielle tilfeller der polygon-clipping ikke gir noe fotavtrykk for et bygg, og der `enclosed` i dag redder resultatet gjennom `b.fp`-greinene. Trinn 3 skal avdekke det.
+- **Trinn 5**: høy. Fotavtrykket brukes av ringmur, såle, dekker med kant inner, gulvplata i 3D, omrisset på arket, kontrollen av tak på rektangel og valget av største bygg (U). Laftehus går alltid gjennom `outerFootprint`, så typiske DNT-hytter blir berørt.
+- **Lisens**: begge bibliotekene er MIT. Den lokale kopien av polygon-clipping har verken lisensfil eller lisenskommentar. three.min.js har MIT-kommentaren i filhodet, men heller ingen lisensfil. Legg ved lisensfil for begge i `vendor/` (mappen der de innbakte bibliotekene skal ligge).
+
+### Hvordan vi sjekker at eldre filer gir samme resultat
+
+Fundament og dekker lagrer veggene de hører til, ikke ferdig geometri. Fotavtrykket regnes ut på nytt hver gang en fil åpnes. Derfor:
+
+1. Lag et lite skript som åpner alle testmodellene og eksemplene (Slettningsbu, Utebod, JLos L-hus og modellene i testene), og skriver fotavtrykk, areal og antall hjørner per bygg til en referansefil, på samme måte som `tests/ref/tak_regresjon.json`.
+2. Kjør det før og etter hvert trinn. Trinn 1 til 4 skal gi null avvik.
+3. For trinn 5: regn begge metodene side om side og list avvikene med skjermbilde, så JLo kan se hva som endres før noe byttes.
+
+## 3. Punkt 5: tester
+
+### Hvor tiden går i dag
+
+- 39 testfiler, 1839 sjekker, ingen feil i siste kjøring. Full kjøring tar ca. 4,5 minutter, én fil om gangen.
+- **Faste pauser** utgjør ca. 122 sekunder i koden, mer enn 45 prosent av tiden. Etter at siden er åpnet, venter testene 0,5 til 1,6 sekunder, men siden er klar etter ca. 0,3 sekunder (målt).
+- Å starte nettleseren er billig (ca. 1 sekund per fil).
+- **`test_mcp.py` hoppes over** når den ikke kjøres med `uv run --with ./mcp` (pakkene `mcp` og `dnt_tegn_mcp` kan ikke importeres, og filen avslutter uten feil). Ved vanlig `python tests/test_mcp.py` gir den 0 OK uten FAIL, også når uv er installert. MCP-serveren blir altså ikke testet i den raske kjøringen.
+- Bare 4 av 39 filer gir feilkode ved FAIL. De andre må leses som tekst.
+
+Punktene over beskriver tilstanden før trinn A. Se «Trinn A, gjort 9. desember 2026» i avsnitt 8 for det som er endret.
+- Hvorfor en kjøring tidligere tok rundt 30 minutter, er ikke kjent. Sannsynlige grunner er tester som hang (Playwright venter 30 sekunder per handling som feiler), flere kjøringer samtidig, eller at filene ble kjørt én og én med egne verktøykall. Usikkert.
+
+### Rask kjerne og full pakke
+
+| Pakke | Innhold | Tid (anslag) | Når |
+|---|---|---|---|
+| Rask kjerne | Kommandoer (`api_kommandoer`, `mcp`), rom (`romskille`, `rom`), fotavtrykk (ny `test_fotavtrykk.py`, `fundament`, `gulvplate_3d`), tak (`tak_regresjon`, `tak_vinkel`, `valm`), etasjer og dekker (`etasjer`, `kjeller`, `dekke_innenfor`), trapp (`trapp_typer`, `utsparing`), ark (`tegningsark`, `apning_uten_dor`) | 30 til 45 s parallelt | Etter hver endring |
+| Full pakke | Alle `test_*.py`, også `test_mcp` med `uv` | Se tabellen under | Før commit |
+| Sjelden | `visuell_*.py`, `tutorial_utebod.py`, ny referanse for tak | Varierer | Når skjermbilder eller referanser skal lages på nytt |
+
+`test_mcp` tar ca. 25 s (målt i trinn A).
+
+### Kjøreskript: `tests/kjor.py`
+
+- `python tests/kjor.py --rask`, `--alle`, `--sjelden`, eller filnavn.
+- `-j N` for antall samtidige filer (standard 4, fordi 3D uten skjermkort bruker mye prosessor).
+- Tidsgrense per fil (300 sekunder, `--tid`), så en fil som henger, ikke stopper alt.
+- Teller OK, FAIL, krasj (Traceback, Pythons feilutskrift), «ERR» med innhold, «HOPPET OVER» og «SKIP» (en pakke som ezdxf, pymupdf eller ifcopenshell mangler). En test som hoppes over, regnes som mangler, ikke som bestått.
+- Skriver en tabell med tid per fil og lagrer utdata i `tests/ut/kjoring/`.
+
+Parallell kjøring ser trygg ut, fordi hver fil har egen nettleser og egne filnavn i `tests/ut`. Unntaket er filer som skriver til repoet (under).
+
+### Konkrete grep
+
+1. **Felles hjelpefil**: utvid `tests/common.py` med det som i dag er kopiert inn i hver fil (`ok`, `chk`, `R`, `B`, oppsett av siden, innsamling av sidefeil, IFC-kontroll).
+2. **Vent på at siden er klar** (`wait_for_function('window.DNTTegn')`, venter til programmet er lastet) i stedet for 0,5 til 1,6 sekunder fast.
+3. **Kortere ventetid ved feil**: `set_default_timeout(5000)`, så en handling som feiler, ikke venter 30 sekunder.
+4. **Vent på neste bilde** (to `requestAnimationFrame`, til nettleseren har tegnet skjermen på nytt) i stedet for faste pauser på 60 til 400 ms etter klikk og taster.
+5. **Feilkode 1 ved FAIL** i alle filer. Erstattet i trinn A: `kjor.py` teller linjene, så filene er ikke endret.
+6. **Del opp `test_runde5.py`** (26 sekunder, den tregeste): bygg og fotavtrykk ut i `test_fotavtrykk.py` med bare kall til API-et.
+7. **Flytt skriving til repoet**: gjort i trinn A. `test_tegningsark.py` og `tutorial_utebod.py` skriver til repoet bare med `--skriv-repo`, ellers til `tests/ut/repo/`.
+8. **Senere**: ordne kontrollrundene (`runde3`, `runde4`, `runde5`, `felt_angre_etasjer`, `tab_drag_dekke`) etter tema i stedet for etter når feilene ble funnet. Slå sammen de små, gamle testene (`rom`, `dor_pipe`, `tegning_markering`) med nyere filer som dekker det samme.
+
+### Tid for full pakke
+
+| | Én om gangen | Parallelt (4 samtidig) |
+|---|---|---|
+| Med dagens faste pauser | ca. 4,5 min (målt) | ca. 1,3 min (målt i trinn A, 80 s) |
+| Uten faste pauser | ca. 2,5 min (anslag) | under 1 min (anslag) |
+
+Parallell kjøring kommer i trinn A, og oppryddingen av pausene i trinn F. Anslagene er usikre.
+
+## 4. Punkt 6: CLAUDE.md
+
+### I dag
+
+CLAUDE.md har 148 linjer, men ca. 10 600 ord, og lastes i hver økt (anslagsvis 18 000 til 20 000 tokens, ikke talt nøyaktig). Arkitekturavsnittet alene er ca. 7 500 ord. Det blander tre ting:
+
+- varig kunnskap om koden,
+- historikk (datoer, testrunder, «avtalt med JLo»),
+- detaljer som også står i `mcp/dnt_tegn_mcp/api.md`, planfilene og hjelpen.
+
+### Ny innholdsfortegnelse
+
+1. Formål og avgrensning (5 linjer)
+2. Bygg og kjør
+3. Tester (kjøreskriptet, rask kjerne og full pakke, IFC-kontroll)
+4. Regler (alle endringer gjennom `CMD`, mm og akser, yttervegger mot klokka, åpninger og endepunkter, oppdater `CMD_ARGS` og api.md, oppdater hjelpen, testfase og `known-bugs.md`, offentlig repo, bokmål uten tankestrek, tak uten `ridge` skal gi samme geometri som før)
+5. Datamodell i korte trekk (`M`, schema, `migrate`, etasjer og `lvl`, id-prefikser)
+6. Kart over `src/`: én linje per fil i filnavnrekkefølge, med `mcp/`, `skill/`, `hjelp/` og `tools/`
+7. Det som skjer automatisk (`syncRooms`, `splitFollow`, `slabRaise` og `slabLower`, `stairSync`, `setLevelZ`), ca. 6 linjer
+8. Hvor detaljene står (tabell: tema til fil)
+9. Neste steg (3 punkter)
+10. Testcase og repo (4 linjer)
+
+### Hvor detaljene flyttes
+
+| Ny fil | Innhold fra dagens CLAUDE.md |
+|---|---|
+| `docs/arkitektur/etasjer.md` | Etasjehøyder, hva som følger med, kjeller, dekker innenfor ytterveggene |
+| `docs/arkitektur/bygg-fotavtrykk.md` | Hva som er et bygg, ytterkanten, største bygg, U-tasten, kjente kanttilfeller som liste |
+| `docs/arkitektur/tak.md` | Tak som følger veggene, fløyer, skjæring, valm, veggtopp under flere tak, mønelinje-verktøyet |
+| `docs/arkitektur/trapper.md` | Trapper og utsparinger (peker til planfilen for bakgrunn) |
+| `docs/arkitektur/dekker-grep.md` | Dekker og grep på hjørner og kanter |
+| `docs/arkitektur/fundament.md` | Fundamenttyper og frihånd |
+| `docs/arkitektur/rom-romskille.md` | Rom og romskiller |
+| `docs/arkitektur/aapninger.md` | Dører, vinduer, åpning uten dør |
+| `docs/arkitektur/ark.md` | Tegningsark, snitt, fasader, påtegning, PDF og DXF |
+| `docs/arkitektur/ui-hurtigtaster.md` | Visninger, vinduet, felt og fokus, hurtigtaster (hvordan de er laget. Brukerens liste står i `hjelp/bruksanvisning.md`) |
+| `docs/arkitektur/api.md` | Bare API-laget (`CMD_ARGS`, `apiCheck`, `apiAfter`, `batch`). Argumentene står i `mcp/dnt_tegn_mcp/api.md` |
+| `docs/arkitektur/mcp.md` | MCP-serveren, installering, skill-forsøket, innspillknappen |
+| `docs/historikk.md` | Testrundene, kontrollrundene, MCP-versjonene, datoer og avtaler |
+
+Avgjørelser som i dag står som «avtalt med JLo (dato)», blir stående i temafilen som en regel uten dato. Datoen flyttes til historikken.
+
+### Lengde før og etter (anslag)
+
+| | Før | Etter |
+|---|---|---|
+| CLAUDE.md, ord | ca. 10 600 | 1 200 til 1 600 |
+| CLAUDE.md, tokens per økt | ca. 18 000 til 20 000 | ca. 2 500 |
+| Temafilene samlet, ord | | 8 000 til 9 000, kan krympes 20 til 30 prosent |
+
+### Risiko
+
+- **En ny økt vet ikke om skjulte sammenhenger.** Derfor punkt 7 og 8 i innholdsfortegnelsen: en kort liste over det som skjer automatisk, og en tabell «endrer du X, les Y først».
+- **Funksjonsnavn må stå i temafilene**, så et søk i `docs/` finner dem.
+- **`@import` hjelper ikke** (`@import` henter inn en annen fil i CLAUDE.md): importerte filer lastes også ved oppstart. Bruk vanlige stier. Regler som lastes bare når bestemte filer endres (`.claude/rules/`), kan prøves senere. Ikke testet her.
+- **Pekere må oppdateres** i `README.md`, `known-bugs.md` og planfilene.
+- **Ny regel for vedlikehold**: oppdater temafilen for området du endret, ikke CLAUDE.md.
+- Flyttingen er en god anledning til å sjekke at detaljene stemmer med koden. Noe kan allerede være utdatert.
+
+## 5. Snitt
+
+### Hva byggesøknaden krever
+
+| Kilde | Hva den sier om snitt |
+|---|---|
+| SAK10 § 5-4 ([lovdata.no](https://lovdata.no/forskrift/2010-03-26-488/§5-4)) | Krever bare «tegninger og målsatt situasjonsplan». Ingenting om innholdet i snittet |
+| DiBKs veiledning til § 5-4 (versjonen for 2017 til 2023, uten lenke: gjengitt fra en eldre versjon, den gjeldende nettsiden er ikke lest) | Plan, snitt og fasader i vanlig detaljering, 1:100. Hovedmål skal stå på planer og snitt |
+| Kommunenes veileder, antatt fra Norsk Kommunalteknisk Forening ut fra filen, forfatteren er ikke bekreftet (2015, brukt av blant annet [Stranda](https://www.stranda.kommune.no/_f/p1/ibf59f633-46e9-4365-a3aa-03adcd631d74/teikningar-kvavertkravd2015.pdf)) | Fri høyde i hver etasje, gesims- og mønehøyde fra gjennomsnittlig planert terreng, kote for gulv, eksisterende terreng stiplet og nytt heltrukket, yttervegger og tak i riktig tykkelse, takvinkel, snittmarkering i planen |
+| [Sunndal kommune (2023)](https://www.sunndal.kommune.no/_f/p1/i35c6565f-a15e-4233-98e7-ed9da754e7fb/krav-til-tegninger-i-byggesak_2023.pdf) | Omtrent det samme, og i tillegg pipehøyde over tak |
+| [Oslo kommune, Plan- og bygningsetaten](https://www.oslo.kommune.no/plan-bygg-og-eiendom/skal-du-bygge-rive-eller-endre/slik-sender-du-byggesoknad-pa-egen-hand/) | «Målsatte plan-, snitt- og fasadetegninger», ingen egen liste |
+
+Usikkert: DiBKs gjeldende nettside for § 5-4 kunne ikke leses. Det er ikke bekreftet at teksten er uendret etter 2023. Hvordan høyder måles, kan også avgjøres av reguleringsplanen. Stranda og Sunndal er eksempler. Det er mer relevant å sjekke om kommunene der DNT har mange hytter (for eksempel Vang, Lom, Vinje eller Eidfjord) har egne krav til tegninger.
+
+**Kort sagt: snittet i en byggesøknad dokumenterer høyder.** Forskriften sier ikke hva snittet skal inneholde. Høydemålene og terrenget kommer fra kommunenes veiledere, altså praksis i kommunene og ikke krav i forskriften. Bjelker, trappetrinn, møbler og kledningsmønster ber ingen av kildene om.
+
+### Hva vi tegner i dag, og anbefaling
+
+| Del | I dag | Hvem ber om det | Anbefaling |
+|---|---|---|---|
+| Vegger og tak skåret, i riktig tykkelse | Ja | Kommunene | Behold |
+| Takvinkel | Ja, når snittet går på tvers av mønet | Kommunene | Behold |
+| Kote for gulv, gesims og møne | Ja, som kotemerker | Kommunene | Behold |
+| Snittmarkering i planen | Ja | Kommunene | Behold |
+| **Fri høyde i hver etasje, målsatt** | **Nei** | **Kommunene**, og DiBK: hovedmål på snitt | **Legg til** (loddrett målkjede, ca. 15 til 25 linjer) |
+| **Gesims- og mønehøyde målsatt fra terreng** | **Nei**, bare kotemerker | **Kommunene** | **Legg til** i samme målkjede, først fra bakkelinja |
+| Eksisterende og nytt terreng | Nei, bare én flat bakkelinje | Kommunene | Legg til sammen med terreng-punktet i «Neste steg». Ikke med i trinn E |
+| Pipehøyde over tak | Nei | Noen kommuner | Valgfritt |
+| Åpninger bak snittet | Ja, som streker | Ingen, men gir riktig bilde | Behold (felles med fasadene) |
+| Bjelkelag med hver bjelke | Ja (`joistSection`) | Ingen | Forenkle: ett felt i riktig tykkelse |
+| Trapp | Ja, fylt med lys farge | Ingen | Behold som i dag, ikke utvid (rekkverk, svingt trapp) |
+| Kledningsmønster | Ja | Ingen | Slå av i snittet, behold i fasadene |
+| Møbler (`furnSec`) | Av som standard, kan slås på i panelet | Ingen | Valget kan fjernes helt (gir kjent feil med 32-kant). Spør JLo |
+| Rom og romskiller | Nei | Ingen | Ikke legg til |
+| Terrenglinje stoppet i kjeller (`terrainCut`) | Ja | Kommunene, delvis | Behold, men ikke utvid. Bygg på en terrengmodell senere |
+| Fløyer og valm | Arver skjæringen fra taket | Kommunene, takformen | Ingen egen snittretting (kjent feil T2 er kosmetisk) |
+
+Usikkert: «Gesims» regnes i dag som `F.H + r.thick / cos(takvinkel)` (src/08_sheet.js), altså rammens høyde pluss taktykkelsen målt loddrett: oversiden av taket rett over rammelinja. Det er ikke kontrollert at dette er der ytterflaten av veggen møter oversiden av taket, som kommunene måler fra. Det bør sjekkes mot én kjent tegning før høydemålene bygges på det.
+
+Høydemål fra «gjennomsnittlig planert terreng» forutsetter terreng-punktet i «Neste steg». Til det er laget, kan målene bare gå fra bakkelinja (`M.site.ground`).
+
+Den rene snittkoden er bare ca. 60 til 75 linjer. Det som gjør snittet komplisert, er at det arver all geometrien fra tak, trapp, dekke og fundament. Snittet blir enklere ved at disse ikke utvides, ikke ved å skrive om snittkoden.
+
+## 6. Punkt 4: støttematrise
+
+### Dagens støtte og anbefaling
+
+J = ja, D = delvis, N = nei, i.a. = ikke aktuelt (elementet har ingen slik visning eller bruk). Siste kolonne er forslaget til hva som skal være kravet framover.
+
+| Element | Plan | 3D | Fasade | Snitt | Ark, PDF, DXF | IFC | API | Typet MCP | Mus og grep | Anbefaling |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Vegg | J | J | J | J | J | J | J | J | J | Behold alt |
+| Åpning | J | J | J | J | J | J | J | J | J | Behold. Ikke flere varianter av glassfelt og fyllinger nå |
+| Tak, vanlig | J | J | J | J | J | J | J | J | D | Behold |
+| Tak, fløy og valm | J | J | J | J | J | J | J | J | J | Frys. Halvvalm og fase 2 og 3 utsettes |
+| Fundament | J | J | J | J | D | J | J | J | D | Behold. Ikke utvid kjeller-flytting (1) |
+| Dekke | J | J | D | J | D | J | J | J | J | Behold. Bjelker i snitt forenkles |
+| Utsparing | J | J | i.a. | J | J | J | J | J | J | Behold |
+| Trapp | J | J | J | J | J | J | J | J | D | Rett trapp og repos er nok. Frys bratt, stige, ute og TEK17-kontrollen til tallene er kontrollert |
+| Stolpe og pipe | J | J | J | J | J | J | J | N | D | Behold. Ikke eget MCP-verktøy |
+| Møbel | J | J | D | D | J | J | J | J | J | Frys. Vurder å ta bort møbler i snitt og fasader |
+| Rom | J | N | N | N | J | J | J | J | D | Behold |
+| Romskille | J | N | N | N | J | N | J | J | D | Behold. Vurder å fjerne at enden følger veggene (punkt 2) (2) |
+| Tekst, mål, påtegning | J | N | D | D | J | N | J | N | J | Behold. Frys interaksjonen på arket |
+| Etasje og kjeller | J | J | J | J | J | J | J | J | D | Behold. Forenkle «hva følger med» (punkt 2) |
+| Veggtype og kledning | J | D | J | D | J | D | J | J | i.a. (endres i panelet) | Behold. Mønster av i snitt |
+
+IFC som helhet: frys som den er (lavest prioritet).
+
+Fundament: kan dras og flyttes med M, men har ikke grep på hjørner og kanter (`GRIP` har bare dekke, utsparing og møbel). Dekke i fasade: vises der dekket er synlig utenfra, for eksempel med kant outer.
+
+(1) Kjeller-flyttingen (`foundMove`, `foundUp`, `foundShift`, `lvlArea`, `freeIn`, ca. 40 linjer i src/02_core.js) avgjør hvilket fundament som flyttes når en kjeller legges til eller slettes. Den virker for det vanlige tilfellet. Hver ny variant (flere bygg, fundament på frihånd, stripemur under levegg) har gitt nye kontrollfunn, så den bør ikke utvides uten konkret behov.
+
+(2) Endene som følger veggene (`splitSnap`, `splitFollow`, ca. 30 tette linjer i src/025_rooms.js, pluss kall fra `cmdRun`, `endTx`, draging og flytting) ble laget og kontrollert 9. desember 2026, og har allerede en kjent begrensning i `known-bugs.md`. Brukeren mister, om den fjernes, at enden flytter seg når veggen flyttes eller blir tykkere, og må da flytte enden selv. Det er en avgjørelse for punkt 2, ikke nå.
+
+Matrisen bygger på søk i koden, ikke på at hver celle er prøvd i programmet.
+
+### Der vedlikeholdet koster mest
+
+| Område | Omtrent størrelse | Forslag |
+|---|---|---|
+| Tak i vinkel, skjæring og valm | ca. 60 kB | Frys. Mulige forenklinger senere: sømmer i dreide L-hus, sprang i veggtoppen |
+| Trapper og utsparinger | ca. 55 kB | Frys typene utover rett trapp og repos |
+| Tegningsark, interaksjon | ca. 75 kB av 104 kB | Frys. Hjulzoom med luft og rulling er kandidat til forenkling |
+| Etasjehøyder, hva som følger med | ca. 25 kB | Punkt 2 |
+| Bygg og ytterkant | ca. 20 kB | Punkt 1, trinn 5 |
+| Felt og fokus i panelet | mange små tilstander | Frys, ikke utvid |
+| Samme argumenter skrevet 4 til 5 steder (`CMD_ARGS`, MCP-skjema, api.md, CLAUDE.md, hjelpen) | Ikke målt | Lag skjema og dokumentasjon fra `CMD_ARGS`, eller ha færre typede MCP-verktøy (trinn I) |
+
+### Regel for nye funksjoner (forslag)
+
+En ny elementtype regnes som ferdig når den har:
+
+1. Datamodell (`LISTS`, `migrate`, sletting) og kommandoer i `CMD` med `CMD_ARGS`. Da følger angre, `dnt_tegn_kjor` og `batch` med uten ekstra arbeid.
+2. Plan på skjermen, og kan velges.
+3. Det byggesøknaden krever, og bare det: plan på arket, og fasade og snitt bare hvis elementet synes der. Helst fra felles geometri, så 3D, fasade og snitt kommer fra samme kilde.
+4. Panel med tallfelt, én linje i api.md og i bruksanvisningen.
+5. Én testfil.
+
+Kan komme senere, ved behov: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade og snitt gir.
+
+Bare med konkret bestilling: egen IFC-klasse, regelkontroll mot TEK17 uten kontrollerte tall, automatisk «følger med» ved endret etasje eller flyttet vegg, eget DXF-lag.
+
+Det som mangler utover dette, føres i `known-bugs.md` som ønske, ikke som feil.
+
+### Prioritert i punkt 4
+
+1. **Regelen for nye funksjoner** (over). Den koster ingenting og hindrer at problemet vokser.
+2. **Argumentene skrives ett sted** (trinn I): api.md og MCP-skjemaet lages fra `CMD_ARGS`, så en ny kommando bare skrives inn én gang.
+3. **Frys de dyreste områdene** i tabellen «Der vedlikeholdet koster mest», og forenkle snittet (trinn E).
+
+## 7. Punkt 2 og 3, kort
+
+### Punkt 2: lagre sammenhenger i stedet for å gjette dem
+
+I dag regner programmet ut hva som er et bygg, hva som skal følge med når en etasjehøyde endres, og hvilke vegger et romskille henger på. Det har gitt mange kontrollrunder. Mulige grep senere:
+
+- **Etasjehøyde**: alt over gulvet flytter med etasjen, og vegger som når dekket, strekkes bare i etasjen som endres. Resten gjør brukeren selv. Dette erstatter mye av `floorCtx`.
+- **Bygg**: lagre hvilke vegger som hører til et bygg når det lages (for eksempel med U eller et lukket veggtog), i stedet for å finne det ut fra geometrien hver gang.
+- **Romskille**: står fast, og brukeren flytter det selv, i stedet for at enden følger veggen.
+
+Alle tre endrer hvordan programmet oppfører seg, og eldre filer må kunne åpnes. Det krever avgjørelse fra JLo og en egen plan.
+
+### Punkt 3: regel om grensetilfeller
+
+Forslag til regel: et grensetilfelle rettes bare når det er funnet i en ekte DNT-tegning eller gir feil på byggesøknadstegningene. Ellers føres det i `known-bugs.md`. Det samsvarer med dagens avtale om at bare kritiske feil rettes i testfasen, men gjelder også etter testfasen.
+
+## 8. Rekkefølge og omfang
+
+| Trinn | Hva | Omfang (grovt) | Risiko |
+|---|---|---|---|
+| A | **Gjort 9. desember 2026.** Kjøreskript `tests/kjor.py`, `test_mcp` med `uv` og regnet med, skriving til repoet bak `--skriv-repo` (se under) | 1 økt | Lav |
+| F | Fjerne faste pauser fil for fil, dele `test_runde5.py`, flytte skriving til repoet ut av testene | 1 til 2 økter | Lav |
+| B | Bake inn polygon-clipping og three.js, forenkle skill og `tests/common.py` (punkt 1, trinn 1 og 2) | Under 1 økt | Lav |
+| C | Referansefil for fotavtrykk, kjøre sjekkene «uten polygon-clipping» med biblioteket, fjerne reservegreinene (punkt 1, trinn 3 og 4) | 1 økt | Lav til middels |
+| D | Ny CLAUDE.md og temafilene i `docs/arkitektur/`, `docs/historikk.md` | 1 til 2 økter | Lav (ingen kode), men må leses gjennom |
+| E | Snitt: høydemål (fri høyde, gesims og møne fra bakkelinja), mønster av, bjelkelag som ett felt | 1 økt | Lav |
+| I | api.md og MCP-skjema fra `CMD_ARGS` (punkt 4) | 1 økt | Lav til middels |
+| G | Valgfritt: bytte `outerFootprint` (punkt 1, trinn 5), etter sammenligning | 2 til 3 økter | Høy |
+| H | Senere: punkt 2 (lagrede sammenhenger) | Egen plan | Høy |
+
+«Økt» betyr en arbeidsøkt med Claude Code. Anslagene er grove.
+
+Trinn A og F kommer først, fordi alle de andre trinnene skal sjekkes med testene. Trinn A alene gir bare gevinsten fra parallell kjøring (ca. 1,5 minutter), F gir resten. Bokstavene beholdes, så F står foran B i tabellen. Trinn I kan tas når som helst etter D.
+
+### Trinn A, gjort 9. desember 2026
+
+- `tests/kjor.py` (bare standardbiblioteket): `--rask`, `--alle` (standard), `--sjelden` eller filnavn, `-j N` (standard 4), `--tid S` (standard 300). Listene står øverst i filen. `test_fotavtrykk.py` finnes ikke ennå og er ikke med i kjernen.
+- `test_mcp.py` kjøres med `uv run --with ./mcp` når uv finnes, ellers HOPPET OVER (regnes som feil). Den gir 152 OK.
+- Feil per fil: FAIL, Traceback, ERR med innhold, SKIP, exit-kode ulik 0, tidsgrense, eller 0 OK og 0 FAIL (unntatt `visuell_*.py`). Exit-kode 1 ved feil. Feilkoden telles av `kjor.py` fra linjene, testfilene er ikke endret for det.
+- Ingen filer skrev samme fil i `tests/ut`. `test_tegningsark.py` og `tutorial_utebod.py` skriver til repoet bare med `--skriv-repo` eller `DNT_SKRIV_REPO=1` (`repo_fil` i `tests/common.py`), ellers til `tests/ut/repo/`. MCP-testen bruker egen midlertidig mappe.
+- Målt på JLos PC, `--alle`: 1991 OK (1839 + 152 i `test_mcp`), 0 FAIL. Én om gangen (`-j 1`) 279 s, fire samtidig (`-j 4`) 80 og 81 s. `--rask` (16 filer) 31 s. Tregest: `test_runde5` 28 s og `test_mcp` 25 s.
+- Venting på siden og kortere tidsgrense i Playwright er flyttet til trinn F sammen med pausene.
+
+### Hva JLo må avgjøre
+
+1. Skal **three.js** også bakes inn (index.html blir ca. 1,4 MB), eller bare polygon-clipping?
+2. Skal vi **senere prøve å bytte ut den egne ytterkant-logikken** (trinn G), med risiko for at fotavtrykket for laftehus endres? Eller skal den fryses som den er?
+3. Møbler i snitt og fasader er **av som standard**. Er det greit at valget fjernes helt?
+4. Er det greit at **bjelkelaget** vises som ett felt i snittet, uten hver bjelke?
+5. Er det greit at **høydemålene i snittet** først går fra bakkelinja vi har i dag? Gjennomsnittlig planert terreng, som kommunene ber om, krever terreng-punktet i «Neste steg» og kommer først da.
+6. Kan **TEK17-kontrollen av trapper** og typene bratt, stige og ute fryses (ingen utvidelser, kritiske feil rettes) til tallene er kontrollert?
+7. Godtar du **regelen for nye funksjoner** (avsnitt 6) og **regelen om grensetilfeller** (avsnitt 7)?
+8. Skal `docs/arbeidsko.md` slås sammen med den nye historikkfilen?
+9. Skal api.md og MCP-skjemaet lages fra `CMD_ARGS` (trinn I), eller skal vi heller ha færre typede MCP-verktøy?
+
+### Det som er usikkert, samlet
+
+- Linjetall og byte er målt fra kildefilene. Tidene for testene er målt fra en kjøring og kan variere.
+- Om polygon-clipping kan gi tomt fotavtrykk i tilfeller der `enclosed` redder resultatet i dag.
+- Om «gesims» i koden er der kommunene måler fra.
+- DiBKs gjeldende veiledning er ikke lest, bare versjonen for 2017 til 2023.
+- Hvor mye tid som spares på testene, og hvorfor en tidligere kjøring tok rundt 30 minutter.
+- Støttematrisen bygger på søk i koden, ikke på at hver celle er prøvd.

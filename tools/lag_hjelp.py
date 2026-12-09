@@ -1,6 +1,6 @@
 """Lager hjelpesidene hjelp/index.html (bruksanvisning) og hjelp/tutorial-utebod.html fra Markdown-filene i hjelp/.
 Kjør fra repo-roten: python tools/lag_hjelp.py  (krever pip install markdown).
-Skjermbildene i hjelp/bilder/ lages av python tests/tutorial_utebod.py."""
+Skjermbildene i hjelp/bilder/ lages av python tests/tutorial_utebod.py --skriv-repo (uten flagget havner de i tests/ut/repo/)."""
 import re, markdown
 
 SIDER = [('bruksanvisning.md', 'index.html', 'Bruksanvisning'), ('tutorial-utebod.md', 'tutorial-utebod.html', 'Tutorial: utebod')]

@@ -22,18 +22,19 @@ Alt i `src/*.js` kjøres i én blokk `{ ... }` i rekkefølge etter filnavn. `con
 ```
 pip install playwright && python -m playwright install chromium
 (cd tests && npm install)      # lokale kopier av CDN-bibliotekene
-python3 tests/test_tegning_markering.py   # osv. Sett CHROME=/sti/til/chrome ved behov
 pip install ezdxf pymupdf      # for test_tegningsark.py (leser DXF, lager PNG av PDF)
+python tests/kjor.py --rask    # rask kjerne, ca. 30 s. --alle (standard) før commit, ca. 80 s. --sjelden, eller filnavn
 ```
+`tests/kjor.py` kjører filene samtidig (`-j 4`, tidsgrense `--tid 300`), `test_mcp.py` med `uv run --with ./mcp`, og skriver en tabell og TOTALT-linje. Utdata per fil i `tests/ut/kjoring/`. Feil: FAIL, Traceback, ERR med innhold, krasj, tidsgrense, 0 OK, HOPPET OVER, eller SKIP (en pakke som ezdxf, pymupdf eller ifcopenshell mangler). Exit-kode 1 ved feil. Listene står øverst i filen. Enkeltfil: `python tests/<fil>.py` (sett CHROME=/sti/til/chrome ved behov). Filene skriver til `tests/ut/` med unike navn (unntatt `test_tak_regresjon.py --lag`, som lager referansen), så de tåler å kjøres samtidig. Filer til repoet skrives bare med flagget `--skriv-repo` (eller miljøvariabelen `DNT_SKRIV_REPO=1`, `repo_fil` i `tests/common.py`), ellers til `tests/ut/repo/`.
 Uten npm (JLos PC): last ned de to filene fra CDN-adressene i `build.py` til `tests/node_modules/three/build/three.min.js` og `tests/node_modules/polygon-clipping/dist/polygon-clipping.umd.min.js`.
 `build.py` leser og skriver UTF-8 eksplisitt (Windows bruker ellers cp1252).
-- `test_*.py`: automatiske sjekker (skriver OK/FAIL). Kjør alle etter endringer.
+- `test_*.py`: automatiske sjekker (skriver OK/FAIL). Kjør `tests/kjor.py` etter endringer.
 - `visuell_*.py`: skjermbilder av fasader/3D til `tests/ut/` for øyekontroll.
-- `tutorial_utebod.py`: følger tutorialen i `hjelp/tutorial-utebod.md` med mus og tastatur, sjekker hvert steg, og lager skjermbildene i `hjelp/bilder/`, `hjelp/utebod-tegninger.pdf`, `eksempler/Utebod.dnt.json` og `src/066_utebod.js` (eksempelet i Fil-menyen). Etterpå: `python build.py` og `python tools/lag_hjelp.py`.
+- `tutorial_utebod.py`: følger tutorialen i `hjelp/tutorial-utebod.md` med mus og tastatur, sjekker hvert steg, og lager skjermbildene i `hjelp/bilder/`, `hjelp/utebod-tegninger.pdf`, `eksempler/Utebod.dnt.json` og `src/066_utebod.js` (eksempelet i Fil-menyen). Kjør med `python tests/tutorial_utebod.py --skriv-repo` for å skrive dem i repoet, etterpå `python build.py` og `python tools/lag_hjelp.py`.
 
 ## Hjelp
 
-Bruksanvisning og tutorial skrives i Markdown i `hjelp/` (`bruksanvisning.md`, `tutorial-utebod.md`) og gjøres om til `hjelp/index.html` og `hjelp/tutorial-utebod.html` av `python tools/lag_hjelp.py` (krever `pip install markdown`). Hjelp-knappen i programmet åpner `hjelp/`. Oppdater hjelpen når verktøy eller hurtigtaster endres, og kjør `tutorial_utebod.py` på nytt hvis skjermbildene blir utdaterte.
+Bruksanvisning og tutorial skrives i Markdown i `hjelp/` (`bruksanvisning.md`, `tutorial-utebod.md`) og gjøres om til `hjelp/index.html` og `hjelp/tutorial-utebod.html` av `python tools/lag_hjelp.py` (krever `pip install markdown`). Hjelp-knappen i programmet åpner `hjelp/`. Oppdater hjelpen når verktøy eller hurtigtaster endres, og kjør `python tests/tutorial_utebod.py --skriv-repo` på nytt hvis skjermbildene blir utdaterte (uten flagget havner de i `tests/ut/repo/`).
 - `lag_slettningsbu.py` + `navngi_rom_slettningsbu.py`: bygger eksempelet via API-et. Lim resultatet (`tests/ut/slettningsbu.dnt.json`) inn som `const EXAMPLE=` i `src/065_example.js`.
 - IFC kontrolleres med IfcOpenShell (`pip install ifcopenshell`): `ifcopenshell.validate` skal gi 0 feil og alle produkter skal ha geometri.
 
@@ -140,7 +141,7 @@ Kjente begrensninger: ingen svingt trapp eller rekkverk, terreng bare som bakkel
 
 ## Testcase: Slettningsbu sikringshytte
 
-Se `docs/slettningsbu-maal.md` og `referanse/`. Originaltegningene (DWG fra 1996) ligger ikke i repoet, som er offentlig. I stedet ligger en forenklet plan i mm, 1:1, i `eksempler/Slettningsbu sikringshytte plan.dxf`, laget av programmet (`DNTTegn.planDXF()`, Fil → Eksporter plan som DXF). Den lages på nytt av `tests/test_tegningsark.py`.
+Se `docs/slettningsbu-maal.md` og `referanse/`. Originaltegningene (DWG fra 1996) ligger ikke i repoet, som er offentlig. I stedet ligger en forenklet plan i mm, 1:1, i `eksempler/Slettningsbu sikringshytte plan.dxf`, laget av programmet (`DNTTegn.planDXF()`, Fil → Eksporter plan som DXF). Den lages på nytt av `python tests/test_tegningsark.py --skriv-repo`.
 Repoet er offentlig og publiseres med GitHub Pages fra `main` (rotmappa). Ikke legg inn personopplysninger, e-postadresser eller interne tegninger. Commit med GitHubs noreply-adresse (satt i repoets lokale git-config).
 
 ## Repo
