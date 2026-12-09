@@ -213,8 +213,11 @@ function insetRing(r,d){const n=r.length,L=[];for(let i=0;i<n;i++){const a=r[i],
  return L.map((l,i)=>{const pl=L[(i+n-1)%n];return inter(pl.p,pl.u,l.p,l.u)||l.p})}
 const fwalls=f=>(f.walls||[]).map(W).filter(Boolean);
 const isFree=f=>!!(f.paths&&f.paths.length);
-function foundTop(f){if(f.top!==''&&f.top!=null&&isFinite(+f.top))return+f.top;const ws=isFree(f)?M.walls:fwalls(f);return ws.length?Math.min(...ws.map(w=>w.base||0)):0}
-function foundBot(f){return f.kind==='slab'?foundTop(f)-(+f.thick):M.site.ground-(+f.depth)}
+// overkant tom: laveste underkant av veggene, med etasjens høyde (en kjeller ligger under nullpunktet). Frihånd: veggene i den nederste etasjen.
+function foundTop(f){if(f.top!==''&&f.top!=null&&isFinite(+f.top))return+f.top;const ws=isFree(f)?M.walls.filter(w=>lvlOf(w)===L0()):fwalls(f);
+ return ws.length?Math.min(...ws.map(w=>lvlZ(w)+(w.base||0))):LVL(L0()).z}
+// Ringmur, stripemur og peler går depth under terreng. Ligger overkanten lavere enn det (under en kjeller), går de depth under overkanten.
+function foundBot(f){if(f.kind==='slab')return foundTop(f)-(+f.thick);const b=M.site.ground-(+f.depth),t=foundTop(f);return t-10<b?t-(+f.depth):b}
 const ccw=r=>{let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=r[j].x*r[i].y-r[i].x*r[j].y;return a<0?r.slice().reverse():r.slice()};
 // Stripemur langs en strek a-b, bredde w
 const stripRect=(a,b,w)=>{const d=V.norm(V.sub(b,a)),n=V.perp(d),h=w/2;return[V.add(a,V.mul(n,-h)),V.add(b,V.mul(n,-h)),V.add(b,V.mul(n,h)),V.add(a,V.mul(n,h))]};

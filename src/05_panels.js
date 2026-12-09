@@ -372,9 +372,9 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
  <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr>${ng?`<tr><td>Åpninger uten dør</td><td class="num">${ng}</td></tr>`:''}<tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
  <h3>Etasjer</h3>
- <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===M.levels[0].id&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
- <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
- <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje. Ny etasje legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
+ <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===LG()&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
+ <div class="btns"><button data-a="newlvl">Ny etasje over</button><button data-a="newlvlb">Ny etasje under</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
+ <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje (en kjeller har negativ høyde). Ny etasje over legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Ny etasje under (kjeller) legges under den nederste, med ytterveggene over kopiert som grunnmur og etasjeskiller i gulvet over, og fundamentet flyttes ned under den. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
  <h3>Veggtyper</h3>
  ${typesHTML()}
  <div class="btns"><button data-a="newtype">Ny veggtype …</button></div>
@@ -393,22 +393,26 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
   if(document.activeElement!==i)renderProps();else i.value=LVL(i.dataset.lz).z});
  P.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{b.blur();setLevel(b.dataset.lgo)});
  P.querySelector('[data-a=newlvl]').onclick=e=>{e.currentTarget.blur();newLevel()};
- P.querySelector('[data-a=dellvl]')?.addEventListener('click',e=>{e.currentTarget.blur();const l=LVL(curLvl),fo=l.id===L0()&&M.found.some(f=>f.walls.some(w=>lvlOf(W(w))===l.id));
-  if(confirm(`Slette ${l.name} med alt som er tegnet i den?${fo?' Fundamentet under veggene slettes også.':''} Etasjene over blir stående i samme høyde. Angre (Ctrl+Z) henter den tilbake.`))run('deleteLevel',{id:l.id})})}
-function newLevel(){const id=run('addLevel',{});setLevel(id);toast('Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(cmdNote?' '+cmdNote:''),5000)}
+ P.querySelector('[data-a=newlvlb]').onclick=e=>{e.currentTarget.blur();newLevel(true)};
+ P.querySelector('[data-a=dellvl]')?.addEventListener('click',e=>{e.currentTarget.blur();const l=LVL(curLvl),kj=lvlIdx(l.id)<lvlIdx(LG()),fo=l.id===L0()&&(kj?M.found.length>0:M.found.some(f=>f.walls.some(w=>lvlOf(W(w))===l.id)));
+  if(confirm(`Slette ${l.name} med alt som er tegnet i den?${fo?(kj?` Fundamentet flyttes opp under ${M.levels[1].name}.`:' Fundamentet under veggene slettes også.'):''} Etasjene ${kj?'over og under':'over'} blir stående i samme høyde. Angre (Ctrl+Z) henter den tilbake.`))run('deleteLevel',{id:l.id})})}
+// below: ny etasje under den nederste (kjeller), meldingen kommer fra kommandoen
+function newLevel(below){const id=run('addLevel',below?{below:1}:{});const nt=cmdNote;setLevel(id);toast(below?nt:'Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(nt?' '+nt:''),5000)}
 // Bytt etasje som vises og tegnes i. Fundamentet hører til 1. etasje, så fra fundamentvisningen går du til planen.
 // et nytt tall etter bytte av etasje skal ikke endre noe i etasjen man kom fra
 function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
-function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=L0();
- s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option>';s.hidden=false}
-$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'){newLevel();return}setLevel(v)};
+function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=LG();
+ s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option><option value="__nyu">+ Ny etasje under</option>';s.hidden=false}
+$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'||v==='__nyu'){newLevel(v==='__nyu');return}setLevel(v)};
 // Dekke: verktøy og valgt dekke
 function slabFields(s){return`${rowS('Type','kind',opts(SLAB_KINDS,s.kind))}${rowN('Tykkelse (mm)','thick')}${rowN('Overkant fra gulvet (mm)','top')}
  ${rowS('Kant','edge','<option value="inner">Innenfor ytterveggene</option><option value="outer">Oppå veggene under</option>')}
  ${s.kind==='bjelkelag'?`${rowN('Bjelkehøyde (mm)','jh')}${rowN('Bjelkebredde (mm)','jb')}${rowN('Senteravstand c/c (mm)','cc',50)}<div class="row"><label>Bjelkeretning (°)</label><input class="num" data-f="dir" placeholder="auto"></div>${rowN('Gulvplate (mm)','floor')}`:''}`}
 function slabList(){const L=here('slabs');return L.length?`<h3>Dekker i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>`<tr data-sl="${esc(s.id)}" style="cursor:pointer${selHas(s.id)?';color:var(--red);font-weight:650':''}"><td>${esc(SLAB_KINDS[s.kind])}</td><td class="num">${s.thick} mm${s.kind==='bjelkelag'?`, ${s.jb}×${s.jh} c/c ${s.cc}`:''}</td></tr>`).join('')}</tbody></table>`:''}
 // kant inner, men ytterveggene langs kanten stopper under dekket (en eldre tegning, eller veggene under et tak som ble stående ved «Ny etasje»)
-function slabLow(s){const t1=slabTop(s),n=slabEdgeWalls(s).filter(w=>lvlZ(w)+w.height<t1-1).length;
+// en vegg som en vegg over står rett på (veggen over går ned under gulvet, som i en kjeller under et hus med base under 0), regnes ikke
+function slabLow(s){const t1=slabTop(s),on=w=>M.walls.some(v=>lvlOf(v)===lvlOf(s)&&Math.abs(lvlZ(v)+(+v.base||0)-lvlZ(w)-w.height)<=1&&segDist(V.mul(V.add(v.a,v.b),0.5),w.a,w.b).d<=(T(w).t||0)/2+20),
+ n=slabEdgeWalls(s).filter(w=>lvlZ(w)+w.height<t1-1&&!on(w)).length;
  return n?` Men ${n>1?n+' yttervegger':'én yttervegg'} i etasjen under stopper under dekket (en eldre tegning, eller veggene under et tak). Bytt til «Oppå veggene under» og tilbake for å føre dem opp til overkant.`:''}
 function panelSlab(P,s){const sol=slabSolids(s)[0];
  P.innerHTML=`<h2>${esc(SLAB_KINDS[s.kind])}</h2>${slabFields(s)}

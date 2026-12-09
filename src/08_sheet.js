@@ -150,9 +150,22 @@ function levels(){const L=M.levels.map((l,i)=>({z:l.z,n:M.levels.length>1?'Gulv 
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,g=F.H+r.thick/Math.cos(a);L.push({z:g,n:'Gesims'});if(r.kind!=='flat')L.push({z:S.top,n:r.kind==='gable'?'Møne':'Topp tak'})}
  L.push({z:M.site.ground,n:'Terreng'});const out=[];for(const l of L.sort((a,b)=>b.z-a.z))if(!out.some(o=>Math.abs(o.z-l.z)<30))out.push(l);return out}
 // Kotene står fra øverst og ned. Ligger to høyder så nær at tekstene ville gått i hverandre, flyttes den nederste teksten ned.
-function koteMarks(D,k,x){let prev=Infinity;for(const l of levels()){const y=l.z,ty=Math.min(y+0.7*k,prev-2.7*k);prev=ty;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
+// above: bare høyder fra terrenget og opp (fasadene med kjeller, der det som er under terreng er skjult)
+function koteMarks(D,k,x,above){let prev=Infinity;for(const l of levels()){if(above&&l.z<(+M.site.ground||0)-1)continue;const y=l.z,ty=Math.min(y+0.7*k,prev-2.7*k);prev=ty;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
  D.poly([[[x+3*k,y],[x+1.8*k,y+2*k],[x+4.2*k,y+2*k]]],{fill:'#000',w:0,ly:'MAAL'});D.text([x+5*k,ty],koteTxt(l.z)+' '+l.n,2*k,{ly:'MAAL'})}}
-function terrain(D,x0,x1){D.line([x0,M.site.ground],[x1,M.site.ground],LW.ground,'TERRENG')}
+// cut: intervaller (vannrett i visningen) der terrenglinja ikke tegnes (inne i en kjeller i snittet)
+function terrain(D,x0,x1,cut){const g=M.site.ground;let x=x0;
+ for(const[a,b]of(cut||[]).slice().sort((p,q)=>p[0]-q[0])){if(b<=x||a>=x1)continue;if(a>x)D.line([x,g],[a,g],LW.ground,'TERRENG');x=Math.max(x,b)}
+ if(x<x1)D.line([x,g],[x1,g],LW.ground,'TERRENG')}
+// Med kjeller stopper terrenglinja i snittet ved ytterflaten av kjellerveggene (9. desember 2026): der snittlinjen går gjennom fotavtrykket
+// av et bygg i en etasje med gulvet under terreng, tegnes ikke terrenget. Uten kjeller er linja som før.
+function terrainCut(c){const g=+M.site.ground||0,rt={x:c.f.y,y:-c.f.x},X=s=>V.dot(V.add(c.C,V.mul(c.t,s)),rt),out=[];
+ for(const l of M.levels){if(!(l.z<-0.5&&l.z<g))continue;
+  for(const ws of buildingsOn(l.id)){let fp=null;try{fp=footprint(ws)}catch(e){}if(!fp||fp.length<3)continue;
+   const ts=[];for(let i=0;i<fp.length;i++){const a=fp[i],b=fp[(i+1)%fp.length],d=V.sub(b,a),I=inter(c.C,c.t,a,d);if(!I)continue;
+    const u=V.dot(V.sub(I,a),d)/Math.max(1e-9,V.dot(d,d));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
+   ts.sort((p,q)=>p-q);for(let i=0;i+1<ts.length;i++){if(ts[i+1]-ts[i]<0.5)continue;if(inPoly(V.add(c.C,V.mul(c.t,(ts[i]+ts[i+1])/2)),fp)){const xa=X(ts[i]),xb=X(ts[i+1]);out.push([Math.min(xa,xb),Math.max(xa,xb)])}}}}
+ return out}
 
 /* ---------- Påtegning på arket: egne mål, merknader med pil og fritekst ----------
  Ligger i M.annots med view (plan, snitt, fasade-<retning>) og koordinater i visningens modellmål. h = tekststørrelse i mm på papiret. */
@@ -190,7 +203,7 @@ function autoDimMode(a,b,c){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=M
 
 /* ---------- Visninger ---------- */
 // simple: bare bygningsdelene og romtekstene (uten mål, snittmarkering, nordpil og påtegning), til plan-DXF i 1:1
-function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[];
+function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[];
  for(const w of PL('walls')){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=PL('openings').filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
   let cur=-1e9;const iv=[];for(const[a,b]of ops){iv.push([cur,a]);cur=Math.max(cur,b)}iv.push([cur,1e9]);
   for(const[a,b]of iv){if(b-a<1)continue;const q=clipHalf(clipHalf(P,p=>sv(p)-a),p=>b-sv(p));if(q.length>=3)pieces.push(q.map(pt))}}
@@ -235,8 +248,8 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
  if(S.userDims)for(const m of PL('dims'))if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
  const cut=cutLine(lv);if(cut)cutMarks(D,k,cut);
  if(E)northArrow(D,k,V.add(V.mul(ax.u,E.R.a1+20*k),V.mul(ax.v,E.R.b1+18*k)));
- drawAnnots(D,k,lv===L0()?'plan':'plan-'+lv);return D.L}
-function planDims(D,k,ax,E,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
+ drawAnnots(D,k,planKey(lv));return D.L}
+function planDims(D,k,ax,E,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
  const sides=[{al:'a',fx:'b',at:E.b0,out:-1,far:E.R.b0,d:ax.u},{al:'a',fx:'b',at:E.b1,out:1,far:E.R.b1,d:ax.u},{al:'b',fx:'a',at:E.a0,out:-1,far:E.R.a0,d:ax.v},{al:'b',fx:'a',at:E.a1,out:1,far:E.R.a1,d:ax.v}];
  for(const s of sides){const vals=[s.al==='a'?E.a0:E.b0,s.al==='a'?E.a1:E.b1];
   for(const p of bp)if(Math.abs(p[s.fx]-s.at)<40)vals.push(p[s.al]);
@@ -276,9 +289,13 @@ function roofPitchMarks(D,k,look){const rt={x:look.y,y:-look.x};
   D.line([px,z],[px-sg*L,z],LW.thin,'MAAL');
   const arc=[];for(let i=0;i<=12;i++){const q=a*i/12;arc.push([px-sg*R*Math.cos(q),z-R*Math.sin(q)])}for(let i=0;i+1<arc.length;i++)D.line(arc[i],arc[i+1],LW.thin,'MAAL');
   D.text([px-sg*R*0.75,z+1.2*k],String(Math.round(r.pitch*10)/10).replace('.',',')+'°',2.5*k,{al:'c',ly:'MAAL'})}}
-function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
+// Med kjeller (en etasje under nullpunktet) viser fasadene bare det som er over terreng (9. desember 2026). Uten kjeller er fasadene som før.
+function aboveGround(segs){if(!M.levels.some(l=>l.z<-0.5))return segs;const g=+M.site.ground||0,out=[];
+ for(const s of segs){const a=s.a,b=s.b,ia=a[1]>=g-0.01,ib=b[1]>=g-0.01;if(ia&&ib){out.push(s);continue}if(!ia&&!ib)continue;
+  const t=(g-a[1])/(b[1]-a[1]),m=[a[0]+(b[0]-a[0])*t,g];out.push({...s,a:ia?a:m,b:ib?b:m})}return out}
+function viewFacade(e,k){const look=V.mul(e,-1),segs=aboveGround(hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null));if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
+ const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800,M.levels.some(l=>l.z<-0.5));roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
 // Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
 // Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
 function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
@@ -294,13 +311,13 @@ function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.
     D.poly([[[xm-hw,zj],[xm+hw,zj],[xm+hw,zf],[xm-hw,zf]]],{fill:POCHE,w:LW.thin,ly:'KONTUR'})}}}}
 function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- // gulvstrek ved ±0 bare når 1. etasje ikke har eget dekke
- const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
+ // gulvstrek i den nederste etasjen (±0, eller kjellergulvet) bare når den ikke har eget dekke
+ const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});const z0=LVL(L0()).z;D.line([x0,z0],[x1,z0],LW.cut,'KONTUR')}
  for(const g of['found','slabC','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
  if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
- terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
+ terrain(D,b.x0-600,b.x1+600,terrainCut(c));koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
 
 /* ---------- Ark: plassering, tegningshode og målestokk ---------- */
 function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb.x0=Math.min(bb.x0,x);bb.x1=Math.max(bb.x1,x);bb.y0=Math.min(bb.y0,y);bb.y1=Math.max(bb.y1,y)};
@@ -314,8 +331,8 @@ function placeItems(L,bb,k,px,py){const P=p=>[px+(p[0]-bb.x0)/k,py+(bb.y1-p[1])/
 const vpOf=vk=>(M.sheet.vp||{})[vk]||{};
 const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
 function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),L=f(k);if(L&&L.length)out.push({key,vk,title,L,k})};
- // én plan per etasje. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>'.
- for(const l of M.levels)add('plan',l.id===L0()?'plan':'plan-'+l.id,M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
+ // én plan per etasje, nedenfra. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>' (også kjelleren, planKey).
+ for(const l of M.levels)add('plan',planKey(l.id),M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
  add('snitt','snitt','Snitt A-A',k=>viewSection(k));
  for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
@@ -409,7 +426,7 @@ function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[]
   if(cross(a,b,c)<=1e-9)continue;if(idx.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&inT(p,a,b,c)}))continue;tri.push([a,b,c]);idx.splice(i,1);cut=true;break}if(!cut)break}
  if(idx.length===3)tri.push(idx.map(i=>P[i]));return tri}
 // Forenklet plan som DXF i modellmål (mm, 1:1, x øst, y nord), til rådgivere eller som underlag. Tekst i 1:100-størrelse.
-function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:L0()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
+function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:LG()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
 function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
  g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,1);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
@@ -750,7 +767,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
   syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;done.forEach(s=>logCmd(s.cmd,s.args))}lastOp=null;changed();
   apiWarn=warn.concat(apiAfter(done));const nt=[cmdNote,...apiWarn].filter(Boolean).join(' ');if(nt)toast(nt,apiWarn.length?7000:5000);return out},
  summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
-   return{id:l.id,name:l.name,z:l.z,walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
+   return{id:l.id,name:l.name,z:l.z,floor:floorNo(l.id),walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
     rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
     roofs:on('roofs').length,slabs:on('slabs').length,stairs:on('stairs').length,slabOpenings:on('slabOpenings').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
   // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
@@ -809,6 +826,10 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) strekene i en fasade sett fra retningen e ({x, y}, f.eks. {x:0,y:-1} = fasade mot sør): [[x, z], [x, z], lag], z over gulvet i 1. etasje
+window.DNTTegn._facade=e=>(viewFacade(e,100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
+// (testene) strekene i snitt A-A, som _facade
+window.DNTTegn._section=()=>(viewSection(100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};

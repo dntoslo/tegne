@@ -50,7 +50,7 @@ async def main():
         m=await Mo(); rf=[r for r in m['roofs'] if r['id']==rid][0]; ok(rf['lvl']==l2, 'taket hører til 2. etasje')
         # PgDn/PgUp bytter etasje, lista i toppen viser begge
         await pg.keyboard.press('PageDown'); ok(await pg.evaluate('DNTTegn.level()')==l1, 'PgDn går til 1. etasje')
-        ok(await pg.locator('#lvlSel option').count()==3, 'etasjelista har to etasjer og «Ny etasje over»')
+        ok(await pg.locator('#lvlSel option').count()==4, 'etasjelista har to etasjer, «Ny etasje over» og «Ny etasje under» (9. desember 2026)')
         await pg.keyboard.press('PageUp'); ok(await pg.evaluate('DNTTegn.level()')==l2, 'PgUp går til 2. etasje')
         # tegningsark: plan for hver etasje, koter og bjelker i snittet
         sh=await pg.evaluate('DNTTegn.sheets()'); views=[p['view'] for s in sh for p in s['place']]; svg=''.join(s['svg'] for s in sh)

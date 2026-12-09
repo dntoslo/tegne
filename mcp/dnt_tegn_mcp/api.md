@@ -39,7 +39,7 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny, end
 ## Verktøyene
 | verktøy | bruk |
 |---|---|
-| `dnt_tegn_oversikt` | Først: etasjer, antall elementer, rom med areal, veggtyper, `ulagret` (endret siden åpnet eller lagret), `box` (ytterflaten av veggene) og `senter` (senterlinjene) |
+| `dnt_tegn_oversikt` | Først: etasjer nedenfra (med `floor`: 1 = 1. etasje, 0 = kjeller), antall elementer, rom med areal, veggtyper, `ulagret` (endret siden åpnet eller lagret), `box` (ytterflaten av veggene) og `senter` (senterlinjene) |
 | `dnt_tegn_modell` | id-er, koordinater og verdier (hele modellen eller ett utvalg) |
 | `dnt_tegn_vegg` | én vegg (`a`, `b`) eller en kjede (`punkter`, `lukket`), ett angresteg |
 | `dnt_tegn_apning` | dør eller vindu (addOpening) |
@@ -53,7 +53,7 @@ Filen kan ha egne typer (`egen1` …), se `types` i `dnt_tegn_oversikt`. Ny, end
 | `dnt_tegn_kjor` | én kommando, alle kommandoene under |
 | `dnt_tegn_flere` | flere kommandoer som ett angresteg, med `$n` |
 | `dnt_tegn_skjermbilde` | plan, fundament, dekker, tak, ark, 3d, nord, sør, øst, vest |
-| `dnt_tegn_angre`, `dnt_tegn_etasje` | angre og gjør om, bytt etasje. `dnt_tegn_apne` er også et angresteg: svaret fra `dnt_tegn_angre` sier fra (OBS) når et steg hentet fram tegningen som var åpen før |
+| `dnt_tegn_angre`, `dnt_tegn_etasje` | angre og gjør om, bytt etasje, eller lag en ny etasje over eller under (`ny`: `over` eller `under`, kjeller). `dnt_tegn_apne` er også et angresteg: svaret fra `dnt_tegn_angre` sier fra (OBS) når et steg hentet fram tegningen som var åpen før |
 | `dnt_tegn_lagre`, `dnt_tegn_apne`, `dnt_tegn_eksporter` | `.dnt.json`, PDF, IFC, DXF. `dnt_tegn_apne` forkaster tegningen som er åpen uten å spørre: sjekk `ulagret` i `dnt_tegn_oversikt` først (svaret sier også fra) |
 | `dnt_tegn_js` | bare lesing (`DNTTegn.roof(id)`, `sheets()` …). Endre aldri modellen der |
 
@@ -132,7 +132,7 @@ Felles:
   Meldingskoder i `DNTTegn.roof(id).notes`: `midt` (mønet flyttet midt mellom veggene), `bredde` (vegg bare på én side), `uten_bredde` (ingen vegger, 4000 mm), `inne` (enden er forlenget inn i et annet tak), `skjot`, `kontroll` (skjæringen feilet), `valm_inne` (valm på en ende inne i et annet tak virker ikke).
 - `DNTTegn.roof(id)` (med `dnt_tegn_js`) gir ramme (`frame {L, W, H, top, ang}`), flater, areal, linjer (`raft`, `gavl`, `mone`, `kil`, `grat`, `kant`), `ends` (gavl, valm, inne), `at` (vegg, fri, inne) og `seams`.
 
-### Fundament (alltid 1. etasje)
+### Fundament (alltid den nederste etasjen: 1. etasje, eller kjelleren)
 - `addFound {kind, wall | walls | pts | paths, w, depth, thick, size, round, cc, inset, top}` → id `g…`.
 
 | arg | standard | merknad |
@@ -182,12 +182,13 @@ Felles:
 - `delete` på en trapp tar med hullet. Slettes hullet alene, lager trappen ikke nytt (`hole:0`). En pipe tar med hullene rundt seg. `DNTTegn.slab(id)` gir arealet uten hullene, `holes` og `openings`.
 
 ### Etasjer
-- `addLevel {name, z, copyWalls, slab, thick}` → id `L…`. Ny etasje over den øverste. Standard: navnet «n. etasje», `z` = øverste gulv + høyeste vegg der + `thick` (2650 over et tomt eller vanlig hus), `copyWalls:true` (kopi av ytterveggene), `slab:true` (etasjeskiller innenfor ytterveggene, ett bjelkelag per bygg, `thick` 250: ytterveggene under går opp til overkant av den, innerveggene stopper under, og en yttervegg som bare delvis står langs kanten, stopper under dekket der den ligger inne under det). Tak på etasjen under flyttes opp. Et tak som ikke kan flyttes (for eksempel med `copyWalls:false`), blir stående, og da står også ytterveggene under det i ro. Etasjen som vises byttes ikke: bruk `dnt_tegn_etasje` før du tegner der.
-- `updateLevel {`**`id`**`, name, z}` → null. `z` må ligge minst 500 mm over etasjen under. Gulvet i 1. etasje kan ikke flyttes.
-- `deleteLevel {`**`id`**`}` → null. Tak flyttes ned når etasjen under har vegger på samme sted. Ytterveggene under som gikk til overkant av et dekke med edge inner, går ned til underkant.
+- `addLevel {name, z, copyWalls, slab, thick, below, type}` → id `L…`. Ny etasje over den øverste. Standard: navnet «n. etasje», `z` = øverste gulv + høyeste vegg der + `thick` (2650 over et tomt eller vanlig hus), `copyWalls:true` (kopi av ytterveggene), `slab:true` (etasjeskiller innenfor ytterveggene, ett bjelkelag per bygg, `thick` 250: ytterveggene under går opp til overkant av den, innerveggene stopper under, og en yttervegg som bare delvis står langs kanten, stopper under dekket der den ligger inne under det). Tak på etasjen under flyttes opp. Et tak som ikke kan flyttes (for eksempel med `copyWalls:false`), blir stående, og da står også ytterveggene under det i ro. Etasjen som vises byttes ikke: bruk `dnt_tegn_etasje` før du tegner der. `type`: veggtypen de kopierte ytterveggene får (standard samme type).
+- **Kjeller:** `addLevel {below:1, name, z, copyWalls, slab, thick, type}` legger en etasje under den nederste (eller `dnt_tegn_etasje {ny:"under"}`, som også viser den). Gulvet i 1. etasje er fortsatt 0, så `z` er negativ: standard 2400 + `thick` under gulvet over (−2650), eller 2400 under underkant av et dekke som alt ligger i gulvet over. Navnet blir «Kjeller», så «2. kjeller». Ytterveggene over kopieres med `type` (standard `gm`, grunnmur betong 200) og går opp til overkant av etasjeskilleren, som legges i gulvet i etasjen over (`lvl` = den etasjen, `walls` = kjellerveggene, edge inner), med mindre det alt ligger et dekke der. Går veggene over ned under gulvet (`base` under 0), stopper kjellerveggene under dem. Fundamentet under bygget flyttes ned og følger kjellerveggene (eller blir frihånd), og et fundament med fast `top` flyttes like mye. Fundament under en levegg eller ved siden av bygget står i ro. `M.levels` står nedenfra og opp. Rom i kjelleren: 001, 002 …, under den: −101, −102 …. En trapp i kjelleren går opp til 1. etasje.
+- `updateLevel {`**`id`**`, name, z}` → null. `z` må ligge minst 500 mm over etasjen under. Gulvet i 1. etasje kan ikke flyttes. En kjeller må ha `z` under 0 og minst 500 mm under etasjen over, og flyttes med etasjene under seg (etasjen over står i ro, kjellerveggene som når opp, strekkes). Er 1. etasje slettet og bare kjellere igjen, kan den øverste flyttes opp til høyst 0, og `addLevel` over (uten `z`) gir 1. etasje på z 0.
+- `deleteLevel {`**`id`**`}` → null. Tak flyttes ned når etasjen under har vegger på samme sted. Ytterveggene under som gikk til overkant av et dekke med edge inner, går ned til underkant. Slettes den nederste kjelleren, flyttes fundamentet opp under veggene på samme sted i etasjen over, og etasjeskilleren i gulvet over blir frihånd.
 
 ### Rom, tekst, mål og møbler
-- `addRoom {`**`x`**`, `**`y`**`, nr, name, func, lvl}` → id `q…`. Punktet må ligge i et lukket område uten rom. Rom lages av seg selv, så bruk heller `dnt_tegn_rom` (som endrer rommet som finnes) eller `addRoom` i samme `dnt_tegn_flere` som veggene. Nummer: 101, 102 … i 1. etasje, 201 … i 2. etasje.
+- `addRoom {`**`x`**`, `**`y`**`, nr, name, func, lvl}` → id `q…`. Punktet må ligge i et lukket område uten rom. Rom lages av seg selv, så bruk heller `dnt_tegn_rom` (som endrer rommet som finnes) eller `addRoom` i samme `dnt_tegn_flere` som veggene. Nummer: 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren.
 - `updateRoom {`**`id`**`, nr, name, func}` → null. `findRooms {}` → null (lager rom i alle etasjer). `DNTTegn.roomAt(x, y, lvl)` gir id-en til rommet i punktet.
 - `addText {`**`x`**`, `**`y`**`, s, h, ang, lvl}` → id `t…`. Teksten sentreres i (x, y). `s` standard `'Tekst'`, `h` = teksthøyde i mm i modellen (standard 250), `ang` grader (0).
 - `updateText {`**`id`**`, x, y, s, h, ang}` → null.

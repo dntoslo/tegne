@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.7"
+VERSJON = "0.2.8"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -86,7 +86,7 @@ Arbeidsmåte
 2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom,
    dnt_tegn_trapp (rett, med repos, bratt trapp eller stige til hems, utvendig med plattform, lager også hullet i dekket over)
    og dnt_tegn_utsparing (hull i et dekke).
-   Andre kommandoer (flytte, endre, slette, etasjer, tekst, mål, ark) med dnt_tegn_kjor.
+   Ny etasje over eller under (kjeller, negativ z) med dnt_tegn_etasje (ny). Andre kommandoer (flytte, endre, slette, tekst, mål, ark) med dnt_tegn_kjor.
 3. Et helt hus som ett angresteg: dnt_tegn_flere. "$n" i et argument byttes med resultatet fra steg n i samme kall,
    talt fra 1, f.eks. {"wall": "$1"} = id-en til veggen fra første steg.
 4. Kontroller med dnt_tegn_skjermbilde: plan (utsiden, dørslaget), sør/nord/øst/vest og 3d (takvinkel, utstikk), fundament.
@@ -650,7 +650,7 @@ async def dnt_tegn_fundament(
         inset: Annotated[Mm, Field(ge=0, description="fra ytterkanten til ytterste pelerad i mm (standard 300)")] = None,
         top: Annotated[Mm, Field(description="overkant i mm over gulvet i 1. etasje (standard: laveste underkant av veggene)")] = None,
 ) -> str:
-    """Legg fundament (addFound), alltid i 1. etasje. Uten wall, walls, pts og paths: under det største bygget (stripemur under alle ytterveggene). Ringmur, såle og peler krever vegger som lukker et bygg. Følger veggene når de flyttes. Finnes det alt samme type fundament under bygget, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('fundament')."""
+    """Legg fundament (addFound), alltid i den nederste etasjen (1. etasje, eller kjelleren når den finnes). Uten wall, walls, pts og paths: under det største bygget (stripemur under alle ytterveggene). Ringmur, såle og peler krever vegger som lukker et bygg. Følger veggene når de flyttes. Finnes det alt samme type fundament under bygget, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('fundament')."""
     a = args_av(kind=kind, wall=wall, walls=walls, pts=pts, paths=paths, w=w, depth=depth, thick=thick, size=size,
                 round=round, cc=cc, inset=inset, top=top)
     r = await kjor("addFound", a)
@@ -677,7 +677,7 @@ async def dnt_tegn_dekke(
         dir: Annotated[float | Literal["auto"] | None, Field(description=(
             "bjelkenes lengderetning i grader mot klokka fra øst (0 = øst-vest), eller auto (over korteste spenn, standard)"))] = None,
 ) -> str:
-    """Legg et dekke (addSlab): gulv på bjelkelag eller betong, etasjeskiller eller hems. Uten wall, walls, pts og paths: under det største bygget i etasjen. Ligger i etasjen som vises (eller lvl). Finnes det alt et dekke under bygget i etasjen, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('dekker'). Ny etasje med etasjeskiller lages med dnt_tegn_kjor addLevel, ikke her."""
+    """Legg et dekke (addSlab): gulv på bjelkelag eller betong, etasjeskiller eller hems. Uten wall, walls, pts og paths: under det største bygget i etasjen. Ligger i etasjen som vises (eller lvl). Finnes det alt et dekke under bygget i etasjen, lager den likevel et nytt og gir en advarsel (sjekk dnt_tegn_oversikt først). Gir {id, melding, advarsler}. Kontroller med dnt_tegn_skjermbilde('dekker'). Ny etasje med etasjeskiller lages med dnt_tegn_etasje (ny over eller under), ikke her."""
     a = args_av(kind=kind, wall=wall, walls=walls, pts=pts, paths=paths, lvl=lvl, thick=thick, top=top, edge=edge,
                 jh=jh, jb=jb, cc=cc, floor=floor, dir=dir)
     r = await kjor("addSlab", a)
@@ -712,7 +712,7 @@ async def dnt_tegn_trapp(
         clear: Annotated[Mm, Field(ge=0, description="klaring rundt trappen i hullet, mm (standard 20)")] = None,
         label: Annotated[str | None, Field(description="teksten ved foten i planen (standard OPP)")] = None,
 ) -> str:
-    """Legg en trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over: rett, med repos (L 90°, U 180°), bratt trapp eller stige til hems. kind ute lager en utvendig trapp fra terrenget opp til en plattform foran inngangen i samme etasje (trenger ingen etasje over). Opptrinn, inntrinn, løpene, reposet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {kind, n, rise, going, run, pitch, flights, landing, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning; bratt trapp og stige er unntatt de vanlige kravene). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den, flip: 1 speilvender svingen, kind bytter type). Uten etasje over: lag en etasje først (addLevel). Svingt trapp og rekkverk finnes ikke."""
+    """Legg en trapp (addStair) fra etasjen som vises (eller lvl) opp til etasjen over: rett, med repos (L 90°, U 180°), bratt trapp eller stige til hems. kind ute lager en utvendig trapp fra terrenget opp til en plattform foran inngangen i samme etasje (trenger ingen etasje over). Opptrinn, inntrinn, løpene, reposet og hullet i dekket over regnes ut, og følger etasjehøyden og dekket. Gir {id, melding, trapp: {kind, n, rise, going, run, pitch, flights, landing, headroom, hole, checks, avvik, text}, advarsler}. Les avvik og checks (kontrollen mot TEK17 § 12-14, en hjelp og ikke en godkjenning; bratt trapp og stige er unntatt de vanlige kravene). Trappen tegnes i plan, 3D, snitt og IFC. Endre med dnt_tegn_kjor updateStair (turn: 1 snur den, flip: 1 speilvender svingen, kind bytter type). Uten etasje over: lag en etasje først (dnt_tegn_etasje med ny). Fra en kjeller går trappen opp til 1. etasje. Svingt trapp og rekkverk finnes ikke."""
     a = args_av(x=x, y=y, kind=kind, ang=ang, lvl=lvl, to=to, w=w, n=n, going=going, rt=rt, rail=rail, rule=rule,
                 hole=None if hole is None else (1 if hole else 0), clear=clear, label=label, side=side, n1=n1, land=land,
                 gap=gap, lw=lw, z0=z0, z1=z1)
@@ -788,7 +788,7 @@ async def dnt_tegn_rom(
         id: Annotated[str | None, Field(description="id-en til rommet som skal endres")] = None,
         x: Annotated[Mm, Field(description="et punkt inne i rommet, mm mot øst (i stedet for id)")] = None,
         y: Annotated[Mm, Field(description="et punkt inne i rommet, mm mot nord (i stedet for id)")] = None,
-        nr: Annotated[str | None, Field(description="romnummer (standard 101, 102 … i 1. etasje, 201 … i 2. etasje)")] = None,
+        nr: Annotated[str | None, Field(description="romnummer (standard 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren)")] = None,
         name: Annotated[str | None, Field(description="romnavn, f.eks. Stue")] = None,
         func: Annotated[str | None, Field(description="funksjon, f.eks. Oppholdsrom")] = None,
         lvl: Lvl = None,
@@ -826,8 +826,30 @@ async def dnt_tegn_angre(
 
 
 @mcp.tool()
-async def dnt_tegn_etasje(id: Annotated[str, Field(description="etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). Tomt: bare vis etasjene")] = "") -> str:
-    """Bytt etasje som vises og tegnes i. Nye elementer havner i etasjen som vises, med mindre lvl gis. Uten id: gir etasjene og hvilken som vises. Lager ikke etasjer (bruk dnt_tegn_kjor addLevel)."""
+async def dnt_tegn_etasje(
+        id: Annotated[str, Field(description="etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). Tomt: bare vis etasjene")] = "",
+        ny: Annotated[Literal["over", "under"] | None, Field(description=(
+            "lag en ny etasje (addLevel): over = over den øverste, under = kjeller under den nederste (negativ z, rom 001, 002 …, "
+            "fundamentet flyttes ned under den). Den nye etasjen vises etterpå"))] = None,
+        z: Annotated[float | None, Field(description=(
+            "ny etasje: gulvhøyden i mm over gulvet i 1. etasje, negativ for kjeller (standard: over = øverste gulv + høyeste vegg + thick, "
+            "under = 2400 + thick under gulvet over)"))] = None,
+        name: Annotated[str | None, Field(description="ny etasje: navnet (standard «n. etasje», under: «Kjeller», så «2. kjeller»)")] = None,
+        copyWalls: Annotated[bool | None, Field(description="ny etasje: kopier ytterveggene fra etasjen ved siden av (standard true)")] = None,
+        slab: Annotated[bool | None, Field(description="ny etasje: etasjeskiller (standard true). under: i gulvet i etasjen over, når det ikke ligger et dekke der fra før")] = None,
+        thick: Annotated[float | None, Field(gt=0, description="ny etasje: tykkelsen på etasjeskilleren i mm (standard 250)")] = None,
+        type: Annotated[str | None, Field(description="ny etasje: veggtypen de kopierte ytterveggene får (standard: over samme type, under gm grunnmur)")] = None,
+) -> str:
+    """Bytt etasje som vises og tegnes i, eller lag en ny etasje over eller under (ny). Nye elementer havner i etasjen som vises, med mindre lvl gis. Uten id og ny: gir etasjene (nedenfra og opp, z = gulvet over gulvet i 1. etasje) og hvilken som vises."""
+    if ny:
+        a = args_av(z=z, name=name, copyWalls=copyWalls, slab=slab, thick=thick, type=type)
+        if ny == "under":
+            a["below"] = True
+        r = await kjor("addLevel", a)
+        L = await NB.js("(id)=>{DNTTegn.level(id);return DNTTegn.levels()}", r["resultat"])
+        return svar({"id": r["resultat"], "vises": r["resultat"], "etasjer": L, "melding": r.get("melding"), "advarsler": r.get("advarsler", [])})
+    if any(v is not None for v in (z, name, copyWalls, slab, thick, type)):
+        raise ToolError("z, name, copyWalls, slab, thick og type brukes bare sammen med ny (over eller under)")
     r = await NB.js("""(id)=>{const L=DNTTegn.levels();let v;if(id){const l=L.find(x=>x.id===id)||L.find(x=>x.name.toLowerCase()===id.toLowerCase());
         if(!l)return{feil:'Fant ikke etasje '+id+'. Etasjene: '+L.map(x=>x.id+' ('+x.name+')').join(', ')};v=DNTTegn.level(l.id)}else v=DNTTegn.level();return{vises:v,etasjer:L}}""", id)
     if r.get("feil"):

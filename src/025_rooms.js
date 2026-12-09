@@ -20,8 +20,10 @@ function roomRegions(lv=curLvl){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!T(w).
  roomCache[lv]={key,list};return list}
 const regionAt=(p,lv=curLvl)=>roomRegions(lv).find(g=>inPoly(p,g.ring)&&!g.isl.some(o=>inPoly(p,o)));
 const roomRegion=r=>regionAt(r,lvlOf(r));
-// Romnummer per etasje: 101, 102 … i 1. etasje, 201 … i 2. etasje
-function nextRoomNr(lv=curLvl){const n=M.rooms.filter(r=>lvlOf(r)===lv).map(r=>parseInt(r.nr)).filter(x=>isFinite(x));return String(n.length?Math.max(...n)+1:(lvlIdx(lv)+1)*100+1)}
+// Romnummer per etasje: 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren og -101, -102 … i etasjen under den
+// (etasjenummeret floorNo regnes fra 1. etasje, den nederste etasjen med gulvet i eller over nullpunktet)
+function nextRoomNr(lv=curLvl){const f=floorNo(lv),n=M.rooms.filter(r=>lvlOf(r)===lv).map(r=>Math.abs(parseInt(r.nr,10))).filter(x=>isFinite(x));
+ const k=n.length?Math.max(...n)+1:Math.abs(f)*100+1;return f<0?'-'+k:f===0?String(k).padStart(3,'0'):String(k)}
 // Holder romobjektene i takt med veggene, etasje for etasje. Kalles i samme transaksjon som endringen, så angre virker.
 function syncRooms(){if(!window.polygonClipping)return;
  for(const L of M.levels){const lv=L.id,regs=roomRegions(lv),used=new Set();

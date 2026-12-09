@@ -200,7 +200,7 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){markSaved();toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
 function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
  // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
- setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=LG();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');markSaved();changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}

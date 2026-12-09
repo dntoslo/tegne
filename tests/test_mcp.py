@@ -326,7 +326,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.7", init.server_info.version == "0.2.7", init.server_info)
+        sjekk("versjon 0.2.8", init.server_info.version == "0.2.8", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)
@@ -414,6 +414,17 @@ async def main():
         sjekk("ukjent etasje gir feil", f.is_error and "Fant ikke etasje" in tekst(f), tekst(f))
         e = json.loads(tekst(await s.call_tool("dnt_tegn_etasje", {"id": "1. etasje"})))
         sjekk("etasje med navn", e["vises"] == "L1", e)
+        # kjeller (0.2.8, 9. desember 2026): ny etasje under, vises etterpå, fundamentet flyttes ned
+        e = json.loads(tekst(await s.call_tool("dnt_tegn_etasje", {"ny": "under"})))
+        sjekk("etasje: ny under lager kjelleren og viser den", e["etasjer"][0]["name"] == "Kjeller" and e["etasjer"][0]["z"] < 0
+              and e["vises"] == e["etasjer"][0]["id"] and "Fundamentet er flyttet ned" in (e["melding"] or ""), e)
+        o = json.loads(tekst(await s.call_tool("dnt_tegn_oversikt", {})))
+        sjekk("etasje: kjelleren har rom 001", [r["nr"] for r in o["levels"][0]["rooms"]] == ["001"], o["levels"][0])
+        f = await s.call_tool("dnt_tegn_etasje", {"z": -3000})
+        sjekk("etasje: z uten ny gir feil", f.is_error and "sammen med ny" in tekst(f), tekst(f))
+        await s.call_tool("dnt_tegn_angre", {"antall": 1})
+        e = json.loads(tekst(await s.call_tool("dnt_tegn_etasje", {"id": "1. etasje"})))
+        sjekk("etasje: angre tar bort kjelleren", len(e["etasjer"]) == 1, e)
         (tmp / "filer" / "pakke.json").write_text('{"name": "x"}', encoding="utf-8")
         f = await s.call_tool("dnt_tegn_apne", {"fil": "pakke.json"})
         sjekk("dnt_tegn_apne avviser JSON som ikke er en tegning", f.is_error and "ikke en DNT Tegn-tegning" in tekst(f), tekst(f))

@@ -191,15 +191,16 @@ function buildOpening(o,w,red){if(isGap(o))return gapPane(o,w,red);const{t,os,fd
 // Gulvplaten under 1. etasje i 3D (150 mm, overkant i gulvet, 10 mm innenfor ytterkanten): én plate per bygg (buildingsOn) som følger
 // ytterkanten (footprint), så innerhjørnet i et L-hus står åpent. Et bygg uten fotavtrykk får boksen rundt veggene sine. Uten lukkede bygg:
 // boksen rundt ytterveggene i 1. etasje (eller alle veggene) som før. Platene har userData.floor (testkroken _geo holder dem utenfor mesh).
-function floorPlates3D(){const lv=L0(),m=mat('#cfcac2');
+// Platen ligger under den nederste etasjen (kjelleren når den finnes, gulvet der er z0).
+function floorPlates3D(){const lv=L0(),m=mat('#cfcac2'),z0=LVL(lv).z/1000;
  const box=ws=>{const pts=ws.flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
-  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),m,null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000);slab.userData.floor=true}};
+  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),m,null,false);slab.position.set((a.x+b.x)/2000,z0-0.075,-(a.y+b.y)/2000);slab.userData.floor=true}};
  const sgn=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j].x-r[i].x)*(r[j].y+r[i].y);return s};
  const plate=fp=>{let r=sgn(fp)<0?fp.slice().reverse():fp;const ins=insetRing(r,10);
   // inntrukket ring bare når den er ren (ingen spisse hjørner som skyter ut, samme omløpsretning, mindre areal)
   if(ins.length===r.length&&ins.every((p,i)=>p&&isFinite(p.x)&&isFinite(p.y)&&V.dist(p,r[i])<60)&&sgn(ins)>0&&ringArea(ins)<ringArea(r))r=ins;
   const sh=new THREE.Shape(r.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))),g=addMesh(new THREE.ExtrudeGeometry(sh,{depth:0.15,bevelEnabled:false}),m,null,false);g.userData.floor=true;
-  placeBasis(g,new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,-0.15,0))};
+  placeBasis(g,new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,z0-0.15,0))};
  let gs=[];try{gs=buildingsOn(lv)}catch(e){gs=[]}
  for(const g of gs){let fp=null;try{fp=footprint(g)}catch(e){fp=null}if(fp&&fp.length>=3&&ringArea(fp)>1)plate(fp);else box(g)}
  // frittstående yttervegger som ikke lukker et bygg (en gapahuk): boksen rundt hver veggruppe som ikke henger i et bygg, så den får

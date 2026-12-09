@@ -142,6 +142,18 @@ Laget: utsparing (H) og trapp (E) med typene rett, repos 90° og 180°, bratt tr
 - **Plansymbolet** i etasjen over viser hele trappen under hullet med NED. Trapper som går gjennom flere etasjer over hverandre, er ikke prøvd.
 - **Uten polygon-clipping** (nettleserpanelet i Claude-appen) vises bare hull som ligger helt inne i dekket. Hull over kanten eller som overlapper, gir melding i panelet.
 
+## Kjeller (9. desember 2026)
+
+Laget 9. desember 2026 (`addLevel {below:1}`, «Ny etasje under», test i `tests/test_kjeller.py`). Gjenstår (lav):
+- **IFC:** ingen egen detalj for kjelleren (IFC har lav prioritet, JLo 9. desember 2026). Den blir en vanlig IfcBuildingStorey med negativ Elevation, grunnmuren er IfcWall som andre vegger, og fundamentet ligger i den nederste etasjen. Ingen egenskap for at veggene står mot terreng, og ingen fuktsikring, drenering eller isolasjon.
+- **Grunnmuren kopieres på senterlinjen** til veggen over. Med grunnmur 200 under en yttervegg 250 ligger ytterflaten av grunnmuren 25 mm innenfor veggen over. Ønskes den i liv med ytterflaten, må veggene flyttes for hånd.
+- **Vinduer, dører og innervegger** kopieres ikke ned. Kjellervinduer, trapperom og skillevegger tegnes for hånd. Piper og stolper i 1. etasje forlenges ikke ned i kjelleren.
+- **Fasadene** skjuler det som ligger under terreng bare når bygget har en etasje under 0. Uten kjeller vises vegger som går under terreng (base under terrenget) som før. Terrenget er fortsatt bare en vannrett linje, så en kjeller i skrånende terreng (sokkel) kan ikke vises.
+- **Slettes kjelleren**, blir etasjeskilleren i gulvet over liggende som et dekke på frihånd (som når en annen etasje slettes). Fundamentet flyttes opp under veggene på samme sted i etasjen over, men bare når det er den nederste etasjen som slettes.
+- **Slettes 1. etasje** mens det finnes en kjeller, blir den neste etasjen over nullpunktet 1. etasje (romnummer og planen «plan» på arket følger den). Finnes ingen etasje over 0, blir den øverste kjelleren 1. etasje i romnummer og på arket, men står i samme høyde under 0. Den kan flyttes opp til 0 (med fundamentet), og en ny etasje over blir 1. etasje på 0 (rettet 9. desember 2026). Navnet «Kjeller» endres ikke av seg selv.
+- **Terrenget i snittet** stopper ved ytterflaten av kjellerveggene, men bare for bygg som er lukket i kjelleren (`buildingsOn`). En kjeller med åpne vegger får terrenglinja tvers gjennom som før.
+- **Ringmur, stripemur og peler** under en kjeller går `depth` under overkanten (kjellergulvet), ikke under terreng. Et fundament i en eldre fil med overkant lavere enn terreng minus `depth` (før 10 mm tykt) får samme regel.
+
 ## Andre kjente begrensninger
 
 Se «Kjente begrensninger» i `CLAUDE.md` (svingt trapp og rekkverk, terreng, IFC-import, DXF R12 uten strektykkelser, romtekster i små rom).

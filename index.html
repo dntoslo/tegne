@@ -282,8 +282,10 @@ function roomRegions(lv=curLvl){const ws=M.walls.filter(w=>lvlOf(w)===lv&&!T(w).
  roomCache[lv]={key,list};return list}
 const regionAt=(p,lv=curLvl)=>roomRegions(lv).find(g=>inPoly(p,g.ring)&&!g.isl.some(o=>inPoly(p,o)));
 const roomRegion=r=>regionAt(r,lvlOf(r));
-// Romnummer per etasje: 101, 102 … i 1. etasje, 201 … i 2. etasje
-function nextRoomNr(lv=curLvl){const n=M.rooms.filter(r=>lvlOf(r)===lv).map(r=>parseInt(r.nr)).filter(x=>isFinite(x));return String(n.length?Math.max(...n)+1:(lvlIdx(lv)+1)*100+1)}
+// Romnummer per etasje: 101, 102 … i 1. etasje, 201 … i 2. etasje, 001, 002 … i kjelleren og -101, -102 … i etasjen under den
+// (etasjenummeret floorNo regnes fra 1. etasje, den nederste etasjen med gulvet i eller over nullpunktet)
+function nextRoomNr(lv=curLvl){const f=floorNo(lv),n=M.rooms.filter(r=>lvlOf(r)===lv).map(r=>Math.abs(parseInt(r.nr,10))).filter(x=>isFinite(x));
+ const k=n.length?Math.max(...n)+1:Math.abs(f)*100+1;return f<0?'-'+k:f===0?String(k).padStart(3,'0'):String(k)}
 // Holder romobjektene i takt med veggene, etasje for etasje. Kalles i samme transaksjon som endringen, så angre virker.
 function syncRooms(){if(!window.polygonClipping)return;
  for(const L of M.levels){const lv=L.id,regs=roomRegions(lv),used=new Set();
@@ -572,8 +574,11 @@ function insetRing(r,d){const n=r.length,L=[];for(let i=0;i<n;i++){const a=r[i],
  return L.map((l,i)=>{const pl=L[(i+n-1)%n];return inter(pl.p,pl.u,l.p,l.u)||l.p})}
 const fwalls=f=>(f.walls||[]).map(W).filter(Boolean);
 const isFree=f=>!!(f.paths&&f.paths.length);
-function foundTop(f){if(f.top!==''&&f.top!=null&&isFinite(+f.top))return+f.top;const ws=isFree(f)?M.walls:fwalls(f);return ws.length?Math.min(...ws.map(w=>w.base||0)):0}
-function foundBot(f){return f.kind==='slab'?foundTop(f)-(+f.thick):M.site.ground-(+f.depth)}
+// overkant tom: laveste underkant av veggene, med etasjens høyde (en kjeller ligger under nullpunktet). Frihånd: veggene i den nederste etasjen.
+function foundTop(f){if(f.top!==''&&f.top!=null&&isFinite(+f.top))return+f.top;const ws=isFree(f)?M.walls.filter(w=>lvlOf(w)===L0()):fwalls(f);
+ return ws.length?Math.min(...ws.map(w=>lvlZ(w)+(w.base||0))):LVL(L0()).z}
+// Ringmur, stripemur og peler går depth under terreng. Ligger overkanten lavere enn det (under en kjeller), går de depth under overkanten.
+function foundBot(f){if(f.kind==='slab')return foundTop(f)-(+f.thick);const b=M.site.ground-(+f.depth),t=foundTop(f);return t-10<b?t-(+f.depth):b}
 const ccw=r=>{let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=r[j].x*r[i].y-r[i].x*r[j].y;return a<0?r.slice().reverse():r.slice()};
 // Stripemur langs en strek a-b, bredde w
 const stripRect=(a,b,w)=>{const d=V.norm(V.sub(b,a)),n=V.perp(d),h=w/2;return[V.add(a,V.mul(n,-h)),V.add(b,V.mul(n,-h)),V.add(b,V.mul(n,h)),V.add(a,V.mul(n,h))]};
@@ -1583,7 +1588,15 @@ const wlen=w=>V.dist(w.a,w.b),wdir=w=>V.norm(V.sub(w.b,w.a));
 /* ================= Veggeometri ================= */
 // Etasjer: curLvl er etasjen som vises og tegnes i (ikke del av modellen). lvlOf gir etasjen til et element.
 let curLvl='L1';
+// M.levels står nedenfra og opp, så L0() er den nederste etasjen (kjelleren når den finnes). Fundamentet hører til den.
 const L0=()=>M.levels[0].id,LVL=id=>M.levels.find(l=>l.id===id)||M.levels[0];
+// 1. etasje (9. desember 2026, kjeller): den nederste etasjen med gulvet i eller over nullpunktet (z = 0). Etasjene under den er kjellere (z under 0).
+// Uten kjeller er det den første etasjen, som før. Er ingen etasje over nullpunktet (1. etasje slettet), den øverste.
+const LG=()=>{const l=M.levels.find(l=>l.z>-0.5);return(l||M.levels[M.levels.length-1]).id};
+// etasjenummeret etter plassering i forhold til 1. etasje: 1 = 1. etasje, 2 = 2. etasje, 0 = kjeller, -1 = etasjen under kjelleren
+const floorNo=id=>lvlIdx(id)-lvlIdx(LG())+1;
+// planen for 1. etasje heter «plan» på arket (påtegning og plassering), de andre «plan-<etasje>»
+const planKey=lv=>lv===LG()?'plan':'plan-'+lv;
 function lvlOf(e){if(!e)return L0();if(e.lvl)return e.lvl;if(e.wall)return lvlOf(W(e.wall));if(e.walls&&e.walls.length)return lvlOf(W(e.walls[0]));return L0()}
 const lvlZ=e=>LVL(typeof e==='string'?e:lvlOf(e)).z,onLvl=e=>lvlOf(e)===curLvl;
 // Stolper og piper i en etasje: sine egne, og de som går opp gjennom den (forbi 1 m over gulvet), som en pipe fra etasjen under
@@ -1593,7 +1606,7 @@ const lvlIdx=id=>Math.max(0,M.levels.findIndex(l=>l.id===id));
 // En oppgitt etasje som ikke finnes, gir feil (før havnet elementet stille i etasjen som vises).
 const newLvl=l=>{if(l!=null&&l!==''){const x=M.levels.find(v=>v.id===l)||M.levels.find(v=>String(v.name).toLowerCase()===String(l).trim().toLowerCase());
  if(!x)throw new Error(`Fant ikke etasje ${l}. Etasjene: ${M.levels.map(v=>v.id+' ('+v.name+')').join(', ')}`);return x.id}
- return M.levels.some(x=>x.id===curLvl)?curLvl:L0()};
+ return M.levels.some(x=>x.id===curLvl)?curLvl:LG()};
 function endsAt(p,except){const ex=W(except),lv=ex?lvlOf(ex):curLvl,r=[];for(const w of M.walls){if(w.id===except||lvlOf(w)!==lv)continue;if(V.dist(w.a,p)<1)r.push({w,e:'a'});if(V.dist(w.b,p)<1)r.push({w,e:'b'})}return r}
 // Vegg som et endepunkt står midt inne i (T mot senterlinjen)
 function tHost(P,self){const sw=W(self),lv=sw?lvlOf(sw):curLvl;for(const h of M.walls){if(h.id===self||lvlOf(h)!==lv)continue;const L=wlen(h);if(L<1)continue;const d=wdir(h),v=V.sub(P,h.a),s=V.dot(v,d);if(s>1&&s<L-1&&Math.abs(V.dot(v,V.perp(d)))<1)return h}return null}
@@ -1929,19 +1942,25 @@ const CMD={
  addRoom({x,y,nr,name,func,lvl}){need(isPt({x,y}),'addRoom trenger x og y (et punkt inne i rommet, mm)');const lv=newLvl(lvl),g=need(regionAt({x:+x,y:+y},lv),'Punktet ligger ikke i et lukket område');need(!M.rooms.some(r=>roomRegion(r)===g),'Området har allerede et rom');
   const r={id:uid('q'),x:g.label.x,y:g.label.y,nr:String(nr??nextRoomNr(lv)),name:String(name??''),func:String(func??''),lvl:lv};M.rooms.push(r);return r.id},
  // Etasjer. z = gulvhøyde over 1. etasjes gulv. Ny etasje over den øverste kan få etasjeskiller og kopi av ytterveggene under.
- addLevel({name,z,copyWalls=1,slab=1,thick}){const top=M.levels[M.levels.length-1],below=M.walls.filter(w=>lvlOf(w)===top.id),th=numArg(thick,'thick',SLAB_DEF.thick);cmdNote='';
+ // below:1 legger etasjen under den nederste (kjeller, addLevelBelow). type: veggtypen de kopierte ytterveggene får (standard samme type, under: gm).
+ addLevel({name,z,copyWalls=1,slab=1,thick,below,type}){if(type!=null&&type!=='')need(M.types[type],typeErr(type));else type=null;
+  if(flag(below,0))return addLevelBelow({name,z,copyWalls,slab,thick,type});
+  const top=M.levels[M.levels.length-1],wsU=M.walls.filter(w=>lvlOf(w)===top.id),th=numArg(thick,'thick',SLAB_DEF.thick);cmdNote='';
   copyWalls=flag(copyWalls,1);slab=flag(slab,1);need(th>0,'thick må være over 0 (mm)');if(z==='')z=undefined;if(z!=null)numArg(z,'z',0,'mm over gulvet i 1. etasje');
+  // bare kjellere igjen (1. etasje er slettet): den nye etasjen blir 1. etasje med gulvet i nullpunktet
+  const g0=top.z<-0.5;if(g0){need(z==null||Math.abs(+z)<0.5,'Alle etasjene ligger under nullpunktet (1. etasje er slettet), så den nye etasjen blir 1. etasje med gulvet på z 0. Utelat z.');z=0;need(top.z<-500,`Den nye etasjen må ligge minst 500 mm over ${top.name} (gulvet der er ${top.z} mm)`)}
   if(z!=null&&z!=='')need(isFinite(+z)&&+z>top.z+500,`Den nye etasjen må ligge minst 500 mm over ${top.name} (gulvet der er ${top.z} mm)`);
   // først rett over veggene i etasjen under, så til oppgitt høyde (da strekkes veggene som når opp til dekket)
   // navnet er det første ledige «n. etasje» (etter sletting kan «3. etasje» være i bruk når det finnes to etasjer)
-  let n=M.levels.length+1;while(M.levels.some(x=>x.name===n+'. etasje'))n++;
-  const eave=top.z+(below.length?Math.max(...below.map(w=>w.height)):2400);
+  // kjellere telles ikke med (1. etasje og opp)
+  let n=g0?1:M.levels.length-lvlIdx(LG())+1;while(M.levels.some(x=>x.name===n+'. etasje'))n++;
+  const eave=top.z+(wsU.length?Math.max(...wsU.map(w=>w.height)):2400);
   const l={id:uid('L'),name:String(name||n+'. etasje'),z:r1(eave+th)};M.levels.push(l);
-  const ext=below.filter(w=>T(w).ext),map={};
+  const ext=wsU.filter(w=>T(w).ext),map={};
   // ett dekke per bygg (ytterveggene som lukker hvert bygg, uten vegger med fri ende), ellers ett dekke under alle ytterveggene
   // etasjeskilleren ligger innenfor ytterveggene (kant inner, 8. desember 2026, før under veggene)
   const nsl=[];if(+slab&&ext.length){const gs=buildingsOn(top.id);for(const g of gs.length?gs:[ext]){const s={id:uid('s'),kind:'bjelkelag',lvl:l.id,...clone(SLAB_DEF),thick:th,edge:'inner',walls:g.map(w=>w.id)};M.slabs.push(s);nsl.push(s)}}
-  if(+copyWalls)for(const w of ext){const id=uid('v');map[w.id]=id;M.walls.push({id,a:{...w.a},b:{...w.b},type:w.type,height:w.height,base:0,lvl:l.id,...(w.clad?{clad:w.clad}:{})})}
+  if(+copyWalls)for(const w of ext){const id=uid('v');map[w.id]=id;M.walls.push({id,a:{...w.a},b:{...w.b},type:type||w.type,height:w.height,base:0,lvl:l.id,...(w.clad&&(!type||type===w.type)?{clad:w.clad}:{})})}
   // et tak på etasjen under flyttes opp til den nye etasjen og følger de kopierte ytterveggene
   // innervegger taket var lagt på (for eksempel en innervegg fra et innvendig hjørne), kopieres ikke, så taket følger bare ytterveggene
   // ender på en mønelinje som er festet til veggmidtpunkter, festes til de kopierte veggene (ellers fast punkt)
@@ -1953,12 +1972,18 @@ const CMD={
   // men ikke veggene under et tak som ble stående i etasjen under (taket skal ligge der det lå)
   {const done=new Set(),stay=new Set(M.roofs.filter(r=>lvlOf(r)===top.id).flatMap(r=>r.walls||[]));let held=0;for(const s of nsl){slabRaise(s,done,stay);held+=slabEdgeWalls(s).filter(w=>stay.has(w.id)).length}
    if(held)cmdNote+=` Ytterveggene under taket står også i ro, så de når ikke opp til overkant av etasjeskilleren.`}
-  if(z!=null&&isFinite(+z)&&Math.abs(+z-l.z)>=1)setLevelZ(l,+z);
+  if(z!=null&&isFinite(+z)&&Math.abs(+z-l.z)>=1)(g0?setLevelUp:setLevelZ)(l,+z);
+  if(g0)l.z=0;
   return l.id},
  updateLevel({id,name,z}){const l=need(M.levels.find(x=>x.id===id),'Fant ikke etasje '+id);if(name!=null)l.name=String(name);
   if(z!=null&&z!==''){need(isFinite(+z),'Ugyldig høyde: z må være et tall (mm over gulvet i 1. etasje)');const i=M.levels.indexOf(l);if(Math.abs(+z-l.z)<0.5)return;
-   need(i>0||Math.abs(l.z)>0.5,'Gulvet i 1. etasje er nullpunktet for høydene og kan ikke flyttes. Endre de andre etasjene, eller kote for gulv på tegningsarket.');
-   need(!i||+z>M.levels[i-1].z+500,'Etasjen må ligge minst 500 mm over etasjen under');setLevelZ(l,+z)}},
+   const gi=lvlIdx(LG());need(i!==gi||Math.abs(l.z)>0.5,'Gulvet i 1. etasje er nullpunktet for høydene og kan ikke flyttes. Endre de andre etasjene, eller kote for gulv på tegningsarket.');
+   // en kjeller (under 1. etasje) flyttes med etasjene under seg, og må ligge under nullpunktet og minst 500 mm under etasjen over
+   if(i<gi){need(+z<-0.5,'En kjeller ligger under gulvet i 1. etasje, så z må være under 0');need(+z<M.levels[i+1].z-500,'Etasjen må ligge minst 500 mm under etasjen over')}
+   // 1. etasje er slettet og bare kjellere er igjen: den øverste kan flyttes ned, eller opp til 0 (da blir den 1. etasje igjen)
+   else if(l.z<-0.5){need(+z<0.5,'Alle etasjene ligger under nullpunktet (1. etasje er slettet), så z kan være høyst 0. Med z 0 blir etasjen 1. etasje.');if(+z>-0.5)z=0}
+   else{need(+z>-0.5,'Etasjene fra 1. etasje og opp ligger over nullpunktet. Bruk Ny etasje under (addLevel med below:1) for en kjeller.');need(!i||+z>M.levels[i-1].z+500,'Etasjen må ligge minst 500 mm over etasjen under')}
+   setLevelZ(l,+z)}},
  deleteLevel({id}){need(M.levels.length>1,'Den siste etasjen kan ikke slettes');need(M.levels.some(l=>l.id===id),'Fant ikke etasje '+id);cmdNote='';
   const i=M.levels.findIndex(l=>l.id===id),lb=M.levels[i-1],ws=M.walls.filter(w=>lvlOf(w)===id).map(w=>w.id);
   // dekker i andre etasjer som ligger på veggene som slettes, blir frihånd med samme omriss
@@ -1978,16 +2003,18 @@ const CMD={
      if(o&&dz>0)for(const p of M.posts)if(p.kind==='pipe'&&lvlIdx(lvlOf(p))<i&&lvlZ(p)+(+p.z1)>e0+1&&inPoly(p,o)){p.z1=r1(Math.max(+p.z1-dz,(+p.z0||0)+100));piped++}}}}
   // takene som slettes med etasjen, tas bort før veggene (ellers gir en fløy melding om bredden som er beholdt)
   lost=M.roofs.filter(r=>lvlOf(r)===id).length;M.roofs=M.roofs.filter(r=>lvlOf(r)!==id);
+  // den nederste kjelleren slettes: fundamentet flyttes opp under etasjen over (følger veggene på samme sted der, ellers frihånd)
+  const G0=LG();let fUp=0;if(i===0&&i<lvlIdx(G0))fUp=foundUp(M.levels[0],M.levels[1]);
   ws.forEach(delElement);
   for(const k of['posts','texts','rooms','furn','dims','slabs','roofs'])M[k]=M[k].filter(e=>lvlOf(e)!==id);
   // trapper som starter eller kommer opp i etasjen, og utsparingene i den, slettes med etasjen
   const st0=M.stairs.length;M.stairs=M.stairs.filter(st=>st.lvl!==id&&st.to!==id);const sids=new Set(M.stairs.map(st=>st.id)),pids=new Set(M.posts.map(p=>p.id));
   M.slabOpenings=M.slabOpenings.filter(o=>lvlOf(o)!==id&&(!o.stair||sids.has(o.stair))&&(!o.post||pids.has(o.post)));const stLost=st0-M.stairs.length;
-  // påtegning og plassering på arket: planen for 1. etasje heter «plan», de andre «plan-<id>»
-  const vp=M.sheet.vp||{};
-  if(i===0){const nl=M.levels[1].id;M.annots=M.annots.filter(n=>n.view!=='plan');for(const n of M.annots)if(n.view==='plan-'+nl)n.view='plan';delete vp.plan;if(vp['plan-'+nl]){vp.plan=vp['plan-'+nl];delete vp['plan-'+nl]}}
-  else{M.annots=M.annots.filter(n=>n.view!=='plan-'+id);delete vp['plan-'+id]}
-  M.levels=M.levels.filter(l=>l.id!==id);if(curLvl===id)curLvl=lb?lb.id:L0();
+  // påtegning og plassering på arket: planen for 1. etasje heter «plan», de andre «plan-<id>» (planKey). Slettes 1. etasje, blir den neste
+  // etasjen over nullpunktet 1. etasje (LG), og planen dens får navnet «plan» (planKeys)
+  const vp=M.sheet.vp||{},pk=planKey(id);M.annots=M.annots.filter(n=>n.view!==pk);delete vp[pk];
+  M.levels=M.levels.filter(l=>l.id!==id);planKeys(G0);if(curLvl===id)curLvl=lb?lb.id:L0();
+  if(fUp)cmdNote=`Fundamentet er flyttet opp under ${LVL(L0()).name}.`;
   if(down)cmdNote=`Taket er flyttet ned til ${lb.name}.`+(piped?` ${piped>1?'Pipene er':'Pipa er'} kortet inn like mye.`:'');
   if(lost)cmdNote+=(cmdNote?' ':'')+(lost>1?`${lost} tak ble slettet med etasjen.`:'Et tak ble slettet med etasjen.')+' Ctrl+Z henter tilbake.';
   if(stLost)cmdNote+=(cmdNote?' ':'')+(stLost>1?`${stLost} trapper ble slettet med etasjen.`:'En trapp ble slettet med etasjen.')+(lost?'':' Ctrl+Z henter tilbake.')},
@@ -2120,7 +2147,7 @@ const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height
  addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
  setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,vp,cut',
  setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',
- addLevel:'name,z,copyWalls,slab,thick',updateLevel:'id!,name,z',deleteLevel:'id!',
+ addLevel:'name,z,copyWalls,slab,thick,below,type',updateLevel:'id!,name,z',deleteLevel:'id!',
  addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',
  editShape:'id!,op!,i!,ring,to,d',
  addSlabOpening:'shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl',updateSlabOpening:'id!,x,y,w,d,ang,pts,clear,purpose,slab,free',
@@ -2161,7 +2188,83 @@ function checkPaths(paths,kind,name){need(Array.isArray(paths)&&paths.length,'Ma
 // Ny gulvhøyde for en etasje: etasjene over følger med like mye, og veggene og stolpene i etasjen under som nådde opp til dekket, strekkes (eller kortes inn), så det ikke blir glipe.
 // Bare det som ligger under et dekke i etasjen strekkes (har etasjen ingen dekker: det som når helt opp til gulvet).
 // Piper fra etasjene under som går opp gjennom gulvet i etasjen, forlenges like mye (de går gjennom taket over).
-function setLevelZ(l,z){const i=M.levels.indexOf(l),old=l.z,dz=r1(z-old);if(!dz)return;
+// En kjeller (under 1. etasje) flyttes med etasjene under seg, og etasjen over står i ro: veggene og stolpene i kjelleren som når opp til
+// etasjen over, strekkes. Det er det samme som å løfte etasjen over (med alt over den) og så flytte hele bygget ned igjen, så setLevelUp gjør jobben.
+// Fundamentet med fast overkant (top) følger den nederste etasjen.
+// Er 1. etasje slettet og bare kjellere igjen (alle under nullpunktet), flyttes den øverste som en kjeller (med etasjene under).
+function setLevelZ(l,z){const i=M.levels.indexOf(l);if(i<0||i>=lvlIdx(LG())&&!(l.z<-0.5))return setLevelUp(l,z);const d=r1(l.z-z);if(!d)return;
+ const ids=M.levels.slice(0,i+1).map(x=>x.id);foundShift(-d,ids);
+ if(M.levels[i+1])setLevelUp(M.levels[i+1],M.levels[i+1].z+d);for(const x of M.levels)x.z=r1(x.z-d)}
+// Fundamentet under kjelleren (etasjene ids som flyttes) følger med: fast overkant flyttes like mye (overkant tom følger veggene).
+// Et fundament som ikke hører til kjelleren (stripemur under en levegg i 1. etasje, frihånd ved siden av bygget), står i ro, og et på frihånd
+// med overkant tom (følger veggene i den nederste etasjen) får fast overkant der det står. Kalles før etasjene flyttes.
+function foundShift(dz,ids){const P=lvlArea(ids);
+ for(const f of M.found){const fixed=f.top!==''&&f.top!=null&&isFinite(+f.top);
+  const mine=isFree(f)?freeIn(f,P):fwalls(f).some(w=>ids.includes(lvlOf(w)));
+  if(mine){if(fixed)f.top=r1(+f.top+dz)}else if(!fixed&&isFree(f))f.top=r1(foundTop(f))}}
+// Omrisset av byggene i etasjene ids (fotavtrykket av hvert bygg og hver yttervegg). null når etasjene ikke har yttervegger (da følger alt).
+function lvlArea(ids){const ws=M.walls.filter(w=>ids.includes(lvlOf(w))&&T(w).ext&&wlen(w)>1);if(!ws.length)return null;const P=[];
+ for(const lv of ids)for(const g of buildingsOn(lv)){try{const fp=footprint(g);if(fp&&fp.length>=3)P.push(fp)}catch(e){}}
+ for(const w of ws)P.push(wallPoly(w));return P}
+// Ligger et fundament på frihånd under omrisset P (et punkt inne, en kant som krysser, eller omrisset inne i ringen)?
+function freeIn(f,P){if(!P)return true;
+ for(const p of f.paths||[]){const segs=p.slice(1).map((q,k)=>[p[k],q]);if(f.kind!=='stripe'&&p.length>=3)segs.push([p[p.length-1],p[0]]);
+  const pts=[...p,...segs.map(([a,b])=>V.mul(V.add(a,b),0.5))];
+  for(const R of P){if(pts.some(q=>inPoly(q,R)))return true;
+   if(segs.some(([a,b])=>R.some((q,k)=>segCross(a,b,q,R[(k+1)%R.length]))))return true;
+   if(f.kind!=='stripe'&&p.length>=3&&R.some(q=>inPoly(q,p)))return true}}
+ return false}
+// Påtegning og plassering på arket når en annen etasje er blitt 1. etasje (g0 var 1. etasje før): «plan» følger etasjen den hørte til
+function planKeys(g0){const g1=LG();if(g0===g1)return;const vp=M.sheet.vp||(M.sheet.vp={}),k0='plan-'+g0,k1='plan-'+g1,has=M.levels.some(l=>l.id===g0);
+ for(const n of M.annots){if(n.view==='plan')n.view=k0;else if(n.view===k1)n.view='plan'}if(!has)M.annots=M.annots.filter(n=>n.view!==k0);
+ const a=vp.plan,b=vp[k1];delete vp.plan;delete vp[k1];if(a&&has)vp[k0]=a;if(b)vp.plan=b}
+// Fundamentet under den nederste etasjen fra flyttes til etasjen til (ny kjeller under, eller kjelleren slettes): et fundament på vegger følger
+// veggene på samme sted i til (map: vegg i fra → vegg i til), ellers blir det frihånd med samme omriss. Fast overkant flyttes med høydeforskjellen.
+// Gir antallet fundament som er flyttet. Bare fundamentet under bygget (omrisset av ytterveggene i fra) flyttes:
+// på vegger når én av veggene er en yttervegg (ext, ikke en levegg), på frihånd når det ligger under omrisset (freeIn).
+// Et fundament på frihånd utenfor med overkant tom (følger veggene i den nederste etasjen) får fast overkant der det står.
+// ext: veggene i fra som hører til bygget (standard ytterveggene). Kalles før den nye etasjen legges inn (eller før kjelleren slettes).
+function foundMove(fra,til,map,ext){const dz=r1(til.z-fra.z),P=lvlArea([fra.id]),E=ext||(id=>T(W(id)).ext);let n=0;
+ for(const f of M.found){const fixed=f.top!==''&&f.top!=null&&isFinite(+f.top);
+  if(isFree(f)){if(!freeIn(f,P)){if(!fixed)f.top=r1(foundTop(f));continue}if(fixed){f.top=r1(+f.top+dz);n++}continue}
+  if(!f.walls.length||!f.walls.every(id=>W(id)&&lvlOf(W(id))===fra.id)||!f.walls.some(E))continue;n++;
+  if(f.walls.every(id=>map[id])){f.walls=f.walls.map(id=>map[id]);if(f.top!==''&&f.top!=null&&isFinite(+f.top))f.top=r1(+f.top+dz)}
+  else{const t=foundTop(f);foundDetach(f);f.top=r1(t+dz)}}
+ return n}
+// kjelleren lo slettes: veggene i etasjen over (hi) som står på samme sted som veggene i kjelleren
+function foundUp(lo,hi){const at=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<1,same=(w,v)=>at(w.a,v.a)&&at(w.b,v.b)||at(w.a,v.b)&&at(w.b,v.a),map={};
+ for(const w of M.walls)if(lvlOf(w)===lo.id){const v=M.walls.find(v=>lvlOf(v)===hi.id&&same(w,v));if(v)map[w.id]=v.id}return foundMove(lo,hi,map,()=>true)}
+// Ny etasje under den nederste (kjeller, 9. desember 2026, addLevel med below:1). Gulvet i 1. etasje er fortsatt nullpunktet, så kjelleren får z under 0.
+// Ytterveggene i etasjen over kopieres (standard som grunnmur gm, type), etasjeskilleren legges i gulvet i etasjen over (innenfor ytterveggene, så
+// ytterveggene i kjelleren går opp til overkant av den), og fundamentet flyttes ned under kjelleren. Et dekke som alt ligger i gulvet i etasjen
+// over (et gulv på grunn i 1. etasje), blir etasjeskilleren. Standard høyde: 2400 mm fra kjellergulvet til underkant av etasjeskilleren.
+function addLevelBelow({name,z,copyWalls,slab,thick,type}){const up=M.levels[0],th=numArg(thick,'thick',SLAB_DEF.thick);cmdNote='';
+ copyWalls=flag(copyWalls,1);slab=flag(slab,1);need(th>0,'thick må være over 0 (mm)');if(z==='')z=undefined;if(z!=null)numArg(z,'z',0,'mm over gulvet i 1. etasje, negativ under');
+ const wt=type||(M.types.gm?'gm':null),ext=M.walls.filter(w=>lvlOf(w)===up.id&&T(w).ext),old=M.slabs.filter(s=>lvlOf(s)===up.id);
+ // underkant av gulvet i etasjen over: dekkene som finnes, eller etasjeskilleren som lages
+ const und=old.length?Math.min(...old.map(s=>(+s.top||0)-(+s.thick||0))):+slab&&ext.length?-th:0;
+ if(z==null)z=r1(up.z+und-2400);need(+z<up.z-500,`Den nye etasjen må ligge minst 500 mm under ${up.name} (gulvet der er ${up.z} mm)`);
+ // navnet: Kjeller, så «2. kjeller» osv. Ligger den over nullpunktet (1. etasje er slettet), blir den 1. etasje.
+ let nm=name;if(!nm){if(+z<-0.5){nm='Kjeller';for(let n=2;M.levels.some(x=>x.name===nm);n++)nm=n+'. kjeller'}else{nm='1. etasje';for(let n=1;M.levels.some(x=>x.name===nm);n++)nm='Etasje '+n}}
+ // fundament på frihånd ved siden av bygget med overkant tom (følger den nederste etasjen) får fast overkant før kjelleren legges inn
+ {const P=lvlArea([up.id]);for(const f of M.found)if(isFree(f)&&!(f.top!==''&&f.top!=null&&isFinite(+f.top))&&!freeIn(f,P))f.top=r1(foundTop(f))}
+ const G0=LG(),l={id:uid('L'),name:String(nm),z:r1(+z)};M.levels.unshift(l);
+ const map={},cp=[];if(+copyWalls)for(const w of ext){const id=uid('v'),t=wt||w.type;map[w.id]=id;const v={id,a:{...w.a},b:{...w.b},type:t,height:r1(up.z-l.z),base:0,lvl:l.id,...(w.clad&&t===w.type?{clad:w.clad}:{})};M.walls.push(v);cp.push(v)}
+ // etasjeskilleren i gulvet i etasjen over: ett dekke per bygg i kjelleren (eller per bygg i etasjen over når veggene ikke kopieres),
+ // ikke under et bygg som alt har et dekke der
+ const src=cp.length?l.id:up.id,sw=cp.length?cp:ext;let made=0;
+ if(+slab&&sw.length){const gs=buildingsOn(src);for(const g of gs.length?gs:[sw]){if(old.some(s=>{try{return foundCovers(s,g)}catch(e){return false}}))continue;
+  M.slabs.push({id:uid('s'),kind:'bjelkelag',lvl:up.id,...clone(SLAB_DEF),thick:th,edge:'inner',walls:g.map(w=>w.id)});made++}}
+ // kjellerveggene under et dekke stopper under det, og ytterveggene langs kanten av et dekke med kant inner går opp til overkant
+ const sl=M.slabs.filter(s=>lvlOf(s)===up.id);
+ for(const w of cp){const u=sl.filter(s=>{try{return wallUnder(w,s)}catch(e){return false}}).map(s=>up.z+(+s.top||0)-(+s.thick||0));if(u.length){const h=r1(Math.min(...u)-l.z);if(h>100)w.height=h}}
+ {const done=new Set();for(const s of sl)slabRaise(s,done)}
+ // en vegg over som går ned under gulvet (base under 0), står på kjellerveggen: kjellerveggen går opp til underkanten av den
+ for(const w of ext){const v=W(map[w.id]);if(v&&(+w.base||0)<0){const h=r1(up.z+(+w.base)-l.z);if(h>(v.base||0)+100&&h<v.height)v.height=h}}
+ const nf=foundMove(up,l,map);planKeys(G0);
+ cmdNote=`${l.name} er lagt under ${up.name}`+(cp.length?` med ${cp.length} ${cp.length>1?'yttervegger':'yttervegg'} (${T(cp[0]).name})`:'')+(made?' og etasjeskiller i gulvet over':'')+'.'+(nf?` Fundamentet er flyttet ned under ${l.name}.`:'');
+ return l.id}
+function setLevelUp(l,z){const i=M.levels.indexOf(l),old=l.z,dz=r1(z-old);if(!dz)return;
  // Vegger og stolper i etasjen under som når opp til et dekke i etasjen (mellom underkant og overkant, også med overkant ulik 0) og står under det.
  // De som når opp til gulvet, følger etter floorCtx: når bygget de står i eller henger fast i, har noe av etasjen over seg, eller når de selv
  // står under noe i etasjen. Et uthus eller en terrassestolpe ved siden av står i ro. Er etasjen tom (ingen dekker, vegger eller tak), følger alle.
@@ -2174,7 +2277,9 @@ function setLevelZ(l,z){const i=M.levels.indexOf(l),old=l.z,dz=r1(z-old);if(!dz)
   let K=null;const ctx=()=>K||(K=floorCtx(l,lb,sl,lwi,ros)),floorW=w=>empty||ctx().wall(w),floorP=p=>empty||ctx().post(p);
   // når opp til gulvet (og følger etter regelen over), eller til et dekke den står under (en hems høyere oppe tar ikke bort regelen for gulvet)
   const hits=(t,under,fl)=>t>=old-1&&t<=old+1&&fl()||sl.some(s=>{const top=old+(+s.top||0),bot=top-(+s.thick||0);return t>=bot-1&&t<=top+1&&under(s)});
-  for(const w of M.walls)if(lvlOf(w)===lb.id&&hits(lb.z+w.height,s=>wallUnder(w,s),()=>floorW(w))){need(w.height+dz>(w.base||0)+100,'Veggene i etasjen under blir for lave');w.height=r1(w.height+dz)}
+  // en vegg i etasjen som går ned under gulvet (base under 0) og står rett på veggen under (en kjeller under et hus med base under 0), drar den med
+  const carried=w=>{const t=lb.z+w.height;return lwi.some(v=>(+v.base||0)<-1&&Math.abs(old+(+v.base)-t)<=1&&segDist(V.mul(V.add(v.a,v.b),0.5),w.a,w.b).d<=(T(w).t||0)/2+20)};
+  for(const w of M.walls)if(lvlOf(w)===lb.id&&(hits(lb.z+w.height,s=>wallUnder(w,s),()=>floorW(w))||carried(w))){need(w.height+dz>(w.base||0)+100,'Veggene i etasjen under blir for lave');w.height=r1(w.height+dz)}
   for(const p of M.posts)if(lvlOf(p)===lb.id&&p.kind!=='pipe'&&p.z1!=null&&hits(lb.z+(+p.z1),s=>underSlab(p,s),()=>floorP(p)))p.z1=r1(+p.z1+dz);
   const fps=buildingsOn(l.id).map(g=>{try{return footprint(g)}catch(e){return null}}).filter(Boolean),
    thru=p=>sl.some(s=>underSlab(p,s))||fps.some(o=>inPoly(p,o))||ros.some(o=>inPoly(p,o));
@@ -3801,9 +3906,9 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
  <table><tbody>${Object.entries(sums).map(([k,v])=>`<tr><td>${esc(T({type:k}).name)}</td><td class="num">${dec(v/1000,2)} m</td></tr>`).join('')||'<tr><td class="muted">Ingen vegger ennå</td></tr>'}
  <tr><td>Rom / sum nettoareal</td><td class="num">${M.rooms.length} / ${dec(M.rooms.reduce((s,r)=>s+(roomRegion(r)?.area||0),0)/1e6,1)} m²</td></tr><tr><td>Dører / vinduer</td><td class="num">${nd} / ${nw}</td></tr>${ng?`<tr><td>Åpninger uten dør</td><td class="num">${ng}</td></tr>`:''}<tr><td>Tak / stolper og piper</td><td class="num">${M.roofs.length} / ${M.posts.length}</td></tr></tbody></table>
  <h3>Etasjer</h3>
- <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===M.levels[0].id&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
- <div class="btns"><button data-a="newlvl">Ny etasje over</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
- <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje. Ny etasje legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
+ <table><tbody>${[...M.levels].reverse().map(l=>`<tr${l.id===curLvl?' style="font-weight:650"':''}><td><input style="width:100%;min-height:28px" data-ln="${esc(l.id)}" value="${esc(l.name)}" aria-label="Navn på etasjen"></td><td class="num"><input class="num" style="width:76px;min-height:28px" data-lz="${esc(l.id)}" type="number" step="10" value="${l.z}" aria-label="Gulvhøyde"${l.id===LG()&&Math.abs(l.z)<0.5?' disabled title="Gulvet i 1. etasje er nullpunktet for høydene"':''}> mm</td><td class="num">${l.id===curLvl?'vises':`<button style="min-height:28px;padding:2px 8px" data-lgo="${esc(l.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
+ <div class="btns"><button data-a="newlvl">Ny etasje over</button><button data-a="newlvlb">Ny etasje under</button>${M.levels.length>1?`<button class="danger" data-a="dellvl">Slett ${esc(LVL(curLvl).name)}</button>`:''}</div>
+ <p class="muted">Høyden er gulvet i etasjen over gulvet i 1. etasje (en kjeller har negativ høyde). Ny etasje over legges over den øverste, med etasjeskiller (bjelkelag 250 mm) og en kopi av ytterveggene under. Ny etasje under (kjeller) legges under den nederste, med ytterveggene over kopiert som grunnmur og etasjeskiller i gulvet over, og fundamentet flyttes ned under den. Bytt etasje i lista øverst, eller med PgUp og PgDn.</p>
  <h3>Veggtyper</h3>
  ${typesHTML()}
  <div class="btns"><button data-a="newtype">Ny veggtype …</button></div>
@@ -3822,22 +3927,26 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
   if(document.activeElement!==i)renderProps();else i.value=LVL(i.dataset.lz).z});
  P.querySelectorAll('[data-lgo]').forEach(b=>b.onclick=()=>{b.blur();setLevel(b.dataset.lgo)});
  P.querySelector('[data-a=newlvl]').onclick=e=>{e.currentTarget.blur();newLevel()};
- P.querySelector('[data-a=dellvl]')?.addEventListener('click',e=>{e.currentTarget.blur();const l=LVL(curLvl),fo=l.id===L0()&&M.found.some(f=>f.walls.some(w=>lvlOf(W(w))===l.id));
-  if(confirm(`Slette ${l.name} med alt som er tegnet i den?${fo?' Fundamentet under veggene slettes også.':''} Etasjene over blir stående i samme høyde. Angre (Ctrl+Z) henter den tilbake.`))run('deleteLevel',{id:l.id})})}
-function newLevel(){const id=run('addLevel',{});setLevel(id);toast('Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(cmdNote?' '+cmdNote:''),5000)}
+ P.querySelector('[data-a=newlvlb]').onclick=e=>{e.currentTarget.blur();newLevel(true)};
+ P.querySelector('[data-a=dellvl]')?.addEventListener('click',e=>{e.currentTarget.blur();const l=LVL(curLvl),kj=lvlIdx(l.id)<lvlIdx(LG()),fo=l.id===L0()&&(kj?M.found.length>0:M.found.some(f=>f.walls.some(w=>lvlOf(W(w))===l.id)));
+  if(confirm(`Slette ${l.name} med alt som er tegnet i den?${fo?(kj?` Fundamentet flyttes opp under ${M.levels[1].name}.`:' Fundamentet under veggene slettes også.'):''} Etasjene ${kj?'over og under':'over'} blir stående i samme høyde. Angre (Ctrl+Z) henter den tilbake.`))run('deleteLevel',{id:l.id})})}
+// below: ny etasje under den nederste (kjeller), meldingen kommer fra kommandoen
+function newLevel(below){const id=run('addLevel',below?{below:1}:{});const nt=cmdNote;setLevel(id);toast(below?nt:'Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(nt?' '+nt:''),5000)}
 // Bytt etasje som vises og tegnes i. Fundamentet hører til 1. etasje, så fra fundamentvisningen går du til planen.
 // et nytt tall etter bytte av etasje skal ikke endre noe i etasjen man kom fra
 function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
-function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=L0();
- s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option>';s.hidden=false}
-$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'){newLevel();return}setLevel(v)};
+function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=LG();
+ s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option><option value="__nyu">+ Ny etasje under</option>';s.hidden=false}
+$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'||v==='__nyu'){newLevel(v==='__nyu');return}setLevel(v)};
 // Dekke: verktøy og valgt dekke
 function slabFields(s){return`${rowS('Type','kind',opts(SLAB_KINDS,s.kind))}${rowN('Tykkelse (mm)','thick')}${rowN('Overkant fra gulvet (mm)','top')}
  ${rowS('Kant','edge','<option value="inner">Innenfor ytterveggene</option><option value="outer">Oppå veggene under</option>')}
  ${s.kind==='bjelkelag'?`${rowN('Bjelkehøyde (mm)','jh')}${rowN('Bjelkebredde (mm)','jb')}${rowN('Senteravstand c/c (mm)','cc',50)}<div class="row"><label>Bjelkeretning (°)</label><input class="num" data-f="dir" placeholder="auto"></div>${rowN('Gulvplate (mm)','floor')}`:''}`}
 function slabList(){const L=here('slabs');return L.length?`<h3>Dekker i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>`<tr data-sl="${esc(s.id)}" style="cursor:pointer${selHas(s.id)?';color:var(--red);font-weight:650':''}"><td>${esc(SLAB_KINDS[s.kind])}</td><td class="num">${s.thick} mm${s.kind==='bjelkelag'?`, ${s.jb}×${s.jh} c/c ${s.cc}`:''}</td></tr>`).join('')}</tbody></table>`:''}
 // kant inner, men ytterveggene langs kanten stopper under dekket (en eldre tegning, eller veggene under et tak som ble stående ved «Ny etasje»)
-function slabLow(s){const t1=slabTop(s),n=slabEdgeWalls(s).filter(w=>lvlZ(w)+w.height<t1-1).length;
+// en vegg som en vegg over står rett på (veggen over går ned under gulvet, som i en kjeller under et hus med base under 0), regnes ikke
+function slabLow(s){const t1=slabTop(s),on=w=>M.walls.some(v=>lvlOf(v)===lvlOf(s)&&Math.abs(lvlZ(v)+(+v.base||0)-lvlZ(w)-w.height)<=1&&segDist(V.mul(V.add(v.a,v.b),0.5),w.a,w.b).d<=(T(w).t||0)/2+20),
+ n=slabEdgeWalls(s).filter(w=>lvlZ(w)+w.height<t1-1&&!on(w)).length;
  return n?` Men ${n>1?n+' yttervegger':'én yttervegg'} i etasjen under stopper under dekket (en eldre tegning, eller veggene under et tak). Bytt til «Oppå veggene under» og tilbake for å føre dem opp til overkant.`:''}
 function panelSlab(P,s){const sol=slabSolids(s)[0];
  P.innerHTML=`<h2>${esc(SLAB_KINDS[s.kind])}</h2>${slabFields(s)}
@@ -4096,15 +4205,16 @@ function buildOpening(o,w,red){if(isGap(o))return gapPane(o,w,red);const{t,os,fd
 // Gulvplaten under 1. etasje i 3D (150 mm, overkant i gulvet, 10 mm innenfor ytterkanten): én plate per bygg (buildingsOn) som følger
 // ytterkanten (footprint), så innerhjørnet i et L-hus står åpent. Et bygg uten fotavtrykk får boksen rundt veggene sine. Uten lukkede bygg:
 // boksen rundt ytterveggene i 1. etasje (eller alle veggene) som før. Platene har userData.floor (testkroken _geo holder dem utenfor mesh).
-function floorPlates3D(){const lv=L0(),m=mat('#cfcac2');
+// Platen ligger under den nederste etasjen (kjelleren når den finnes, gulvet der er z0).
+function floorPlates3D(){const lv=L0(),m=mat('#cfcac2'),z0=LVL(lv).z/1000;
  const box=ws=>{const pts=ws.flatMap(wallPoly);let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};pts.forEach(p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)});
-  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),m,null,false);slab.position.set((a.x+b.x)/2000,-0.075,-(a.y+b.y)/2000);slab.userData.floor=true}};
+  if(b.x>a.x){const slab=addMesh(new THREE.BoxGeometry((b.x-a.x)/1000-0.02,0.15,(b.y-a.y)/1000-0.02),m,null,false);slab.position.set((a.x+b.x)/2000,z0-0.075,-(a.y+b.y)/2000);slab.userData.floor=true}};
  const sgn=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j].x-r[i].x)*(r[j].y+r[i].y);return s};
  const plate=fp=>{let r=sgn(fp)<0?fp.slice().reverse():fp;const ins=insetRing(r,10);
   // inntrukket ring bare når den er ren (ingen spisse hjørner som skyter ut, samme omløpsretning, mindre areal)
   if(ins.length===r.length&&ins.every((p,i)=>p&&isFinite(p.x)&&isFinite(p.y)&&V.dist(p,r[i])<60)&&sgn(ins)>0&&ringArea(ins)<ringArea(r))r=ins;
   const sh=new THREE.Shape(r.map(p=>new THREE.Vector2(p.x/1000,p.y/1000))),g=addMesh(new THREE.ExtrudeGeometry(sh,{depth:0.15,bevelEnabled:false}),m,null,false);g.userData.floor=true;
-  placeBasis(g,new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,-0.15,0))};
+  placeBasis(g,new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,z0-0.15,0))};
  let gs=[];try{gs=buildingsOn(lv)}catch(e){gs=[]}
  for(const g of gs){let fp=null;try{fp=footprint(g)}catch(e){fp=null}if(fp&&fp.length>=3&&ringArea(fp)>1)plate(fp);else box(g)}
  // frittstående yttervegger som ikke lukker et bygg (en gapahuk): boksen rundt hver veggruppe som ikke henger i et bygg, så den får
@@ -4450,7 +4560,7 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){markSaved();toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
 function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
  // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
- setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=L0();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=LG();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');markSaved();changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
@@ -4647,9 +4757,22 @@ function levels(){const L=M.levels.map((l,i)=>({z:l.z,n:M.levels.length>1?'Gulv 
  for(const r of M.roofs){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'?0:r.pitch)*D2R,g=F.H+r.thick/Math.cos(a);L.push({z:g,n:'Gesims'});if(r.kind!=='flat')L.push({z:S.top,n:r.kind==='gable'?'Møne':'Topp tak'})}
  L.push({z:M.site.ground,n:'Terreng'});const out=[];for(const l of L.sort((a,b)=>b.z-a.z))if(!out.some(o=>Math.abs(o.z-l.z)<30))out.push(l);return out}
 // Kotene står fra øverst og ned. Ligger to høyder så nær at tekstene ville gått i hverandre, flyttes den nederste teksten ned.
-function koteMarks(D,k,x){let prev=Infinity;for(const l of levels()){const y=l.z,ty=Math.min(y+0.7*k,prev-2.7*k);prev=ty;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
+// above: bare høyder fra terrenget og opp (fasadene med kjeller, der det som er under terreng er skjult)
+function koteMarks(D,k,x,above){let prev=Infinity;for(const l of levels()){if(above&&l.z<(+M.site.ground||0)-1)continue;const y=l.z,ty=Math.min(y+0.7*k,prev-2.7*k);prev=ty;D.line([x,y],[x+18*k,y],LW.thin,'MAAL');
  D.poly([[[x+3*k,y],[x+1.8*k,y+2*k],[x+4.2*k,y+2*k]]],{fill:'#000',w:0,ly:'MAAL'});D.text([x+5*k,ty],koteTxt(l.z)+' '+l.n,2*k,{ly:'MAAL'})}}
-function terrain(D,x0,x1){D.line([x0,M.site.ground],[x1,M.site.ground],LW.ground,'TERRENG')}
+// cut: intervaller (vannrett i visningen) der terrenglinja ikke tegnes (inne i en kjeller i snittet)
+function terrain(D,x0,x1,cut){const g=M.site.ground;let x=x0;
+ for(const[a,b]of(cut||[]).slice().sort((p,q)=>p[0]-q[0])){if(b<=x||a>=x1)continue;if(a>x)D.line([x,g],[a,g],LW.ground,'TERRENG');x=Math.max(x,b)}
+ if(x<x1)D.line([x,g],[x1,g],LW.ground,'TERRENG')}
+// Med kjeller stopper terrenglinja i snittet ved ytterflaten av kjellerveggene (9. desember 2026): der snittlinjen går gjennom fotavtrykket
+// av et bygg i en etasje med gulvet under terreng, tegnes ikke terrenget. Uten kjeller er linja som før.
+function terrainCut(c){const g=+M.site.ground||0,rt={x:c.f.y,y:-c.f.x},X=s=>V.dot(V.add(c.C,V.mul(c.t,s)),rt),out=[];
+ for(const l of M.levels){if(!(l.z<-0.5&&l.z<g))continue;
+  for(const ws of buildingsOn(l.id)){let fp=null;try{fp=footprint(ws)}catch(e){}if(!fp||fp.length<3)continue;
+   const ts=[];for(let i=0;i<fp.length;i++){const a=fp[i],b=fp[(i+1)%fp.length],d=V.sub(b,a),I=inter(c.C,c.t,a,d);if(!I)continue;
+    const u=V.dot(V.sub(I,a),d)/Math.max(1e-9,V.dot(d,d));if(u>=-1e-6&&u<=1+1e-6)ts.push(V.dot(V.sub(I,c.C),c.t))}
+   ts.sort((p,q)=>p-q);for(let i=0;i+1<ts.length;i++){if(ts[i+1]-ts[i]<0.5)continue;if(inPoly(V.add(c.C,V.mul(c.t,(ts[i]+ts[i+1])/2)),fp)){const xa=X(ts[i]),xb=X(ts[i+1]);out.push([Math.min(xa,xb),Math.max(xa,xb)])}}}}
+ return out}
 
 /* ---------- Påtegning på arket: egne mål, merknader med pil og fritekst ----------
  Ligger i M.annots med view (plan, snitt, fasade-<retning>) og koordinater i visningens modellmål. h = tekststørrelse i mm på papiret. */
@@ -4687,7 +4810,7 @@ function autoDimMode(a,b,c){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=M
 
 /* ---------- Visninger ---------- */
 // simple: bare bygningsdelene og romtekstene (uten mål, snittmarkering, nordpil og påtegning), til plan-DXF i 1:1
-function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[];
+function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[];
  for(const w of PL('walls')){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=PL('openings').filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
   let cur=-1e9;const iv=[];for(const[a,b]of ops){iv.push([cur,a]);cur=Math.max(cur,b)}iv.push([cur,1e9]);
   for(const[a,b]of iv){if(b-a<1)continue;const q=clipHalf(clipHalf(P,p=>sv(p)-a),p=>b-sv(p));if(q.length>=3)pieces.push(q.map(pt))}}
@@ -4732,8 +4855,8 @@ function viewPlan(k,simple,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
  if(S.userDims)for(const m of PL('dims'))if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
  const cut=cutLine(lv);if(cut)cutMarks(D,k,cut);
  if(E)northArrow(D,k,V.add(V.mul(ax.u,E.R.a1+20*k),V.mul(ax.v,E.R.b1+18*k)));
- drawAnnots(D,k,lv===L0()?'plan':'plan-'+lv);return D.L}
-function planDims(D,k,ax,E,lv=L0()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
+ drawAnnots(D,k,planKey(lv));return D.L}
+function planDims(D,k,ax,E,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const ext=PL('walls').filter(w=>T(w).ext&&wlen(w)>1),L=p=>({a:V.dot(p,ax.u),b:V.dot(p,ax.v)}),G=(a,b)=>V.add(V.mul(ax.u,a),V.mul(ax.v,b)),bp=ext.flatMap(wallPoly).map(L);
  const sides=[{al:'a',fx:'b',at:E.b0,out:-1,far:E.R.b0,d:ax.u},{al:'a',fx:'b',at:E.b1,out:1,far:E.R.b1,d:ax.u},{al:'b',fx:'a',at:E.a0,out:-1,far:E.R.a0,d:ax.v},{al:'b',fx:'a',at:E.a1,out:1,far:E.R.a1,d:ax.v}];
  for(const s of sides){const vals=[s.al==='a'?E.a0:E.b0,s.al==='a'?E.a1:E.b1];
   for(const p of bp)if(Math.abs(p[s.fx]-s.at)<40)vals.push(p[s.al]);
@@ -4773,9 +4896,13 @@ function roofPitchMarks(D,k,look){const rt={x:look.y,y:-look.x};
   D.line([px,z],[px-sg*L,z],LW.thin,'MAAL');
   const arc=[];for(let i=0;i<=12;i++){const q=a*i/12;arc.push([px-sg*R*Math.cos(q),z-R*Math.sin(q)])}for(let i=0;i+1<arc.length;i++)D.line(arc[i],arc[i+1],LW.thin,'MAAL');
   D.text([px-sg*R*0.75,z+1.2*k],String(Math.round(r.pitch*10)/10).replace('.',',')+'°',2.5*k,{al:'c',ly:'MAAL'})}}
-function viewFacade(e,k){const look=V.mul(e,-1),segs=hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null);if(!segs.length)return null;const D=mkDraw();
+// Med kjeller (en etasje under nullpunktet) viser fasadene bare det som er over terreng (9. desember 2026). Uten kjeller er fasadene som før.
+function aboveGround(segs){if(!M.levels.some(l=>l.z<-0.5))return segs;const g=+M.site.ground||0,out=[];
+ for(const s of segs){const a=s.a,b=s.b,ia=a[1]>=g-0.01,ib=b[1]>=g-0.01;if(ia&&ib){out.push(s);continue}if(!ia&&!ib)continue;
+  const t=(g-a[1])/(b[1]-a[1]),m=[a[0]+(b[0]-a[0])*t,g];out.push({...s,a:ia?a:m,b:ib?b:m})}return out}
+function viewFacade(e,k){const look=V.mul(e,-1),segs=aboveGround(hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null));if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
+ const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800,M.levels.some(l=>l.z<-0.5));roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
 // Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
 // Går snittet langs bjelkene, vises bjelkesonen som et lyst felt.
 function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.cut,ly:'KONTUR'});
@@ -4791,13 +4918,13 @@ function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.
     D.poly([[[xm-hw,zj],[xm+hw,zj],[xm+hw,zf],[xm-hw,zf]]],{fill:POCHE,w:LW.thin,ly:'KONTUR'})}}}}
 function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
- // gulvstrek ved ±0 bare når 1. etasje ikke har eget dekke
- const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});D.line([x0,0],[x1,0],LW.cut,'KONTUR')}
+ // gulvstrek i den nederste etasjen (±0, eller kjellergulvet) bare når den ikke har eget dekke
+ const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});const z0=LVL(L0()).z;D.line([x0,z0],[x1,z0],LW.cut,'KONTUR')}
  for(const g of['found','slabC','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
  if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
- terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
+ terrain(D,b.x0-600,b.x1+600,terrainCut(c));koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
 
 /* ---------- Ark: plassering, tegningshode og målestokk ---------- */
 function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb.x0=Math.min(bb.x0,x);bb.x1=Math.max(bb.x1,x);bb.y0=Math.min(bb.y0,y);bb.y1=Math.max(bb.y1,y)};
@@ -4811,8 +4938,8 @@ function placeItems(L,bb,k,px,py){const P=p=>[px+(p[0]-bb.x0)/k,py+(bb.y1-p[1])/
 const vpOf=vk=>(M.sheet.vp||{})[vk]||{};
 const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
 function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),L=f(k);if(L&&L.length)out.push({key,vk,title,L,k})};
- // én plan per etasje. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>'.
- for(const l of M.levels)add('plan',l.id===L0()?'plan':'plan-'+l.id,M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
+ // én plan per etasje, nedenfra. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>' (også kjelleren, planKey).
+ for(const l of M.levels)add('plan',planKey(l.id),M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
  add('snitt','snitt','Snitt A-A',k=>viewSection(k));
  for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
@@ -4906,7 +5033,7 @@ function earClip(r){const P=r.slice();if(ringArea2(P)<0)P.reverse();const tri=[]
   if(cross(a,b,c)<=1e-9)continue;if(idx.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&inT(p,a,b,c)}))continue;tri.push([a,b,c]);idx.splice(i,1);cut=true;break}if(!cut)break}
  if(idx.length===3)tri.push(idx.map(i=>P[i]));return tri}
 // Forenklet plan som DXF i modellmål (mm, 1:1, x øst, y nord), til rådgivere eller som underlag. Tekst i 1:100-størrelse.
-function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:L0()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
+function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:LG()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
 function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
  g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,1);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
@@ -5247,7 +5374,7 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
   syncRooms();lastNoop=sameModel(snap,M);if(!lastNoop){hist.push(snap);fut.length=0;done.forEach(s=>logCmd(s.cmd,s.args))}lastOp=null;changed();
   apiWarn=warn.concat(apiAfter(done));const nt=[cmdNote,...apiWarn].filter(Boolean).join(' ');if(nt)toast(nt,apiWarn.length?7000:5000);return out},
  summary:()=>{const per=M.levels.map(l=>{const on=k=>(M[k]||[]).filter(x=>lvlOf(x)===l.id);
-   return{id:l.id,name:l.name,z:l.z,walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
+   return{id:l.id,name:l.name,z:l.z,floor:floorNo(l.id),walls:on('walls').length,openings:M.openings.filter(o=>{const w=M.walls.find(v=>v.id===o.wall);return w&&lvlOf(w)===l.id}).length,
     rooms:on('rooms').map(r=>{const g=roomRegion(r);return{id:r.id,nr:r.nr,name:r.name,m2:g?Math.round(g.area/1e4)/100:null}}),
     roofs:on('roofs').length,slabs:on('slabs').length,stairs:on('stairs').length,slabOpenings:on('slabOpenings').length,posts:on('posts').length,furn:on('furn').length,buildings:buildingsOn(l.id).length}});
   // box: ytterflaten av veggene (omrisset i plan), senter: senterlinjene (a og b)
@@ -5306,6 +5433,10 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) strekene i en fasade sett fra retningen e ({x, y}, f.eks. {x:0,y:-1} = fasade mot sør): [[x, z], [x, z], lag], z over gulvet i 1. etasje
+window.DNTTegn._facade=e=>(viewFacade(e,100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
+// (testene) strekene i snitt A-A, som _facade
+window.DNTTegn._section=()=>(viewSection(100)||[]).filter(i=>i.t==='l').map(i=>[i.a,i.b,i.ly]);
 // (testene) et punkt i modellen (mm, z over gulvet i 1. etasje) som skjermkoordinater i 3D-vinduet, med visningen som vises
 window.DNTTegn._scr3=(x,y,z)=>{if(!R)return null;render3();const r=$('#c3d').getBoundingClientRect(),v=M3({x,y},z).project(R.mode==='3d'?R.cam:R.ocam);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}};
 window.DNTTegn._wallProf=id=>{const w=W(id),pr=w&&wallProfile(w);return pr?{Pts:pr.Pts,holes:pr.holes,parts:pr.parts.map(p=>p.P),thru:pr.thru}:null};
