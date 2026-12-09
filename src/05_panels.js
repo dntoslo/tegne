@@ -53,7 +53,8 @@ function bindForm(P,obj,onSet){P.querySelectorAll('[data-f]').forEach(i=>{const 
  if(i.tagName==='INPUT')i.onkeydown=e=>{if(e.key==='Enter'){i.blur()}else if(e.key==='Escape'){i.value=String(val??'');i.blur()}};
  // en nedtrekksliste slipper fokus etter valget, så hurtigtastene virker igjen med en gang
  // et tomt tallfelt (eller et tall nettleseren ikke kan lese) settes tilbake, det blir ikke 0. En endring som avvises, gir melding fra run, og panelet tegnes på nytt.
- i.onchange=()=>{let v=i.type==='checkbox'?i.checked:i.value;if(i.tagName==='SELECT')i.blur();
+ // det samme gjør et fargefelt når fargen er valgt
+ i.onchange=()=>{let v=i.type==='checkbox'?i.checked:i.value;if(i.tagName==='SELECT'||i.type==='color')i.blur();
   const back=()=>{if(i.type==='checkbox')i.checked=i._ok;else i.value=i._ok};
   if(i.type==='number'||i.dataset.num!=null){
    if(String(v).trim()===''){toast('Skriv et tall');back();return}v=+String(v).replace(',','.');if(!isFinite(v)){toast('Skriv et tall');back();return}}
@@ -172,17 +173,27 @@ function roofStats(r){const F=roofFrame(r),S=roofSection(r,F),a=(r.kind==='flat'
  <tr><td>Fotavtrykk under tak</td><td class="num">${dec(F.L/1000,2)} × ${dec(F.W/1000,2)} m</td></tr><tr><td>Takflate</td><td class="num">${dec(area,1)} m²</td></tr></tbody></table>`}
 
 /* ---------- Verktøymenyer ---------- */
-const furnOpts=cur=>FURN_CATS.map(c=>`<optgroup label="${esc(c)}">${Object.entries(FURN).filter(([k,f])=>f.cat===c).map(([k,f])=>`<option value="${k}"${k===cur?' selected':''}>${esc(f.name)} (${f.w}×${f.d})</option>`).join('')}</optgroup>`).join('');
-// Plansymbolet som liten SVG, til panelene
-function furnSVG(type,w,d,bw=150,bh=110){const L=FURN[type],sc=Math.min(bw/w,bh/d),X=x=>(x*sc+w*sc/2+6).toFixed(1),Y=y=>(-y*sc+d*sc/2+6).toFixed(1);
- return`<svg class="winprev" width="${(w*sc+12).toFixed(0)}" height="${(d*sc+12).toFixed(0)}" aria-label="Plansymbol, baksiden opp"><g stroke="currentColor" fill="none" stroke-width="1">${L.sym(w,d).map(q=>`<path d="M${q.p.map(([x,y])=>X(x)+' '+Y(y)).join('L')}${q.c?'Z':''}"${q.dash?' stroke-dasharray="4 3"':''}/>`).join('')}</g></svg>`}
-function panelFurn(P,f){P.innerHTML=`<h2>${esc(FURN[f.type].name)}</h2>
+const furnOpts=cur=>FURN_CATS.map(c=>`<optgroup label="${esc(c)}">${Object.entries(FURN).filter(([k,f])=>f.cat===c).map(([k,f])=>`<option value="${k}"${k===cur?' selected':''}>${esc(f.name)} (${f.w}×${f.d})</option>`).join('')}</optgroup>`).join('')
+ +`<optgroup label="Eget møbel"><option value="egen"${cur==='egen'?' selected':''}>Eget møbel (rektangel, rund eller oval, fri form)</option></optgroup>`;
+// Plansymbolet som liten SVG, til panelene (et eget møbel: omrisset, f gir formen)
+function furnSVG(type,w,d,bw=150,bh=110,f){const L=FURN[type],sc=Math.min(bw/w,bh/d),X=x=>(x*sc+w*sc/2+6).toFixed(1),Y=y=>(-y*sc+d*sc/2+6).toFixed(1);
+ const sym=type==='egen'?[{p:furnLocal({type,w,d,shape:'rect',...(f||{}),w,d}),c:true}]:L.sym(w,d);
+ return`<svg class="winprev" width="${(w*sc+12).toFixed(0)}" height="${(d*sc+12).toFixed(0)}" aria-label="Plansymbol, baksiden opp"><g stroke="currentColor" fill="none" stroke-width="1">${sym.map(q=>`<path d="M${q.p.map(([x,y])=>X(x)+' '+Y(y)).join('L')}${q.c?'Z':''}"${q.dash?' stroke-dasharray="4 3"':''}/>`).join('')}</g></svg>`}
+// Hjørnene på et valgt eget møbel (grepene), som for dekker: valgt hjørne kan tas bort
+function gripPanel(what){const g=gripEl();if(!g)return'';const gs=gripSel();return`<h3>Hjørner og kanter</h3>${gs?`<p>Hjørne ${gs.i+1} er valgt (${fmt(gs.p.x)}, ${fmt(gs.p.y)}).</p><div class="btns"><button data-a="gripdel">Ta bort hjørnet <kbd>Delete</kbd></button></div>`:''}<p class="muted">${gripHelp()}${what||''}</p>`}
+function bindGripDel(P){const gd=P.querySelector('[data-a=gripdel]');if(gd)gd.onclick=e=>{e.currentTarget.blur();const g=gripSel();if(g){try{run('editShape',{id:g.id,ring:g.r,op:'remove',i:g.i})}catch(er){renderProps()}}}}
+function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=`<h2>${esc(furnName(f))}</h2>
   <div class="row"><label>Type</label><select data-f="type">${furnOpts(f.type)}</select></div>
-  ${rowN('Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}${rowN('Vinkel (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
-  ${furnSVG(f.type,f.w,f.d)}
+  ${egen?rowS('Form','shape',opts(FURN_SHAPES,k)):''}
+  <div class="row"><label>Navn</label><input data-f="name" maxlength="80" placeholder="${esc(FURN[f.type].name)}"></div>
+  <div class="lay"><input type="checkbox" id="fuLab" data-f="label"><label for="fuLab">Vis navnet i planen og på arket</label></div>
+  ${rowN(k==='oval'?'Bredde, diameter (mm)':'Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}${rowN('Høyde over gulvet (mm)','z')}${rowN('Vinkel (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
+  <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>
+  ${furnSVG(f.type,f.w,f.d,150,110,f)}
+  ${gripPanel()}
   <div class="btns"><button data-a="turn">Snu 180°</button><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Dra for å flytte, Q roterer. Baksiden er øverst i symbolet over.</p>`;
- bindForm(P,f,(path,v)=>run('updateFurn',{id:f.id,[path]:v}));
+  <p class="muted">Dra for å flytte, Q roterer. Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
+ bindForm(P,{...f,name:f.name||'',label:furnLabelOn(f),z:+f.z||0,color:furnColor(f),shape:k},(path,v)=>run('updateFurn',{id:f.id,[path]:v}));bindGripDel(P);
  P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Feltene som gjelder for hver fundamenttype
 function foundFields(f){const top=`<div class="row"><label>Overkant (mm)</label><input class="num" data-f="top" placeholder="${f.walls?fmt(foundTop({...f,top:''})):'tom'}: veggenes underkant"></div>`;
@@ -197,7 +208,10 @@ function panelFound(P,f){const n=foundSolids(f).length;
   <p class="muted">Høyder er i mm fra gulv. Terreng er ${fmt(M.site.ground)} mm. Fundamentet følger veggene.${tool!=='found'?' Trykk G for fundamentvisningen, der resten av planen er gråtonet.':''}</p>`;
  bindForm(P,f,(path,v)=>run('updateFound',{id:f.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Velg møbel i galleriet: standardmålene fra biblioteket blir målene for neste møbel
-function pickFurn(k){const L=FURN[k];if(!L)return;Object.assign(TS.furn,{type:k,w:L.w,d:L.d,h:L.h});renderProps();draw()}
+// Eget møbel: k = egen eller egen:form (rect, oval, poly), med standardmålene for formen
+function pickFurn(k){const[ty,sh]=String(k).split(':'),L=FURN[ty];if(!L)return;const t=TS.furn;
+ if(ty==='egen'){const shape=FURN_SHAPES[sh]?sh:FURN_SHAPES[t.shape]?t.shape:'rect',D=FURN_SHAPE_DEF[shape];if(fdraw&&shape!=='poly')finishFdraw(true);Object.assign(t,{type:ty,shape,w:D.w,d:D.d,h:D.h})}
+ else{if(fdraw)finishFdraw(true);Object.assign(t,{type:ty,w:L.w,d:L.d,h:L.h})}renderProps();draw()}
 const TNAME={rsplit:'Romskille',stair:'Trapp',sopen:'Utsparing',slab:'Dekke',found:'Fundament',furn:'Inventar',room:'Rom',wall:'Vegg',door:'Dør',window:'Vindu',roof:'Tak',post:'Stolpe og pipe',text:'Tekst',move:'Flytt',rotate:'Roter',dim:'Mål'};
 // Liste over fundamentene i modellen (fundamentvisningen)
 function foundList(){return M.found.length?`<h3>Fundament i modellen</h3><table><tbody>${M.found.map(f=>`<tr data-fo="${esc(f.id)}" style="cursor:pointer${selHas(f.id)?';color:var(--red);font-weight:650':''}"><td>${esc(FOUND_KINDS[f.kind])}</td><td class="num">${f.kind==='piles'?foundSolids(f).length+' peler':f.kind==='slab'?f.thick+' mm':f.w+' mm'}, ${isFree(f)?'frihånd':'under '+f.walls.length+' vegg'+(f.walls.length===1?'':'er')}</td></tr>`).join('')}</tbody></table>`:''}
@@ -243,12 +257,18 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <div class="lay"><input type="checkbox" id="fFree"${t.free?' checked':''}><label for="fFree">Tegn på frihånd</label></div>${foundFields(t)}
   <div class="btns">${t.kind!=='stripe'&&!t.free?'<button data-a="allfound">Under det største bygget <kbd>U</kbd></button>':''}</div>
   <p class="muted">${t.free?fdHelp(t.kind==='stripe'?2:3):(t.kind==='stripe'?'Klikk på veggen stripemuren skal ligge under.':'Klikk på en yttervegg for å legge fundamentet under bygget den hører til.')+' Fundamentet følger veggene når de flyttes.'} Tab bytter type, S slår frihånd av og på. Velg et fundament og trykk M for å flytte det, eller dra det. Et fundament som flyttes alene, løsner fra veggene. Planen er gråtonet så lenge du er i fundamentvisningen. Klikk på et fundament for å endre det. V går tilbake til planen.</p>${foundList()}`;
- if(tool==='furn'){h+=`<div class="row"><label>Møbel</label><select data-f="type">${furnOpts(t.type)}</select></div>
+ if(tool==='furn'){const egen=t.type==='egen',poly=egen&&t.shape==='poly';
+  h+=`<div class="row"><label>Møbel</label><select data-f="type">${furnOpts(t.type)}</select></div>
+  <h3>Eget møbel</h3><div class="gal">${Object.entries(FURN_SHAPES).map(([k,n])=>{const D=FURN_SHAPE_DEF[k],f={type:'egen',shape:k,w:D.w,d:D.d,loc:[{x:-500,y:-300},{x:500,y:-300},{x:500,y:0},{x:0,y:300},{x:-500,y:300}]};
+   return`<button data-g="egen:${k}"${egen&&t.shape===k?' class="on"':''} title="Eget møbel: ${esc(n.toLowerCase())}">${furnSVG('egen',D.w,D.d,64,52,f)}<span>${esc(n)}</span></button>`}).join('')}</div>
   ${FURN_CATS.map(c=>`<h3>${esc(c)}</h3><div class="gal">${Object.entries(FURN).filter(([k,f])=>f.cat===c).map(([k,f])=>`<button data-g="${k}"${k===t.type?' class="on"':''} title="${esc(f.name)}, ${f.w} × ${f.d} mm">${furnSVG(k,f.w,f.d,64,52)}<span>${esc(f.name)}</span></button>`).join('')}</div>`).join('')}
-  <h3>Mål for neste møbel</h3>${rowN('Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}
-  <div class="lay"><input type="checkbox" id="fWall"${t.wall?' checked':''}><label for="fWall">Legg inntil nærmeste vegg</label></div>
-  ${t.wall?'':rowN('Vinkel (°)','ang',90)}
-  <p class="muted">Klikk i planen for å sette inn. Velg et møbel og trykk Q for å dreie det 90° (Shift+Q motsatt vei). Målene kan også endres etterpå.</p>`}
+  <h3>Neste møbel</h3>${egen?`${rowS('Form','shape',opts(FURN_SHAPES,t.shape))}<div class="row"><label>Navn</label><input data-f="name" maxlength="80" placeholder="Eget møbel"></div>
+   <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>`:''}
+  ${poly?'':rowN(egen&&t.shape==='oval'?'Bredde, diameter (mm)':'Bredde (mm)','w')+rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}${rowN('Høyde over gulvet (mm)','z')}
+  ${poly?'':`<div class="lay"><input type="checkbox" id="fWall"${t.wall?' checked':''}><label for="fWall">Legg inntil nærmeste vegg</label></div>${t.wall?'':rowN('Vinkel (°)','ang',90)}`}
+  <p class="muted">${poly?'Fri form: '+fdHelp(3):'Klikk i planen for å sette inn. Klikk på et møbel for å velge det (det kan dras), og trykk Q for å dreie det 90° (Shift+Q motsatt vei). Målene kan også endres etterpå.'} ${egen?'Et eget møbel viser navnet i planen. ':''}Dobbeltklikk på et møbel for navn og mål.</p>
+  <h3>Navn i planen</h3><div class="btns"><button data-a="lblall">Vis navn på alle møbler</button><button data-a="lblnone">Skjul navn på alle</button></div>
+  <p class="muted">Gjelder møblene som finnes nå. Hvert møbel kan slås av og på i panelet når det er valgt.</p>`}
  if(tool==='text')h+=`<div class="row"><label>Tekst</label><input data-f="s"></div>${rowN('Høyde (mm)','h')}<p class="muted">Klikk der teksten skal stå, for eksempel romnavn.</p>`;
  if(tool==='room'){const regs=roomRegions(),tot=here('rooms').reduce((s,r)=>s+(roomRegion(r)?.area||0),0);
   h+=`<div class="lay"><input type="checkbox" id="rAutoRooms"${M.site.autoRooms!==false?' checked':''}><label for="rAutoRooms">Lag rom automatisk når vegger lukker et område</label></div>
@@ -269,7 +289,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  // stolpe og pipe: mål over 0 og overkant over underkant, som for en valgt stolpe (en avvist verdi settes tilbake)
  const postBad=(path,v)=>{if(tool!=='post')return'';if(['w','d','dia'].includes(path)&&!(+v>0))return'Målene på stolpen eller pipa må være over 0';
   if(t.kind!=='pipe'&&(path==='z0'||path==='z1')&&!((path==='z1'?+v:+t.z1)>(path==='z0'?+v:+t.z0)+10))return'Overkant må være over underkant';return''};
- P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);if(tool==='wall'&&path==='type'&&v===NEW_TYPE){newWallType(t.type);return}if(tool==='stair'&&path==='kind'){const c=CYCLE.stair();c.set(v);syncPal();renderProps();draw();return}const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
+ P.innerHTML=h;bindForm(P,t,(path,v)=>{if(path==='kind'&&tool==='dim')dimSt=null;if(path==='ridge'&&v!=='draw'&&tool==='roof'&&ridgeDrop())toast('Mønelinjen er forkastet');if(tool==='furn'&&path==='type')return pickFurn(v);if(tool==='furn'&&path==='shape'){pickFurn('egen:'+v);return}if(tool==='wall'&&path==='type'&&v===NEW_TYPE){newWallType(t.type);return}if(tool==='stair'&&path==='kind'){const c=CYCLE.stair();c.set(v);syncPal();renderProps();draw();return}const bad=postBad(path,v);if(bad){toast(bad);throw new Error(bad)}setT(path,v)});
  P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>pickFurn(b.dataset.g));
  if(tool==='wall')bindTypesTools(P,t.type);
  bindPreset(P,win=>{t.win=Object.assign({},t.win,win);renderProps()});
@@ -283,6 +303,9 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  if(tool==='sopen')bindSopenList(P);
  P.querySelectorAll('[data-rs]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.rs];setTool('select');changed(false)});
  $('#fWall')?.addEventListener('change',e=>{t.wall=e.target.checked?1:0;renderProps()});
+ // navn i planen på alle møbler (ett angresteg)
+ for(const[a,on]of[['lblall',1],['lblnone',0]])P.querySelector(`[data-a=${a}]`)?.addEventListener('click',e=>{e.currentTarget.blur();const L=M.furn.filter(f=>furnLabelOn(f)!==!!on);
+  if(!M.furn.length){toast('Det er ingen møbler i tegningen');return}if(!L.length){toast(on?'Alle møblene viser navnet':'Ingen møbler viser navnet');return}runBatch(L.map(f=>['updateFurn',{id:f.id,label:on}]));toast(`${L.length} møbler ${on?'viser':'viser ikke'} navnet`)});
  $('#rAutoRooms')?.addEventListener('change',e=>run('setSite',{autoRooms:e.target.checked}));
  P.querySelector('[data-a=findrooms]')?.addEventListener('click',()=>run('findRooms',{}));
  P.querySelectorAll('[data-room]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.room];setTool('select');changed(false)});

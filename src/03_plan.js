@@ -21,6 +21,8 @@ function drawNow(){
    if(on){ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=C.soft;ctx.fill();ctx.restore()}}
   for(const p of postsOn(curLvl))if(p.kind==='pipe'){const q=toS(p);ctx.strokeStyle=C.ink;ctx.lineWidth=1;ctx.beginPath();ctx.arc(q.x,q.y,Math.max(3,p.dia/2*view.s),0,7);ctx.stroke()}
   drawGrips()}
+ // grep på et valgt eget møbel (fri form og rektangel) i planen
+ if(mainView==='plan')drawGrips();
  // Fundamentvisning: resten av planen gråtones, fundamentene tegnes fylt og kan velges
  if(tool==='found'){ctx.fillStyle=C.paper;ctx.globalAlpha=0.72;ctx.fillRect(0,0,CW,CH);ctx.globalAlpha=1;
   for(const f of here('found')){const on=selHas(f.id)||(hover&&hover.foundId===f.id);ctx.globalAlpha=0.9;drawFoundSolid(f,on?C.red:C.ink,on?C.soft:'#a4a7a9');ctx.globalAlpha=1}}
@@ -107,7 +109,12 @@ function drawRoomSplits(){ctx.save();for(const s of here('roomSplits')){const on
  for(const[a,b]of splitSegs(s))line(a,b)}ctx.restore()}
 // Romskillet under musa (innen 5 px fra linjen)
 const hitSplit=pm=>{const tol=5/view.s;return here('roomSplits').slice().reverse().find(s=>s.pts.some((p,i)=>i&&segDist(pm,s.pts[i-1],p).d<tol))};
-function drawFurn(){for(const f of here('furn')){const on=selHas(f.id);if(on){path(furnRect(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1)}}
+function drawFurn(){for(const f of here('furn')){const on=selHas(f.id);if(on){path(furnShape(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1);if(furnLabelOn(f))drawFurnLabel(f,on?C.red:C.ink)}}
+// Navnet på møbelet midt i det, dreid med møbelet (aldri på hodet). 150 mm høyt, høyst 14 px, og ikke når det blir for smått å lese.
+function drawFurnLabel(f,col){const px=Math.min(14,150*view.s);if(px<6)return;const s=toS(f);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-furnLabelAng(f)*D2R);ctx.font=`${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=3;ctx.strokeStyle=C.paper;ctx.strokeText(furnName(f),0,0);ctx.fillStyle=col;ctx.fillText(furnName(f),0,0);ctx.restore()}
+// Møbelet under musa (det øverste)
+const hitFurn=pm=>[...here('furn')].reverse().find(f=>inPoly(pm,furnShape(f)));
 function postPoly(p){const c=Math.cos(p.ang*D2R),s=Math.sin(p.ang*D2R),hw=p.w/2,hd=p.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>({x:p.x+x*c-y*s,y:p.y+x*s+y*c}))}
 function drawPosts(){for(const p of postsOn(curLvl)){const on=selHas(p.id);ctx.strokeStyle=on?C.red:C.ink;ctx.lineWidth=on?2:1.3;ctx.fillStyle=on?C.soft:C.paper;
  if(p.kind==='pipe'&&p.sq){const P=postPoly({...p,w:p.dia,d:p.dia}),Q=postPoly({...p,w:p.dia*0.6,d:p.dia*0.6});path(P);ctx.fill();ctx.stroke();path(Q);ctx.stroke()}
@@ -221,7 +228,7 @@ function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(ro
  const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
  const t=hitText(pm);if(t)return t.id;const w=hitWall(pm);if(w&&w.w&&segDist(pm,w.w.a,w.w.b).d<T(w.w).t/2)return w.w.id;
  const rs=hitSplit(pm);if(rs)return rs.id;
- const fu=[...here('furn')].reverse().find(f=>inPoly(pm,furnRect(f)));if(fu)return fu.id;
+ const fu=hitFurn(pm);if(fu)return fu.id;
  const st=hitStair(pm);if(st)return st.id;const so=hitSopen(pm,true);if(so)return so.id;
  if(!w){const fo=hitFound(pm);if(fo&&(fo.kind!=='slab'||!regionAt(pm)))return fo.id}if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&here('rooms').find(x=>roomRegion(x)===g);return q?q.id:null}
 const selHas=id=>SEL.includes(id);
@@ -235,7 +242,7 @@ function shapesOf(k,e){
  if(k==='post')return[{pts:e.kind==='pipe'?postPoly({...e,w:e.dia,d:e.dia,ang:e.sq?e.ang:0}):postPoly(e),closed:true,area:true}];
  if(k==='text')return[{pts:textBox(e),closed:true,area:true}];
  if(k==='room'){const g=roomRegion(e);return g?[{pts:g.ring,closed:true}]:[]}
- if(k==='furn')return[{pts:furnRect(e),closed:true,area:true}];
+ if(k==='furn')return[{pts:furnShape(e),closed:true,area:true}];
  if(k==='rsplit')return[{pts:e.pts}];
  if(k==='found')return foundSolids(e).map(s=>({pts:s.outer,closed:true}));
  if(k==='slab')return slabSolids(e).map(s=>({pts:s.outer,closed:true}));

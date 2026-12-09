@@ -81,6 +81,11 @@ function sceneFaces(look,opt={}){const faces=[],lines=[],P3=(p,z)=>[p.x,p.y,z],r
   for(const r of M.roofs)for(const[a,b]of roofPatternSegs(r,pm))lines.push({a,b,ly:'MONSTER'})}
  // trapper: hver del (løp, repos, plattform, vanger, trinn) er profilen (s langs delen, z opp) trukket ut over bredden
  for(const st of M.stairs){const S=stairParts(st);if(!S)continue;for(const q of S.parts)prism(q.prof.map(([u,z])=>[u,z]),q.u1,q.u0,(v,[u,z])=>P3(V.add(V.add(q.o,V.mul(q.d,u)),V.mul(q.nn,v)),q.z+z),{id:st.id,grp:'stair',solid:true})}
+ // møbler (bare når det er slått på, setSheet furnSec): bokser og omriss fra høyden over gulvet, tynne streker
+ if(opt.furn)for(const f of M.furn){const L=FURN[f.type];if(!L)continue;const tf=furnTf(f),z=lvlZ(f)+(+f.z||0),o={id:f.id,grp:'furn',solid:true,ly:'TYNN'};
+  const P=(zz,[x,y])=>{const g=tf([x,y]);return P3(g,zz)};
+  if(f.type==='egen'){const loc=furnLocal(f);prism(loc,z,z+f.h,(zz,q)=>P(zz,q),o);continue}
+  for(const[x0,y0,z0,x1,y1,z1]of L.box(f.w,f.d,f.h)){if(x1-x0<1||y1-y0<1||z1-z0<1)continue;prism([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z+z0,z+z1,(zz,q)=>P(zz,q),o)}}
  for(const p of M.posts){if(p.z1-p.z0<1)continue;const round=p.kind==='pipe'?!p.sq:p.round,a=p.ang*D2R,ax=round?rt:{x:Math.cos(a),y:Math.sin(a)},ay=V.perp(ax);
   const hw=(p.kind==='pipe'?p.dia:p.w)/2,hd=(p.kind==='pipe'?p.dia:(round?p.w:p.d))/2,cn=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y])=>[x,y]);
   prism(cn,lvlZ(p)+p.z0,lvlZ(p)+p.z1,(z,[x,y])=>P3(V.add(p,V.add(V.mul(ax,x),V.mul(ay,y))),z),{id:p.id,grp:'post',solid:true})}
@@ -97,7 +102,7 @@ function hlr(sc,look,cutD){const e={x:-look.x,y:-look.y},rt={x:look.y,y:-look.x}
  for(const f of sc.faces){const rings=f.rings.map(r=>clipR(r.map(pj))).filter(r=>r.length>=3);if(!rings.length)continue;
   // sømmer mellom flater i samme plan fra to fløyer (soft) gir ingen strek
   const sp=f.soft?pjS(f.soft):null;
-  for(const r of rings)for(let i=0;i<r.length;i++){const A=r[i],B=r[(i+1)%r.length];if(!(A[3]&&B[3])&&!(sp&&onSoft(A,B,sp)))addEdge(A,B,'SYNLIG',undefined,f.wing)}
+  for(const r of rings)for(let i=0;i<r.length;i++){const A=r[i],B=r[(i+1)%r.length];if(!(A[3]&&B[3])&&!(sp&&onSoft(A,B,sp)))addEdge(A,B,f.ly||'SYNLIG',undefined,f.wing)}
   const o=rings[0];let nx=0,ny=0,nd=0;for(let i=0;i<o.length;i++){const a=o[i],b=o[(i+1)%o.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nd+=(a[0]-b[0])*(a[1]+b[1])}
   const nn=Math.hypot(nx,ny,nd);if(nn<1e-9||Math.abs(nd)<1e-6*nn)continue;
   const bb=[1e18,1e18,-1e18,-1e18];for(const p of o){bb[0]=Math.min(bb[0],p[0]);bb[1]=Math.min(bb[1],p[1]);bb[2]=Math.max(bb[2],p[0]);bb[3]=Math.max(bb[3],p[1])}
@@ -223,6 +228,8 @@ function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
  for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
+ // navnet på møblene som har det på (label, standard for egne møbler): 1,8 mm på arket, midt i møbelet, dreid med det
+ for(const f of PL('furn'))if(furnLabelOn(f)){const h=1.8*k,a=furnLabelAng(f);D.text([f.x+Math.sin(a*D2R)*h*0.35,f.y-Math.cos(a*D2R)*h*0.35],furnName(f),h,{al:'c',ang:a,ly:'INVENTAR',fu:f.id})}
  // romskille: tynn stiplet linje utenfor veggene, laget ROMSKILLE
  for(const sp of PL('roomSplits'))for(const[a,b]of splitSegs(sp))D.line(pt(a),pt(b),LW.thin,'ROMSKILLE','dash');
  // utsparinger: i gulvet i etasjen omriss med kryss (trappeåpningen og hullet rundt en pipe uten kryss), i taket (dekket over) stiplet
@@ -295,7 +302,7 @@ function roofPitchMarks(D,k,look){const rt={x:look.y,y:-look.x};
 function aboveGround(segs){if(!M.levels.some(l=>l.z<-0.5))return segs;const g=+M.site.ground||0,out=[];
  for(const s of segs){const a=s.a,b=s.b,ia=a[1]>=g-0.01,ib=b[1]>=g-0.01;if(ia&&ib){out.push(s);continue}if(!ia&&!ib)continue;
   const t=(g-a[1])/(b[1]-a[1]),m=[a[0]+(b[0]-a[0])*t,g];out.push({...s,a:ia?a:m,b:ib?b:m})}return out}
-function viewFacade(e,k){const look=V.mul(e,-1),segs=aboveGround(hlr(sceneFaces(look,{above:true,pattern:patternMode()}),look,null));if(!segs.length)return null;const D=mkDraw();
+function viewFacade(e,k){const look=V.mul(e,-1),segs=aboveGround(hlr(sceneFaces(look,{above:true,pattern:patternMode(),furn:!!M.sheet.furnSec}),look,null));if(!segs.length)return null;const D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  const b=elevBox(segs);terrain(D,b.x0-600,b.x1+600);koteMarks(D,k,b.x1+800,M.levels.some(l=>l.z<-0.5));roofPitchMarks(D,k,look);drawAnnots(D,k,facadeKey(e));return D.L}
 // Bjelkelag i snittet: omriss av laget, strek for gulvplata, og bjelkene som skåret (fylt) der snittet går på tvers av dem.
@@ -311,10 +318,12 @@ function joistSection(D,c,loops){const rt={x:c.f.y,y:-c.f.x};D.poly(loops,{w:LW.
    const hw=s.jb/2/Math.abs(dn);
    for(const[a]of joistLines(s)){const sv=(V.dot(a,jn)-V.dot(c.C,jn))/dn;if(sv<ts[i]-1||sv>ts[i+1]+1)continue;const xm=X(sv);
     D.poly([[[xm-hw,zj],[xm+hw,zj],[xm+hw,zf],[xm-hw,zf]]],{fill:POCHE,w:LW.thin,ly:'KONTUR'})}}}}
-function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode()}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
+function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1),cutD=V.dot(c.C,e)+0.37,sc=sceneFaces(c.f,{pattern:patternMode(),furn:!!M.sheet.furnSec}),segs=hlr(sc,c.f,cutD),cs=cutSection(sc,c.f,cutD),D=mkDraw();
  for(const s of segs)D.line(s.a,s.b,s.ly==='MONSTER'?0.09:s.ly==='TYNN'||s.ly==='SYMBOL'?LW.thin:LW.vis,s.ly,s.dash);
  // gulvstrek i den nederste etasjen (±0, eller kjellergulvet) bare når den ikke har eget dekke
  const wr=cs.groups.wall||[];if(wr.length&&!M.slabs.some(s=>s.lvl===L0())){let x0=1e18,x1=-1e18;wr.flat().forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])});const z0=LVL(L0()).z;D.line([x0,z0],[x1,z0],LW.cut,'KONTUR')}
+ // møbler som snittet går gjennom: hvit flate med tynn kant
+ if(cs.groups.furn?.length)D.poly(cs.groups.furn,{fill:'#ffffff',w:LW.thin,ly:'INVENTAR'});
  for(const g of['found','slabC','wall','roof','post','stair'])if(cs.groups[g]?.length)D.poly(cs.groups[g],{fill:g==='found'||g==='slabC'?'#a6a6a6':g==='stair'?'#e8dcc4':POCHE,w:LW.cut,ly:'KONTUR'});
  if(cs.groups.slabB?.length)joistSection(D,c,cs.groups.slabB);
  for(const[a,b]of cs.glass)D.line(a,b,LW.vis,'SYNLIG');
@@ -726,6 +735,8 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <h3>Mål</h3>
  <div class="lay"><input type="checkbox" id="sAuto"${S.autoDims?' checked':''}><label for="sAuto">Automatiske mål rundt bygget</label></div>
  <div class="lay"><input type="checkbox" id="sUser"${S.userDims?' checked':''}><label for="sUser">Ta med mål tegnet i planen</label></div>
+ <h3>Inventar</h3>
+ <div class="lay"><input type="checkbox" id="sFurn"${S.furnSec?' checked':''}><label for="sFurn">Vis møbler i snitt og fasader</label></div>
  <div class="btns"><button data-a="pdf">Eksporter PDF …</button><button data-a="dxf">Eksporter DXF …</button><button data-a="back">Tilbake til planen</button></div>
  <p class="muted">Tegningene lages fra modellen og oppdateres når du endrer den. DXF-en er i mm på papiret (1:${S.scale}), med lag for kontur, mål, tekst og skravur.</p></div>`;
  P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();annMode(b.dataset.m)});
@@ -737,7 +748,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
- $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});
+ $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});$('#sFurn').onchange=e=>run('setSheet',{furnSec:e.target.checked?1:0});
  P.querySelector('[data-a=matnotes]').onclick=e=>{e.currentTarget.blur();const n=run('addMaterialNotes',{});toast(n?n+' materialtekster lagt på fasadene':'Fant ingen kledning eller tekking å skrive')};
  P.querySelector('[data-a=pdf]').onclick=exportPDF;P.querySelector('[data-a=dxf]').onclick=exportDXF;P.querySelector('[data-a=back]').onclick=()=>showSheets(false)}
 async function exportPDF(){closeMenu();if(await writeFile(M.name+' tegninger.pdf',toPDF(),'application/pdf','.pdf',false))toast('PDF eksportert')}
@@ -795,7 +806,12 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
   return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),m2:S[0]?Math.round(ringArea(S[0].outer)/1e4)/100:null,corners:S[0]?S[0].outer.length:0,top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},
- furniture:()=>Object.fromEntries(Object.entries(FURN).map(([k,f])=>[k,{name:f.name,cat:f.cat,w:f.w,d:f.d,h:f.h}]))});
+ furniture:()=>Object.fromEntries(Object.entries(FURN).map(([k,f])=>[k,k==='egen'?{name:f.name,cat:f.cat,shapes:{...FURN_SHAPES},standard:FURN_SHAPE_DEF}:{name:f.name,cat:f.cat,w:f.w,d:f.d,h:f.h}])),
+ // furn(id): møbelet med navn, form, mål, høyde over gulvet, om navnet vises, fargen, omrisset i planen (pts, hjørnene til editShape når hjorner er true)
+ // og veggen baksiden står inntil (innen 5 mm), med offset (fra veggens a til midten) og side (1 = venstre side av a → b)
+ furn:id=>{const f=M.furn.find(x=>x.id===id);if(!f)return null;const k=furnShapeOf(f),R=GRIP.furn.rings(f),q=furnShape(f).map(rp);const bw=furnBackWall(f),wall=bw?{id:bw.w.id,offset:bw.offset,side:bw.side}:null;
+  return{id:f.id,type:f.type,name:furnName(f),...(k?{shape:k}:{}),x:f.x,y:f.y,ang:f.ang,w:f.w,d:f.d,h:f.h,z:+f.z||0,label:furnLabelOn(f),color:furnColor(f),lvl:lvlOf(f),
+   pts:R.length?R[0].pts.map(rp):q,hjorner:R.length>0,wall}}});
 // Lista over tegningene på arket: målestokk per tegning, og om den har fast plass
 function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ark:i+1}))),S=M.sheet;if(!P.length)return'';
  const anyFixed=P.some(p=>p.fixed);

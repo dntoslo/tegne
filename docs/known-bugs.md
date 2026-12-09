@@ -161,6 +161,15 @@ Laget 9. desember 2026 (`addLevel {below:1}`, «Ny etasje under», test i `tests
 - **Terrenget i snittet** stopper ved ytterflaten av kjellerveggene, men bare for bygg som er lukket i kjelleren (`buildingsOn`). En kjeller med åpne vegger får terrenglinja tvers gjennom som før.
 - **Ringmur, stripemur og peler** under en kjeller går `depth` under overkanten (kjellergulvet), ikke under terreng. Et fundament i en eldre fil med overkant lavere enn terreng minus `depth` (før 10 mm tykt) får samme regel.
 
+## Møbler (9. desember 2026)
+
+Eget møbel, navn, høyde over gulvet, inntil vegg i API-et og grep er laget 9. desember 2026 (test i `tests/test_mobler.py`). Gjenstår (lav):
+- **IFC:** et eget møbel er bare et ekstrudert omriss (IfcFurniture med navnet, ingen farge, ingen egenskaper). Bibliotekets møbler er fortsatt en boks.
+- **Rund og oval** er en 32-kant. I fasader og snitt (når inventaret er slått på) kan kantene mellom flatene vises som tynne loddrette streker.
+- **Inntil vegg** gjelder bare når møbelet legges eller endres med `wall` eller `inntil`. Flyttes veggen etterpå, blir møbelet stående.
+- **Navnet i planen** kan overlappe andre streker i små møbler, og står i møbelets midte også for en fri form der midten ligger utenfor (et L).
+- **Grep** finnes bare i planen (ikke på arket og i 3D), og ikke på runde og ovale møbler eller bibliotekets møbler.
+
 ## Andre kjente begrensninger
 
 Se «Kjente begrensninger» i `CLAUDE.md` (svingt trapp og rekkverk, terreng, IFC-import, DXF R12 uten strektykkelser, romtekster i små rom).

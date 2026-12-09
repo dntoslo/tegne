@@ -160,6 +160,28 @@ async def typede(s, tmp):
     sjekk("romskille med ett punkt gir feil", f.is_error and "minst 2 punkter" in tekst(f), tekst(f))
     await s.call_tool("dnt_tegn_angre", {"antall": 2})
 
+    # dnt_tegn_mobel (0.2.10, 9. desember 2026): bibliotek inntil vegg, eget møbel (fri form, rund), endring, z og feil
+    sor = J(await s.call_tool("dnt_tegn_js", {"kode": "DNTTegn.model().walls.find(w=>w.a.y===0&&w.b.y===0&&w.b.x>w.a.x).id"}))
+    r = J(await s.call_tool("dnt_tegn_mobel", {"type": "skap", "wall": sor, "offset": 2000}))
+    m1 = r["mobel"]
+    sjekk("dnt_tegn_mobel: skap inntil sørveggen, 2000 fra a, baksiden mot veggen", m1["wall"] and m1["wall"]["id"] == sor and m1["wall"]["offset"] == 2000
+          and m1["wall"]["side"] == 1 and abs(m1["ang"] - 180) < 0.1 and m1["y"] == 125 + 300 and not r.get("advarsler"), r)
+    r = J(await s.call_tool("dnt_tegn_mobel", {"shape": "poly", "name": "Hjørnesofa", "color": "#336699", "h": 850,
+                                               "pts": [{"x": 5000, "y": 1000}, {"x": 7000, "y": 1000}, {"x": 7000, "y": 2000}, {"x": 6000, "y": 3000}]}))
+    sjekk("dnt_tegn_mobel: eget møbel med fri form, navn og farge", r["mobel"]["shape"] == "poly" and r["mobel"]["name"] == "Hjørnesofa"
+          and r["mobel"]["hjorner"] and len(r["mobel"]["pts"]) == 4 and r["mobel"]["label"], r)
+    r2 = J(await s.call_tool("dnt_tegn_mobel", {"id": r["id"], "z": 300, "label": False}))
+    sjekk("dnt_tegn_mobel med id endrer z og navnet i planen", r2["mobel"]["z"] == 300 and r2["mobel"]["label"] is False, r2)
+    r3 = J(await s.call_tool("dnt_tegn_mobel", {"shape": "oval", "dia": 900, "x": 3000, "y": 2500, "name": "Rundt bord"}))
+    sjekk("dnt_tegn_mobel: rundt bord", r3["mobel"]["w"] == 900 and r3["mobel"]["d"] == 900 and r3["mobel"]["shape"] == "oval", r3)
+    f = await s.call_tool("dnt_tegn_mobel", {"x": 1, "y": 1})
+    sjekk("dnt_tegn_mobel uten type eller form gir feil", f.is_error and "Gi type" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_mobel", {"type": "wc", "x": 1, "y": 1, "color": "rød"})
+    sjekk("dnt_tegn_mobel med ugyldig farge gir skjemafeil", f.is_error and "color" in tekst(f), tekst(f))
+    f = await s.call_tool("dnt_tegn_mobel", {"shape": "poly", "pts": [{"x": 0, "y": 0}, {"x": 1000, "y": 0}]})
+    sjekk("dnt_tegn_mobel: fri form med to hjørner gir feil", f.is_error and "minst 3" in tekst(f), tekst(f))
+    await s.call_tool("dnt_tegn_angre", {"antall": 4})
+
     # $n i dnt_tegn_flere, også inne i lister, og feil når det viser feil
     f0 = J(await s.call_tool("dnt_tegn_oversikt", {}))["levels"][0]["walls"]
     r = J(await s.call_tool("dnt_tegn_flere", {"steg": [
@@ -332,11 +354,11 @@ async def main():
         navn = set(verktoy)
         sjekk("verktøyene finnes", {"dnt_tegn_kjor", "dnt_tegn_flere", "dnt_tegn_skjermbilde", "dnt_tegn_eksporter", "dnt_tegn_vegg",
                                      "dnt_tegn_apning", "dnt_tegn_tak", "dnt_tegn_fundament", "dnt_tegn_dekke", "dnt_tegn_rom",
-                                     "dnt_tegn_trapp", "dnt_tegn_utsparing", "dnt_tegn_veggtype", "dnt_tegn_romskille"} <= navn, navn)
+                                     "dnt_tegn_trapp", "dnt_tegn_utsparing", "dnt_tegn_veggtype", "dnt_tegn_romskille", "dnt_tegn_mobel"} <= navn, navn)
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.9", init.server_info.version == "0.2.9", init.server_info)
+        sjekk("versjon 0.2.10", init.server_info.version == "0.2.10", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)

@@ -236,7 +236,10 @@ function build3D(){if(!R)return;R.grp.traverse(m=>m.geometry&&m.geometry.dispose
   else if(p.kind==='pipe'||p.round){const r=(p.kind==='pipe'?p.dia:p.w)/2000,g=addMesh(new THREE.CylinderGeometry(r,r,h/1000,24),mat(on?red:p.kind==='pipe'?'#3b3d40':'#9a7650'),p.id,false);g.position.copy(M3(p,zm));
    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*r,h/1000,2*r)),edgeMat());ed.userData.edge=true;ed.visible=R.mode!=='3d';g.add(ed)}
   else{const g=addMesh(new THREE.BoxGeometry(p.w/1000,h/1000,p.d/1000),mat(on?red:'#9a7650'),p.id);g.position.copy(M3(p,zm));g.rotation.y=p.ang*D2R}}
- for(const f of M.furn){const L=FURN[f.type];if(!L)continue;const m=mat(selHas(f.id)?red:L.cat==='Sanitær'?'#ecebe6':'#b48c5c'),tf=furnTf(f),fz=lvlZ(f);
+ // møbler: bibliotekets som bokser, egne møbler som omrisset trukket opp fra høyden over gulvet (z) til z + h
+ for(const f of M.furn){const L=FURN[f.type];if(!L)continue;const m=mat(selHas(f.id)?red:furnColor(f)),tf=furnTf(f),fz=lvlZ(f)+(+f.z||0);
+  if(f.type==='egen'){const sh=new THREE.Shape(furnLocal(f).map(q=>{const g=tf(q);return new THREE.Vector2(g.x/1000,g.y/1000)}));
+   placeBasis(addMesh(new THREE.ExtrudeGeometry(sh,{depth:f.h/1000,bevelEnabled:false}),m,f.id),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(0,fz/1000,0));continue}
   for(const[x0,y0,z0,x1,y1,z1]of L.box(f.w,f.d,f.h)){if(x1-x0<1||y1-y0<1||z1-z0<1)continue;const c=tf([(x0+x1)/2,(y0+y1)/2]);
    const g=addMesh(new THREE.BoxGeometry((x1-x0)/1000,(z1-z0)/1000,(y1-y0)/1000),m,f.id);g.position.copy(M3(c,fz+(z0+z1)/2));g.rotation.y=f.ang*D2R}}
  // dekker: plater (bjelkelag og betong) med gulvplata som egen tynn plate øverst for bjelkelag

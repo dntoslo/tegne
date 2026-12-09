@@ -246,7 +246,27 @@ Trykk **G**. Resten av planen blir gråtonet, og fundamentene tegnes fylt.
 
 ## Inventar
 
-Trykk **I** og velg i galleriet: køyer, senger, bord, benker, stoler, vedovner (blant annet Jøtul F 602), vedkasse, kjøkkenbenk, gassbluss, skap, hyller, WC, tørrklosett, servant og dusj. Klikk nær en vegg, så legges møbelet inntil med baksiden mot veggen. Mål for neste møbel settes i panelet før du klikker. Q dreier valgte møbler 90°.
+Trykk **I** og velg i galleriet: køyer, senger, bord, benker, stoler, vedovner (blant annet Jøtul F 602), vedkasse, kjøkkenbenk, gassbluss, skap, hyller, WC, tørrklosett, servant og dusj. Klikk nær en vegg, så legges møbelet inntil med baksiden mot veggen. Mål for neste møbel settes i panelet før du klikker. Klikk på et møbel som står der fra før, velger det (det kan dras) i stedet for å legge et nytt oppå. Q dreier valgte møbler 90°.
+
+**Eget møbel.** Øverst i galleriet ligger «Eget møbel» i tre former:
+- **Rektangel:** klikk der det skal stå. Bredde, dybde og høyde settes i panelet før du klikker.
+- **Rund eller oval:** som rektangelet. Like bredde og dybde gir et rundt bord, og i panelet heter bredden da diameter.
+- **Fri form:** klikk hjørnene som når du tegner et dekke på frihånd. Enter, høyreklikk, dobbeltklikk eller klikk på første hjørne avslutter, og Backspace tar bort siste hjørne. Første hjørne kan ligge på hjørnet av et annet møbel, så grepene vises ikke mens fri form er valgt (bruk Velg for å endre hjørnene). Inntil vegg (S) gjelder ikke fri form.
+
+Gi møbelet navn og farge (fargen brukes i 3D) i panelet. Tab på et valgt eget møbel bytter form.
+
+**Navn i planen.** Et eget møbel viser navnet midt i møbelet, i planen og på tegningsarket. For andre møbler slår du det på med «Vis navnet i planen og på arket» i panelet. Står det ikke noe navn, brukes typenavnet. Navnet følger møbelet når det flyttes eller dreies, og står aldri opp ned. Knappene «Vis navn på alle møbler» og «Skjul navn på alle møbler» i panelet for Inventar gjør det samme for alle møblene på én gang (ett angresteg).
+
+**Høyde over gulvet.** Feltet «Høyde over gulvet» løfter møbelet, for eksempel et overskap eller en hylle på veggen. Det vises i 3D og i IFC, og i snitt og fasader når «Inventar» er krysset av i panelet for tegningsarket (standard av).
+
+**Endre et møbel.** Dobbeltklikk på møbelet (i Velg og i Inventar) åpner et vindu med navn, bredde, dybde, høyde, høyde over gulvet, dreining og farge. Står møbelet med baksiden inntil en vegg, blir baksiden stående der når dybden endres. Et valgt rektangel og en valgt fri form har grep på hjørnene og midt på kantene:
+- Dra et hjørne på et rektangel: bredden og dybden endres, og det motsatte hjørnet står i ro.
+- Dra et hjørne på en fri form: hjørnet flyttes.
+- Dra midt på en kant: et nytt hjørne (et rektangel blir da fri form). Et klikk på midtpunktet legger hjørnet midt på kanten.
+- Ctrl og dra midt på en kant: kanten flyttes parallelt (et rektangel er fortsatt et rektangel, også når det er dreid).
+- Klikk et hjørne og trykk Delete: hjørnet tas bort. Esc slipper hjørnet.
+
+Runde, ovale møbler og møbler fra biblioteket har ikke grep. Endre dem i panelet.
 
 Målene er vanlige standardmål. Kontroller dem mot det som faktisk skal inn.
 

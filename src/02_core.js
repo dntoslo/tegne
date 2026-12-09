@@ -71,7 +71,10 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
  for(const o of m.slabOpenings)if(o.stair){const st=m.stairs.find(x=>x.id===o.stair);o.lvl=st.to}
  m.slabs=m.slabs.filter(s=>SLAB_KINDS[s.kind]).map(s=>Object.assign({},SLAB_DEF,s,{walls:s.walls||[]}));
  m.found=m.found.filter(f=>FOUND_KINDS[f.kind]).map(f=>Object.assign({},FOUND_DEF,f,{walls:f.walls||[]}));
- m.furn=m.furn.filter(f=>FURN[f.type]);for(const f of m.furn){const L=FURN[f.type];f.ang=+f.ang||0;for(const k of['w','d','h'])f[k]=+f[k]||L[k]}
+ m.furn=m.furn.filter(f=>FURN[f.type]);for(const f of m.furn){const L=f.type==='egen'?FURN_SHAPE_DEF[furnShapeOf(f)]:FURN[f.type];f.ang=+f.ang||0;for(const k of['w','d','h'])f[k]=+f[k]||L[k];
+  // eget møbel (9. desember 2026): ukjent form blir rektangel, fri form uten gyldige hjørner blir rektangel
+  if(f.type==='egen'){if(!FURN_SHAPES[f.shape])f.shape='rect';if(f.shape==='poly'&&!(Array.isArray(f.loc)&&f.loc.length>=3&&f.loc.every(okPt))){f.shape='rect';delete f.loc}}
+  if(f.z!=null&&!isFinite(+f.z))delete f.z}
  m.sheet=Object.assign(clone(SHEET_DEF),m.sheet||{});m.sheet.cut=Object.assign(clone(SHEET_DEF.cut),m.sheet.cut||{});if(!m.sheet.vp||typeof m.sheet.vp!=='object')m.sheet.vp={};
  delete m.demo;return m}
 const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
@@ -278,6 +281,11 @@ function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.len
 // numArg: et tall eller standardverdien d (mangler eller ''), ellers feil med navnet på argumentet.
 const isPt=p=>!!p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
 const flag=(v,d)=>v==null||v===''?d:v===true?1:v===false?0:typeof v==='string'?(/^(1|true|ja)$/i.test(v.trim())?1:0):+v?1:0;
+// Valgfritt på alle møbler: name (tomt = typenavnet), label (navnet i planen, '' = standard), z (høyde over gulvet, 0 tas bort), color (#rrggbb, '' = standard)
+function furnExtra(f,p){if(p.name!=null){const n=String(p.name).trim();need(n.length<=80,'name kan ha høyst 80 tegn');if(n)f.name=n;else delete f.name}
+ if(p.label!=null){if(p.label==='')delete f.label;else f.label=flag(p.label,0)}
+ if(p.z!=null&&p.z!==''){const z=numArg(p.z,'z');if(Math.abs(z)<0.05)delete f.z;else f.z=r1(z)}
+ if(p.color!=null){const c=String(p.color).trim().toLowerCase();if(!c)delete f.color;else{need(/^#[0-9a-f]{6}$/.test(c),`color må være en farge som #rrggbb, fikk ${JSON.stringify(p.color)}`);f.color=c}}}
 const valid=o=>(Array.isArray(o)?o:Object.keys(o)).join(', ');
 const numArg=(v,k,d,unit='mm')=>{if(v==null||v==='')return d;need(typeof v!=='boolean'&&typeof v!=='object'&&isFinite(+v),`${k} må være et tall (${unit}), fikk ${JSON.stringify(v)}`);return +v};
 const typeErr=t=>`Ukjent veggtype ${t}. Gyldige: ${valid(M.types)}`;
@@ -391,10 +399,40 @@ const CMD={
   const gone=M.slabOpenings.filter(o=>o.post===q.id&&!postThrough(q,lvlOf(o)));if(gone.length)cmdNote=`${q.kind==='pipe'?'Pipa':'Stolpen'} går ikke lenger opp gjennom gulvet i ${gone.map(o=>LVL(lvlOf(o)).name).join(' og ')}, så det er ikke noe hull der (${gone.map(o=>o.id).join(', ')}). Slett utsparingen, eller gjør ${q.kind==='pipe'?'pipa':'stolpen'} høyere.`},
  addText({x,y,s,h,ang=0,lvl}){need(isPt({x,y}),'addText trenger x og y (midten av teksten i mm)');ang=numArg(ang,'ang',0,'grader');const t={id:uid('t'),x:r1(+x),y:r1(+y),s:String(s??'Tekst'),h:num(h,250),ang:+ang,lvl:newLvl(lvl)};need(t.h>0,'Teksthøyden må være over 0');M.texts.push(t);return t.id},
  updateText({id,...p}){const t=need(TXT(id),'Fant ikke tekst '+id);if(p.h!=null)need(+p.h>0,'Teksthøyden må være over 0');if(p.s!=null)t.s=String(p.s);for(const k of['x','y','h','ang'])if(p[k]!=null){need(isFinite(+p[k]),'Skriv et tall for '+k);t[k]=+p[k]}},
- addFurn({type,x,y,ang=0,w,d,h}){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));need(isPt({x,y}),'addFurn trenger x og y (midtpunktet i mm)');ang=numArg(ang,'ang',0,'grader');for(const[k,v]of[['w',w],['d',d],['h',h]])numArg(v,k);
-  const f={id:uid('f'),type,x:r1(+x),y:r1(+y),ang:r1(+ang),w:num(w,L.w),d:num(d,L.d),h:num(h,L.h),lvl:newLvl(arguments[0].lvl)};need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0 (w, d og h i mm)');M.furn.push(f);return f.id},
- updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));f.type=type;f.w=L.w;f.d=L.d;f.h=L.h}
-  for(const k of['x','y','ang','w','d','h'])if(p[k]!=null){const v=+p[k];need(isFinite(v)&&(['x','y','ang'].includes(k)||v>0),'Ugyldig verdi for '+k);f[k]=r1(v)}},
+ // Møbler: type fra biblioteket, eller eget møbel (type egen, eller shape/pts gitt): shape rect, oval (dia = rund) eller poly (pts = hjørnene i planen).
+ // name, label (navnet i planen), z (høyde over gulvet), color (3D). wall eller inntil legger baksiden mot veggen (furnPlace, 027_furn.js).
+ addFurn(A){const{x,y,ang=0,w,d,h,lvl}=A;let type=A.type;if(type==null||type==='')type=A.shape!=null||A.pts!=null?'egen':null;
+  need(type,'addFurn trenger type (et møbel fra biblioteket, se DNTTegn.furniture()) eller shape (eget møbel: rect, oval eller poly)');
+  const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));
+  const f={id:uid('f'),type,x:null,y:null,ang:r1(numArg(ang,'ang',0,'grader')),w:0,d:0,h:0,lvl:newLvl(lvl)};
+  let shape='';if(type==='egen'){shape=A.shape==null||A.shape===''?(A.pts!=null?'poly':'rect'):A.shape;need(FURN_SHAPES[shape],`shape må være ${Object.keys(FURN_SHAPES).join(', ')}, fikk ${JSON.stringify(A.shape)}`);f.shape=shape}
+  else need(A.shape==null&&A.pts==null&&A.dia==null,'shape, pts og dia gjelder bare eget møbel (type egen)');
+  const D=type==='egen'?FURN_SHAPE_DEF[shape]:L;for(const k of['w','d','h','dia'])numArg(A[k],k);
+  f.w=num(w,D.w);f.d=num(d,D.d);f.h=num(h,D.h);if(A.dia!=null&&A.dia!==''){need(shape==='oval','dia gjelder bare shape oval (rund)');f.w=f.d=+A.dia}
+  need(f.w>0&&f.d>0&&f.h>0,'Mål må være større enn 0 (w, d og h i mm)');furnExtra(f,A);const atW=furnWallArgs(A);
+  if(shape==='poly'){need(A.pts!=null,'Fri form (shape poly) trenger pts: hjørnene i planen, minst 3');furnFromPts(f,furnPtsOk(A.pts))}
+  else if(atW)furnPlace(f,A);
+  else{need(isPt({x,y}),'addFurn trenger x og y (midtpunktet i mm), eller wall (veggen møbelet skal stå inntil)');f.x=r1(+x);f.y=r1(+y)}
+  if(shape==='poly'&&atW)furnPlace(f,{...A,x:null,y:null});
+  M.furn.push(f);return f.id},
+ updateFurn({id,type,...p}){const f=need(FU(id),'Fant ikke møbel '+id);const atW=furnWallArgs(p),given=k=>p[k]!=null&&p[k]!=='';
+  // står baksiden inntil en vegg, beholdes den der når dybden endres (ellers går møbelet inn i veggen). Ikke når plassen eller vinkelen også gis.
+  const bk=!atW&&given('d')&&!given('x')&&!given('y')&&!given('ang')&&p.pts==null&&furnBackWall(f,1,true)?furnTf(f)([0,f.d/2]):null;
+  if(type&&type!==f.type){const L=need(FURN[type],'Ukjent møbel '+type+'. Kjente: '+Object.keys(FURN).join(', '));
+   if(type==='egen'){f.type=type;f.shape='rect'}else{f.type=type;f.w=L.w;f.d=L.d;f.h=L.h;delete f.shape;delete f.loc}}
+  if(f.type!=='egen')need(p.shape==null&&p.pts==null&&p.dia==null,'shape, pts og dia gjelder bare eget møbel (type egen)');
+  if(p.shape!=null&&p.shape!==''&&p.shape!==furnShapeOf(f)){need(FURN_SHAPES[p.shape],`shape må være ${Object.keys(FURN_SHAPES).join(', ')}, fikk ${JSON.stringify(p.shape)}`);
+   // til fri form: hjørnene i omrisset slik det er (en oval får 32 hjørner). Fra fri form: boksen.
+   if(p.shape==='poly'){if(p.pts==null)furnFromPts(f,furnShape(f))}else{f.shape=p.shape;delete f.loc}}
+  for(const k of['x','y','ang','w','d','h','dia'])if(p[k]!=null&&p[k]!==''){const v=+p[k];need(isFinite(v)&&(['x','y','ang'].includes(k)||v>0),'Ugyldig verdi for '+k)}
+  if(p.dia!=null&&p.dia!==''){need(furnShapeOf(f)==='oval','dia gjelder bare shape oval (rund)');p.w=p.d=p.dia}
+  if(p.pts!=null){need(f.type==='egen','pts gjelder bare eget møbel');if(p.ang!=null&&p.ang!=='')f.ang=r1(+p.ang);furnFromPts(f,furnPtsOk(p.pts))}
+  // fri form: ny bredde eller dybde skalerer hjørnene
+  const sx=p.w!=null&&p.w!==''?+p.w/f.w:1,sy=p.d!=null&&p.d!==''?+p.d/f.d:1;if(p.pts==null&&furnShapeOf(f)==='poly'&&f.loc&&(sx!==1||sy!==1))f.loc=f.loc.map(q=>({x:r2_(q.x*sx),y:r2_(q.y*sy)}));
+  for(const k of['x','y','ang','w','d','h'])if(p[k]!=null&&p[k]!==''&&!(p.pts!=null&&k!=='h'))f[k]=r1(+p[k]);
+  furnExtra(f,p);
+  if(bk){const A=(+f.ang||0)*Math.PI/180,Y={x:-Math.sin(A),y:Math.cos(A)};f.x=r1(bk.x-Y.x*f.d/2);f.y=r1(bk.y-Y.y*f.d/2)}
+  if(atW)furnPlace(f,p)},
  addFound({kind='ring',wall,walls,pts,paths,...p}){need(FOUND_KINDS[kind],'Ukjent fundament '+kind+'. Kjente: '+Object.keys(FOUND_KINDS).join(', '));
   const f={id:uid('g'),kind,walls:[],...clone(FOUND_DEF)};
   if(pts||paths)f.paths=checkPaths(paths||[pts],kind);
@@ -447,6 +485,8 @@ const CMD={
   if(p.pattern!=null){need(['full','corner','off'].includes(p.pattern),'Mønster må være full, corner eller off');S.pattern=p.pattern}
   if(p.scale!=null){need(SHEET_SCALES.includes(+p.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));S.scale=+p.scale}
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
+  // inventar i snitt og fasader (9. desember 2026): av som standard, og lagres bare når det er slått på
+  if(p.furnSec!=null){if(flag(p.furnSec,0))S.furnSec=1;else delete S.furnSec}
   // Visningene på arket: vp = {visning: {scale, x, y, s}}. x/y = øvre venstre hjørne i mm på ark nr. s (fra 0). null fjerner.
   if(p.vp===null)S.vp={};
   else if(p.vp!=null){S.vp=S.vp||{};for(const[vk,o]of Object.entries(p.vp)){if(o===null){delete S.vp[vk];continue}const c={...(S.vp[vk]||{})};
@@ -571,15 +611,15 @@ const CMD={
  // Hjørner og kanter på et dekke (grepene i dekkevisningen, 0296_grip.js). ring 0 = omrisset, i = hjørnet (indeksene i DNTTegn.slab(id).pts).
  // move: hjørne i til to. add: nytt hjørne på kanten i → i+1 (to, ellers midt på). edge: kanten i → i+1 flyttes d mm utover (negativ innover).
  // remove: hjørne i tas bort. Et dekke som følger veggene, blir frihånd.
- editShape({id,ring=0,op,i,to,d}){const f=need(findEl(id),'Fant ikke '+id),G=need(GRIP[f.k],`editShape virker på dekker (id s…) og utsparinger (id u…), ikke på ${KNAME[f.k]||f.k}`);
+ editShape({id,ring=0,op,i,to,d}){const f=need(findEl(id),'Fant ikke '+id),G=need(GRIP[f.k],`editShape virker på dekker (id s…), utsparinger (id u…) og egne møbler (id f…), ikke på ${KNAME[f.k]||f.k}`);
   need(SHAPE_OPS.includes(op),`op må være ${SHAPE_OPS.join(', ')}, fikk ${JSON.stringify(op)}`);
-  const R=G.rings(f.e),r=+ring;need(R.length,G.name+' har ikke noe omriss å endre');need(Number.isInteger(r)&&R[r],`ring må være 0${R.length>1?' til '+(R.length-1):''}, fikk ${JSON.stringify(ring)}`);
+  const R=G.rings(f.e),r=+ring;need(R.length,G.none||G.name+' har ikke noe omriss å endre');need(Number.isInteger(r)&&R[r],`ring må være 0${R.length>1?' til '+(R.length-1):''}, fikk ${JSON.stringify(ring)}`);
   const{pts:P,closed}=R[r],n=P.length,k=+i,top=op==='edge'||op==='add'?(closed?n-1:n-2):n-1;
   need(i!==''&&i!=null&&Number.isInteger(k)&&k>=0&&k<=top,`i må være ${op==='edge'||op==='add'?'en kant':'et hjørne'} fra 0 til ${top}, fikk ${JSON.stringify(i)}`);
   const a={};if(op==='move'||(op==='add'&&to!=null)){need(isPt(to),`to må være et punkt {x, y} i mm, fikk ${JSON.stringify(to)}`);a.to={x:+to.x,y:+to.y}}
   if(op==='edge'){const v=+String(d??'').replace(',','.');need(d!=null&&d!==''&&isFinite(v),`d må være avstanden i mm (positiv utover, negativ innover), fikk ${JSON.stringify(d)}`);a.d=v}
   if(op==='remove')need(n-1>=G.min,`${G.name} må ha minst ${G.min} hjørner`);
-  const{Q,err}=shapeResult(P,closed,op,k,a,G.min,G.name);need(!err,err);
+  const{Q,err}=shapeResult(P,closed,op,k,a,G.min,G.name,gripEd(f));need(!err,err);
   if(Q.length===n&&Q.every((q,j)=>V.dist(q,P[j])<0.05))return;
   G.detach(f.e);G.write(f.e,r,Q)},
  // Utsparing i dekket (hull): rektangel (x, y = midten, w langs ang, d på tvers), frihånd (pts), eller rundt en pipe eller stolpe (post, clear mm klaring).
@@ -666,10 +706,10 @@ const CMD_ARGS={addWall:'a!,b!,type,height,base,lvl',updateWall:'id!,type,height
  addDim:'kind!,p1!,p2!,c,mode,off,r,lvl',updateDim:'id!,off,mode,r',setDimValue:'id!,value!',
  addRoof:'wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends',updateRoof:'id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends',
  addPost:'x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl',updatePost:'id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq',
- addText:'x!,y!,s,h,ang,lvl',updateText:'id!,x,y,s,h,ang',addFurn:'type!,x!,y!,ang,w,d,h,lvl',updateFurn:'id!,type,x,y,ang,w,d,h',
+ addText:'x!,y!,s,h,ang,lvl',updateText:'id!,x,y,s,h,ang',addFurn:'type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl',updateFurn:'id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side',
  addFound:'kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',updateFound:'id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top',
  addMaterialNotes:'',addAnnot:'view!,kind,p,q,a,b,off,s,h,mode',updateAnnot:'id!,p,q,a,b,s,h,off,mode',delete:'id,ids',setName:'name!',
- setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,vp,cut',
+ setType:'key!,name,t,c,ext,skjerm,clad,cladW',deleteType:'key!',setSheet:'owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,vp,cut',
  setSite:'ground,autoRooms,stairRule',addRoom:'x!,y!,nr,name,func,lvl',updateRoom:'id!,nr,name,func',findRooms:'',addRoomSplit:'pts!,lvl',updateRoomSplit:'id!,pts',
  addLevel:'name,z,copyWalls,slab,thick,below,type',updateLevel:'id!,name,z',deleteLevel:'id!',
  addSlab:'kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir',updateSlab:'id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir',

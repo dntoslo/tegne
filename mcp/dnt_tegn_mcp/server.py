@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.9"
+VERSJON = "0.2.10"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -86,7 +86,8 @@ Arbeidsmåte
 1. dnt_tegn_oversikt først (etasjer, antall elementer, rom, veggtyper). dnt_tegn_modell gir id-er og koordinater.
 2. Tegn med de typede verktøyene: dnt_tegn_vegg, dnt_tegn_apning, dnt_tegn_tak, dnt_tegn_fundament, dnt_tegn_dekke, dnt_tegn_rom,
    dnt_tegn_trapp (rett, med repos, bratt trapp eller stige til hems, utvendig med plattform, lager også hullet i dekket over)
-   dnt_tegn_utsparing (hull i et dekke) og dnt_tegn_romskille (deler et åpent rom, f.eks. stue og kjøkken, uten vegg).
+   dnt_tegn_utsparing (hull i et dekke), dnt_tegn_romskille (deler et åpent rom, f.eks. stue og kjøkken, uten vegg)
+   og dnt_tegn_mobel (møbel fra biblioteket eller eget møbel, inntil en vegg med wall eller inntil).
    Ny etasje over eller under (kjeller, negativ z) med dnt_tegn_etasje (ny). Andre kommandoer (flytte, endre, slette, tekst, mål, ark) med dnt_tegn_kjor.
 3. Et helt hus som ett angresteg: dnt_tegn_flere. "$n" i et argument byttes med resultatet fra steg n i samme kall,
    talt fra 1, f.eks. {"wall": "$1"} = id-en til veggen fra første steg.
@@ -822,6 +823,48 @@ async def dnt_tegn_romskille(
         raise ToolError("lvl gjelder bare et nytt romskille. Ingenting er endret.")
     r = await NB.js("""(a)=>{const id=a.id?(DNTTegn.run('updateRoomSplit',a),a.id):DNTTegn.run('addRoomSplit',a);
         return{id,...DNTTegn.last(),romskille:DNTTegn.roomSplit(id)}}""", a, endrer=True)
+    return svar(r)
+
+
+@mcp.tool()
+async def dnt_tegn_mobel(
+        type: Annotated[str | None, Field(description=(
+            "møbel fra biblioteket: nøkkelen fra DNTTegn.furniture() (f.eks. koye2, seng1, bord4, benk, skap, vedovn, kjokken, wc, servant, dusj), "
+            "eller egen for eget møbel. Utelatt med shape eller pts: egen"))] = None,
+        shape: Annotated[Literal["rect", "oval", "poly"] | None, Field(description=(
+            "eget møbel: rect (rektangel w × d, standard), oval (rund med dia, eller oval w × d) eller poly (fri form: hjørnene i pts)"))] = None,
+        name: Annotated[str | None, Field(max_length=80, description="navnet i planen, på arket og i IFC (tomt = typenavnet, eget møbel: Eget møbel)")] = None,
+        color: Annotated[str | None, Field(pattern=MONSTER_FARGE, description="farge i 3D som #rrggbb (standard #b48c5c, sanitær #ecebe6)")] = None,
+        x: Annotated[Mm, Field(description="midten av møbelet, mm mot øst. Med inntil: et punkt nær veggen")] = None,
+        y: Annotated[Mm, Field(description="midten av møbelet, mm mot nord. Med inntil: et punkt nær veggen")] = None,
+        ang: Annotated[float | None, Field(description=(
+            "dreining i grader mot klokka (standard 0: bredden langs x, baksiden mot nord). Settes av wall og inntil"))] = None,
+        w: Annotated[Mm, Field(gt=0, description="bredde i mm (standard fra biblioteket, eget møbel 1000, oval 800)")] = None,
+        d: Annotated[Mm, Field(gt=0, description="dybde i mm, fra fronten til baksiden (standard fra biblioteket, eget møbel 600, oval 800). Ved endring står baksiden i ro når den er inntil en vegg")] = None,
+        h: Annotated[Mm, Field(gt=0, description="høyde i mm, fra z og opp (standard fra biblioteket, eget møbel 750)")] = None,
+        dia: Annotated[Mm, Field(gt=0, description="oval: diameter i mm (rundt møbel, setter w og d)")] = None,
+        z: Annotated[float | None, Field(description="høyde over gulvet i mm, f.eks. 1400 for et overskap (standard 0)")] = None,
+        pts: Annotated[list[Punkt] | None, Field(description="poly: hjørnene i planen (globale mm), minst 3, krysser ikke seg selv")] = None,
+        label: Annotated[bool | None, Field(description="vis navnet i planen og på arket (standard: på for eget møbel, av for biblioteket)")] = None,
+        wall: Annotated[str | None, Field(description="legg møbelet med baksiden mot denne veggen (id). Følger ikke veggen etterpå")] = None,
+        inntil: Annotated[bool | None, Field(description="true: legg baksiden mot nærmeste vegg fra x, y (eller fra midten av møbelet ved endring)")] = None,
+        offset: Annotated[Mm, Field(ge=0, description="med wall eller inntil: mm fra veggens a til midten av møbelet langs veggen (standard: der x, y er, ellers midt på veggen)")] = None,
+        side: Annotated[Literal[1, -1] | None, Field(description=(
+            "med wall eller inntil: 1 = venstre side av veggen sett fra a mot b (innsiden av en yttervegg tegnet mot klokka), -1 = høyre. "
+            "Standard: siden x, y ligger på, ellers siden der det er et rom"))] = None,
+        lvl: Lvl = None,
+        id: Annotated[str | None, Field(description="id-en til et møbel som skal endres (updateFurn) i stedet for å lage et nytt")] = None,
+) -> str:
+    """Sett inn eller endre et møbel (addFurn, eller updateFurn med id): fra biblioteket (type) eller eget møbel med navn og farge, som rektangel, rund eller oval, eller fri form (pts). z løfter møbelet over gulvet (overskap, hylle). wall eller inntil legger baksiden mot en vegg, med offset langs veggen og side, og regner ut x, y og ang. Gir {id, melding, mobel: {type, name, shape, x, y, ang, w, d, h, z, label, color, pts (omrisset), hjorner, wall: {id, offset, side} når baksiden står mot en vegg}, advarsler}. Hjørnene på eget rektangel og fri form endres med dnt_tegn_kjor editShape {id, op, i, to, d} (indeksene i pts). Møbler i snitt og fasader: dnt_tegn_kjor setSheet {furnSec: 1}. Slett med dnt_tegn_kjor delete {id}."""
+    if id is None and type is None and shape is None and pts is None:
+        raise ToolError("Gi type (et møbel fra biblioteket), shape (eget møbel) eller pts (fri form), eller id for å endre et møbel. Ingenting er endret.")
+    if id is not None and lvl is not None:
+        raise ToolError("lvl gjelder bare et nytt møbel. Ingenting er endret.")
+    a = args_av(id=id, type=type, shape=shape, name=name, color=color, x=x, y=y, ang=ang, w=w, d=d, h=h, dia=dia, z=z, pts=pts,
+                label=None if label is None else (1 if label else 0), wall=wall, inntil=None if inntil is None else (1 if inntil else 0),
+                offset=offset, side=side, lvl=lvl)
+    r = await NB.js("""(a)=>{const id=a.id?(DNTTegn.run('updateFurn',a),a.id):DNTTegn.run('addFurn',a);
+        return{id,...DNTTegn.last(),mobel:DNTTegn.furn(id)}}""", a, endrer=True)
     return svar(r)
 
 

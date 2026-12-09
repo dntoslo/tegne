@@ -16,7 +16,23 @@ const GRIP={slab:{name:'Dekket',view:'slab',min:3,
  sopen:{name:'Utsparingen',view:'slab',tools:['sopen'],min:3,
   rings:o=>{if(o.stair)return[];const r=openingRing(o);return r&&r.length>=3?[{pts:ccw(r),closed:true}]:[]},
   detach:o=>{const r=openingRing(o);if(o.post)sopenDetach(o);if(r&&o.shape!=='poly'){o.shape='poly';o.pts=ccw(r).map(rp)}},
-  write:(o,r,pts)=>{o.shape='poly';o.pts=ccw(pts).map(rp)}}};
+  write:(o,r,pts)=>{o.shape='poly';o.pts=ccw(pts).map(rp)}},
+ // eget møbel (027_furn.js, 9. desember 2026) i planen: fri form og rektangel. Et hjørne på et rektangel endrer bredde og dybde (det motsatte
+ // hjørnet står i ro), Ctrl og dra midt på en kant flytter kanten, og det blir fortsatt et rektangel. Nytt hjørne eller Delete gjør det til fri form.
+ // Bibliotekets møbler og runde eller ovale møbler har ingen grep (målene endres i panelet eller tekstvinduet).
+ // Kanten på et rektangel regnes i møbelets egne koordinater uten avrunding, så et dreid rektangel forblir et rektangel (furnEdge).
+ furn:{name:'Møbelet',view:'plan',tools:['select','furn'],min:3,none:'Bare egne møbler med form rektangel eller fri form har hjørner som kan endres',
+  rings:f=>{const k=furnShapeOf(f);return k==='rect'||k==='poly'?[{pts:ccw(furnShape(f)),closed:true}]:[]},
+  detach:f=>{},
+  write:(f,r,pts)=>furnWrite(f,pts),
+  edit:(f,P,op,i,a)=>{if(op==='edge'&&furnShapeOf(f)==='rect'&&P.length===4)return furnEdge(f,P,i,+a.d||0);
+   if(op!=='move'||furnShapeOf(f)!=='rect'||P.length!==4)return null;const j=(i+2)%4,A=(+f.ang||0)*Math.PI/180,c=Math.cos(A),s=Math.sin(A),o=P[j];
+   const to=rp(a.to),q={x:(to.x-o.x)*c+(to.y-o.y)*s,y:-(to.x-o.x)*s+(to.y-o.y)*c},x0=Math.min(0,q.x),x1=Math.max(0,q.x),y0=Math.min(0,q.y),y1=Math.max(0,q.y);
+   const L=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],k=L.findIndex(([x,y])=>Math.abs(x-q.x)<1e-9&&Math.abs(y-q.y)<1e-9),g=([x,y])=>({x:o.x+x*c-y*s,y:o.y+x*s+y*c});
+   // det flyttede hjørnet beholder indeksen sin, og det skal ligge nøyaktig der musa er
+   return L.map((_,m)=>m===i?{x:to.x,y:to.y}:g(L[(m-i+k+4)%4]))}}};
+// endringen av figuren for elementet (GRIP.edit), ellers null (shapeEdit)
+const gripEd=f=>{const G=GRIP[f.k];return G&&G.edit?(P,op,i,a)=>G.edit(f.e,P,op,i,a):null};
 const SHAPE_OPS=['move','add','edge','remove'];
 // Signert areal (positivt mot klokka)
 function sArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return a/2}
@@ -56,7 +72,7 @@ function shapeKeep(Q,k){const n=Q.length,R=[...Q].reverse();k=((k%n)+n)%n;return
 // Minst min hjørner, areal, krysser ikke seg selv, ingen hjørner eller kanter oppå hverandre (med mindre P hadde det fra før).
 // En kant som flyttes forbi motsatt side (figuren snur, eller kanten snur retning), avvises. Snur figuren når et hjørne flyttes,
 // legges den mot klokka igjen med det flyttede hjørnet på samme indeks.
-function shapeResult(P,closed,op,i,a,min,name){const raw=shapeEdit(P,closed,op,i,a);let Q=shapeClean(raw,closed);
+function shapeResult(P,closed,op,i,a,min,name,ed){const raw=(ed&&ed(P,op,i,a))||shapeEdit(P,closed,op,i,a);let Q=shapeClean(raw,closed);
  if(Q.length<min)return{err:`${name} må ha minst ${min} hjørner`};
  if(op==='edge'){const n=P.length,j=(i+1)%n,e0=V.sub(P[j],P[i]),e1=V.sub(raw[j],raw[i]);if(V.len(e1)>=1&&V.dot(e0,e1)<0)return{err:'Kanten kan ikke flyttes forbi motsatt side'}}
  if(!closed)return{Q};
@@ -67,7 +83,8 @@ function shapeResult(P,closed,op,i,a,min,name){const raw=shapeEdit(P,closed,op,i
  return{Q}}
 // Figuren og grepene til elementet som er valgt i visningen, ellers null (bare ett valgt, visningens verktøy, ikke frihånd eller M)
 function gripEl(){if(sheetOn||act||fdraw||foundMovePick||SEL.length!==1)return null;const f=findEl(SEL[0]);if(!f)return null;const G=GRIP[f.k];
- if(!G||tool!==G.view&&!(G.tools||[]).includes(tool)||mainView!==G.view||TS[tool]&&TS[tool].free)return null;const R=G.rings(f.e);return R.length?{id:f.e.id,k:f.k,e:f.e,G,R}:null}
+ // Inventar med fri form: hvert klikk er et hjørne i et nytt møbel (også på hjørnet av et annet møbel), så grepene vises ikke
+ if(!G||tool!==G.view&&!(G.tools||[]).includes(tool)||mainView!==G.view||TS[tool]&&TS[tool].free||furnFd())return null;const R=G.rings(f.e);return R.length?{id:f.e.id,k:f.k,e:f.e,G,R}:null}
 // Grepene i skjermkoordinater: hjørnene, og midt på kantene som er lange nok på skjermen
 function gripList(g){const out=[];g.R.forEach((ring,r)=>{const P=ring.pts,n=P.length,m=ring.closed?n:n-1;
  P.forEach((p,i)=>out.push({r,i,t:'v',p}));

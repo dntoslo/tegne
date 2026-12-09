@@ -13,7 +13,7 @@ async def main():
         R=lambda c,a: pg.evaluate('([c,a])=>DNTTegn.run(c,a)',[c,a]); Mo=lambda: pg.evaluate('DNTTegn.model()')
         S=lambda x,y: pg.evaluate('p=>DNTTegn._toS(p)',{'x':x,'y':y})
         lib = await pg.evaluate('DNTTegn.furniture()')
-        ok(len(lib)>=15 and {'Hytteinventar','Sanitær'}=={f['cat'] for f in lib.values()}, f'biblioteket har {len(lib)} møbler i to kategorier')
+        ok(len(lib)>=15 and {'Hytteinventar','Sanitær'}=={f['cat'] for k,f in lib.items() if k!='egen'} and lib['egen']['cat']=='Eget møbel', f'biblioteket har {len(lib)} møbler i to kategorier, og Eget møbel')
         # inventarverktøyet: klikk nær sørveggen i soverommet
         await pg.evaluate('DNTTegn.fit()'); await pg.keyboard.press('i'); await pg.wait_for_timeout(100)
         s=await S(1500,500); await pg.mouse.move(s['x'],s['y'],steps=3); await pg.mouse.click(s['x'],s['y'])
