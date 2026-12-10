@@ -211,7 +211,8 @@ function drawOverlays(){
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
   ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'senter':ctx.arc(s.x,s.y,6,0,7);ctx.moveTo(s.x-3,s.y);ctx.lineTo(s.x+3,s.y);ctx.moveTo(s.x,s.y-3);ctx.lineTo(s.x,s.y+3);break;case'kvadrant':case'hjorne':ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+8,s.y);ctx.lineTo(s.x,s.y+8);ctx.lineTo(s.x-8,s.y);ctx.closePath();break;
    case'grid':ctx.arc(s.x,s.y,3,0,7);ctx.moveTo(s.x-8,s.y);ctx.lineTo(s.x+8,s.y);ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x,s.y+8);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
-   case'vegg':case'kryss':case'mone':case'skille':case'skjaer':case'paa':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
+   case'vinkelrett':ctx.moveTo(s.x-7,s.y-7);ctx.lineTo(s.x-7,s.y+7);ctx.lineTo(s.x+7,s.y+7);ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x,s.y);ctx.lineTo(s.x,s.y+7);break;
+   case'vegg':case'kryss':case'mone':case'skille':case'skjaer':case'paa':case'treff':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
    default:ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x+7,s.y);ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x,s.y+7)}ctx.stroke();
   if(KIND[hover.kind]){ctx.font='600 12px system-ui';ctx.fillStyle=C.red;ctx.fillText(KIND[hover.kind],s.x+10,s.y-10)}}}
 

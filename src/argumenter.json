@@ -407,12 +407,12 @@
   "lt": {"t": "tekst", "v": ["", "dash", "dashdot"], "d": "strektype: '' (hel), dash (stiplet) eller dashdot (strek-prikk). Nytt lag: ''"},
   "del": {"t": "flagg", "d": "1: slett laget"}
  }},
- "add2d": {"g": "2D-tegninger", "ret": "y", "d": "Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw) eller text (x, y, s, h, ang, al). Mål i mm i tegningen.", "a": {
+ "add2d": {"g": "2D-tegninger", "ret": "y", "d": "Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw), text (x, y, s, h, ang, al) eller note (a, b, s, h). Sirkel og lukket polylinje kan ha fill, fc og edge. Mål i mm i tegningen, 1:1.", "a": {
   "dwg": {"req": true, "t": "id", "d": "2D-tegningen"},
-  "kind": {"req": true, "t": "tekst", "v": ["line", "pline", "circle", "arc", "text"], "d": "line (linje), pline (polylinje), circle (sirkel), arc (bue) eller text (tekst)"},
+  "kind": {"req": true, "t": "tekst", "v": ["line", "pline", "circle", "arc", "text", "note"], "d": "line (linje), pline (polylinje), circle (sirkel), arc (bue), text (tekst) eller note (merknad med pil)"},
   "ly": {"t": "tekst", "stdt": "gjeldende lag", "d": "laget. Et lag som ikke finnes, lages"},
-  "a": {"t": "punkt", "d": "line: start"},
-  "b": {"t": "punkt", "d": "line: slutt"},
+  "a": {"t": "punkt", "d": "line: start. note: pilspissen"},
+  "b": {"t": "punkt", "d": "line: slutt. note: der teksten står (pilen går fra a til b)"},
   "pts": {"t": "punkter", "d": "pline: punktene [{x, y, bu}]. bu (valgfri) = bulge til neste punkt, som i DXF: tan(buevinkel/4), positiv mot klokka"},
   "closed": {"t": "flagg", "std": false, "d": "pline: lukket (siste punkt til det første)"},
   "x": {"t": "tall", "d": "circle og arc: midtpunktet. text: festepunktet (grunnlinjen)"},
@@ -420,12 +420,15 @@
   "r": {"t": "tall", "d": "circle og arc: radius i mm"},
   "ang": {"t": "tall", "std": 0, "d": "arc: startvinkelen. text: dreiningen. Grader mot klokka fra øst"},
   "sw": {"t": "tall", "d": "arc: buens vinkel i grader fra ang, positiv mot klokka, negativ med klokka (0,1 til 359,9)"},
-  "s": {"t": "tekst", "d": "text: teksten"},
-  "h": {"t": "tall", "std": 250, "d": "text: teksthøyden i mm i tegningen"},
+  "s": {"t": "tekst", "d": "text og note: teksten"},
+  "h": {"t": "tall", "std": 250, "d": "text og note: teksthøyden i mm i tegningen"},
   "al": {"t": "tekst", "v": ["l", "c", "r"], "std": "l", "d": "text: festepunktet er venstre ende, midten eller høyre ende"},
   "lt": {"t": "tekst", "v": ["", "dash", "dashdot"], "stdt": "lagets", "d": "strektype for denne streken. '' = lagets"},
   "w": {"t": "tekst", "v": ["", "cut", "vis", "thin"], "stdt": "lagets", "d": "strektykkelse for denne streken. '' = lagets"},
-  "grp": {"t": "tekst", "d": "gruppen (z…) streken skal være med i"}
+  "grp": {"t": "tekst", "d": "gruppen (z…) streken skal være med i"},
+  "fill": {"t": "tekst", "v": ["", "solid", "hatch"], "d": "circle og lukket pline: tom (bare omriss), solid (dekkende, skjuler det som ligger under) eller hatch (skravur på 45°, 100 mm mellom strekene)"},
+  "fc": {"t": "tekst", "stdt": "hvit for solid, svart for hatch", "d": "fyllfarge #rrggbb. '' = standard"},
+  "edge": {"t": "flagg", "std": true, "d": "med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)"}
  }},
  "add2dMany": {"g": "2D-tegninger", "ret": "ider:y", "d": "Mange streker i én 2D-tegning i ett angresteg. Gir id-ene i samme rekkefølge. Høyst 60 000.", "a": {
   "dwg": {"req": true, "t": "id", "d": "2D-tegningen"},
@@ -433,7 +436,7 @@
  }},
  "update2d": {"g": "2D-tegninger", "som": "add2d", "d": "Endrer en strek. kind kan ikke endres. grp '' tar streken ut av gruppen.", "a": {
   "id": {"req": true, "t": "id", "d": "streken (y…)"},
-  "ly": {}, "a": {}, "b": {}, "pts": {}, "closed": {}, "x": {}, "y": {}, "r": {}, "ang": {"t": "tall"}, "sw": {}, "s": {}, "h": {"t": "tall"}, "al": {"t": "tekst"}, "lt": {}, "w": {}, "grp": {}
+  "ly": {}, "a": {}, "b": {}, "pts": {}, "closed": {}, "x": {}, "y": {}, "r": {}, "ang": {"t": "tall"}, "sw": {}, "s": {}, "h": {"t": "tall"}, "al": {"t": "tekst"}, "lt": {}, "w": {}, "grp": {}, "fill": {}, "fc": {}, "edge": {}
  }},
  "copy2d": {"g": "2D-tegninger", "ret": "ider:y", "d": "Kopierer strekene dx, dy mm. Grupper i kopien får nye gruppe-id-er. Gir id-ene til kopiene i samme rekkefølge.", "a": {
   "ids": {"req": true, "t": "ider", "d": "strekene"},

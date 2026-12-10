@@ -300,7 +300,7 @@ Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling t
 - **G** grupperer det valgte, **Shift+G** løser opp gruppen. **Delete** sletter.
 - **Panelet:** uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.
 
-**Tegne:** verktøyene står i paletten til venstre. Nye streker havner på gjeldende lag (velges i panelet mens verktøyet er valgt). Skriv et tall og trykk Enter i stedet for å klikke: lengden går i retningen musa peker. **Shift** eller en piltast låser retningen. Esc, Enter, høyreklikk eller dobbeltklikk avslutter, og samme tast igjen beholder verktøyet.
+**Tegne:** verktøyene står i paletten til venstre. Nye streker havner på gjeldende lag (velges i panelet mens verktøyet er valgt). Skriv et tall og trykk Enter i stedet for å klikke: lengden går i retningen musa peker. **Shift** eller en piltast låser retningen. Esc, Enter, høyreklikk eller dobbeltklikk avslutter, og samme tast igjen beholder verktøyet. Tegningen er 1:1 i mm: målet vises ved musa mens du tegner, og frie punkter rundes til hele mm når du har zoomet inn (5 eller 10 mm når du har zoomet ut).
 
 | Tast | Verktøy | Slik virker det |
 |---|---|---|
@@ -309,8 +309,11 @@ Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling t
 | C | Sirkel | Midtpunkt og et punkt på sirkelen, eller skriv radius. |
 | B | Bue | Start, slutt og et punkt på buen. **Tab** gir bue med senter: senter, start (radius) og slutten mot klokka, eller skriv buevinkelen (negativ: med klokka). |
 | X | Tekst | Klikk der teksten skal stå, skriv teksten og høyden. Høyde og justering for neste tekst står i panelet. |
+| S | Merknad | Klikk der pilen skal peke, så der teksten skal stå, og skriv teksten. |
 
-Punktene fester seg til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene (slås av og på i Snapp-menyen).
+Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene, og fra forrige punkt vannrett, loddrett eller 45° til der linjen treffer en strek, vinkelrett ned på en strek, og med stiplede hjelpelinjer på linje med punkter i tegningen (slås av og på i Snapp-menyen).
+
+**Fyll:** firkant, sirkel og lukket polylinje kan ha **Fyll** (Ingen, Dekkende eller Skravur), med **Farge** og **Kantlinje**, som på arket. Velg det i panelet før du tegner, eller for figuren som er valgt. En dekkende figur skjuler det som ligger under. Klikk inne i en figur med fyll for å velge den.
 
 Innlesing av gamle DXF-tegninger kommer i neste trinn.
 

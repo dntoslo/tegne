@@ -2791,7 +2791,7 @@
  },
  "add2d": {
   "g": "2D-tegninger",
-  "d": "Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw) eller text (x, y, s, h, ang, al). Mål i mm i tegningen.",
+  "d": "Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw), text (x, y, s, h, ang, al) eller note (a, b, s, h). Sirkel og lukket polylinje kan ha fill, fc og edge. Mål i mm i tegningen, 1:1.",
   "ret": "y",
   "a": {
    "dwg": {
@@ -2807,9 +2807,10 @@
      "pline",
      "circle",
      "arc",
-     "text"
+     "text",
+     "note"
     ],
-    "d": "line (linje), pline (polylinje), circle (sirkel), arc (bue) eller text (tekst)"
+    "d": "line (linje), pline (polylinje), circle (sirkel), arc (bue), text (tekst) eller note (merknad med pil)"
    },
    "ly": {
     "t": "tekst",
@@ -2818,11 +2819,11 @@
    },
    "a": {
     "t": "punkt",
-    "d": "line: start"
+    "d": "line: start. note: pilspissen"
    },
    "b": {
     "t": "punkt",
-    "d": "line: slutt"
+    "d": "line: slutt. note: der teksten står (pilen går fra a til b)"
    },
    "pts": {
     "t": "punkter",
@@ -2856,12 +2857,12 @@
    },
    "s": {
     "t": "tekst",
-    "d": "text: teksten"
+    "d": "text og note: teksten"
    },
    "h": {
     "t": "tall",
     "std": 250,
-    "d": "text: teksthøyden i mm i tegningen"
+    "d": "text og note: teksthøyden i mm i tegningen"
    },
    "al": {
     "t": "tekst",
@@ -2897,6 +2898,25 @@
    "grp": {
     "t": "tekst",
     "d": "gruppen (z…) streken skal være med i"
+   },
+   "fill": {
+    "t": "tekst",
+    "v": [
+     "",
+     "solid",
+     "hatch"
+    ],
+    "d": "circle og lukket pline: tom (bare omriss), solid (dekkende, skjuler det som ligger under) eller hatch (skravur på 45°, 100 mm mellom strekene)"
+   },
+   "fc": {
+    "t": "tekst",
+    "stdt": "hvit for solid, svart for hatch",
+    "d": "fyllfarge #rrggbb. '' = standard"
+   },
+   "edge": {
+    "t": "flagg",
+    "std": true,
+    "d": "med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)"
    }
   }
  },
@@ -2933,12 +2953,12 @@
    },
    "a": {
     "t": "punkt",
-    "d": "line: start",
+    "d": "line: start. note: pilspissen",
     "som": "add2d"
    },
    "b": {
     "t": "punkt",
-    "d": "line: slutt",
+    "d": "line: slutt. note: der teksten står (pilen går fra a til b)",
     "som": "add2d"
    },
    "pts": {
@@ -2978,12 +2998,12 @@
    },
    "s": {
     "t": "tekst",
-    "d": "text: teksten",
+    "d": "text og note: teksten",
     "som": "add2d"
    },
    "h": {
     "t": "tall",
-    "d": "text: teksthøyden i mm i tegningen",
+    "d": "text og note: teksthøyden i mm i tegningen",
     "som": "add2d"
    },
    "al": {
@@ -3020,6 +3040,26 @@
    "grp": {
     "t": "tekst",
     "d": "gruppen (z…) streken skal være med i",
+    "som": "add2d"
+   },
+   "fill": {
+    "t": "tekst",
+    "v": [
+     "",
+     "solid",
+     "hatch"
+    ],
+    "d": "circle og lukket pline: tom (bare omriss), solid (dekkende, skjuler det som ligger under) eller hatch (skravur på 45°, 100 mm mellom strekene)",
+    "som": "add2d"
+   },
+   "fc": {
+    "t": "tekst",
+    "d": "fyllfarge #rrggbb. '' = standard",
+    "som": "add2d"
+   },
+   "edge": {
+    "t": "flagg",
+    "d": "med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)",
     "som": "add2d"
    }
   }

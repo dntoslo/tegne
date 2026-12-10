@@ -118,7 +118,7 @@ async def main():
         await tast('c'); await klikk(16000, 6000); await pg.keyboard.type('750'); await tast('Enter')
         E = nye(await Mo(), n1)
         chk(len(E) == 1 and E[0]['kind'] == 'circle' and pq(E[0], 16000, 6000) and E[0]['r'] == 750, 'C, klikk og 750 Enter gir sirkel med radius 750', E)
-        await klikk(18000, 6000); await klikk(18000, 7000)
+        await klikk(18000, 6000); await klikk(19000, 6000)
         E = nye(await Mo(), n1); chk(len(E) == 2 and near(E[1]['r'], 1000, 15), 'to klikk gir sirkel med radius til punktet', E[-1])
         c0 = E[0]; await flytt(c0['x'] + 750 + 20, c0['y'] + 10); hv = (await St())['hv']
         chk(hv and hv['kind'] == 'kvadrant' and pq(hv['p'], c0['x'] + 750, c0['y'], 0.2), 'kvadranten på sirkelen', hv)
@@ -161,7 +161,7 @@ async def main():
         E = nye(await Mo(), n2)
         chk(len(E) == 1 and E[0]['kind'] == 'pline' and len(E[0]['pts']) == 3 and (await St())['tool'] == 'd2rect', 'bytte verktøy midt i polylinjen lagrer den', E)
         # tynn firkant: andre hjørne festes ikke til rett vinkel fra første
-        n2 = len((await Mo())['draw2d']); await klikk(4000, -3000); await klikk(6400, -2900)
+        n2 = len((await Mo())['draw2d']); await klikk(4000, -4000); await klikk(6400, -3900)
         E = nye(await Mo(), n2)
         chk(len(E) == 1 and E[0]['kind'] == 'pline' and 80 < abs(E[0]['pts'][2]['y'] - E[0]['pts'][0]['y']) < 120, 'firkant 2400 x 100 med to klikk', E)
         # gjør om og Delete midt i en linjekjede
@@ -193,6 +193,124 @@ async def main():
         # på streken på en polylinje med bulge: punktet ligger på den ekte buen
         q = await ev("()=>{const e={kind:'pline',pts:[{x:0,y:0,bu:1},{x:10000,y:0}]};return d2On({x:5000,y:-4990},e)}")
         chk(q and abs(math.dist((q['x'], q['y']), (5000, 0)) - 5000) < 0.01, 'på streken på en bulge ligger på buen, ikke på korden', q)
+        # --- snapping som i planen: treff, hjelpelinjer, vinkelrett ---
+        await tast('Escape', 'Escape')
+        await R('delete', {'ids': [e['id'] for e in (await Mo())['draw2d']]})
+        await R('add2dMany', {'dwg': dA, 'els': [{'kind': 'line', 'a': P(0, 0), 'b': P(4000, 0)}, {'kind': 'line', 'a': P(6000, -2000), 'b': P(6000, 2000)},
+            {'kind': 'line', 'a': P(8000, 3000), 'b': P(9000, 3000)}, {'kind': 'line', 'a': P(10000, -3000), 'b': P(14000, -1000)}, {'kind': 'line', 'a': P(-1000, -4000), 'b': P(-1000, 4000)}]})
+        await pg.keyboard.press('f'); await neste_bilde(pg)
+        await tast('l'); await klikk(2000, 1500)
+        await flytt(6000 + 15, 1500 + 8); hv = (await St())['hv']
+        chk(hv and hv['kind'] == 'treff' and pq(hv['p'], 6000, 1500, 0.2), 'vannrett fra forrige punkt: der linjen treffer en strek', hv)
+        await flytt(8000 + 20, 1500 + 10); hv = (await St())['hv']
+        chk(hv and hv['kind'] == 'linje' and pq(hv['p'], 8000, 1500, 0.2) and hv.get('p'), 'hjelpelinje: vannrett fra forrige punkt, på linje med et endepunkt', hv)
+        await flytt(3000 + 30, 3000 + 20); hv = (await St())['hv']
+        chk(hv and hv['kind'] == 'linje' and hv['p']['y'] == 3000 and near(hv['p']['x'], 3030, 15), 'hjelpelinje i y: på linje med endepunktet (8000, 3000)', hv)
+        await tast('Escape'); await klikk(11000, 1000)
+        await flytt(12400 + 20, -1800 + 10); hv = (await St())['hv']
+        chk(hv and hv['kind'] == 'vinkelrett' and pq(hv['p'], 12400, -1800, 0.5), 'vinkelrett fra forrige punkt ned på en skrå linje', hv)
+        await klikk(12400 + 20, -1800 + 10)
+        E = (await Mo())['draw2d'][-1]
+        chk(E['kind'] == 'line' and pq(E['b'], 12400, -1800, 0.5), 'linjen ender vinkelrett på den skrå linjen', E)
+        await tast('Escape')
+        # hele mm når du zoomer inn
+        s0 = await S(2000, 1500)
+        for _ in range(14): await pg.mouse.wheel(0, -300)
+        await neste_bilde(pg)
+        chk(await ev('d2Step()') == 1, 'zoomet inn: punktene rundes til hele mm', await ev('d2Step()'))
+        await pg.keyboard.press('f'); await neste_bilde(pg)
+        chk(await ev('d2Step()') in (5, 10), 'zoomet ut: 5 eller 10 mm', await ev('d2Step()'))
+        # målet i mm ved musa mens du tegner
+        await tast('l'); await klikk(-500, -3000); await flytt(1500, -3000)
+        chk('2 000 mm' in (await St())['hud'].replace('\xa0', ' '), 'lengden i mm vises mens du tegner', (await St())['hud'])
+        await tast('Escape')
+
+        # --- fyll med farge og kantlinje ---
+        await tast('k'); await pg.select_option('#d2nF', 'solid'); await neste_bilde(pg)
+        chk(await pg.locator('#d2nC').count() == 1 and await pg.locator('#d2nE').is_checked(), 'Fyll i panelet gir fargevelger og Kantlinje')
+        await ev("()=>{const c=document.querySelector('#d2nC');c.value='#3366cc';c.dispatchEvent(new Event('change'))}"); await neste_bilde(pg)
+        await pg.click('#d2nE'); await neste_bilde(pg)
+        n2 = len((await Mo())['draw2d']); await klikk(6500, -1500); await klikk(8500, -500)
+        E = nye(await Mo(), n2)
+        chk(len(E) == 1 and E[0].get('fill') == 'solid' and E[0].get('fc') == '#3366cc' and E[0].get('edge') == 0, 'firkant med dekkende blått fyll uten kantlinje', E)
+        runs = await ev("d2Paths(dwgCur()).runs.filter(r=>r.e).length")
+        chk(runs == 1, 'figuren med fyll tegnes for seg, i rekkefølge', runs)
+        rid = E[0]['id']
+        await tast(' '); await klikk(7500, -1000)
+        chk(await ev('DNTTegn.selection()') == [rid], 'klikk inne i en figur med fyll velger den')
+        chk(await pg.locator('#d2eF').count() == 1, 'panelet for den valgte figuren har Fyll')
+        await pg.select_option('#d2eF', 'hatch'); await neste_bilde(pg)
+        f = [e for e in (await Mo())['draw2d'] if e['id'] == rid][0]
+        chk(f.get('fill') == 'hatch', 'Fyll i panelet endrer til skravur', f)
+        await pg.select_option('#d2eF', ''); await neste_bilde(pg)
+        f = [e for e in (await Mo())['draw2d'] if e['id'] == rid][0]
+        chk('fill' not in f and 'edge' not in f, 'Ingen tar bort fyll og kantlinjevalget', f)
+        await tast('Control+z', 'Control+z'); await neste_bilde(pg)
+        f = [e for e in (await Mo())['draw2d'] if e['id'] == rid][0]
+        chk(f.get('fill') == 'solid', 'angre gir fyllet tilbake', f)
+        # API
+        async def feil(c, a):
+            try: await R(c, a); return None
+            except Exception as e: return str(e)
+        chk('lukket' in (await feil('add2d', {'dwg': dA, 'kind': 'pline', 'pts': [P(0, 0), P(100, 0), P(100, 100)], 'fill': 'solid'}) or ''), 'fyll på en åpen polylinje avvises')
+        chk('Kantlinjen' in (await feil('add2d', {'dwg': dA, 'kind': 'circle', 'x': 0, 'y': 0, 'r': 100, 'edge': False}) or ''), 'edge false uten fyll avvises')
+        chk('#rrggbb' in (await feil('add2d', {'dwg': dA, 'kind': 'circle', 'x': 0, 'y': 0, 'r': 100, 'fill': 'solid', 'fc': 'blå'}) or ''), 'fc som ikke er en farge avvises')
+        pl = await R('add2d', {'dwg': dA, 'kind': 'pline', 'closed': True, 'pts': [P(15000, 4000), P(16000, 4000), P(16000, 5000)], 'fill': 'hatch'})
+        await R('update2d', {'id': pl, 'closed': False}); f = [e for e in (await Mo())['draw2d'] if e['id'] == pl][0]
+        chk('fill' not in f, 'polylinje som åpnes, mister fyllet', f)
+
+        # --- merknad med pil ---
+        await tast('s'); chk((await St())['tool'] == 'd2note', 'S gir merknad i 2D')
+        n2 = len((await Mo())['draw2d']); await klikk(4000, -3500); await klikk(5500, -2500)
+        chk(await pg.locator('#txEd').is_visible(), 'andre klikk åpner tekstvinduet')
+        await pg.keyboard.type('Ny bjelke'); await tast('Enter')
+        E = nye(await Mo(), n2)
+        chk(len(E) == 1 and E[0]['kind'] == 'note' and E[0]['s'] == 'Ny bjelke' and pq(E[0]['a'], 4000, -3500) and pq(E[0]['b'], 5500, -2500), 'merknaden lagres med pil og tekst', E)
+        nid = E[0]['id']
+        cp = await R('copy2d', {'ids': [nid], 'dx': 1000, 'dy': 0}); m = await Mo(); c2 = [e for e in m['draw2d'] if e['id'] == cp[0]][0]
+        chk(c2['kind'] == 'note' and near(c2['a']['x'], E[0]['a']['x'] + 1000) and c2['s'] == 'Ny bjelke', 'merknaden kan kopieres', c2)
+        await tast(' '); s5 = await S(E[0]['a']['x'] + (E[0]['b']['x'] - E[0]['a']['x']) / 2, E[0]['a']['y'] + (E[0]['b']['y'] - E[0]['a']['y']) / 2); await pg.mouse.click(s5['x'], s5['y']); await neste_bilde(pg)
+        chk(await ev('DNTTegn.selection()') == [nid] and await pg.locator('#props input[data-f=s]').count() == 1, 'klikk på pilen velger merknaden, med teksten i panelet')
+        # lagre og åpne: merknad og fyll blir med
+        m = await Mo(); await ev('m=>DNTTegn.load(m)', m); m2 = await Mo()
+        k2 = {e['id']: e for e in m2['draw2d']}
+        chk(k2.get(nid, {}).get('kind') == 'note' and k2.get(rid, {}).get('fill') == 'solid' and k2.get(rid, {}).get('fc') == '#3366cc', 'merknad og fyll blir med når fila åpnes igjen')
+        # --- rettelser etter andre gjennomgang ---
+        # det som ligger under en dekkende figur, velges ikke der figuren dekker
+        await R('delete', {'ids': [e['id'] for e in (await Mo())['draw2d']]})
+        ids = await R('add2dMany', {'dwg': dA, 'els': [{'kind': 'line', 'a': P(0, 0), 'b': P(4000, 0)}, {'kind': 'text', 'x': 500, 'y': 200, 's': 'Under', 'h': 200},
+            {'kind': 'note', 'a': P(3000, 300), 'b': P(3500, 600), 's': 'Pil under', 'h': 200},
+            {'kind': 'pline', 'closed': True, 'pts': [P(-500, -1000), P(4500, -1000), P(4500, 1000), P(-500, 1000)], 'fill': 'solid'},
+            {'kind': 'note', 'a': P(6000, 3000), 'b': P(5000, 3000), 's': 'En lang tekst til venstre', 'h': 300}]})
+        await pg.keyboard.press('f'); await neste_bilde(pg)
+        await tast(' '); await klikk(2000, 0)
+        chk(await ev('DNTTegn.selection()') == [ids[3]], 'klikk på en strek under en dekkende figur velger figuren', (await ev('DNTTegn.selection()'), ids))
+        rs = await ev("d2Paths(dwgCur()).runs.map(r=>r.e?'fyll':'strek:'+r.texts.length)")
+        chk(rs[:2] == ['strek:2', 'fyll'], 'tekst og merknad under fyllet tegnes før fyllet', rs)
+        # F tar med teksten i merknaden (teksten står til venstre for b)
+        tl = await ev("()=>{const t=d2TextBox(d2NoteTxt(DNTTegn.model().draw2d.find(e=>e.s==='En lang tekst til venstre')));return Math.min(...t.map(q=>q.x))}")
+        sx = (await S(tl, 3000))['x']; cvx = 0
+        chk(sx >= cvx - 1, 'F viser hele teksten i merknaden', (sx, cvx))
+        # vindusvalg med kryssing over bare teksten i merknaden
+        a1 = await S(4400, 3250); a2 = await S(4200, 2850)
+        await pg.mouse.move(a1['x'], a1['y']); await pg.mouse.down(); await pg.mouse.move(a2['x'], a2['y'], steps=4); await pg.mouse.up(); await neste_bilde(pg)
+        chk(ids[4] in await ev('DNTTegn.selection()'), 'kryssende vindus­valg over teksten velger merknaden', await ev('DNTTegn.selection()'))
+        # skravur: tettere i små figurer
+        sp = await ev("[d2HatchSp({kind:'circle',x:0,y:0,r:40}),d2HatchSp({kind:'circle',x:0,y:0,r:5000}),d2HatchSp({kind:'pline',closed:1,pts:[{x:0,y:0},{x:500000,y:0},{x:500000,y:500000}]})]")
+        chk(sp[0] < 20 and sp[1] == 100 and sp[2] > 100, f'avstand i skravuren etter størrelsen: {sp}')
+        # rett vinkel fra forrige punkt treffer buen i en polylinje
+        await R('add2d', {'dwg': dA, 'kind': 'pline', 'pts': [{'x': 7000, 'y': -1000, 'bu': 0.4142136}, P(9000, 1000)]})
+        await tast('Escape', 'f', 'l'); await klikk(5800, -800)
+        g = await ev("()=>{const B=d2Bulge({x:7000,y:-1000},{x:9000,y:1000},0.4142136);return B}")
+        # vannrett fra (5800,-800): skjæring med buen
+        import math as _m
+        cx, cy, rr = g['c']['x'], g['c']['y'], g['r']; dy = -800 - cy; xs = [cx - _m.sqrt(rr * rr - dy * dy), cx + _m.sqrt(rr * rr - dy * dy)]
+        xh = [x for x in xs if 7000 - 1 <= x <= 9000 + 1]
+        if xh:
+            await flytt(xh[0] + 10, -800 + 5); hv = (await St())['hv']
+            chk(hv and hv['kind'] == 'treff' and pq(hv['p'], xh[0], -800, 0.5), 'vannrett fra forrige punkt treffer buen i en polylinje', (hv, xh))
+        else: chk(False, 'testoppsettet for buen', xs)
+        await tast('Escape')
         # ingen tegning: verktøyet sier fra
         chk(not errs, 'ingen feil på siden', errs)
         await b.close()

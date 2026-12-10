@@ -669,15 +669,15 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | lt | `''`, `dash`, `dashdot` |  | strektype: '' (hel), dash (stiplet) eller dashdot (strek-prikk). Nytt lag: '' |
 | del | flagg |  | 1: slett laget |
 
-- `add2d {`**`dwg`**`, `**`kind`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}` → id `y…`. Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw) eller text (x, y, s, h, ang, al). Mål i mm i tegningen.
+- `add2d {`**`dwg`**`, `**`kind`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp, fill, fc, edge}` → id `y…`. Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw), text (x, y, s, h, ang, al) eller note (a, b, s, h). Sirkel og lukket polylinje kan ha fill, fc og edge. Mål i mm i tegningen, 1:1.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **dwg** | id |  | 2D-tegningen |
-| **kind** | `line`, `pline`, `circle`, `arc`, `text` |  | line (linje), pline (polylinje), circle (sirkel), arc (bue) eller text (tekst) |
+| **kind** | `line`, `pline`, `circle`, `arc`, `text`, `note` |  | line (linje), pline (polylinje), circle (sirkel), arc (bue), text (tekst) eller note (merknad med pil) |
 | ly | tekst | gjeldende lag | laget. Et lag som ikke finnes, lages |
-| a | punkt |  | line: start |
-| b | punkt |  | line: slutt |
+| a | punkt |  | line: start. note: pilspissen |
+| b | punkt |  | line: slutt. note: der teksten står (pilen går fra a til b) |
 | pts | punkter |  | pline: punktene [{x, y, bu}]. bu (valgfri) = bulge til neste punkt, som i DXF: tan(buevinkel/4), positiv mot klokka |
 | closed | flagg | `false` | pline: lukket (siste punkt til det første) |
 | x | tall |  | circle og arc: midtpunktet. text: festepunktet (grunnlinjen) |
@@ -685,12 +685,15 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | r | tall |  | circle og arc: radius i mm |
 | ang | tall | `0` | arc: startvinkelen. text: dreiningen. Grader mot klokka fra øst |
 | sw | tall |  | arc: buens vinkel i grader fra ang, positiv mot klokka, negativ med klokka (0,1 til 359,9) |
-| s | tekst |  | text: teksten |
-| h | tall | `250` | text: teksthøyden i mm i tegningen |
+| s | tekst |  | text og note: teksten |
+| h | tall | `250` | text og note: teksthøyden i mm i tegningen |
 | al | `l`, `c`, `r` | `l` | text: festepunktet er venstre ende, midten eller høyre ende |
 | lt | `''`, `dash`, `dashdot` | lagets | strektype for denne streken. '' = lagets |
 | w | `''`, `cut`, `vis`, `thin` | lagets | strektykkelse for denne streken. '' = lagets |
 | grp | tekst |  | gruppen (z…) streken skal være med i |
+| fill | `''`, `solid`, `hatch` |  | circle og lukket pline: tom (bare omriss), solid (dekkende, skjuler det som ligger under) eller hatch (skravur på 45°, 100 mm mellom strekene) |
+| fc | tekst | hvit for solid, svart for hatch | fyllfarge #rrggbb. '' = standard |
+| edge | flagg | `true` | med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill) |
 
 - `add2dMany {`**`dwg`**`, `**`els`**`}` → [id `y…`, …]. Mange streker i én 2D-tegning i ett angresteg. Gir id-ene i samme rekkefølge. Høyst 60 000.
 
@@ -699,13 +702,13 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | **dwg** | id |  | 2D-tegningen |
 | **els** | liste |  | strekene: [{kind, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}], som i add2d |
 
-- `update2d {`**`id`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}` → null. Endrer en strek. kind kan ikke endres. grp '' tar streken ut av gruppen.
+- `update2d {`**`id`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp, fill, fc, edge}` → null. Endrer en strek. kind kan ikke endres. grp '' tar streken ut av gruppen.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | streken (y…) |
 
-Ellers som i `add2d`: ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp.
+Ellers som i `add2d`: ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp, fill, fc, edge.
 
 - `copy2d {`**`ids`**`, dx, dy}` → [id `y…`, …]. Kopierer strekene dx, dy mm. Grupper i kopien får nye gruppe-id-er. Gir id-ene til kopiene i samme rekkefølge.
 

@@ -20,7 +20,7 @@ const furnFd=()=>tool==='furn'&&TS.furn.type==='egen'&&TS.furn.shape==='poly';
 const fdAny=()=>fdOn()||tool==='rsplit'||furnFd();
 let tool='select',hover=null,chain=null,drag=null,act=null,typed='',shift=false,lockDir=null,lockFrom=null,lastOp=null,dimSt=null,lockBy=null,lastAdd={t:0,s:{x:0,y:0}};
 let mouseM={x:0,y:0},mouseS={x:0,y:0};
-const KIND={skjaer:'Skjæring',paa:'På strek',laas:'Låst retning',pkt:'Endepunkt',hjorne:'Hjørne',midt:'Midtpunkt',vegg:'På vegg',kryss:'Treffer vegg',linje:'På linje',mone:'På mønet',skille:'På romskille',grid:'Rutenett',senter:'Sentrum',kvadrant:'Kvadrant',orto:'',fri:''};
+const KIND={skjaer:'Skjæring',paa:'På strek',treff:'Treffer strek',vinkelrett:'Vinkelrett',laas:'Låst retning',pkt:'Endepunkt',hjorne:'Hjørne',midt:'Midtpunkt',vegg:'På vegg',kryss:'Treffer vegg',linje:'På linje',mone:'På mønet',skille:'På romskille',grid:'Rutenett',senter:'Sentrum',kvadrant:'Kvadrant',orto:'',fri:''};
 
 /* ================= Snapping ================= */
 // Dører og vinduer på linje (10. desember 2026): midten rett ut for midten av en åpning i en parallell vegg, eller en av kantene rett ut for
