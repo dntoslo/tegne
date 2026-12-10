@@ -330,6 +330,7 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 | L | Linje: klikk start og slutt. |
 | K | Firkant: klikk to motsatte hjørner. |
 | C | Sirkel: klikk midtpunktet og så et punkt på sirkelen. |
+| O | Friform: klikk hjørnene, og lukk figuren ved å klikke på det første punktet eller trykke Enter. |
 | T | Mål: klikk to punkter og så mållinjen. Over eller under punktene blir målet vannrett, til siden blir det loddrett. Tab bytter retning. |
 | M | Flytt med basispunkt: en påtegning, eller en hel tegning (klikk i tegningen) |
 | Mellomrom | Tilbake til Velg |
@@ -338,6 +339,12 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 | F | Tilpass arket til vinduet |
 | A | Tilbake til visningen du var i. V, G, B, R og Y går til plan, fundament, dekker, tak og 2D. |
 | Ctrl+P | Lag PDF |
+
+Firkant, sirkel og friform kan ha **Fyll** (i panelet når verktøyet eller figuren er valgt): Ingen, Dekkende (hvit, skjuler det som ligger under, også i DXF) eller Skravur (skrå streker).
+
+**Farge på planene:** Kryss av for **Farge** i panelet. Da fylles veggene i planene med fargen til veggtypen, og søyler og møbler får lys farge, på arket, i PDF og i DXF. Uten avkrysning er tegningene svart-hvitt som før.
+
+**Smal skjerm:** **Skjul panelet** øverst i panelet gir arket hele bredden. **Panel** oppe til høyre henter det tilbake.
 
 Samme verktøytast to ganger beholder verktøyet, som i planen. Er en påtegning valgt, bytter Tab retning på målet eller størrelse på teksten.
 

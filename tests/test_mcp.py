@@ -358,7 +358,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.15", init.server_info.version == "0.2.15", init.server_info)
+        sjekk("versjon 0.2.16", init.server_info.version == "0.2.16", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)

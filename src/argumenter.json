@@ -360,6 +360,7 @@
   "autoDims": {"t": "flagg", "std": true, "d": "automatiske målkjeder i planen"},
   "userDims": {"t": "flagg", "std": false, "d": "målene fra planen på arket"},
   "furnSec": {"t": "flagg", "std": false, "d": "inventaret på fasadene (snittet viser aldri møbler)"},
+  "color": {"t": "flagg", "std": false, "d": "farge på planene: veggene i fargen til veggtypen, søyler og møbler lyse (ellers svart-hvitt). Gjelder arket, PDF og DXF"},
   "schedule": {"t": "flagg", "std": false, "d": "dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene"},
   "vp": {"t": "objekt", "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"},
   "cut": {"t": "objekt", "d": "snittet", "k": {
@@ -370,7 +371,7 @@
  }},
  "addAnnot": {"g": "Tegningsarket", "ret": "a", "d": "Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.", "a": {
   "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"},
-  "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b)"},
+  "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle", "poly"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts)"}, "pts": {"t": "punkter", "d": "poly: hjørnene i friformen, minst 3"}, "fill": {"t": "tekst", "v": ["", "white", "hatch"], "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"},
   "p": {"t": "punkt", "d": "text: tekstens plass. note: pilspissen"},
   "q": {"t": "punkt", "d": "note: tekstens plass"},
   "a": {"t": "punkt", "d": "dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet"},
@@ -382,7 +383,7 @@
  }},
  "updateAnnot": {"g": "Tegningsarket", "som": "addAnnot", "d": "Endrer en påtegning.", "a": {
   "id": {"req": true, "t": "id", "d": "påtegningen"},
-  "p": {}, "q": {}, "a": {}, "b": {}, "s": {}, "h": {}, "off": {}, "mode": {}
+  "p": {}, "q": {}, "a": {}, "b": {}, "s": {}, "h": {}, "off": {}, "mode": {}, "pts": {}, "fill": {}
  }},
  "addDrawing": {"g": "2D-tegninger", "ret": "d", "d": "Ny 2D-tegning: egen tegning med streker, buer og tekst, uten kobling til etasjene. Den har laget 0 fra start.", "a": {
   "name": {"t": "tekst", "stdt": "«2D-tegning n»", "d": "navnet (står på arket)"},

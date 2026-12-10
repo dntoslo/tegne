@@ -41,7 +41,7 @@
  "schema": "dnt-tegn/0.2",
  "walls": [
   {
-   "id": "v0gb6w5",
+   "id": "vknva3u",
    "a": {
     "x": 75,
     "y": 75
@@ -56,7 +56,7 @@
    "lvl": "L1"
   },
   {
-   "id": "vldf497",
+   "id": "ve4xkwx",
    "a": {
     "x": 2925,
     "y": 75
@@ -71,7 +71,7 @@
    "lvl": "L1"
   },
   {
-   "id": "v23oud5",
+   "id": "vsr3atn",
    "a": {
     "x": 2925,
     "y": 2325
@@ -86,7 +86,7 @@
    "lvl": "L1"
   },
   {
-   "id": "vkh5uo8",
+   "id": "v493vvv",
    "a": {
     "x": 75,
     "y": 2325
@@ -103,8 +103,8 @@
  ],
  "openings": [
   {
-   "id": "ovsxfhb",
-   "wall": "v0gb6w5",
+   "id": "obhi7xm",
+   "wall": "vknva3u",
    "kind": "door",
    "offset": 1430,
    "width": 900,
@@ -117,8 +117,8 @@
    }
   },
   {
-   "id": "olu7i8c",
-   "wall": "vldf497",
+   "id": "ob9kksk",
+   "wall": "ve4xkwx",
    "kind": "window",
    "offset": 1130,
    "width": 600,
@@ -138,13 +138,13 @@
  "dims": [],
  "roofs": [
   {
-   "id": "rf4gbur",
+   "id": "rx594dm",
    "kind": "shed",
    "walls": [
-    "v0gb6w5",
-    "vldf497",
-    "v23oud5",
-    "vkh5uo8"
+    "vknva3u",
+    "ve4xkwx",
+    "vsr3atn",
+    "v493vvv"
    ],
    "lvl": "L1",
    "ang": 0,
@@ -173,7 +173,7 @@
  "texts": [],
  "rooms": [
   {
-   "id": "q1b83p5",
+   "id": "qhqwwz5",
    "x": 1500,
    "y": 1200,
    "nr": "101",
@@ -184,7 +184,7 @@
  ],
  "furn": [
   {
-   "id": "fqtpitu",
+   "id": "f6b09dh",
    "type": "hylle",
    "x": 1500,
    "y": 2100,
@@ -197,13 +197,13 @@
  ],
  "found": [
   {
-   "id": "gaxre70",
+   "id": "g3dxwn1",
    "kind": "piles",
    "walls": [
-    "v0gb6w5",
-    "vldf497",
-    "v23oud5",
-    "vkh5uo8"
+    "vknva3u",
+    "ve4xkwx",
+    "vsr3atn",
+    "v493vvv"
    ],
    "w": 200,
    "depth": 400,
@@ -218,7 +218,7 @@
  "slabs": [],
  "annots": [
   {
-   "id": "anz7f7f",
+   "id": "avx91d0",
    "view": "fasade-sør",
    "kind": "note",
    "p": {
@@ -234,7 +234,7 @@
    "auto": "mat"
   },
   {
-   "id": "ag459rl",
+   "id": "aynht1o",
    "view": "fasade-sør",
    "kind": "note",
    "p": {
@@ -250,7 +250,7 @@
    "auto": "mat"
   },
   {
-   "id": "avni4xc",
+   "id": "atcx77l",
    "view": "fasade-øst",
    "kind": "note",
    "p": {
@@ -266,7 +266,7 @@
    "auto": "mat"
   },
   {
-   "id": "a6shdgf",
+   "id": "am671xc",
    "view": "fasade-øst",
    "kind": "note",
    "p": {
@@ -282,7 +282,7 @@
    "auto": "mat"
   },
   {
-   "id": "a0xakvb",
+   "id": "afsis7h",
    "view": "fasade-nord",
    "kind": "note",
    "p": {
@@ -298,7 +298,7 @@
    "auto": "mat"
   },
   {
-   "id": "aenkdwm",
+   "id": "asqoy7c",
    "view": "fasade-nord",
    "kind": "note",
    "p": {
@@ -314,7 +314,7 @@
    "auto": "mat"
   },
   {
-   "id": "afhph9s",
+   "id": "ali3oix",
    "view": "fasade-vest",
    "kind": "note",
    "p": {
@@ -330,7 +330,7 @@
    "auto": "mat"
   },
   {
-   "id": "arcye1j",
+   "id": "a37ta0e",
    "view": "fasade-vest",
    "kind": "note",
    "p": {
@@ -346,7 +346,7 @@
    "auto": "mat"
   },
   {
-   "id": "at2cy5i",
+   "id": "a71o1ml",
    "view": "fasade-sør",
    "kind": "note",
    "h": 2.5,

@@ -58,7 +58,7 @@ body.noPanel #bPanelShow{display:inline-flex;align-items:center;gap:4px}
 #v3bar>button{min-height:28px;padding:2px 6px;border-color:transparent}
 #v3bar>button:hover{border-color:var(--line)}
 #v3c{position:relative;height:310px;background:light-dark(#dfe6ec,#121417)}
-#v3.no3{display:none}#v3.hid #v3c{display:none}#v3.hid #v3bar{border-bottom:0}
+/* på arket og i 2D: bare knapperaden med Skjul panelet, ikke 3D (JLo 10. desember 2026) */#v3.no3 #v3c,#v3.no3 #views,#v3.no3 #b3Hide,#v3.no3 #b3Big{display:none}#v3.no3 #v3bar{border-bottom:0}#bPanelHide .lbl3{display:none}#v3.no3 #bPanelHide .lbl3{display:inline;margin-left:4px}#v3.hid #v3c{display:none}#v3.hid #v3bar{border-bottom:0}
 main>#v3{position:absolute;left:8px;top:8px;bottom:8px;right:calc(16px + var(--pr));z-index:5;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0003}
 main>#v3 #v3c{flex:1;height:auto}
 #c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -227,6 +227,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button class="sub" data-sa="line" data-in="sheet" title="Linje (L)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 18L18 4"/></svg><span class="lbl">Linje</span><kbd>L</kbd></button>
     <button class="sub" data-sa="rect" data-in="sheet" title="Firkant (K)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="6" width="14" height="10"/></svg><span class="lbl">Firkant</span><kbd>K</kbd></button>
     <button class="sub" data-sa="circle" data-in="sheet" title="Sirkel (C)"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7"/></svg><span class="lbl">Sirkel</span><kbd>C</kbd></button>
+    <button class="sub" data-sa="poly" data-in="sheet" title="Friform: klikk punktene, lukk på første punkt eller med Enter (O)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 16l3-11 8 3 4 9-9 2z"/></svg><span class="lbl">Friform</span><kbd>O</kbd></button>
     <button class="sub" data-sa="move" data-in="sheet" title="Flytt med basispunkt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
     <hr data-in="sheet">
     <button class="sub" data-sa="fit" data-in="sheet" title="Tilpass arkene til vinduet (F)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg><span class="lbl">Tilpass</span><kbd>F</kbd></button>
@@ -236,7 +237,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
   <div id="hud"></div><div id="sheetWrap" hidden></div></div>
   <button id="bPanelShow" title="Vis panelet med 3D og egenskaper"><svg class="ico" viewBox="0 0 22 22"><path d="M14 4l-7 7 7 7"/></svg><span>Panel</span></button>
   <aside>
-    <div id="v3"><div id="v3bar"><div id="views" title="K bytter mellom 3D og fasadene (Shift+K motsatt vei)"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><span class="sp"></span><button id="b3Hide" title="Skjul 3D og fasader"><svg class="ico" viewBox="0 0 22 22"><path d="M5 8l6 6 6-6"/></svg></button><button id="b3Big" title="Forstørr 3D over planen"><svg class="ico" viewBox="0 0 22 22"><path d="M13 3h6v6M9 19H3v-6M19 3l-7 7M3 19l7-7"/></svg></button><button id="bPanelHide" title="Skjul panelet"><svg class="ico" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg></button></div><div id="v3c"><canvas id="c3d"></canvas><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div></div>
+    <div id="v3"><div id="v3bar"><div id="views" title="K bytter mellom 3D og fasadene (Shift+K motsatt vei)"><button data-v="3d" class="on">3D</button><button data-v="N">Nord</button><button data-v="E">Øst</button><button data-v="S">Sør</button><button data-v="W">Vest</button></div><span class="sp"></span><button id="b3Hide" title="Skjul 3D og fasader"><svg class="ico" viewBox="0 0 22 22"><path d="M5 8l6 6 6-6"/></svg></button><button id="b3Big" title="Forstørr 3D over planen"><svg class="ico" viewBox="0 0 22 22"><path d="M13 3h6v6M9 19H3v-6M19 3l-7 7M3 19l7-7"/></svg></button><button id="bPanelHide" title="Skjul panelet"><svg class="ico" viewBox="0 0 22 22"><path d="M8 4l7 7-7 7"/></svg><span class="lbl3">Skjul panelet</span></button></div><div id="v3c"><canvas id="c3d"></canvas><div class="vlab" id="vlab"></div><div class="tip">Dra for å rotere, høyreklikk for å panorere, hjul for zoom</div></div></div>
     <section class="p" id="props"></section>
     <section class="p" id="layers" hidden></section>
     <section class="p">

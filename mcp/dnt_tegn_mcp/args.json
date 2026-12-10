@@ -2480,6 +2480,11 @@
     "std": false,
     "d": "inventaret på fasadene (snittet viser aldri møbler)"
    },
+   "color": {
+    "t": "flagg",
+    "std": false,
+    "d": "farge på planene: veggene i fargen til veggtypen, søyler og møbler lyse (ellers svart-hvitt). Gjelder arket, PDF og DXF"
+   },
    "schedule": {
     "t": "flagg",
     "std": false,
@@ -2537,10 +2542,24 @@
      "dim",
      "line",
      "rect",
-     "circle"
+     "circle",
+     "poly"
     ],
     "std": "text",
-    "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b)"
+    "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts)"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "poly: hjørnene i friformen, minst 3"
+   },
+   "fill": {
+    "t": "tekst",
+    "v": [
+     "",
+     "white",
+     "hatch"
+    ],
+    "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"
    },
    "p": {
     "t": "punkt",
@@ -2637,6 +2656,21 @@
      "v"
     ],
     "d": "dim: a langs punktene, h vannrett, v loddrett",
+    "som": "addAnnot"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "poly: hjørnene i friformen, minst 3",
+    "som": "addAnnot"
+   },
+   "fill": {
+    "t": "tekst",
+    "v": [
+     "",
+     "white",
+     "hatch"
+    ],
+    "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)",
     "som": "addAnnot"
    }
   }

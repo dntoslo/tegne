@@ -577,7 +577,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 
 ### Tegningsarket
 
-- `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, kote, format, pattern, scale, autoDims, userDims, furnSec, schedule, vp, cut}` → null. Tegningshodet og innstillingene for arket. Tom date gir dagens dato.
+- `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, kote, format, pattern, scale, autoDims, userDims, furnSec, color, schedule, vp, cut}` → null. Tegningshodet og innstillingene for arket. Tom date gir dagens dato.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
@@ -596,6 +596,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | autoDims | flagg | `true` | automatiske målkjeder i planen |
 | userDims | flagg | `false` | målene fra planen på arket |
 | furnSec | flagg | `false` | inventaret på fasadene (snittet viser aldri møbler) |
+| color | flagg | `false` | farge på planene: veggene i fargen til veggtypen, søyler og møbler lyse (ellers svart-hvitt). Gjelder arket, PDF og DXF |
 | schedule | flagg | `false` | dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene |
 | vp | objekt |  | per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake |
 | cut | objekt |  | snittet |
@@ -603,12 +604,14 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | cut.pos | tall eller `''` | `''` | mm fra ytterveggen, '' = automatisk |
 | cut.flip | flagg | `false` | snu retningen snittet ses i |
 
-- `addAnnot {`**`view`**`, kind, p, q, a, b, off, s, h, mode}` → id `a…`. Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.
+- `addAnnot {`**`view`**`, kind, pts, fill, p, q, a, b, off, s, h, mode}` → id `a…`. Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **view** | tekst |  | plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view |
-| kind | `text`, `note`, `dim`, `line`, `rect`, `circle` | `text` | text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b) |
+| kind | `text`, `note`, `dim`, `line`, `rect`, `circle`, `poly` | `text` | text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts) |
+| pts | punkter |  | poly: hjørnene i friformen, minst 3 |
+| fill | `''`, `white`, `hatch` |  | rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°) |
 | p | punkt |  | text: tekstens plass. note: pilspissen |
 | q | punkt |  | note: tekstens plass |
 | a | punkt |  | dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet |
@@ -618,13 +621,13 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | h | tall | `2.5` | tekststørrelse i mm på papiret |
 | mode | `a`, `h`, `v` | `a` | dim: a langs punktene, h vannrett, v loddrett |
 
-- `updateAnnot {`**`id`**`, p, q, a, b, s, h, off, mode}` → null. Endrer en påtegning.
+- `updateAnnot {`**`id`**`, p, q, a, b, s, h, off, mode, pts, fill}` → null. Endrer en påtegning.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | påtegningen |
 
-Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode.
+Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill.
 
 - `addMaterialNotes {}` → tall. Merknader om kledning og tekking på fasadene. Erstatter de forrige og gir antallet.
 

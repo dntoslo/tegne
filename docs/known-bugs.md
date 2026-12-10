@@ -43,8 +43,7 @@ Kom inn med knappen Innspill (tabellen `dnt_tegn_innspill` i Supabase). Alle er 
 
 **Nye ønsker fra JLo (10. desember 2026)**
 - **Areal på rom av og på per tegning på arket:** en avkrysning «Vis areal» ved siden av «Vis mål» og «Vis romnummer og tekst», så rommene kan stå med nummer og navn uten areal. Panelet på arket står på Frys-lista, så JLo bestemmer når.
-- **Dekkende figurer og enkel skravur på arket:** firkant, sirkel og en ny friform-figur (lukket polylinje) kan være dekkende (hvit fyll som skjuler det som ligger under) eller ha enkel skravur (skrå streker), så man kan skjule eller markere det man selv mener er fornuftig. Hvit fyll må også med i DXF (i dag hoppes den over, se trappene).
-- **Svart-hvitt eller farge på plantegningene:** et valg (av/på) for om planene på arket, i PDF og i DXF tegnes i svart-hvitt eller med farger (for eksempel veggtyper, møbler og trapper i farge).
+- **Fyll som mangler i DXF av arket** (funnet 10. desember 2026, lav): `earClip` gjetter retningen på ringen fra arealet, og for ringer som går den andre veien gir den ingen trekanter. Da mangler fyllet (SOLID) i DXF, men streken er med. Dekkende figurer og farge bruker riktig retning. For resten er det ikke rettet, fordi DXF-en da endres for alle tegninger (`test_tak_regresjon.py`).
 - **Angre på tvers av plan og 2D** (gjennomgang av trinn 2a, 10. desember 2026, lav): Ctrl+Z i planen kan angre en endring i en 2D-tegning uten at noe synes, og omvendt. Angre bytter ikke til 2D eller til tegningen som ble endret (etter angret sletting av en tegning vises en annen). Angre virker riktig, det er bare ikke synlig. Ønske: bytt til tegningen som ble endret, som angre bytter etasje i planen.
 
 **Større ønske**

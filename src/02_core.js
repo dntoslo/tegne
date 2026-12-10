@@ -38,7 +38,13 @@ const WIN_PRESETS=[
 const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør',aapning:'Åpning uten dør'};
 // Åpning uten dør (gjennomgang): door.style 'aapning'. Hull i veggen med dørens mål, uten karm, blad og slag. Hengsel og slag (hand, swing) brukes ikke.
 // Figurer på tegningsarket (påtegning): linje fra a til b, firkant med hjørnene a og b, sirkel med midtpunkt a gjennom b
-const ANN_FIGS=['line','rect','circle'];
+// figurer på arket. poly = friform (lukket, pts). rect, circle og poly kan ha fill: white (dekkende) eller hatch (skravur)
+const ANN_FIGS=['line','rect','circle','poly'],ANN_FILLS=['white','hatch'],ANN_FILLABLE=['rect','circle','poly'];
+// Punktene i en friform: like punkter etter hverandre (under 1 mm) og et sluttpunkt likt det første tas bort. Feil når de ligger på en linje.
+function polyPts(pts){need(Array.isArray(pts)&&pts.every(isPt),'pts må være en liste med punkter {x, y}');const q=[];
+ for(const v of pts){const p={x:r1(+v.x),y:r1(+v.y)};if(!q.length||V.dist(q[q.length-1],p)>=1)q.push(p)}while(q.length>1&&V.dist(q[0],q[q.length-1])<1)q.pop();
+ need(q.length>=3,'Friform (poly) trenger minst 3 ulike punkter');const f=q.reduce((a,p)=>V.dist(p,q[0])>V.dist(a,q[0])?p:a,q[0]),d=V.sub(f,q[0]),L=Math.hypot(d.x,d.y);
+ need(q.some(p=>Math.abs(d.x*(p.y-q[0].y)-d.y*(p.x-q[0].x))/L>=1),'Friformen har ikke noe areal (punktene ligger på en linje)');return q}
 const isGap=o=>!!o&&o.kind==='door'&&o.door?.style==='aapning';
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
@@ -464,14 +470,18 @@ const CMD={
   if(p.round!=null)f.round=flag(p.round,0);if(p.walls){f.walls=wallsIn(p.walls).map(w=>w.id);delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
- addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect eller circle, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+ addAnnot({view,kind='text',p,q,a,b,pts,off,s,h,mode,fill}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect, circle eller poly, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
   need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
-  if(ANN_FIGS.includes(kind)){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');need(V.dist(n.a,n.b)>=1,'a og b kan ikke være samme punkt');delete n.h}
+  if(kind==='poly'){need(pts!=null,'Friform (poly) trenger pts med minst 3 punkter');n.pts=polyPts(pts);delete n.h}
+  else if(ANN_FIGS.includes(kind)){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');need(V.dist(n.a,n.b)>=1,'a og b kan ikke være samme punkt');delete n.h}
   else if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
+  if(fill!=null&&fill!==''){need(ANN_FILLABLE.includes(kind),'fill gjelder bare rect, circle og poly');need(ANN_FILLS.includes(fill),`fill må være white, hatch eller tom, fikk ${JSON.stringify(fill)}`);n.fill=fill}
   M.annots.push(n);return n.id},
  updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
+  if(u.pts!=null){need(n.kind==='poly','pts gjelder bare friform (poly)');n.pts=polyPts(u.pts)}
+  if(u.fill!=null){if(u.fill==='')delete n.fill;else{need(ANN_FILLABLE.includes(n.kind),'fill gjelder bare rect, circle og poly');need(ANN_FILLS.includes(u.fill),'fill må være white, hatch eller tom');n.fill=u.fill}}
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);
   // 2D-streker slettes samlet (én gang gjennom lista, ikke én gang per strek)
@@ -538,6 +548,8 @@ const CMD={
   if(p.furnSec!=null){if(flag(p.furnSec,0))S.furnSec=1;else delete S.furnSec}
   // dør- og vindusskjema som egen tegning på arket (10. desember 2026): av som standard, lagres bare når det er på
   if(p.schedule!=null){if(flag(p.schedule,0))S.schedule=1;else delete S.schedule}
+  // farge på planene (10. desember 2026): av som standard (svart-hvitt), lagres bare når det er på
+  if(p.color!=null){if(flag(p.color,0))S.color=1;else delete S.color}
   // Visningene på arket: vp = {visning: {scale, x, y, s}}. x/y = øvre venstre hjørne i mm på ark nr. s (fra 0). null fjerner.
   if(p.vp===null)S.vp={};
   else if(p.vp!=null){S.vp=S.vp||{};for(const[vk,o]of Object.entries(p.vp)){if(o===null){delete S.vp[vk];continue}const c={...(S.vp[vk]||{})};
