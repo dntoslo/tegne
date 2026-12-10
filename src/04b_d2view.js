@@ -102,7 +102,7 @@ function d2Fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const e of d2Show
 function d2ViewSwap(a,b){if((a==='d2')===(b==='d2'))return;
  if(a==='d2'){if(curDwg)D2VIEW[curDwg]={...view};if(D2VIEW._plan)Object.assign(view,D2VIEW._plan);else fit();if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()})}
  else{D2VIEW._plan={...view};d2ViewLoad()}
- renderLevels()}
+ renderLevels();layoutUI(false)}
 function d2ViewLoad(){const v=curDwg&&D2VIEW[curDwg];if(v)Object.assign(view,v);else d2Fit();draw()}
 // bytt 2D-tegning (PgUp/PgDn, lista øverst, panelet)
 function setDrawing(id){if(!DWG(id))return;if(act)cancelAct();lastOp=null;typed='';hover=null;if(mainView==='d2'&&curDwg&&curDwg!==id)D2VIEW[curDwg]={...view};const was=curDwg;curDwg=id;SEL=[];

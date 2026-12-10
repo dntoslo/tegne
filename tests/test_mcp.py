@@ -358,7 +358,7 @@ async def main():
         ins = init.instructions or ""
         sjekk("instruksjoner under 40 linjer med regelen om mot klokka", 10 < len(ins.splitlines()) < 40 and "MOT klokka" in ins
               and "$n" in ins and "dnt_tegn_js" in ins, len(ins.splitlines()))
-        sjekk("versjon 0.2.14", init.server_info.version == "0.2.14", init.server_info)
+        sjekk("versjon 0.2.15", init.server_info.version == "0.2.15", init.server_info)
         sjekk("ingen tankestrek i instruksjoner og beskrivelser", not any(c in ins + "".join(t.description or "" for t in verktoy.values()) for c in "\u2013\u2014"))
         enum = verktoy["dnt_tegn_kjor"].input_schema["properties"]["kommando"]
         enum = enum.get("enum") or next((x.get("enum") for x in enum.get("anyOf", []) if x.get("enum")), None)
@@ -424,6 +424,11 @@ async def main():
             b = await s.call_tool("dnt_tegn_skjermbilde", {"visning": v})
             bilde = [c for c in b.content if getattr(c, "type", "") == "image"]
             sjekk(f"skjermbilde {v}", bilde and len(bilde[0].data) > 2000, tekst(b))
+        # fra 2D-tegningen, der 3D er skjult (0.2.15)
+        await s.call_tool("dnt_tegn_js", {"kode": "DNTTegn.mainView('d2')"})
+        b = await s.call_tool("dnt_tegn_skjermbilde", {"visning": "nord"})
+        bilde = [c for c in b.content if getattr(c, "type", "") == "image"]
+        sjekk("skjermbilde nord fra 2D-tegningen", bilde and len(bilde[0].data) > 2000, tekst(b))
 
         await s.call_tool("dnt_tegn_lagre", {"fil": "Testbu"})
         p = tmp / "filer" / "Testbu.dnt.json"

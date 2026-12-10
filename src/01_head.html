@@ -58,7 +58,7 @@ body.noPanel #bPanelShow{display:inline-flex;align-items:center;gap:4px}
 #v3bar>button{min-height:28px;padding:2px 6px;border-color:transparent}
 #v3bar>button:hover{border-color:var(--line)}
 #v3c{position:relative;height:310px;background:light-dark(#dfe6ec,#121417)}
-#v3.hid #v3c{display:none}#v3.hid #v3bar{border-bottom:0}
+#v3.no3{display:none}#v3.hid #v3c{display:none}#v3.hid #v3bar{border-bottom:0}
 main>#v3{position:absolute;left:8px;top:8px;bottom:8px;right:calc(16px + var(--pr));z-index:5;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0003}
 main>#v3 #v3c{flex:1;height:auto}
 #c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -224,6 +224,9 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button class="sub" data-sa="text" data-in="sheet" title="Tekst (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
     <button class="sub" data-sa="note" data-in="sheet" title="Merknad med pil (X, så S)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 19l7-7"/><path d="M3 19l1-4 3 3z"/><path d="M11 6h9M11 10h6"/></svg><span class="lbl">Merknad</span><kbd>S</kbd></button>
     <button class="sub" data-sa="dim" data-in="sheet" title="Mål (T)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 6v10M19 6v10M3 11h16M5 9l-2 2 2 2M17 9l2 2-2 2"/></svg><span class="lbl">Mål</span><kbd>T</kbd></button>
+    <button class="sub" data-sa="line" data-in="sheet" title="Linje (L)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 18L18 4"/></svg><span class="lbl">Linje</span><kbd>L</kbd></button>
+    <button class="sub" data-sa="rect" data-in="sheet" title="Firkant (K)"><svg class="ico" viewBox="0 0 22 22"><rect x="4" y="6" width="14" height="10"/></svg><span class="lbl">Firkant</span><kbd>K</kbd></button>
+    <button class="sub" data-sa="circle" data-in="sheet" title="Sirkel (C)"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7"/></svg><span class="lbl">Sirkel</span><kbd>C</kbd></button>
     <button class="sub" data-sa="move" data-in="sheet" title="Flytt med basispunkt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
     <hr data-in="sheet">
     <button class="sub" data-sa="fit" data-in="sheet" title="Tilpass arkene til vinduet (F)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5"/></svg><span class="lbl">Tilpass</span><kbd>F</kbd></button>

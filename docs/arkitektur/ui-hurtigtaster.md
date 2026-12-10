@@ -10,7 +10,7 @@ Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp
 
 ## Vinduet
 
-- Planen fyller `main`, og panelet (`aside`) flyter over til høyre. `#v3` (3D) har en knapperad `#v3bar` med skjul (`#b3Hide`), forstørr (`#b3Big`, flytter `#v3` inn i `main` over planen) og skjul panel (`#bPanelHide`, `#bPanelShow` henter det).
+- Planen fyller `main`, og panelet (`aside`) flyter over til høyre. `#v3` (3D) har en knapperad `#v3bar` med skjul (`#b3Hide`), forstørr (`#b3Big`, flytter `#v3` inn i `main` over planen) og skjul panel (`#bPanelHide`, `#bPanelShow` henter det). På tegningsarket og i 2D-visningen skjuler `layoutUI` hele `#v3` (klassen `no3`) uten å endre `UI3`, så valget står når du går tilbake (`showSheets` og `d2ViewSwap` kaller `layoutUI(false)`).
 - Tilstanden `UI3 {v3:'small'|'hidden'|'big', panel}` lagres i localStorage `dnttegn.vis`, og `layoutUI()` (06) setter `PANEL_R` (bredden panelet dekker) og CSS-variabelen `--pr`, som `fit()`, `#hud`, `#sheetWrap` og `SHEET_PAD.r` bruker. Under 900 px bredde ligger panelet under planen.
 - `05_panels.js`: egenskapspanel og verktøymenyer, vindusoppsett (`winLayout`) og SVG-forhåndsvisning.
 - Uten utkast starter programmet blankt, `?eksempel` i adressen åpner Slettningsbu (testene bruker det).

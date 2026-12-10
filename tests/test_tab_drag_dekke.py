@@ -149,7 +149,8 @@ async def main():
         svgEl=pg.locator('#sheetWrap svg').first
         async def text_pos(s):
             return await pg.evaluate("""s=>{const t=[...document.querySelectorAll('#sheetWrap text')].find(x=>x.textContent===s);if(!t)return null;const r=t.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}}""",s)
-        # Esc i «Tekst for ny»
+        # Esc i «Tekst for ny» (feltet vises når Tekst er valgt i menyen til venstre)
+        await key('x'); await neste_bilde(pg)
         if await pg.locator('#annS').count():
             old=await pg.input_value('#annS'); await pg.click('#annS'); await key('End'); await pg.keyboard.type(' KASTES'); await key('Escape')
             await key('x'); na=len((await Mo())['annots']); pp=await text_pos('Gammel'); await pg.mouse.click(pp['x']+80,pp['y']+60); await neste_bilde(pg)

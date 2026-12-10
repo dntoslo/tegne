@@ -726,7 +726,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
   if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
   if(ANN.mode){annMode(null);return}
   if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}}},true);
-function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;const was=mainView;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';d2ViewSwap(was,mainView);$('#sheetWrap').hidden=!on;if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
+function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;const was=mainView;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';d2ViewSwap(was,mainView);$('#sheetWrap').hidden=!on;layoutUI(false);if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
  // på arket kan bare påtegninger velges og slettes: det som var valgt i modellen, slippes
  else SEL=SEL.filter(id=>ANN_(id));
  if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();syncPal();renderProps()}
@@ -744,13 +744,15 @@ function annNewFields(){return ANN.mode==='dim'?`<div class="row" style="margin-
 function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.dir!=='along',nDir=across?ax.u:ax.v,sa=SEL.length===1?ANN_(SEL[0]):null;
  // Er en påtegning valgt (og man ikke holder på å lage en ny), viser feltene den valgte. Ellers feltene for ny påtegning.
  const editSel=sa&&(!ANN.mode||ANN.mode==='move');
- P.innerHTML=`<h2>Tegningsark</h2>
- <h3>Påtegning</h3>
- <div class="btns" style="margin-top:0">${Object.entries(ANN_MODES).map(([k,t])=>`<button data-m="${k}"${ANN.mode===k?' class="on"':''} title="${t} (${ANN_KEYS[k]})">${t}<kbd>${ANN_KEYS[k]}</kbd></button>`).join('')}</div>
- ${editSel?'':annNewFields()+`<div class="row"><label>Tekststørrelse (mm)</label><input id="annH" class="num" type="number" step="0.5" min="1" value="${ANN.h}"></div>`}
+ // Påtegningsverktøyene står i menyen til venstre (JLo 10. desember 2026). Panelet viser feltene for verktøyet eller den valgte påtegningen,
+ // som verktøypanelet i planen, og ellers tegningene og innstillingene for arket.
+ const annOn=ANN.mode||editSel;
+ P.innerHTML=annOn?`<h2>${editSel?'Påtegning':esc(ANN_MODES[ANN.mode])}</h2>
+ ${editSel||ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':annNewFields()+`<div class="row"><label>Tekststørrelse (mm)</label><input id="annH" class="num" type="number" step="0.5" min="1" value="${ANN.h}"></div>`}
  <div id="annEd">${editSel?annEditor(sa):''}</div>
- <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':editSel?'':'Velg Tekst (X), Mål (T), Linje (L), Firkant (K) eller Sirkel (C) og klikk i en tegning. S bytter mellom tekst og merknad med pil. Mål blir vannrette eller loddrette etter hvor du legger mållinjen (Tab bytter). Klikk på en påtegning for å velge og endre den, og dra for å flytte. Dobbeltklikk på tekst, romnavn eller tegningshodet for å skrive. Flytt (M) flytter påtegninger og hele tegninger med basispunkt, som i planen. Delete sletter.'}</p>
- <p class="muted">Musehjulet zoomer, høyreklikk og dra panorerer, F tilpasser arket til vinduet. V går til planen, A tilbake dit du var.</p>
+ <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':''}</p>`
+ :`<h2>Tegningsark</h2>
+ <p class="muted">Tekst (X), merknad, mål (T), linje (L), firkant (K) og sirkel (C) velger du i menyen til venstre. Klikk på en påtegning for å velge og endre den, og dra for å flytte. Dobbeltklikk på tekst, romnavn eller tegningshodet for å skrive. Musehjulet zoomer, høyreklikk og dra panorerer, F tilpasser arket til vinduet. V går til planen, A tilbake dit du var.</p>
  ${viewList()}
  <div id="sheetForm"><h3>Tegningshode</h3>
  <div class="row"><label>Tiltak</label><input data-f="name"></div>
@@ -793,6 +795,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  if($('#annS'))$('#annS').oninput=e=>{ANN.s=e.target.value};if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
+ if(!$('#sheetForm'))return;
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
  $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});$('#sFurn').onchange=e=>run('setSheet',{furnSec:e.target.checked?1:0});$('#sSched').onchange=e=>run('setSheet',{schedule:e.target.checked?1:0});
  P.querySelector('[data-a=matnotes]').onclick=e=>{e.currentTarget.blur();const n=run('addMaterialNotes',{});toast(n?n+' materialtekster lagt på fasadene':'Fant ingen kledning eller tekking å skrive')};

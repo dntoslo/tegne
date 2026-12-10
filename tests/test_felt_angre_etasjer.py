@@ -150,7 +150,7 @@ async def main():
         ok(json.dumps((await Mo())['walls'])==w0 and await pg.evaluate('DNTTegn.mainView()')=='sheet', 'tall og Enter på arket gjør ingenting')
         # høyreklikk uten punkter avslutter verktøyet
         x,y=scr('plan',1000,1000); await pg.mouse.click(x,y,button='right'); await neste_bilde(pg)
-        ok(not await pg.locator('#props button[data-m=dim].on').count(), 'høyreklikk uten punkter avslutter Mål på arket')
+        ok(not await pg.locator('#tools [data-sa=dim].on').count(), 'høyreklikk uten punkter avslutter Mål på arket')
         # klikk på en tekst med Tekst aktiv åpner tekstvinduet, og lager ikke en ny oppå
         n1=len((await Mo())['annots'])
         t=await pg.evaluate("""s=>{const t=[...document.querySelectorAll('#sheetWrap text')].find(x=>x.textContent===s);const r=t.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}}""",'Gammel')
@@ -160,7 +160,7 @@ async def main():
         ok(not await pg.locator('#txEd').is_visible() and len((await Mo())['annots'])==n1, 'Esc lukker tekstvinduet uten endring')
         # Esc med Fil-menyen åpen lukker menyen og beholder verktøyet
         await key('t'); await pg.evaluate("document.querySelector('#fileMenu').open=true"); await key('Escape'); await neste_bilde(pg)
-        ok(not await pg.evaluate("document.querySelector('#fileMenu').open") and await pg.locator('#props button[data-m=dim].on').count()==1, 'Esc lukker Fil-menyen og lar Mål stå')
+        ok(not await pg.evaluate("document.querySelector('#fileMenu').open") and await pg.locator('#tools [data-sa=dim].on').count()==1, 'Esc lukker Fil-menyen og lar Mål stå')
         await key('Escape')
         # musehjulet zoomer rundt punktet under musa
         bb=await svgEl.bounding_box(); mx,my=bb['x']+bb['width']*0.4,bb['y']+bb['height']*0.5

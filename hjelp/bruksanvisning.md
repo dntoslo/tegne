@@ -312,6 +312,8 @@ Klikk **Tegningsark** øverst, eller trykk **A**. Programmet lager plan, snitt A
 - et enkelt snitt: vegger, tak, dekker, fundament og trapper skåret, og det som ligger bak snittet som streker. Møbler, kledningsmønster og hver bjelke i bjelkelaget tegnes ikke i snittet. Høydemål (fri høyde, gesims og møne) legger du på selv med Mål (T) på arket ved behov.
 - et kompakt tegningshode (120 × 46 mm) med DNT Oslo og Omegn-logo
 
+Påtegningsverktøyene (tekst, merknad, mål, linje, firkant, sirkel og flytt) står i menyen til venstre. Panelet til høyre viser tegningene på arket og innstillingene, eller feltene for verktøyet eller påtegningen du har valgt. 3D vises ikke på arket.
+
 I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, kommune, tegnet av, dato, tegningsnummer og revisjon). Der velger du også arkformat (A3, A2, A1), standard målestokk, kote for gulv og hvor snittet skal gå. Får ikke tegningene plass på ett ark, fordeles de på flere.
 
 **Flytte tegningene og velge målestokk per tegning:** Dra en tegning (plan, snitt eller fasade) dit du vil ha den på arket. Den fester seg på linje med kantene til de andre tegningene, og røde stiplede linjer viser hva den er på linje med. En tegning du har flyttet, står fast. De andre fordeles rundt den. Under **Tegninger på arket** i panelet velger du målestokk for hver tegning (1:20, 1:50, 1:100, 1:200 eller 1:500, eller som arket), og **Auto** lar programmet plassere en flyttet tegning igjen. Har tegningene på et ark ulik målestokk, står det «Som vist» i tegningshodet, og målestokken står ved hver tegning.
@@ -320,7 +322,7 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 
 **Dør- og vindusskjema:** Kryss av for **Dør- og vindusskjema** i panelet. Like dører og vinduer samles i typer (D1, D2 … og V1, V2 …) med beskrivelse, bredde × høyde, brystning og antall. Skjemaet blir en egen tegning på arket, og typen står ved hver dør og hvert vindu i planene.
 
-**Påtegning på arket** (ligger bare på arket, ikke i modellen):
+**Påtegning på arket** (ligger bare på arket, ikke i modellen). Velg verktøyet i menyen til venstre eller med tasten:
 
 | Tast | Påtegning |
 |---|---|

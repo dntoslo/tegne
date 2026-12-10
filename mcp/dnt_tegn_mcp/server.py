@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.14"
+VERSJON = "0.2.15"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -944,7 +944,7 @@ async def dnt_tegn_skjermbilde(visning: Annotated[str, Field(description=(
                 finally:
                     await side.evaluate("()=>{for(const s of['#hud','#v3']){const e=document.querySelector(s);if(e)e.style.visibility=''}}")
             elif v in FASADER:
-                await side.evaluate("(v)=>{if(DNTTegn.mainView()==='sheet')DNTTegn.mainView('plan');DNTTegn.view(v)}", FASADER[v])
+                await side.evaluate("(v)=>{{const mv=DNTTegn.mainView();if(mv==='sheet'||mv==='d2')DNTTegn.mainView('plan')};DNTTegn.view(v)}", FASADER[v])
                 await side.wait_for_timeout(500)
                 el = await side.query_selector("#v3")
                 try:

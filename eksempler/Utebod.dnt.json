@@ -41,7 +41,7 @@
  "schema": "dnt-tegn/0.2",
  "walls": [
   {
-   "id": "vyuw2q0",
+   "id": "v0gb6w5",
    "a": {
     "x": 75,
     "y": 75
@@ -56,7 +56,7 @@
    "lvl": "L1"
   },
   {
-   "id": "v631x2k",
+   "id": "vldf497",
    "a": {
     "x": 2925,
     "y": 75
@@ -71,7 +71,7 @@
    "lvl": "L1"
   },
   {
-   "id": "v46wop9",
+   "id": "v23oud5",
    "a": {
     "x": 2925,
     "y": 2325
@@ -86,7 +86,7 @@
    "lvl": "L1"
   },
   {
-   "id": "vw8o9fi",
+   "id": "vkh5uo8",
    "a": {
     "x": 75,
     "y": 2325
@@ -103,8 +103,8 @@
  ],
  "openings": [
   {
-   "id": "o1hiaw3",
-   "wall": "vyuw2q0",
+   "id": "ovsxfhb",
+   "wall": "v0gb6w5",
    "kind": "door",
    "offset": 1430,
    "width": 900,
@@ -117,8 +117,8 @@
    }
   },
   {
-   "id": "oz7olus",
-   "wall": "v631x2k",
+   "id": "olu7i8c",
+   "wall": "vldf497",
    "kind": "window",
    "offset": 1130,
    "width": 600,
@@ -138,13 +138,13 @@
  "dims": [],
  "roofs": [
   {
-   "id": "rzsvb6m",
+   "id": "rf4gbur",
    "kind": "shed",
    "walls": [
-    "vyuw2q0",
-    "v631x2k",
-    "v46wop9",
-    "vw8o9fi"
+    "v0gb6w5",
+    "vldf497",
+    "v23oud5",
+    "vkh5uo8"
    ],
    "lvl": "L1",
    "ang": 0,
@@ -173,7 +173,7 @@
  "texts": [],
  "rooms": [
   {
-   "id": "ql2hw7l",
+   "id": "q1b83p5",
    "x": 1500,
    "y": 1200,
    "nr": "101",
@@ -184,7 +184,7 @@
  ],
  "furn": [
   {
-   "id": "fwjwk5d",
+   "id": "fqtpitu",
    "type": "hylle",
    "x": 1500,
    "y": 2100,
@@ -197,13 +197,13 @@
  ],
  "found": [
   {
-   "id": "g44vviv",
+   "id": "gaxre70",
    "kind": "piles",
    "walls": [
-    "vyuw2q0",
-    "v631x2k",
-    "v46wop9",
-    "vw8o9fi"
+    "v0gb6w5",
+    "vldf497",
+    "v23oud5",
+    "vkh5uo8"
    ],
    "w": 200,
    "depth": 400,
@@ -218,7 +218,7 @@
  "slabs": [],
  "annots": [
   {
-   "id": "anus623",
+   "id": "anz7f7f",
    "view": "fasade-sør",
    "kind": "note",
    "p": {
@@ -234,7 +234,7 @@
    "auto": "mat"
   },
   {
-   "id": "aoog2pd",
+   "id": "ag459rl",
    "view": "fasade-sør",
    "kind": "note",
    "p": {
@@ -250,7 +250,7 @@
    "auto": "mat"
   },
   {
-   "id": "armkb5j",
+   "id": "avni4xc",
    "view": "fasade-øst",
    "kind": "note",
    "p": {
@@ -266,7 +266,7 @@
    "auto": "mat"
   },
   {
-   "id": "ae95tme",
+   "id": "a6shdgf",
    "view": "fasade-øst",
    "kind": "note",
    "p": {
@@ -282,7 +282,7 @@
    "auto": "mat"
   },
   {
-   "id": "ajn5r5z",
+   "id": "a0xakvb",
    "view": "fasade-nord",
    "kind": "note",
    "p": {
@@ -298,7 +298,7 @@
    "auto": "mat"
   },
   {
-   "id": "ahtpzp1",
+   "id": "aenkdwm",
    "view": "fasade-nord",
    "kind": "note",
    "p": {
@@ -314,7 +314,7 @@
    "auto": "mat"
   },
   {
-   "id": "ahw3lza",
+   "id": "afhph9s",
    "view": "fasade-vest",
    "kind": "note",
    "p": {
@@ -330,7 +330,7 @@
    "auto": "mat"
   },
   {
-   "id": "amnvcuj",
+   "id": "arcye1j",
    "view": "fasade-vest",
    "kind": "note",
    "p": {
@@ -346,7 +346,7 @@
    "auto": "mat"
   },
   {
-   "id": "a9g005r",
+   "id": "at2cy5i",
    "view": "fasade-sør",
    "kind": "note",
    "h": 2.5,
@@ -361,9 +361,14 @@
    }
   }
  ],
+ "stairs": [],
+ "slabOpenings": [],
+ "roomSplits": [],
+ "draw2d": [],
  "site": {
   "ground": -600,
-  "autoRooms": true
+  "autoRooms": true,
+  "stairRule": "generell"
  },
  "levels": [
   {
@@ -372,6 +377,8 @@
    "z": 0
   }
  ],
+ "drawings": [],
+ "d2seq": 1,
  "sheet": {
   "owner": "DNT Oslo og Omegn",
   "addr": "Ved hovedhytta",

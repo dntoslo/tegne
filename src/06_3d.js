@@ -20,8 +20,9 @@ document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.da
 // PANEL_R = bredden panelet dekker av planen fra høyre (0 når det er skjult eller ligger under planen på smal skjerm). fit() og arket bruker den.
 let PANEL_R=0;
 const UI3=(()=>{const d={v3:'small',panel:1};try{const o=JSON.parse(localStorage.getItem('dnttegn.vis')||'{}');return{v3:['small','hidden','big'].includes(o.v3)?o.v3:'small',panel:o.panel===0?0:1}}catch(e){return d}})();
-function layoutUI(save=true){const v3=$('#v3'),main=$('main'),aside=$('aside'),big=UI3.v3==='big',hid=UI3.v3==='hidden';
- document.body.classList.toggle('noPanel',!UI3.panel);v3.classList.toggle('hid',hid);
+// På tegningsarket og i 2D-tegningen vises ikke 3D (JLo 10. desember 2026). Valget i UI3 (skjult, lite, stort) beholdes til du går tilbake.
+function layoutUI(save=true){const v3=$('#v3'),main=$('main'),aside=$('aside'),no3=sheetOn||mainView==='d2',big=UI3.v3==='big'&&!no3,hid=UI3.v3==='hidden';
+ document.body.classList.toggle('noPanel',!UI3.panel);v3.classList.toggle('hid',hid);v3.classList.toggle('no3',no3);
  if(big){if(v3.parentNode!==main)main.appendChild(v3)}else if(v3.parentNode!==aside)aside.prepend(v3);
  const bh=$('#b3Hide'),bb=$('#b3Big');bh.title=hid?'Vis 3D og fasader':'Skjul 3D og fasader';bh.querySelector('path').setAttribute('d',hid?'M8 5l6 6-6 6':'M5 8l6 6 6-6');
  bb.title=big?'Gjør 3D mindre igjen (tilbake i panelet)':'Forstørr 3D over planen';bb.querySelector('path').setAttribute('d',big?'M19 9h-6V3M3 13h6v6M13 9l7-7M9 13l-7 7':'M13 3h6v6M9 19H3v-6M19 3l-7 7M3 19l7-7');bb.classList.toggle('on',big);
