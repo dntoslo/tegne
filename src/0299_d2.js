@@ -78,4 +78,3 @@ function d2Migrate(m){m.drawings=Array.isArray(m.drawings)?m.drawings.filter(d=>
 function d2Pts(e){if(e.kind==='line'||e.kind==='note')return[{o:e.a,p0:{...e.a}},{o:e.b,p0:{...e.b}}];if(e.kind==='pline')return e.pts.map(q=>({o:q,p0:{x:q.x,y:q.y}}));
  return[{o:e,p0:{x:e.x,y:e.y},a0:e.ang||0,rot:e.kind!=='circle'}]}
 // Grupper: en strek i en gruppe tar med hele gruppen når den velges, flyttes, dreies, kopieres eller slettes fra musa (trinn 2). Kommandoene tar bare id-ene de får.
-function d2GroupOf(grp){return grp?M.draw2d.filter(e=>e.grp===grp):[]}

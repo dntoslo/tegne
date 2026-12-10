@@ -1,6 +1,6 @@
 # 2D-tegninger
 
-Egne 2D-tegninger uten kobling til etasjene, bestilt av JLo 10. desember 2026. Planen og trinnene står i `docs/plan-2d-modul.md`. Trinn 1 (datamodell, kommandoer, målebenk), 2a (visningen) og 2b (tegneverktøyene) er bygget. DXF inn (3), arket (4) og bakgrunn (5) gjenstår.
+Egne 2D-tegninger uten kobling til etasjene, bestilt av JLo 10. desember 2026. Planen og trinnene står i `docs/plan-2d-modul.md`. Trinn 1 (datamodell, kommandoer, målebenk), 2a (visningen) og 2b (tegneverktøyene) er bygget. Arket, PDF og DXF ut er også bygget (10. desember 2026). Igjen i denne rekkefølgen (forenklet 10. desember 2026): planen som bakgrunn, så DXF inn. Forleng er tatt ut.
 
 ## Datamodell (`src/0299_d2.js`, kommandoene i `CMD` i `02_core.js`)
 
@@ -39,6 +39,14 @@ Egne 2D-tegninger uten kobling til etasjene, bestilt av JLo 10. desember 2026. P
 - Grep (`d2Grips`, `d2GripAt`, drag `d2grip` i `04_tools.js`): på det valgte med Velg, høyst 50 streker. Linje og merknad a og b, polylinje hvert punkt, sirkel sentrum og kvadrantene (radius), bue sentrum, start og slutt (radius beholdes), tekst festepunktet. Snapping fra punktet før (`d2GripFrom`), og streken selv er unntatt. Ett `update2d` når grepet slippes (`d2GripArgs`), Esc avbryter.
 - Snapmarkøren (`showSnap` i `03_plan.js`) vises for 2D-verktøyene og mens et grep dras.
 - Linjeskift: `s` med `\n` (`\r\n` gjøres om). `d2DrawText` og `d2TextBox` har linjene 1,4 × h under hverandre, og en merknad står midt på b. Tekstvinduet (`textEd`) har felt med `multi` (textarea, Shift+Enter gir ny linje), og panelet har textarea for teksten. På arket deler `mkDraw().text` teksten i én tekst per linje, så skjerm, PDF og DXF viser det likt.
+
+## Arket, PDF og DXF ut (10. desember 2026, `src/08_sheet.js`)
+
+- `view2d(dw,k,bare)` legger strekene i `mkDraw` med samme geometri som skjermen (`d2Poly`, `d2Arrow`, `d2NoteTxt`): linje og merknad som linje, pilspissen som svart flate, polylinje, sirkel og bue som flate eller åpen polylinje (buer blir punkter), tekst med `D.text` (linjeskift deles der). Tykkelse `LW[e.w||lag.w]`, strektype på streken. Dekkende fyll: `fc` med `col`, ellers hvit med `cover`. Skravur i svart med `hs`, ellers 2 mm på arket (i DXF 1:1 etter målestokken tegningen har på arket), og aldri tettere enn `d2HatchMin` (samme grense som skjermen). Lag som er av, tas ikke med.
+- Laget heter `2D_<lag>` på arket og `<lag>` i DXF 1:1, renset med `dxfLay` (store bokstaver, Æ Ø Å som AE OE AA, høyst 31 tegn med prefikset). Heter laget som et av de faste lagene (SKJULT, MAAL …), får det `2D_` også i 1:1. Fyllet ligger på laget til figuren (`own`), ikke på SKRAVUR. `toDXF` lager lagtabellen også for lag som ikke står i `DXF_LAYERS` (farge 7), så DXF-en for planen er uendret.
+- `sheetViews` tar med tegningene med `sheet` som visningen `tegning-<id>` til slutt, så de ikke skyver snitt og fasader til et nytt ark. «Vis tekst fra modellen» gjelder ikke 2D-tegningene. Avkrysningene for mål og tekst gjelder som ellers. `addAnnot` godtar `tegning-<id>` når tegningen finnes. Tegningshodet får «2D-tegning» under Innhold.
+- `draw2dDXF(id)` (`DNTTegn.draw2dDXF`, knappen DXF 1:1) er `view2d(dw,1,true)` gjennom `toDXF` som `planDXF`, uten påtegning: koordinatene slik de er i tegningen, teksthøyden × 0,72, og `$LTSCALE` etter målestokken på arket, så stiplede streker synes.
+- `dnt_tegn_skjermbilde` har visningen `2d`. Test: `tests/test_2d_ark.py`.
 
 ## Målebenk (`tests/test_2d.py`, 10. desember 2026)
 

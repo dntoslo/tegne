@@ -379,13 +379,15 @@ const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
 // Per tegning (vp): dims 0 skjuler målene (laget MAAL, også mål lagt på arket), text 0 skjuler tekst fra modellen (romnummer og navn, tekst,
 // møbelnavn, trappetekst, typemerker). Påtegningstekst, symboler (nordpil, snittbokstav) og tallene i målene blir stående.
 function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),o=vpOf(vk);let L=f(k);
-  if(L&&key!=='skjema'){if(o.dims===0)L=L.filter(it=>it.ly!=='MAAL');if(o.text===0)L=L.filter(it=>it.t!=='t'||it.ann||it.ly==='SYMBOL'||it.ly==='MAAL')}
+  if(L&&key!=='skjema'){if(o.dims===0)L=L.filter(it=>it.ly!=='MAAL');if(o.text===0&&key!=='2d')L=L.filter(it=>it.t!=='t'||it.ann||it.ly==='SYMBOL'||it.ly==='MAAL')}
   if(L&&L.length)out.push({key,vk,title,L,k})};
  // én plan per etasje, nedenfra. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>' (også kjelleren, planKey).
  for(const l of M.levels)add('plan',planKey(l.id),M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
  add('snitt','snitt','Snitt A-A',k=>viewSection(k));
  for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));
- if(M.sheet.schedule)add('skjema','skjema','Dør- og vindusskjema',k=>viewSchedule(k));return out}
+ if(M.sheet.schedule)add('skjema','skjema','Dør- og vindusskjema',k=>viewSchedule(k));
+ // 2D-tegningene med «Med på tegningsarket» (sheet) til slutt, så de ikke skyver snitt og fasader til et nytt ark
+ for(const dw of M.drawings||[])if(dw.sheet)add('2d','tegning-'+dw.id,dw.name,k=>view2d(dw,k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 // Visninger med fast plass (M.sheet.vp[vk].x/y/s) legges der. De andre fylles inn i rader og går utenom de faste og tegningshodet.
 function buildSheets(){const S=M.sheet,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=TB_W,TBH=TB_H,gap=10,pad=8;
@@ -420,7 +422,7 @@ function frameAndTitle(sh,i,n,{FL,FT,FR,FB,TBW,TBH}){const S=M.sheet,it=sh.items
  const x0=FR-TBW,y0=FB-TBH;it.push({t:'p',rings:[[[x0,y0],[FR,y0],[FR,FB],[x0,FB]]],w:LW.frame,ly:'RAMME',fill:'#ffffff'});sh.tb={x0,y0,x1:FR,y1:FB};
  const rows=[y0+10,y0+19,y0+28,y0+37];rows.forEach(y=>L([x0,y],[FR,y]));const xm=x0+TBW/2;L([xm,rows[0]],[xm,rows[2]]);
  [0.25,0.5,0.75].forEach(f=>L([x0+TBW*f,rows[2]],[x0+TBW*f,rows[3]]));L([xm,rows[3]],[xm,FB]);
- const has=new Set(sh.views),parts=[has.has('plan')&&'plan',has.has('snitt')&&'snitt',has.has('fasade')&&'fasader',has.has('skjema')&&'dør- og vindusskjema'].filter(Boolean),inn=parts.length?(parts.length>1?parts.slice(0,-1).join(', ')+' og '+parts[parts.length-1]:parts[0]):'';
+ const has=new Set(sh.views),parts=[has.has('plan')&&'plan',has.has('snitt')&&'snitt',has.has('fasade')&&'fasader',has.has('skjema')&&'dør- og vindusskjema',has.has('2d')&&'2D-tegning'].filter(Boolean),inn=parts.length?(parts.length>1?parts.slice(0,-1).join(', ')+' og '+parts[parts.length-1]:parts[0]):'';
  const lab=(x,y,s)=>T([x+1.5,y+2.6],s,1.8),val=(x,y,s,b,h=2.6)=>T([x+1.5,y+7.2],s,h,{bold:b});
  const lh=7,lw=lh*LOGO.w/LOGO.h;it.push({t:'i',x:FR-1.25-lw,y:y0+1.5,w:lw,h:lh,ly:'RAMME'});
  T([x0+1.5,y0+3],'Tiltak',1.8);T([x0+1.5,y0+8.2],M.name,M.name.length>28?2.8:3.4,{bold:true});
@@ -494,15 +496,37 @@ function earClip1(r,flip){const P=r.slice();if((ringArea2(P)<0)!==flip)P.reverse
   if(cross(a,b,c)<=1e-9)continue;if(idx.some(j=>{const p=P[j];return p!==a&&p!==b&&p!==c&&inT(p,a,b,c)}))continue;tri.push([a,b,c]);idx.splice(i,1);cut=true;break}if(!cut)break}
  if(idx.length===3)tri.push(idx.map(i=>P[i]));return tri}
 // Forenklet plan som DXF i modellmål (mm, 1:1, x øst, y nord), til rådgivere eller som underlag. Tekst i 1:100-størrelse.
+// 2D-tegning på arket (10. desember 2026): strekene som linjer, flater og tekst i mkDraw, med samme geometri som på skjermen (d2Poly, d2Arrow, d2NoteTxt).
+// Lag som er av, tas ikke med. Laget heter 2D_<lag> på arket og <lag> i DXF 1:1 (bare=true, uten påtegning). Dekkende fyll med fargen (ellers hvit og dekkende),
+// skravur i svart med hs mm, ellers 2 mm på arket (i DXF 1:1 etter målestokken tegningen har på arket). Buer og sirkler blir polylinjer. Teksthøyden er i mm i tegningen, som i planen.
+function view2d(dw,k,bare){const D=mkDraw(),xy=p=>[p.x,p.y],hk=bare?vkScale('tegning-'+dw.id):k,
+  // 1:1: et lag som heter som et av de faste lagene (Skjult, Mål …), får 2D_ foran, så det ikke arver strektypen og fargen deres
+  Ly=n=>{const d=dxfLay(n);return bare&&!(d in DXF_LAYERS)&&d!=='ROMSKILLE'?d:('2D_'+d).slice(0,31)};
+ for(const e of M.draw2d){if(e.dwg!==dw.id)continue;const L=d2LayerOf(e,dw);if(!L.on)continue;const w=LW[e.w||L.w]||LW.vis,dash=(e.lt||L.lt)||undefined,ly=Ly(e.ly);
+  if(e.kind==='text'){D.text(xy(e),e.s,e.h,{al:e.al||'l',ang:e.ang||0,ly});continue}
+  if(e.kind==='line'||e.kind==='note'){D.line(xy(e.a),xy(e.b),w,ly,dash);if(e.kind==='note'){D.poly([d2Arrow(e).map(xy)],{fill:'#000',w:0,ly});const t=d2NoteTxt(e);D.text(xy(t),t.s,t.h,{al:t.al,ly})}continue}
+  const P=d2Poly(e),r=P.pts.map(xy);
+  if(e.fill&&d2Fillable(e)){const o={w:e.edge===0?0:w,ly,dash,own:1};if(e.fill==='solid'){if(e.fc&&e.fc!=='#ffffff'){o.fill=e.fc;o.col=1}else{o.fill='#ffffff';o.cover=1}}D.poly([r],o);
+   if(e.fill==='hatch')for(const[a,b]of hatchSegs(r,Math.max(e.hs||2*hk,d2HatchMin(e)))){D.line(a,b,LW.thin,ly);D.L[D.L.length-1].hatch=1}continue}
+  D.poly([r],{w,ly,dash,open:!P.closed})}
+ if(!bare)drawAnnots(D,k,'tegning-'+dw.id);return D.L}
+// Lagnavn som DXF R12 tåler: store bokstaver, Æ Ø Å som AE OE AA, andre tegn blir _, høyst 31 tegn
+const dxfLay=n=>String(n).toUpperCase().replace(/Æ/g,'AE').replace(/Ø/g,'OE').replace(/Å/g,'AA').replace(/[^A-Z0-9_$-]/g,'_').slice(0,31)||'0';
+// DXF 1:1 av én 2D-tegning: koordinatene slik de er i tegningen (mm), som planDXF
+function draw2dDXF(id){const dw=need(M.drawings.find(d=>d.id===id),'Fant ikke 2D-tegning '+id),L=view2d(dw,1,true);need(L.length,'Tegningen er tom eller har bare skjulte lag');
+ // strekmønstrene er i mm på papiret: $LTSCALE etter målestokken tegningen har på arket, så stiplet synes i tegningen i mm
+ const bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}],vkScale('tegning-'+dw.id))}
 function planDXF(){const L=viewPlan(100,true,M.levels.some(l=>l.id===curLvl)?curLvl:LG()),bb=itemsBox(L);return toDXF([{W:0,H:0,items:placeItems(L,bb,1,bb.x0,-bb.y1)}])}
-function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
- g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,1);g(0,'ENDSEC');
+function toDXF(given,lts=1){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(String(c),String(v)),f=v=>(Math.round(v*1000)/1000).toString();
+ g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$MEASUREMENT');g(70,1);g(9,'$LTSCALE');g(40,lts);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
  g(0,'TABLE');g(2,'LTYPE');g(70,3);
  for(const[n,desc,pat]of[['CONTINUOUS','Heltrukket',[]],['DASHED','Stiplet __ __',DASH.dash],['DASHDOT','Strekpunkt __ . __',DASH.dashdot]]){
   g(0,'LTYPE');g(2,n);g(70,0);g(3,desc);g(72,65);g(73,pat.length);g(40,f(pat.reduce((a,b)=>a+b,0)));pat.forEach((x,i)=>g(49,f(i%2?-x:x)))}
  // laget ROMSKILLE tas bare med når tegningen har romskiller (ellers er DXF-en som før)
  const LAYS={...DXF_LAYERS};if(sheets.some(sh=>sh.items.some(it=>it.ly==='ROMSKILLE')))LAYS.ROMSKILLE=8;
+ // andre lag (2D-tegningene) får hvit/svart (7) og heltrukket; strektypen står på strekene
+ for(const sh of sheets)for(const it of sh.items)if(it.ly&&!(it.ly in LAYS))LAYS[it.ly]=7;
  g(0,'ENDTAB');g(0,'TABLE');g(2,'LAYER');g(70,Object.keys(LAYS).length);
  for(const[n,col]of Object.entries(LAYS)){g(0,'LAYER');g(2,n);g(70,0);g(62,col);g(6,n==='SKJULT'||n==='ROMSKILLE'?'DASHED':'CONTINUOUS')}
  g(0,'ENDTAB');g(0,'TABLE');g(2,'STYLE');g(70,1);g(0,'STYLE');g(2,'STANDARD');g(70,0);g(40,0);g(41,1);g(50,0);g(71,0);g(42,2.5);g(3,'arial.ttf');g(4,'');g(0,'ENDTAB');
@@ -516,7 +540,7 @@ function toDXF(given){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.push(Str
     g(0,'SOLID');g(8,ly);g(62,1);[r[3],r[2],r[0],r[1]].forEach((p,i)=>{g(10+i,X(p[0]));g(20+i,Y(p[1]));g(30+i,0)});
     g(0,'TEXT');g(8,ly);g(10,X(it.x+2));g(20,Y(it.y+it.h*0.68));g(30,0);g(40,f(it.h*0.36));g(1,'DNT Oslo og Omegn');g(7,'STANDARD')}
    // hvit fyll hoppes over (R12 har ingen dekkende flater), unntatt dekkende figurer (cover), som får ACI 255 (hvit). Fargede flater i planen (col) får nærmeste ACI-farge.
-   else if(it.t==='p'){if(it.fill&&(it.fill!=='#ffffff'||it.cover)){const fl=it.fill==='#000'||it.cover?ly:'SKRAVUR',c=it.cover?255:it.col?aciOf(it.fill):null;
+   else if(it.t==='p'){if(it.fill&&(it.fill!=='#ffffff'||it.cover)){const fl=it.fill==='#000'||it.cover||it.own?ly:'SKRAVUR',c=it.cover?255:it.col?aciOf(it.fill):null;
      for(const r of(it.parts||it.rings))earClip(r,it.cover||it.col).forEach(t=>solid(t,fl,c))}
     if(it.w)for(const r of it.rings){g(0,'POLYLINE');g(8,ly);if(lt(it.dash))g(6,lt(it.dash));g(66,1);g(10,0);g(20,0);g(30,0);g(70,it.open?0:1);
      for(const p of r){g(0,'VERTEX');g(8,ly);g(10,X(p[0]));g(20,Y(p[1]));g(30,0)}g(0,'SEQEND');g(8,ly)}}
@@ -849,7 +873,7 @@ async function exportDXF(){closeMenu();if(await writeFile(M.name+' tegninger.dxf
 $('#bSheetM').onclick=()=>{closeMenu();showSheets(true)};$('#bPdf').onclick=exportPDF;$('#bDxfOut').onclick=exportDXF;
 $('#bPlanDxf').onclick=async()=>{closeMenu();if(await writeFile(M.name+' plan.dxf',planDXF(),'application/dxf','.dxf',false))toast('Plan eksportert som DXF (mm, 1:1)')};
 // sheets(): place viser hvilke visninger (view) som finnes og hvilket koordinatområde de har, til addAnnot
-Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF:()=>toDXF(),planDXF,showSheets,example:()=>clone(EXAMPLE),
+Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,svg:sheetSVG(s),items:s.items.length,W:s.W,H:s.H,place:s.place.map(p=>({view:p.vk,title:p.title,x0:Math.round(p.bb.x0),y0:Math.round(p.bb.y0),x1:Math.round(p.bb.x1),y1:Math.round(p.bb.y1),paper:[p.x,p.y,p.w,p.h].map(v=>Math.round(v*10)/10)}))})),toPDF,toDXF:()=>toDXF(),planDXF,draw2dDXF,showSheets,example:()=>clone(EXAMPLE),
  // level(id): bytt etasje som vises og tegnes i (nye elementer havner der). Uten id: gir etasjen som vises.
  level:id=>{if(id)setLevel(id);return curLvl},levels:()=>clone(M.levels),
  // Til MCP-serveren: meldingen fra siste kommando, angre og gjør om, flere kommandoer som ett angresteg, filinnhold og oversikt
@@ -920,7 +944,7 @@ function viewOpts(P){const p=P.find(q=>q.vk===selVk);if(!p)return'';const o=vpOf
  return`<div id="viewOpts"><h3>Valgt tegning: ${esc(p.title)}</h3>
   <div class="row"><label>Ark</label><select id="vArk" aria-label="Ark for ${esc(p.title)}"><option value="">Automatisk</option>${Array.from({length:Math.min(20,Math.max(n,cur)+1)},(_,i)=>`<option value="${i+1}"${cur===i+1?' selected':''}>Ark ${i+1}${i>=n?' (nytt ark)':''}</option>`).join('')}</select></div>
   ${p.key==='skjema'?'':`<div class="lay"><input type="checkbox" id="vDims"${o.dims===0?'':' checked'}><label for="vDims">Vis mål</label></div>
-  <div class="lay"><input type="checkbox" id="vText"${o.text===0?'':' checked'}><label for="vText">Vis romnummer og annen tekst fra modellen</label></div>`}
+  ${p.key==='2d'?'':`<div class="lay"><input type="checkbox" id="vText"${o.text===0?'':' checked'}><label for="vText">Vis romnummer og annen tekst fra modellen</label></div>`}`}
   <p class="muted">${p.fixed?'Tegningen har fast plass på ark '+cur+'. Velger du et ark, finner programmet plassen der. ':'Velger du et ark, legges tegningen der og står der selv om andre tegninger endrer seg. '}${p.key==='skjema'?'':'Tekst og figurer du har lagt på arket, vises alltid.'}</p></div>`}
 // Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak). Gulvplatene under 1. etasje
 // (floorPlates3D) ligger i floor, ikke i mesh.

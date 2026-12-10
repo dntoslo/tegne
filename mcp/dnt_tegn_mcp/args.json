@@ -2532,7 +2532,7 @@
    "view": {
     "req": true,
     "t": "tekst",
-    "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"
+    "d": "plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (f.eks. fasade-sør) eller tegning-<id> (2D-tegning med sheet). Fra DNTTegn.sheets()[i].place[].view"
    },
    "kind": {
     "t": "tekst",
@@ -2728,7 +2728,7 @@
     "eller": [
      ""
     ],
-    "d": "etasjen hvis plan vises grått som bakgrunn (id eller navn). '' = ingen"
+    "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn)"
    }
   }
  },

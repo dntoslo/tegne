@@ -608,7 +608,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
-| **view** | tekst |  | plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view |
+| **view** | tekst |  | plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (f.eks. fasade-sør) eller tegning-<id> (2D-tegning med sheet). Fra DNTTegn.sheets()[i].place[].view |
 | kind | `text`, `note`, `dim`, `line`, `rect`, `circle`, `poly` | `text` | text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts) |
 | pts | punkter |  | poly: hjørnene i friformen, minst 3 |
 | fill | `''`, `white`, `hatch` |  | rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°) |
@@ -649,7 +649,7 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | name | tekst |  | nytt navn |
 | sheet | flagg |  | med på tegningsarket |
 | cur | tekst |  | gjeldende lag (må finnes) |
-| bg | tekst eller `''` |  | etasjen hvis plan vises grått som bakgrunn (id eller navn). '' = ingen |
+| bg | tekst eller `''` |  | etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn) |
 
 - `deleteDrawing {`**`id`**`}` → null. Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.
 

@@ -85,6 +85,7 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 - `0297_roof.js`: fløyer, skjæring, valm.
 - `0298_stair.js`: trapper og utsparinger, TEK17-kontroll.
 - `0299_d2.js`: 2D-tegninger (bare funksjoner: `d2Build`, `d2Migrate`, `d2Find`). Kommandoene står i `CMD`.
+- `04b_d2view.js`: visningen og verktøyene for 2D-tegninger (`drawD2`, `snap2d`, `hit2d`, grep).
 - `029_clad.js`: kledning og tekking (mønster på fasadene).
 - `02_core.js`: modell, `migrate`, `TYPES`, geometri (`wallPoly`, `tJoins`), `roofFrame`, etasjer (`setLevelZ`, `floorCtx`), `CMD`, `run`, transaksjoner, angre. `CMD_ARGS` kommer fra `src/argumenter.json` (build.py).
 - `03_plan.js`: tegning av planen, treff, markering.

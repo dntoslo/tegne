@@ -471,7 +471,8 @@ const CMD={
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
  addAnnot({view,kind='text',p,q,a,b,pts,off,s,h,mode,fill,edge}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect, circle eller poly, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
-  need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
+  need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+|tegning-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning>, tegning-<2D-tegning-id> (se DNTTegn.sheets()[i].place)`);
+  if(String(view).startsWith('tegning-'))need((M.drawings||[]).some(d=>'tegning-'+d.id===view),`Fant ikke 2D-tegningen i ${view}`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
   if(kind==='poly'){need(pts!=null,'Friform (poly) trenger pts med minst 3 punkter');n.pts=polyPts(pts);delete n.h}

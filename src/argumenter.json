@@ -370,7 +370,7 @@
   }}
  }},
  "addAnnot": {"g": "Tegningsarket", "ret": "a", "d": "Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.", "a": {
-  "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"},
+  "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (f.eks. fasade-sør) eller tegning-<id> (2D-tegning med sheet). Fra DNTTegn.sheets()[i].place[].view"},
   "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle", "poly"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts)"}, "pts": {"t": "punkter", "d": "poly: hjørnene i friformen, minst 3"}, "fill": {"t": "tekst", "v": ["", "white", "hatch"], "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"}, "edge": {"t": "flagg", "std": true, "d": "rect, circle og poly med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)"},
   "p": {"t": "punkt", "d": "text: tekstens plass. note: pilspissen"},
   "q": {"t": "punkt", "d": "note: tekstens plass"},
@@ -393,7 +393,7 @@
   "id": {"req": true, "t": "id", "d": "2D-tegningen (d…)"},
   "name": {"t": "tekst", "d": "nytt navn"}, "sheet": {"t": "flagg", "d": "med på tegningsarket"},
   "cur": {"t": "tekst", "d": "gjeldende lag (må finnes)"},
-  "bg": {"t": "tekst", "eller": [""], "d": "etasjen hvis plan vises grått som bakgrunn (id eller navn). '' = ingen"}
+  "bg": {"t": "tekst", "eller": [""], "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn)"}
  }},
  "deleteDrawing": {"g": "2D-tegninger", "d": "Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.", "a": {
   "id": {"req": true, "t": "id", "d": "2D-tegningen"}

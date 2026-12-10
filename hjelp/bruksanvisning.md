@@ -317,7 +317,9 @@ Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadran
 
 **Fyll:** firkant, sirkel og lukket polylinje kan ha **Fyll** (Ingen, Dekkende eller Skravur), med **Farge** og **Kantlinje**, som på arket. Velg det i panelet før du tegner, eller for figuren som er valgt. En dekkende figur skjuler det som ligger under. Klikk inne i en figur med fyll for å velge den. Skravuren har lik avstand på skjermen uansett zoom, eller den avstanden i mm du skriver i **Avstand**.
 
-Innlesing av gamle DXF-tegninger kommer i neste trinn.
+**På tegningsarket og som DXF:** en 2D-tegning med **Med på tegningsarket** krysset av (i panelet når ingenting er valgt) ligger på arket som en egen tegning, med navnet som tittel, og kommer med i PDF og DXF. Målestokk, plass og påtegning virker som for de andre tegningene. Lag som er av, tas ikke med. Knappen **DXF 1:1** lagrer tegningen alene som DXF i mm, med koordinatene slik de er i tegningen. Buer og sirkler blir polylinjer, og skravur blir svart på arket.
+
+Planen som bakgrunn og innlesing av gamle DXF-tegninger kommer i de neste trinnene.
 
 ## Tegningsark
 

@@ -204,6 +204,7 @@ Eget møbel, navn, høyde over gulvet, inntil vegg i API-et og grep er laget 9. 
 - Terreng bare som bakkelinje (`M.site.ground`).
 - Tak i én etasje om gangen.
 - Buer i DXF-polylinjer blir rette, og DXF (R12) har ikke strektykkelser (fargene på lagene skiller dem).
+- 2D-tegninger på arket og i DXF 1:1: buer og sirkler blir polylinjer (ekte ARC og CIRCLE på bestilling), og skravur blir svart uansett fyllfarge (farget skravur på arket er et ønske). Dekkende fyll beholder fargen.
 - Plansymboler for vindu er enkle.
 - IFC-import mangler.
 - Tegningsark: romtekster kan overlappe veggene i små rom, og runde stolper og piper er bokser i fasadene.

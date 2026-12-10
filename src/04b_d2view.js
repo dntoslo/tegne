@@ -3,10 +3,12 @@
 // Roter (Q), Delete, Ctrl+A (synlige lag), G grupperer, Shift+G løser opp. PgUp/PgDn bytter tegning.
 // Zoom og panorering huskes per tegning i D2VIEW (ikke i modellen). Tilstanden (curDwg, D2VIEW, D2VER, d2copy) står i 0299_d2.js.
 const D2_WN={cut:'Snitt (tykk)',vis:'Synlig',thin:'Tynn'},D2_LTN={'':'Hel',dash:'Stiplet',dashdot:'Strekpunkt'},D2_KN={line:'Linje',pline:'Polylinje',circle:'Sirkel',arc:'Bue',text:'Tekst',note:'Merknad'};
-const D2_FILLN={'':'Ingen',solid:'Dekkende',hatch:'Skravur'},D2_HATCH=100;
+const D2_FILLN={'':'Ingen',solid:'Dekkende',hatch:'Skravur'};
 // skravuren: hs mm mellom strekene når den er valgt, ellers D2_HPX skjermpunkter uansett zoom. Høyst omtrent 2 500 streker (glissere når det trengs).
 const D2_HPX=12;
-function d2HatchSp(e){const b=d2BBox(e),w=b.x1-b.x0,h=b.y1-b.y0;return Math.max(e.hs||D2_HPX/view.s,(w+h)/2500)}
+// Den minste avstanden gjelder også på arket (hatchSegs gir ingenting over 3 000 streker, så skravuren ville ellers forsvunnet stille i PDF og DXF).
+function d2HatchMin(e){const b=d2BBox(e);return(b.x1-b.x0+b.y1-b.y0)/2500}
+function d2HatchSp(e){return Math.max(e.hs||D2_HPX/view.s,d2HatchMin(e))}
 function d2HatchPath(e,sp){const h=new Path2D();for(const[a,b]of hatchSegs(d2Poly(e).pts.map(q=>[q.x,q.y]),sp)){h.moveTo(a[0],a[1]);h.lineTo(b[0],b[1])}return h}
 // teksten i en merknad: ved enden av pilen, på siden pilen peker bort fra, midt på linjen
 // flere linjer: teksten står midt på b i høyden
@@ -253,8 +255,9 @@ function panel2d(P){const dw=dwgCur();
  const cnt={},per={};for(const e of M.draw2d){per[e.dwg]=(per[e.dwg]||0)+1;if(e.dwg===dw.id)cnt[e.ly]=(cnt[e.ly]||0)+1}
  const sm='min-height:26px;padding:1px 4px;font-size:12px';
  P.innerHTML=`<h2>2D-tegning</h2><div class="row"><label>Navn</label><input data-f="name"></div>
+ <div class="lay"><input type="checkbox" id="d2Sheet"${dw.sheet?' checked':''}><label for="d2Sheet">Med på tegningsarket</label></div>
  <h3>Tegninger</h3><table><tbody>${M.drawings.map(d=>`<tr${d.id===dw.id?' style="font-weight:650"':''}><td>${esc(d.name)}</td><td class="num">${fmt(per[d.id]||0)}</td><td class="num">${d.id===dw.id?'vises':`<button style="min-height:28px;padding:2px 8px" data-dgo="${esc(d.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
- <div class="btns"><button data-a="d2new">Ny 2D-tegning</button><button class="danger" data-a="d2del">Slett ${esc(dw.name)}</button></div>
+ <div class="btns"><button data-a="d2new">Ny 2D-tegning</button><button data-a="d2dxf" title="Tegningen som DXF i mm, 1:1, med koordinatene slik de er i tegningen">DXF 1:1</button><button class="danger" data-a="d2del">Slett ${esc(dw.name)}</button></div>
  <h3>Lag</h3><table><thead><tr><th title="Gjeldende lag: nye streker havner her">Gj.</th><th title="Vis laget">Vis</th><th>Navn</th><th>Bredde</th><th>Strek</th><th></th><th></th></tr></thead><tbody>
  ${Object.keys(dw.layers).map(n=>{const L=dw.layers[n],a=esc(n);return`<tr><td><input type="radio" name="d2cur" data-lcur="${a}"${dw.cur===n?' checked':''} aria-label="Gjeldende lag"></td><td><input type="checkbox" data-lon="${a}"${L.on?' checked':''} aria-label="Vis laget"></td>
   <td><input style="width:100%;${sm}" data-lname="${a}" value="${a}"${n==='0'?' disabled title="Laget 0 kan ikke få nytt navn"':''} aria-label="Navn på laget"></td><td><select style="${sm}" data-lw="${a}">${opts(D2_WN,L.w)}</select></td><td><select style="${sm}" data-llt="${a}">${opts(D2_LTN,L.lt)}</select></td>
@@ -273,6 +276,8 @@ function panel2d(P){const dw=dwgCur();
  L('data-dgo',(i,n)=>i.onclick=()=>{i.blur();setDrawing(n)});
  const nl=P.querySelector('[data-a=d2lnew]');nl.onchange=()=>{const v=nl.value.trim();if(!v)return;if(d2HasLy(dw,v)){toast('Laget '+v+' finnes allerede');return}runBatch([['layer2d',{dwg:dw.id,name:v}],['updateDrawing',{id:dw.id,cur:v}]])};
  P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};
+ P.querySelector('#d2Sheet').onchange=e=>{e.target.blur();try{run('updateDrawing',{id:dw.id,sheet:e.target.checked?1:0})}catch(er){renderProps()}};
+ P.querySelector('[data-a=d2dxf]').onclick=async e=>{e.currentTarget.blur();let t;try{t=draw2dDXF(dw.id)}catch(er){toast(er.message);return}if(await writeFile(dw.name+'.dxf',t,'application/dxf','.dxf',false))toast(dw.name+' eksportert som DXF (mm, 1:1)')};
  P.querySelector('[data-a=d2del]').onclick=e=>{e.currentTarget.blur();const n=per[dw.id]||0;if(confirm(`Slette 2D-tegningen ${dw.name}${n?` med ${fmt(n)} streker`:''}? Angre (Ctrl+Z) henter den tilbake.`))try{run('deleteDrawing',{id:dw.id})}catch(er){}}}
 const d2LyOpts=(dw,cur,keep)=>(keep?'<option value="" selected>Uendret</option>':'')+opts(Object.fromEntries(Object.keys(dw.layers).map(k=>[k,k])),cur);
 function d2Btns(n,grp){return`<div class="btns"><button data-a="mv">Flytt (M)</button><button data-a="cp">Kopier (Ctrl+M)</button><button data-a="rot">Roter (Q)</button>${n>1?'<button data-a="grp">Grupper (G)</button>':''}${grp?'<button data-a="ungrp">Løs opp gruppe (Shift+G)</button>':''}<button class="danger" data-a="del">Slett</button></div>`}
@@ -348,7 +353,6 @@ function d2SnapFrom(){if(!D2D||!D2D.pts.length)return null;if(tool==='d2rect')re
 function d2Flush(){if(D2D&&tool==='d2line'&&D2T.pline&&D2D.pts.length>=2&&dwgCur()){const d=D2D;D2D=null;typed='';d2Run('add2d',{kind:'pline',closed:false,pts:d.pts.map(p=>({x:p.x,y:p.y}))})}D2D=null}
 function d2Run(cmd,a){try{return run(cmd,{dwg:curDwg,...a})}catch(e){return null}}
 function d2Done(a){D2D=null;typed='';unlockArrow();d2Run('add2d',a);changed(false)}
-function d2Reset(){D2D=null}
 function d2DrawDown(s){if(!dwgCur()){toast('Lag en 2D-tegning først, med «Ny 2D-tegning» i panelet til høyre');return}const r=snap(s,{from:d2SnapFrom()});d2Add(r.p,s)}
 // neste punkt i verktøyet (fra klikk eller skrevet lengde)
 function d2Add(p,s){const t=tool;

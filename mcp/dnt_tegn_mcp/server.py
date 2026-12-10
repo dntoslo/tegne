@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.19"
+VERSJON = "0.2.20"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -916,14 +916,14 @@ async def dnt_tegn_etasje(
     return ut(r)
 
 
-VISNINGER = {"plan": "plan", "fundament": "found", "dekker": "slab", "tak": "roof", "ark": "sheet"}
+VISNINGER = {"plan": "plan", "fundament": "found", "dekker": "slab", "tak": "roof", "ark": "sheet", "2d": "d2"}
 FASADER = {"3d": "3d", "nord": "N", "sor": "S", "sør": "S", "ost": "E", "øst": "E", "vest": "W",
            "n": "N", "s": "S", "e": "E", "w": "W"}
 
 
 @mcp.tool()
 async def dnt_tegn_skjermbilde(visning: Annotated[str, Field(description=(
-        "plan, fundament, dekker, tak, ark (tegningsarket), 3d, nord, sør, øst eller vest (fasade sett fra den siden)"))] = "plan") -> Image:
+        "plan, fundament, dekker, tak, ark (tegningsarket), 2d (2D-tegningen som vises), 3d, nord, sør, øst eller vest (fasade sett fra den siden)"))] = "plan") -> Image:
     """Skjermbilde av DNT Tegn for å kontrollere det som er tegnet: utsiden og dørslaget i planen, takvinkel og utstikk i fasadene og 3D, fundamentet i fundamentvisningen. Plan, fundament, dekker og tak tilpasses vinduet først, og bildet er bare tegneflaten (uten panelet og hjelpelinja). Bytter visning i vinduet, men endrer ikke modellen."""
     v = visning.strip().lower()
     async with NB.lock:
@@ -953,7 +953,7 @@ async def dnt_tegn_skjermbilde(visning: Annotated[str, Field(description=(
                     # el.screenshot ruller 3D-vinduet fram (i et smalt vindu ligger det under planen): rull tilbake
                     await side.evaluate("()=>{scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0}")
             else:
-                raise ToolError("Ukjent visning. Bruk plan, fundament, dekker, tak, ark, 3d, nord, sør, øst eller vest.")
+                raise ToolError("Ukjent visning. Bruk plan, fundament, dekker, tak, ark, 2d, 3d, nord, sør, øst eller vest.")
         except ToolError:
             raise
         except Exception as e:

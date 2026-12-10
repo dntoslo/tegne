@@ -65,7 +65,7 @@ Laget av tre uavhengige utkast (minst mulig først, risiko først, brukeren før
 - `migrate`: tomme lister, kjente `kind`, gyldige punkter, `dwg` som finnes, lag som mangler opprettes, `d2seq` rettes opp, `bg` mot en etasje som ikke finnes blir null. `deleteLevel` setter `bg` til null. `loadModel` og `blank` nullstiller `curDwg`.
 - Kommandoene ligger i `CMD` i `02_core.js` (ny fil `src/0299_d2.js` har bare funksjoner: leseren og hjelpere), argumentene i `src/argumenter.json` (gruppe «2D-tegning»):
   - `addDrawing`, `updateDrawing`, `deleteDrawing` (sletter strekene, `vp` og påtegning for tegningen), `layer2d`
-  - `add2d`, `update2d`, `copy2d`, `extend2d`, `importDXF`
+  - `add2d`, `update2d`, `copy2d` (Forleng og `importDXF` er tatt ut, se Trinn)
   - Grupper (JLo: blokker fra DXF velges som én ting): `grp` på strekene i gruppen, og `group2d {ids}` og `ungroup2d {grp}` for å lage og løse grupper selv. Klikk velger hele gruppen. Flytt, Roter og Kopier tar gruppen med, og `copy2d` gir kopien en ny `grp`.
   - Flytt, Roter og Slett gjennom `moveSelection`, `rotateSelection` og `delete`. `prepGroup` får en gren for `d2` (punktene som `{o, p0}`, bue og tekst med `rot`).
 - Ytelse: `findEl` slår opp `y…` i et `Map`, `delete` har en samlet gren med `Set`, `exclude` blir `Set`. `logCmd` og `LOG` lagrer en forkortet `importDXF`. `saveDraft` sier fra når lagringen i nettleseren er full. Innspill tar ikke med 2D-tegningene.
@@ -74,9 +74,9 @@ Laget av tre uavhengige utkast (minst mulig først, risiko først, brukeren før
 
 - Ny hovedvisning `d2` med knapp og tasten **Y**. PageUp og PageDown blar mellom tegningene. Panelet uten noe valgt: tegningene (ny, gi nytt navn, slett), «Med på tegningsarket», bakgrunn og laglista (av/på, tykkelse, strektype, gjeldende lag). Med noe valgt: lag og tallfelt.
 - En avgrenset gren først i `keydown` og i musehendelsene for `d2`, etter vakten for drag. Den tar bokstaver, tall, Backspace, Enter og Tab selv, så veggkjeden (`typing`, `applyTyped`, `chainBack`, `cycleType`) ikke brukes. V, A og F slipper gjennom.
-- Tastene som på arket: **L** linje i kjede (Tab: polylinje), **K** firkant, **C** sirkel, **B** bue (start, slutt og et punkt på buen, eller midtpunkt, radius og vinkler skrevet inn), **X** tekst, **G** grupper det som er valgt (Shift+G løser gruppen), **M** flytt (Ctrl: kopi), **Q** roter, **E** forleng til nærmeste skjæring, Delete, Ctrl+A, Esc og mellomrom. Skrevne lengder og låst retning som ellers.
+- Tastene som på arket: **L** linje i kjede (Tab: polylinje), **K** firkant, **C** sirkel, **B** bue (start, slutt og et punkt på buen, eller midtpunkt, radius og vinkler skrevet inn), **X** tekst, **G** grupper det som er valgt (Shift+G løser gruppen), **M** flytt (Ctrl: kopi), **Q** roter, Delete, Ctrl+A, Esc og mellomrom. Skrevne lengder og låst retning som ellers.
 - `hit2d` og vindusvalg (fra venstre helt inne, fra høyre berørt). `draw2d` med én `Path2D` per lag og strektype. `snap2d` med endepunkt, midtpunkt, sentrum, kvadrant, skjæring og på strek, med en romlig indeks per tegning.
-- Ingen grep og drag på strekene i første omgang (står under «ved behov senere» i reglene). Forlenging gjøres med E.
+- Grep på endene og nodene er bygget etter JLos ønske.
 
 ### DXF inn
 
@@ -106,16 +106,19 @@ Laget av tre uavhengige utkast (minst mulig først, risiko først, brukeren før
 
 ### Trinn
 
-Status 10. desember 2026: trinn 1, 2a og 2b er bygget (se `docs/arkitektur/tegning2d.md`). Strekene kan ikke dras med musa i 2a, de flyttes med M.
+Status 10. desember 2026: trinn 1, 2 og 3 (arket) er bygget, neste er 4 (bakgrunn). Trinn 1, 2a og 2b er bygget (se `docs/arkitektur/tegning2d.md`), og etter JLos ønsker også snapping som i planen, fyll (dekkende og skravur med farge, kantlinje og avstand), merknad med pil, linjeskift i tekst og grep på endene og nodene.
 
-1. **Datamodell, kommandoer og målebenk (M).** Alt under Datamodell, uten import. `tests/test_2d.py` del 1: lage, flytte, rotere, kopiere, slette, angre, lagre og åpne, og at ingenting fra 2D kommer med i planen. Målebenk med 20 000 streker: tid for kommando, angre, flytt, sletting og arket (`buildSheets`, `paintSheets`), og minne etter 50 steg. Er det for tregt, legges en grense på angresteg for store modeller før trinn 2.
-2. **a) Visningen (M):** Y, tegning på skjermen, valg (med grupper), Flytt, Roter, Delete, Ctrl+A, G og Shift+G, panelet. **b) Verktøyene (L):** L, K, C, B, X med skrevne tall og festing. Hele testpakken etter hver del.
-3. **DXF inn (L til XL).** Dekoding, leseren, konvertering, dialogen, importen. Testfiler lages med ezdxf til `tests/ut/`: R12 i cp1252 med æøå, bulge, nestet og speilet INSERT, ekstrusjon, papirrom, MTEXT, HATCH og 50 000 linjer.
-4. **Arket, PDF og DXF (M).** `view2d`, `sheetViews`, `addAnnot`, lagtabellen, DXF 1:1 per tegning. Test med PDF til PNG og ezdxf, og rundtur 1:1 (samme antall, koordinater og teksthøyde).
-5. **Forleng og bakgrunn (S til M).** E, `extend2d`, `drawBg2d` med festing.
-6. **MCP og dokumentasjon (S).** Skjermbilde av 2D, bruksanvisningen (hurtigtasttabellen og DWG til DXF), `docs/arkitektur/tegning2d.md`, `ui-hurtigtaster.md`, CLAUDE.md (id-prefiksene `y` og `d`, `draw2d`, `drawings`, `0299_d2.js`), historikk og known-bugs.
+**Forenklet 10. desember 2026 (JLo):** Forleng (E, `extend2d`) er tatt ut. Trinn 4 kommer før trinn 3, fordi det ikke avhenger av DXF inn. Bakgrunnen kommer før DXF inn, fordi man kan ville tegne detaljer som skal passe med planen uansett om man har en DXF. Trinn 6 er delt ut på hvert trinn (dokumentasjon og MCP følger med koden). Det som står under Datamodell, DXF inn og Arket og eksport ovenfor, gjelder med disse endringene.
 
-Utsatt, bare på bestilling: trim og offset, skravur, speile og skalere, grep på strekene, blokker beholdt som blokker, bakgrunnen på arket, strekfarger, at streker blir vegger (C). Foreslått lagt i Frys-lista etter trinn 5, fordi CAD ikke har noen naturlig slutt.
+1. **Datamodell, kommandoer og målebenk.** Bygget.
+2. **Visningen og verktøyene.** Bygget.
+3. **Arket, PDF og DXF ut (S til M), tidligere trinn 4. Bygget 10. desember 2026.** `view2d(dw,k)` gjør strekene om til det `mkDraw` har (linje, flate og tekst) med samme geometri som skjermen (`d2Poly`, `d2Arrow`, `d2NoteTxt`, `hatchSegs`). Dekkende fyll med fargen, skravur i svart. `sheetViews` tar med tegningene med `sheet 1`, `addAnnot` godtar `tegning-<id>`. Lagnavnene renses for DXF (`dxfLay`), og lagtabellen i `toDXF` lages fra elementene. DXF 1:1 per tegning lages som `planDXF` (gjennom `toDXF`), ikke med egen skriver: buer og sirkler blir polylinjer (ekte ARC og CIRCLE på bestilling). Avkrysning «Med på tegningsarket» og knappen «DXF 1:1» i panelet, «2D-tegning» under Innhold, `dnt_tegn_skjermbilde` med 2D. Ingen advarsel for store tegninger. Felles skravuravstand for skjerm og ark. Død kode fjernes.
+4. **Planen som bakgrunn (S til M), tidligere trinn 5 uten Forleng.** `drawBg2d` og valget i panelet, med festing til endepunktene. Se «Planen som bakgrunn».
+5. **DXF inn (M), tidligere trinn 3, forenklet.** Ingen `parseDXF2`, ingen dialog, ingen egen kommando. Fila leses som bytes: AC1021 og nyere som UTF-8, eldre som windows-1252, og cp850-tegnene (å, æ, ø) byttes etterpå når bytene viser cp850. Det samme gjelder underlaget. `parseDXF` beholdes (bulge i POLYLINE legges til), og en ny vandrer `d2FromDXF` etter mønster av `flatten` lager strekene. Ett `grp` per INSERT og DIMENSION på øverste nivå. Ugyldige elementer sorteres bort med `d2Ok`, så `beginTx`, `addDrawing`, `add2dMany`, `endTx` med en kort logg. Enhet med `guessK`, lag slås av i laglista etterpå. ELLIPSE, SPLINE, HATCH, SOLID, ATTRIB, ekstrusjon og bulge i LWPOLYLINE telles og hoppes over (known-bugs). Én testfil laget med ezdxf til `tests/ut/`, og rundtur med DXF 1:1 (geometri, ikke antall, siden buer blir polylinjer). `dnt_tegn_modell` og `dnt_tegn_oversikt` gir antall streker per tegning. DWG til DXF i bruksanvisningen.
+
+Tatt ut: Forleng, `parseDXF2`, dialogen før import og valg av tegnsett, kommandoen `importDXF`, `src.off`, advarselen for store tegninger på arket, egen DXF-skriver, importtesten med 50 000 linjer.
+
+Utsatt, bare på bestilling: trim og offset, speile og skalere, blokker beholdt som blokker, bakgrunnen på arket, strekfarger og farget skravur på arket, ekte ARC og CIRCLE i DXF ut, at streker blir vegger (C). Foreslått lagt i Frys-lista etter DXF inn, fordi CAD ikke har noen naturlig slutt.
 
 ### Risiko
 
