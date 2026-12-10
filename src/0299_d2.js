@@ -5,7 +5,8 @@
 // Strek: {id 'y<n>', dwg, ly, kind, lt?, w?, grp?} og geometrien:
 //   line {a, b}, pline {pts [{x, y, bu?}], closed}, circle {x, y, r}, arc {x, y, r, ang (start), sw (grader mot klokka, ikke 0, høyst ±359,9)},
 //   text {x, y, s, h (mm i tegningen), ang, al 'l'|'c'|'r'}, note {a (pilspissen), b (der teksten står), s, h} (merknad med pil)
-// Fyll på sirkel og lukket polylinje: fill 'solid'|'hatch', fc '#rrggbb' (fyllfarge, ellers hvit for solid og svart for skravur), edge 0 = uten kantlinje
+// Fyll på sirkel og lukket polylinje: fill 'solid'|'hatch', fc '#rrggbb' (fyllfarge, ellers hvit for solid og svart for skravur), edge 0 = uten kantlinje,
+// hs = avstand mellom strekene i skravuren i mm (uten: lik avstand på skjermen). Tekst og merknad kan ha linjeskift (\n).
 function D2_KINDS(){return['line','pline','circle','arc','text','note']}
 function D2_FILLS(){return['solid','hatch']}
 function D2_W(){return['cut','vis','thin']}
@@ -43,7 +44,7 @@ function d2Build(p,o,dw){const n=o||{id:null,dwg:dw.id,ly:dw.cur||'0',kind:p.kin
  // buevinklene lagres med 6 desimaler: 0,1° flytter endepunktet r × 0,0009 (over 200 mm på en slak bue med radius 250 m)
  if(k==='arc'){const rD=v=>Math.round(v*1e6)/1e6;if(has('ang'))n.ang=rD(((numArg(p.ang,'ang','','grader')%360)+360)%360)%360;if(has('sw'))n.sw=rD(numArg(p.sw,'sw','','grader'));n.ang=n.ang||0;
   need(isFinite(n.sw)&&Math.abs(n.sw)>=0.1&&Math.abs(n.sw)<360,'sw (buens vinkel) må være mellom 0,1 og 359,9 grader, negativ med klokka')}
- if(k==='text'||k==='note'){if(p.s!=null)n.s=String(p.s);need(n.s&&n.s.trim(),'Teksten kan ikke være tom');need(n.s.length<=500,'Teksten kan ha høyst 500 tegn');
+ if(k==='text'||k==='note'){if(p.s!=null)n.s=String(p.s).replace(/\r\n?/g,'\n');need(n.s&&n.s.trim(),'Teksten kan ikke være tom');need(n.s.length<=500,'Teksten kan ha høyst 500 tegn');
   if(has('h'))n.h=r1(numArg(p.h,'h'));if(n.h==null)n.h=250;need(n.h>0,'Teksthøyden (h) må være over 0')}
  if(k==='text'){if(has('ang'))n.ang=r1(numArg(p.ang,'ang',0,'grader'));n.ang=n.ang||0;
   if(p.al!=null&&p.al!==''){need(['l','c','r'].includes(p.al),`al må være l, c eller r, fikk ${JSON.stringify(p.al)}`);n.al=p.al}n.al=n.al||'l'}
@@ -52,6 +53,8 @@ function d2Build(p,o,dw){const n=o||{id:null,dwg:dw.id,ly:dw.cur||'0',kind:p.kin
  if(p.fill!=null){if(p.fill===''){delete n.fill;delete n.edge}else{need(D2_FILLS().includes(p.fill),`fill må være solid, hatch eller tom, fikk ${JSON.stringify(p.fill)}`);need(fillable,'Fyll gjelder bare sirkel og lukket polylinje');n.fill=p.fill}}
  if(p.fc!=null){if(p.fc==='')delete n.fc;else{need(/^#[0-9a-f]{6}$/i.test(String(p.fc)),`fc må være en farge som #rrggbb, fikk ${JSON.stringify(p.fc)}`);n.fc=String(p.fc).toLowerCase()}}
  if(n.fill&&!fillable){delete n.fill;delete n.edge}
+ if(p.hs!=null){if(p.hs==='')delete n.hs;else{const v=numArg(p.hs,'hs','','mm');need(v>=1,'hs (avstand i skravuren) må være minst 1 mm');n.hs=r1(v)}}
+ if(!n.fill)delete n.hs;
  if(p.edge!=null){if(flag(p.edge,1))delete n.edge;else{need(n.fill,'Kantlinjen kan bare skrus av når figuren har fyll');n.edge=0}}
  if(!n.fill)delete n.edge;
  return n}

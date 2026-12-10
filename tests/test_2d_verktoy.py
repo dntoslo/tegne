@@ -270,7 +270,7 @@ async def main():
         cp = await R('copy2d', {'ids': [nid], 'dx': 1000, 'dy': 0}); m = await Mo(); c2 = [e for e in m['draw2d'] if e['id'] == cp[0]][0]
         chk(c2['kind'] == 'note' and near(c2['a']['x'], E[0]['a']['x'] + 1000) and c2['s'] == 'Ny bjelke', 'merknaden kan kopieres', c2)
         await tast(' '); s5 = await S(E[0]['a']['x'] + (E[0]['b']['x'] - E[0]['a']['x']) / 2, E[0]['a']['y'] + (E[0]['b']['y'] - E[0]['a']['y']) / 2); await pg.mouse.click(s5['x'], s5['y']); await neste_bilde(pg)
-        chk(await ev('DNTTegn.selection()') == [nid] and await pg.locator('#props input[data-f=s]').count() == 1, 'klikk på pilen velger merknaden, med teksten i panelet')
+        chk(await ev('DNTTegn.selection()') == [nid] and await pg.locator('#props textarea[data-f=s]').count() == 1, 'klikk på pilen velger merknaden, med teksten i panelet')
         # lagre og åpne: merknad og fyll blir med
         m = await Mo(); await ev('m=>DNTTegn.load(m)', m); m2 = await Mo()
         k2 = {e['id']: e for e in m2['draw2d']}
@@ -296,8 +296,8 @@ async def main():
         await pg.mouse.move(a1['x'], a1['y']); await pg.mouse.down(); await pg.mouse.move(a2['x'], a2['y'], steps=4); await pg.mouse.up(); await neste_bilde(pg)
         chk(ids[4] in await ev('DNTTegn.selection()'), 'kryssende vindus­valg over teksten velger merknaden', await ev('DNTTegn.selection()'))
         # skravur: tettere i små figurer
-        sp = await ev("[d2HatchSp({kind:'circle',x:0,y:0,r:40}),d2HatchSp({kind:'circle',x:0,y:0,r:5000}),d2HatchSp({kind:'pline',closed:1,pts:[{x:0,y:0},{x:500000,y:0},{x:500000,y:500000}]})]")
-        chk(sp[0] < 20 and sp[1] == 100 and sp[2] > 100, f'avstand i skravuren etter størrelsen: {sp}')
+        sp = await ev("[d2HatchSp({kind:'circle',x:0,y:0,r:40,hs:5}),d2HatchSp({kind:'pline',closed:1,pts:[{x:0,y:0},{x:500000,y:0},{x:500000,y:500000}],hs:5})]")
+        chk(sp[0] == 5 and sp[1] > 5, f'skravur: valgt avstand, glissere bare i svært store figurer: {sp}')
         # rett vinkel fra forrige punkt treffer buen i en polylinje
         await R('add2d', {'dwg': dA, 'kind': 'pline', 'pts': [{'x': 7000, 'y': -1000, 'bu': 0.4142136}, P(9000, 1000)]})
         await tast('Escape', 'f', 'l'); await klikk(5800, -800)
@@ -311,6 +311,83 @@ async def main():
             chk(hv and hv['kind'] == 'treff' and pq(hv['p'], xh[0], -800, 0.5), 'vannrett fra forrige punkt treffer buen i en polylinje', (hv, xh))
         else: chk(False, 'testoppsettet for buen', xs)
         await tast('Escape')
+        # --- skravur: lik avstand på skjermen, eller valgt avstand i mm ---
+        await R('delete', {'ids': [e['id'] for e in (await Mo())['draw2d']]})
+        await R('add2dMany', {'dwg': dA, 'els': [{'kind': 'line', 'a': P(-2000, -2000), 'b': P(20000, -2000)}, {'kind': 'line', 'a': P(-2000, 8000), 'b': P(20000, 8000)}]})
+        await tast('Escape', 'f')
+        hc = await R('add2d', {'dwg': dA, 'kind': 'circle', 'x': 3000, 'y': 3000, 'r': 2000, 'fill': 'hatch'})
+        sc = lambda: ev("(()=>{const a=DNTTegn._toS({x:0,y:0}),b=DNTTegn._toS({x:1000,y:0});return (b.x-a.x)/1000})()")
+        px1 = await ev(f"d2HatchSp(d2Find('{hc}'))") * await sc()
+        c0 = await S(3000, 3000); await pg.mouse.move(c0['x'], c0['y']); await pg.mouse.wheel(0, -400); await neste_bilde(pg)
+        px2 = await ev(f"d2HatchSp(d2Find('{hc}'))") * await sc(); await tast('f')
+        chk(abs(px1 - 12) < 0.01 and abs(px2 - 12) < 0.01, 'skravuren har lik avstand på skjermen uansett zoom', (px1, px2))
+        await R('update2d', {'id': hc, 'hs': 200})
+        e = await ev(f"d2Find('{hc}')")
+        chk(e.get('hs') == 200 and await ev(f"d2HatchSp(d2Find('{hc}'))") == 200, 'valgt avstand i skravuren (hs 200 mm)', e)
+        await R('update2d', {'id': hc, 'fill': ''}); e = await ev(f"d2Find('{hc}')")
+        chk('hs' not in e, 'hs fjernes når fyllet fjernes', e)
+        chk('minst 1' in (await feil('add2d', {'dwg': dA, 'kind': 'circle', 'x': 0, 'y': 0, 'r': 100, 'fill': 'hatch', 'hs': 0.5}) or ''), 'hs under 1 mm avvises')
+        # feltet Avstand i panelet for verktøyet
+        await tast('c'); await ev("document.querySelector('#d2nF').value='hatch';document.querySelector('#d2nF').dispatchEvent(new Event('change'))"); await neste_bilde(pg)
+        hi = pg.locator('#d2nH'); chk(await hi.count() == 1, 'feltet Avstand vises for skravur')
+        await hi.fill('150'); await hi.press('Enter'); await neste_bilde(pg)
+        await klikk(10000, 3000); await klikk(11000, 3000)
+        e = (await Mo())['draw2d'][-1]
+        chk(e['kind'] == 'circle' and e.get('fill') == 'hatch' and e.get('hs') == 150, 'ny sirkel får skravur med 150 mm', e)
+        await ev("document.querySelector('#d2nF').value='';document.querySelector('#d2nF').dispatchEvent(new Event('change'))"); await tast('Escape', ' ')
+        # --- snapmarkøren: firkant på punkt, også i 2D ---
+        await tast('l'); await flytt(3000 + 30, 5000 + 30)
+        hv = (await St())['hv']; chk(hv and hv['kind'] == 'kvadrant', 'snapper til toppen av sirkelen (kvadrant)', hv)
+        await tast('Escape', ' ')
+        # --- grep: dra endene og nodene ---
+        ln = await R('add2d', {'dwg': dA, 'kind': 'line', 'a': P(8000, 0), 'b': P(12000, 0)})
+        pl = await R('add2d', {'dwg': dA, 'kind': 'pline', 'pts': [P(8000, 2000), P(10000, 2000), P(10000, 4000)]})
+        await ev(f"DNTTegn.select(['{ln}'])"); await neste_bilde(pg)
+        g = await ev(f"d2Grips(d2Find('{ln}')).map(q=>q.k)")
+        chk(g == ['a', 'b'], 'grep på endene av den valgte linjen', g)
+        a = await S(12000, 0); t = await S(10000, 4000 + 40)
+        await pg.mouse.move(a['x'], a['y']); await pg.mouse.down(); await pg.mouse.move(t['x'], t['y'], steps=5); await neste_bilde(pg)
+        await pg.mouse.up(); await neste_bilde(pg)
+        e = await ev(f"d2Find('{ln}')")
+        chk(pq(e['b'], 10000, 4000, 0.5) and pq(e['a'], 8000, 0, 0.1), 'enden snapper til punktet i polylinjen', e)
+        await tast('Control+z'); e = await ev(f"d2Find('{ln}')")
+        chk(pq(e['b'], 12000, 0, 0.1), 'ett angresteg', e)
+        # node midt i polylinjen
+        await ev(f"DNTTegn.select(['{pl}'])"); await neste_bilde(pg)
+        a = await S(10000, 2000); t = await S(11000, 2000)
+        await pg.mouse.move(a['x'], a['y']); await pg.mouse.down(); await pg.mouse.move(t['x'], t['y'], steps=5); await pg.mouse.up(); await neste_bilde(pg)
+        e = await ev(f"d2Find('{pl}')")
+        chk(pq(e['pts'][1], 11000, 2000, 1) and pq(e['pts'][0], 8000, 2000, 0.1), 'noden i polylinjen flyttes', e['pts'])
+        # Esc avbryter dra
+        a = await S(8000, 2000); t = await S(7000, 1000)
+        await pg.mouse.move(a['x'], a['y']); await pg.mouse.down(); await pg.mouse.move(t['x'], t['y'], steps=5); await tast('Escape'); await pg.mouse.up(); await neste_bilde(pg)
+        e = await ev(f"d2Find('{pl}')"); chk(pq(e['pts'][0], 8000, 2000, 0.1), 'Esc avbryter dra i grepet', e['pts'])
+        # radius i sirkelen
+        await ev(f"DNTTegn.select(['{hc}'])"); await neste_bilde(pg)
+        a = await S(5000, 3000); t = await S(5500, 3000)
+        await pg.mouse.move(a['x'], a['y']); await pg.mouse.down(); await pg.mouse.move(t['x'], t['y'], steps=5); await pg.mouse.up(); await neste_bilde(pg)
+        e = await ev(f"d2Find('{hc}')"); chk(abs(e['r'] - 2500) < 1 and e['x'] == 3000, 'grep på sirkelen endrer radius', e)
+        # bue: slutten flyttes, radius beholdes
+        ar = await R('add2d', {'dwg': dA, 'kind': 'arc', 'x': 15000, 'y': 3000, 'r': 1000, 'ang': 0, 'sw': 90})
+        args = await ev(f"d2GripArgs(d2Find('{ar}'),'e',{{x:14000,y:3000}})"); chk(abs(args['sw'] - 180) < 1e-6, 'bue: slutten dras til 180°', args)
+        args = await ev(f"d2GripArgs(d2Find('{ar}'),'s',{{x:15000,y:2000}})"); chk(abs(args['ang'] - 270) < 1e-6 and abs(args['sw'] - 180) < 1e-6, 'bue: starten dras til 270°', args)
+        await ev("DNTTegn.select([])")
+        # --- linjeskift i tekst og merknad ---
+        tx = await R('add2d', {'dwg': dA, 'kind': 'text', 'x': 1000, 'y': 6000, 's': 'Linje 1\r\nLinje to', 'h': 200})
+        e = await ev(f"d2Find('{tx}')"); chk(e['s'] == 'Linje 1\nLinje to', 'linjeskift lagres som \\n', e['s'])
+        bx = await ev(f"(()=>{{const b=d2TextBox(d2Find('{tx}'));return [Math.min(...b.map(q=>q.y)),Math.max(...b.map(q=>q.y))]}})()")
+        chk(abs(bx[0] - (6000 - 280)) < 1 and abs(bx[1] - 6200) < 1, 'boksen rundt teksten har begge linjene', bx)
+        # dobbeltklikk med Velg retter teksten, Shift+Enter gir ny linje
+        await tast(' '); s0 = await S(1300, 6100)
+        await pg.mouse.dblclick(s0['x'], s0['y']); await neste_bilde(pg)
+        ta = pg.locator('#txEd textarea'); chk(await ta.count() == 1, 'tekstvinduet har felt med flere linjer')
+        await ta.press('Control+End'); await ta.press('Shift+Enter'); await pg.keyboard.type('Linje 3'); await ta.press('Enter'); await neste_bilde(pg)
+        e = await ev(f"d2Find('{tx}')"); chk(e['s'] == 'Linje 1\nLinje to\nLinje 3', 'Shift+Enter gir ny linje, Enter lagrer', e['s'])
+        nt = await R('add2d', {'dwg': dA, 'kind': 'note', 'a': P(3000, 7000), 'b': P(4000, 7500), 's': 'A\nB\nC', 'h': 200})
+        t = await ev(f"d2NoteTxt(d2Find('{nt}'))"); chk(abs(t['y'] - (7500 - 80 + 280)) < 0.5, 'merknad med tre linjer står midt på punktet', t)
+        # på arket: én tekst per linje
+        its = await ev("(()=>{const D=mkDraw();D.text([0,0],'a\\nb',2.5);return D.L.map(i=>[i.s,i.p[0],i.p[1]])})()")
+        chk(its == [['a', 0, 0], ['b', 0, -3.5]], 'arket: linjene står 1,4 × høyden under hverandre', its)
         # ingen tegning: verktøyet sier fra
         chk(not errs, 'ingen feil på siden', errs)
         await b.close()

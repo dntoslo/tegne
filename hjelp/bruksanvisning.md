@@ -295,7 +295,7 @@ Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til i
 
 Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Trykk **Y** eller klikk **2D** øverst. Første gang lager du en tegning med **Ny 2D-tegning** i panelet til høyre. Lista øverst viser 2D-tegningene i stedet for etasjene, og **PgUp** og **PgDn** bytter tegning. Hver tegning husker sin egen zoom.
 
-- **Velg:** klikk på en strek. Er den i en gruppe, velges hele gruppen. Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Dra fra venstre for det som er helt innenfor, fra høyre for alt som berøres. **Ctrl+A** velger alt på lagene som vises.
+- **Velg:** klikk på en strek. Er den i en gruppe, velges hele gruppen. Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Dra fra venstre for det som er helt innenfor, fra høyre for alt som berøres. **Ctrl+A** velger alt på lagene som vises. Det som er valgt, får små firkanter på endene og nodene. Dra en firkant for å flytte punktet, med snapping som når du tegner (Esc avbryter). På en sirkel endrer firkantene på kanten radiusen, og sentrum flytter den. Dobbeltklikk på en tekst eller merknad for å rette teksten.
 - **M** flytter med basispunkt, **Ctrl+M** kopierer, **Q** roterer. Skriv avstand eller vinkel og trykk Enter, som i planen.
 - **G** grupperer det valgte, **Shift+G** løser opp gruppen. **Delete** sletter.
 - **Panelet:** uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.
@@ -311,9 +311,11 @@ Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling t
 | X | Tekst | Klikk der teksten skal stå, skriv teksten og høyden. Høyde og justering for neste tekst står i panelet. |
 | S | Merknad | Klikk der pilen skal peke, så der teksten skal stå, og skriv teksten. |
 
-Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene, og fra forrige punkt vannrett, loddrett eller 45° til der linjen treffer en strek, vinkelrett ned på en strek, og med stiplede hjelpelinjer på linje med punkter i tegningen (slås av og på i Snapp-menyen).
+I tekst og merknad gir **Shift+Enter** ny linje, og Enter lagrer. Det gjelder også på arket.
 
-**Fyll:** firkant, sirkel og lukket polylinje kan ha **Fyll** (Ingen, Dekkende eller Skravur), med **Farge** og **Kantlinje**, som på arket. Velg det i panelet før du tegner, eller for figuren som er valgt. En dekkende figur skjuler det som ligger under. Klikk inne i en figur med fyll for å velge den.
+Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene, og fra forrige punkt vannrett, loddrett eller 45° til der linjen treffer en strek, vinkelrett ned på en strek, og med stiplede hjelpelinjer på linje med punkter i tegningen (slås av og på i Snapp-menyen). Hva punktet fester seg til, vises med et merke og et navn ved musa, som når du tegner vegger: firkant på endepunkter, trekant på midtpunkter og så videre.
+
+**Fyll:** firkant, sirkel og lukket polylinje kan ha **Fyll** (Ingen, Dekkende eller Skravur), med **Farge** og **Kantlinje**, som på arket. Velg det i panelet før du tegner, eller for figuren som er valgt. En dekkende figur skjuler det som ligger under. Klikk inne i en figur med fyll for å velge den. Skravuren har lik avstand på skjermen uansett zoom, eller den avstanden i mm du skriver i **Avstand**.
 
 Innlesing av gamle DXF-tegninger kommer i neste trinn.
 

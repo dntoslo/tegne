@@ -50,6 +50,8 @@ const rowS=(lbl,f,options)=>`<div class="row"><label>${lbl}</label><select data-
 function bindForm(P,obj,onSet){P.querySelectorAll('[data-f]').forEach(i=>{const path=i.dataset.f,val=getPath(obj,path);
  if(i.type==='checkbox')i.checked=!!val;else if(val!=null)i.value=String(typeof val==='number'?Math.round(val*100)/100:val);
  i._ok=i.type==='checkbox'?i.checked:i.value;
+ // tekst med flere linjer: Enter lagrer, Shift+Enter gir ny linje
+ if(i.tagName==='TEXTAREA')i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();i.blur()}else if(e.key==='Escape'){i.value=String(val??'');i.blur()}e.stopPropagation()};
  if(i.tagName==='INPUT')i.onkeydown=e=>{if(e.key==='Enter'){i.blur()}else if(e.key==='Escape'){i.value=String(val??'');i.blur()}};
  // en nedtrekksliste slipper fokus etter valget, så hurtigtastene virker igjen med en gang
  // et tomt tallfelt (eller et tall nettleseren ikke kan lese) settes tilbake, det blir ikke 0. En endring som avvises, gir melding fra run, og panelet tegnes på nytt.
@@ -97,7 +99,8 @@ addEventListener('keydown',e=>{const t=document.activeElement;if(!t||t===documen
  // Er verdien alt tilbake på utgangspunktet (piltast opp og så ned), tas stegene bort likevel. Gjør om-lista fra før feltet hentes tilbake.
  if(plainField(t)){if(e.key==='Enter'){halt();t.blur()}else if(e.key==='Escape'){halt();const ch=t._v0!=null&&t.value!==t._v0;if(ch){t.value=t._v0;t.dispatchEvent(new Event('input',{bubbles:true}))}
    if(t._live&&!(t._h0!=null&&t._a0===apiTouch&&undoTo(t._h0,t._f0))&&ch)t.dispatchEvent(new Event('change',{bubbles:true}));t._live=false;t.blur()}return}
- if(t.tagName==='TEXTAREA'&&e.key==='Escape'){halt();t.blur()}},true);
+ // tekst med flere linjer: Esc gir teksten fra før tilbake (også til det som leser feltet mens man skriver), og lagrer ikke
+ if(t.tagName==='TEXTAREA'&&e.key==='Escape'){halt();if(t._v0!=null&&t.value!==t._v0){t.value=t._v0;t.dispatchEvent(new Event('input',{bubbles:true}))}t.blur()}},true);
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t===document.activeElement&&plainField(t))t._live=true;if(t.tagName==='SELECT')t.blur();
  if($('#props').contains(t)){inPropsChange=true;setTimeout(()=>{inPropsChange=false},0)}},true);
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,summary');if(b&&!b.closest('#txEd')&&document.activeElement===b)b.blur()});

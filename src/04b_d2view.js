@@ -4,10 +4,13 @@
 // Zoom og panorering huskes per tegning i D2VIEW (ikke i modellen). Tilstanden (curDwg, D2VIEW, D2VER, d2copy) står i 0299_d2.js.
 const D2_WN={cut:'Snitt (tykk)',vis:'Synlig',thin:'Tynn'},D2_LTN={'':'Hel',dash:'Stiplet',dashdot:'Strekpunkt'},D2_KN={line:'Linje',pline:'Polylinje',circle:'Sirkel',arc:'Bue',text:'Tekst',note:'Merknad'};
 const D2_FILLN={'':'Ingen',solid:'Dekkende',hatch:'Skravur'},D2_HATCH=100;
-// skravuren: 100 mm mellom strekene, tettere i små figurer (minst 5 linjer over den minste siden, ned til 2 mm) og glissere i store (høyst 2 500 linjer)
-function d2HatchSp(e){const b=d2BBox(e),w=b.x1-b.x0,h=b.y1-b.y0;return Math.max(2,Math.min(D2_HATCH,Math.min(w,h)/5),(w+h)/2500)}
+// skravuren: hs mm mellom strekene når den er valgt, ellers D2_HPX skjermpunkter uansett zoom. Høyst omtrent 2 500 streker (glissere når det trengs).
+const D2_HPX=12;
+function d2HatchSp(e){const b=d2BBox(e),w=b.x1-b.x0,h=b.y1-b.y0;return Math.max(e.hs||D2_HPX/view.s,(w+h)/2500)}
+function d2HatchPath(e,sp){const h=new Path2D();for(const[a,b]of hatchSegs(d2Poly(e).pts.map(q=>[q.x,q.y]),sp)){h.moveTo(a[0],a[1]);h.lineTo(b[0],b[1])}return h}
 // teksten i en merknad: ved enden av pilen, på siden pilen peker bort fra, midt på linjen
-function d2NoteTxt(e){const r=e.b.x>=e.a.x,g=e.h*0.4;return{kind:'text',x:e.b.x+(r?g:-g),y:e.b.y-e.h*0.4,s:e.s,h:e.h,ang:0,al:r?'l':'r'}}
+// flere linjer: teksten står midt på b i høyden
+function d2NoteTxt(e){const r=e.b.x>=e.a.x,g=e.h*0.4,n=String(e.s).split('\n').length;return{kind:'text',x:e.b.x+(r?g:-g),y:e.b.y-e.h*0.4+(n-1)*e.h*0.7,s:e.s,h:e.h,ang:0,al:r?'l':'r'}}
 // pilspissen i en merknad (trekant i mm)
 function d2Arrow(e){const L=V.dist(e.a,e.b),u=V.norm(V.sub(e.a,e.b)),n=V.perp(u),len=Math.min(e.h*0.8,L/2),w=len*0.35,c=V.sub(e.a,V.mul(u,len));return[e.a,V.add(c,V.mul(n,w)),V.sub(c,V.mul(n,w))]}
 // fyllbar: sirkel og lukket polylinje
@@ -23,8 +26,10 @@ function d2Bulge(p,q,bu){const d=V.sub(q,p),L=V.len(d),s=L/2,n={x:-d.y/L,y:d.x/L
  const a0=Math.atan2(p.y-c.y,p.x-c.x);return{c,r:V.dist(c,p),a0,sw:4*Math.atan(bu)}}
 function d2ArcPts(c,r,a0,sw){const n=Math.max(2,Math.ceil(Math.abs(sw)/(Math.PI/24))),o=[];for(let i=0;i<=n;i++){const a=a0+sw*i/n;o.push({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)})}return o}
 // rammen rundt en tekst (omtrentlig bredde: 0,6 × høyden per tegn)
-function d2TextBox(e){const w=Math.max(1,e.s.length)*e.h*0.6,x0=e.al==='c'?-w/2:e.al==='r'?-w:0,a=(e.ang||0)*D2R,co=Math.cos(a),si=Math.sin(a);
- return[[x0,0],[x0+w,0],[x0+w,e.h],[x0,e.h]].map(([x,y])=>({x:e.x+x*co-y*si,y:e.y+x*si+y*co}))}
+// linjeskift: linjene står 1,4 × høyden under hverandre
+const D2_LS=1.4;
+function d2TextBox(e){const ls=String(e.s).split('\n'),w=Math.max(1,...ls.map(l=>l.length))*e.h*0.6,y0=-(ls.length-1)*D2_LS*e.h,x0=e.al==='c'?-w/2:e.al==='r'?-w:0,a=(e.ang||0)*D2R,co=Math.cos(a),si=Math.sin(a);
+ return[[x0,y0],[x0+w,y0],[x0+w,e.h],[x0,e.h]].map(([x,y])=>({x:e.x+x*co-y*si,y:e.y+x*si+y*co}))}
 // streken som punkter (buer delt opp): for treff, vindusvalg, zoom og snapping
 function d2Poly(e){if(e.kind==='line'||e.kind==='note')return{pts:[e.a,e.b]};
  if(e.kind==='pline'){const P=e.pts,n=P.length,o=[P[0]];for(let i=0;i<(e.closed?n:n-1);i++){const p=P[i],q=P[(i+1)%n];if(p.bu&&V.dist(p,q)>0.01){const B=d2Bulge(p,q,p.bu);o.push(...d2ArcPts(B.c,B.r,B.a0,B.sw).slice(1))}else o.push(q)}
@@ -135,14 +140,13 @@ function d2Paths(dw){const key=dw.id+'|'+D2VER;if(D2P.key===key&&D2P.arr===M.dra
  for(const e of M.draw2d){if(e.dwg!==dw.id)continue;const L=d2LayerOf(e,dw);if(!L.on)continue;if(e.kind==='text'){cur.texts.push(e);continue}const k=(e.w||L.w)+'|'+(e.lt||L.lt);
   if(e.kind==='note'){const A=d2Arrow(e),ar=cur.arrows||(cur.arrows=new Path2D());ar.moveTo(A[0].x,A[0].y);ar.lineTo(A[1].x,A[1].y);ar.lineTo(A[2].x,A[2].y);ar.closePath();cur.texts.push(e)}
   if(e.fill&&d2Fillable(e)){close();const f=new Path2D();d2AddPath(f,e);let h=null;
-   if(e.fill==='hatch'){h=new Path2D();for(const[a,b]of hatchSegs(d2Poly(e).pts.map(q=>[q.x,q.y]),d2HatchSp(e))){h.moveTo(a[0],a[1]);h.lineTo(b[0],b[1])}}
    runs.push({e,fill:f,hatch:h,k,edge:e.edge!==0});continue}
   let p=cur.g.get(k);if(!p)cur.g.set(k,p=new Path2D());d2AddPath(p,e)}
  close();D2P={key,g:{runs},arr:M.draw2d};return D2P.g}
 function d2Stroke(k,p){const[w,lt]=k.split('|');ctx.lineWidth=(D2_PX[w]||1)/view.s;ctx.setLineDash(d2Dash(lt));ctx.stroke(p)}
 // tekst i skjermpunkter (mindre enn 3 px vises ikke), også teksten i en merknad
 function d2DrawText(t,col,alpha,dl){const px=t.h*view.s;if(px<3)return;const q=toS(dl?{x:t.x+dl.x,y:t.y+dl.y}:t);if(q.x<-2000||q.x>CW+2000||q.y<-2000||q.y>CH+2000)return;
- ctx.save();if(alpha)ctx.globalAlpha=alpha;ctx.translate(q.x,q.y);ctx.rotate(-(t.ang||0)*D2R);ctx.font=px+'px system-ui';ctx.textAlign={l:'left',c:'center',r:'right'}[t.al]||'left';ctx.textBaseline='alphabetic';ctx.fillStyle=col;ctx.fillText(t.s,0,0);ctx.restore()}
+ ctx.save();if(alpha)ctx.globalAlpha=alpha;ctx.translate(q.x,q.y);ctx.rotate(-(t.ang||0)*D2R);ctx.font=px+'px system-ui';ctx.textAlign={l:'left',c:'center',r:'right'}[t.al]||'left';ctx.textBaseline='alphabetic';ctx.fillStyle=col;String(t.s).split('\n').forEach((l,i)=>ctx.fillText(l,0,i*D2_LS*px));ctx.restore()}
 function drawD2(){const dw=dwgCur();drawGrid();
  if(!dw){ctx.fillStyle=C.mute;ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Ingen 2D-tegning ennå. Lag en med «Ny 2D-tegning» i panelet til høyre.',CW/2,CH/2);ctx.textAlign='left';drawOverlays();hud();return}
  const sel=new Set(SEL),hv=hover&&hover.d2Id?new Set(d2Expand([hover.d2Id])):null;
@@ -152,7 +156,8 @@ function drawD2(){const dw=dwgCur();drawGrid();
  const txt=r=>{if(!r.texts.length)return;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);for(const e of r.texts)d2DrawText(e.kind==='note'?d2NoteTxt(e):e,sel.has(e.id)||(hv&&hv.has(e.id))?C.red:C.ink);ctx.restore()};
  for(const r of PS.runs){if(r.g){ctx.strokeStyle=C.ink;for(const[k,p]of r.g)d2Stroke(k,p);if(r.arrows){ctx.fillStyle=C.ink;ctx.fill(r.arrows)}txt(r);continue}const e=r.e;
   if(e.fill==='solid'){ctx.fillStyle=e.fc||'#ffffff';ctx.fill(r.fill,'evenodd')}
-  else{if(e.fc){ctx.save();ctx.globalAlpha=.12;ctx.fillStyle=e.fc;ctx.fill(r.fill,'evenodd');ctx.restore()}ctx.strokeStyle=e.fc||C.ink;ctx.setLineDash([]);ctx.lineWidth=(D2_PX.thin||1)/view.s;ctx.stroke(r.hatch)}
+  else{if(e.fc){ctx.save();ctx.globalAlpha=.12;ctx.fillStyle=e.fc;ctx.fill(r.fill,'evenodd');ctx.restore()}const sp=d2HatchSp(e);if(r.hsp!==sp){r.hatch=d2HatchPath(e,sp);r.hsp=sp}
+   ctx.strokeStyle=e.fc||C.ink;ctx.setLineDash([]);ctx.lineWidth=(D2_PX.thin||1)/view.s;ctx.stroke(r.hatch)}
   if(r.edge){ctx.strokeStyle=C.ink;d2Stroke(r.k,r.fill)}}
  ctx.strokeStyle=C.ink;
  // valgt og under musa: rødt oppå (det valgte lagres til valget eller modellen endres)
@@ -165,7 +170,7 @@ function drawD2(){const dw=dwgCur();drawGrid();
  ctx.restore();
  // kopien under Ctrl+M: teksten svakt der den havner
  if(act&&act.copy&&act.dl)for(const id of SEL){const e=d2Find(id);if(e&&e.dwg===dw.id&&(e.kind==='text'||e.kind==='note')&&d2LayerOf(e,dw).on)d2DrawText(e.kind==='note'?d2NoteTxt(e):e,C.red,.5,act.dl)}
- d2DrawMeasure()
+ d2GripDraw();d2DrawMeasure()
  drawOverlays();hud()}
 // zoom til alt i tegningen (F), uten å bygge 3D på nytt
 function d2Fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const e of d2Shown(dwgCur())){const q=d2BBox(e);a.x=Math.min(a.x,q.x0);a.y=Math.min(a.y,q.y0);b.x=Math.max(b.x,q.x1);b.y=Math.max(b.y,q.y1)}
@@ -193,14 +198,15 @@ function d2Down(e,s,pm,mod){
   if(act&&act.type==='rotPick'){const ref=snap(s).p;if(V.dist(ref,act.pivot)<1)return;const A=act;act=null;startRot(A.ids,A.pivot,Math.atan2(ref.y-A.pivot.y,ref.x-A.pivot.x));changed(true);return}
   if(!SEL.length){const id=hit2d(s);if(!id){drag={type:'pan',last:s};return}SEL=d2Expand([id])}
   act={type:'rotPick',ids:[...SEL],pivot:snap(s).p};changed(true);return}
- // Velg: Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Hele gruppen følger med. Ingen dra på strekene (flytt med M).
+ // Velg: grepene på det valgte kan dras. Ellers: Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Hele gruppen følger med. Strekene flyttes med M.
+ if(!mod&&!e.shiftKey){const g=d2GripAt(s);if(g){drag={type:'d2grip',s0:s,moved:false,...g};return}}
  const id=hit2d(s);
  if(id){const ids=d2Expand([id]),S=new Set(SEL),has=ids.every(x=>S.has(x)),I=new Set(ids);
   if(e.shiftKey&&mod)SEL=SEL.filter(x=>!I.has(x));else if(e.shiftKey)SEL=has?SEL.filter(x=>!I.has(x)):[...SEL,...ids.filter(x=>!S.has(x))];
   else if(mod)SEL=[...SEL,...ids.filter(x=>!S.has(x))];else if(!has)SEL=ids;
   changed(false);return}
  drag={type:'band',s0:s,s1:s,mode:e.shiftKey?(mod?'sub':'toggle'):(mod?'add':'replace'),base:[...SEL],moved:false}}
-function d2Hover(s){if(tool==='select'){cv.style.cursor='default';const id=hit2d(s);hover=id?{d2Id:id}:null}else hover=snap(s,isD2Tool(tool)?{from:d2SnapFrom()}:undefined)}
+function d2Hover(s){if(tool==='select'){const g=d2GripAt(s);if(g){cv.style.cursor='move';hover={d2Id:g.id};return}cv.style.cursor='default';const id=hit2d(s);hover=id?{d2Id:id}:null}else hover=snap(s,isD2Tool(tool)?{from:d2SnapFrom()}:undefined)}
 // kopien legges med forskyvningen (copy2d i ett angresteg). Originalen står.
 function d2FinishCopy(A){const dl=A.dl||{x:0,y:0};if(V.len(dl)<0.5){toast('Kopieringen er avbrutt: kopien ville havnet oppå originalen. Flytt musa eller skriv en avstand neste gang.');changed(false);return}
  try{SEL=run('copy2d',{ids:A.ids,dx:r1(dl.x),dy:r1(dl.y)})}catch(e){}changed(false)}
@@ -208,6 +214,7 @@ function d2FinishCopy(A){const dl=A.dl||{x:0,y:0};if(V.len(dl)<0.5){toast('Kopie
 /* ---------- Taster (før de vanlige hurtigtastene, etter vakten for drag) ---------- */
 // Gir true når tasten er tatt her. V, A, F, Mellomrom, Esc, Delete, Enter, tall og piltaster går videre til de vanlige.
 function d2Key(e,K,mod){
+ if(drag&&drag.type==='d2grip'&&e.key==='Escape'){e.preventDefault();drag=null;hover=null;draw();return true}
  if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();if(act)return true;const L=M.drawings,i=L.findIndex(d=>d.id===curDwg)+(e.key==='PageUp'?1:-1);if(L[i])setDrawing(L[i].id);return true}
  if(mod&&!e.altKey&&!e.shiftKey&&K==='m'){e.preventDefault();if(act)return true;d2CopyTool();return true}
  if(mod||e.altKey)return false;
@@ -273,15 +280,15 @@ function d2BindBtns(P){const b=(a,f)=>{const x=P.querySelector(`[data-a=${a}]`);
  b('mv',()=>setTool('move'));b('cp',d2CopyTool);b('rot',()=>setTool('rotate'));b('grp',d2Group);b('ungrp',d2Ungroup);b('del',()=>{try{run('delete',{ids:[...SEL]})}catch(e){}})}
 function panel2dOne(P,e,dw){const k=e.kind,L=d2LayerOf(e,dw);
  const fromL=(names,cur)=>`<option value="">Fra laget (${esc(names[cur]).toLowerCase()})</option>`;
- const geo=k==='note'?`<div class="row"><label>Tekst</label><input data-f="s"></div>`+rowN('Høyde (mm)','h')+rowN('Pilspiss x','a.x')+rowN('Pilspiss y','a.y')+rowN('Tekst x','b.x')+rowN('Tekst y','b.y')
+ const geo=k==='note'?`<div class="row"><label>Tekst</label><textarea data-f="s" rows="2"></textarea></div>`+rowN('Høyde (mm)','h')+rowN('Pilspiss x','a.x')+rowN('Pilspiss y','a.y')+rowN('Tekst x','b.x')+rowN('Tekst y','b.y')
   :k==='line'?rowN('Start x','a.x')+rowN('Start y','a.y')+rowN('Slutt x','b.x')+rowN('Slutt y','b.y')+rowN('Lengde (mm)','len')
   :k==='pline'?`<div class="row"><label>Punkter</label><span>${e.pts.length}</span></div><div class="row"><label>Lukket</label><input type="checkbox" data-f="closed"></div>`
   :k==='circle'?rowN('Senter x','x')+rowN('Senter y','y')+rowN('Radius (mm)','r')
   :k==='arc'?rowN('Senter x','x')+rowN('Senter y','y')+rowN('Radius (mm)','r')+rowN('Startvinkel (°)','ang',1)+rowN('Buevinkel (°)','sw',1)
-  :`<div class="row"><label>Tekst</label><input data-f="s"></div>`+rowN('x','x')+rowN('y','y')+rowN('Høyde (mm)','h')+rowN('Vinkel (°)','ang',1)+rowS('Justering','al',opts({l:'Venstre',c:'Midt',r:'Høyre'},e.al));
+  :`<div class="row"><label>Tekst</label><textarea data-f="s" rows="2"></textarea></div>`+rowN('x','x')+rowN('y','y')+rowN('Høyde (mm)','h')+rowN('Vinkel (°)','ang',1)+rowS('Justering','al',opts({l:'Venstre',c:'Midt',r:'Høyre'},e.al));
  P.innerHTML=`<h2>${D2_KN[k]}</h2>${rowS('Lag','ly',d2LyOpts(dw,e.ly))}
  ${k==='text'?'':rowS('Strektype','lt',fromL(D2_LTN,L.lt)+opts({dash:'Stiplet',dashdot:'Strekpunkt'},e.lt||''))+rowS('Bredde','w',fromL(D2_WN,L.w)+opts(D2_WN,e.w||''))}
- ${geo}${d2Fillable(e)?d2FillRows(e.fill,e.fc,e.edge,'d2e'):''}${e.grp?`<p class="muted">I gruppe ${esc(e.grp)}.</p>`:''}${d2Btns(1,!!e.grp)}
+ ${geo}${d2Fillable(e)?d2FillRows(e.fill,e.fc,e.edge,'d2e',e.hs):''}${e.grp?`<p class="muted">I gruppe ${esc(e.grp)}.</p>`:''}${d2Btns(1,!!e.grp)}
  <p class="muted">Mål i mm i tegningens egne koordinater. Vinkler i grader mot klokka, 0 = mot høyre.</p>`;
  const o={...e,lt:e.lt||'',w:e.w||''};if(k==='line')o.len=Math.round(V.dist(e.a,e.b)*10)/10;
  bindForm(P,o,(path,v)=>{if(path==='len'){need(v>0,'Lengden må være over 0');const d=V.norm(V.sub(e.b,e.a));return run('update2d',{id:e.id,b:rp(V.add(e.a,V.mul(d,v)))})}
@@ -329,8 +336,8 @@ function d2On(p,e){if(e.kind==='text')return null;if(e.kind==='circle'||e.kind==
 // Skrevet tall og Enter: lengde i retningen musa peker (Shift eller piltast låser), firkant bredde;høyde, sirkel radius, bue med senter: buevinkelen.
 const D2_TOOLS={d2line:'Linje',d2rect:'Firkant',d2circle:'Sirkel',d2arc:'Bue',d2text:'Tekst',d2note:'Merknad'},D2_TKEY={l:'d2line',k:'d2rect',c:'d2circle',b:'d2arc',x:'d2text',s:'d2note'};
 // fill, fc og edge gjelder nye firkanter, sirkler og lukkede polylinjer (som Fyll på arket)
-const D2T={pline:0,arcC:0,h:250,al:'l',fill:'',fc:'',edge:1};
-const d2FillArgs=()=>D2T.fill?{fill:D2T.fill,...(D2T.fc?{fc:D2T.fc}:{}),...(D2T.edge?{}:{edge:0})}:{};
+const D2T={pline:0,arcC:0,h:250,al:'l',fill:'',fc:'',edge:1,hs:''};
+const d2FillArgs=()=>D2T.fill?{fill:D2T.fill,...(D2T.fc?{fc:D2T.fc}:{}),...(D2T.edge?{}:{edge:0}),...(D2T.fill==='hatch'&&D2T.hs?{hs:D2T.hs}:{})}:{};
 // det som tegnes: pts er punktene som er klikket, back er linjene i kjeden (id og lengden på angre-lista rett etter)
 let D2D=null;
 const isD2Tool=t=>!!D2_TOOLS[t];
@@ -374,7 +381,8 @@ function d2Esc(){d2Enter()}
 function d2Back(){if(!D2D)return;const P=D2D.pts;typed='';unlockArrow();
  if(tool==='d2line'&&!D2T.pline&&D2D.back.length){const b=D2D.back.pop(),keep=D2D;if(hist.length===b.h){d2Back.busy=1;try{undo()}finally{d2Back.busy=0}}else d2Run('delete',{id:b.id});D2D=keep;P.pop();if(!P.length)D2D=null;changed(false);return}
  P.pop();if(!P.length)D2D=null;draw()}
-function d2Dbl(){if(D2D&&isD2Tool(tool))d2Enter()}
+function d2Dbl(){if(D2D&&isD2Tool(tool)){d2Enter();return}if(tool!=='select')return;const id=hit2d(mouseS),e=id&&d2Find(id);if(!e||(e.kind!=='text'&&e.kind!=='note'))return;SEL=[id];changed(false);
+ const c=lastClient;textEd(c.x,c.y,e.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:e.s,multi:1},{k:'h',label:'Høyde (mm i tegningen)',v:e.h,num:1}],o=>run('update2d',{id,s:o.s,h:numIn(o.h)}))}
 // skrevet tall og Enter
 function d2ApplyTyped(){const raw=typed;typed='';if(!D2D||!D2D.pts.length){draw();return}const v=raw.split(';').map(x=>parseFloat(x.replace(',','.'))),L=v[0];if(!isFinite(L)){draw();return}
  const P=D2D.pts,last=P[P.length-1],m=hover&&hover.p?hover.p:mouseM;
@@ -386,10 +394,10 @@ function d2ApplyTyped(){const raw=typed;typed='';if(!D2D||!D2D.pts.length){draw(
  const w=V.sub(m,last),d=lockDir?V.mul(lockDir,V.dot(w,lockDir)<0?-1:1):V.len(w)<0.5?null:V.norm(w);
  if(!d){toast('Pek i retningen og skriv lengden');draw();return}if(!(L>0)){toast('Lengden må være over 0');draw();return}d2Add(rp(V.add(last,V.mul(d,L))))}
 // tekst: vinduet for teksten der du klikker
-function d2TextAt(p){const c=lastClient;textEd(c.x,c.y,'Ny tekst',[{k:'s',label:'Tekst',v:'',wide:1},{k:'h',label:'Høyde (mm i tegningen)',v:D2T.h,num:1}],o=>{const s=String(o.s||'').trim();if(!s)return;
+function d2TextAt(p){const c=lastClient;textEd(c.x,c.y,'Ny tekst',[{k:'s',label:'Tekst',v:'',multi:1},{k:'h',label:'Høyde (mm i tegningen)',v:D2T.h,num:1}],o=>{const s=String(o.s||'').trim();if(!s)return;
  const h=numIn(o.h);if(!(h>0))throw new Error('Høyden må være over 0');D2T.h=h;d2Run('add2d',{kind:'text',x:p.x,y:p.y,s,h,al:D2T.al});changed(false)})}
 // merknad: vinduet for teksten når pilen er tegnet (fra pilspissen a til teksten b)
-function d2NoteAt(a,b){const c=lastClient;textEd(c.x,c.y,'Merknad',[{k:'s',label:'Tekst',v:'',wide:1},{k:'h',label:'Høyde (mm i tegningen)',v:D2T.h,num:1}],o=>{const s=String(o.s||'').trim();if(!s)return;
+function d2NoteAt(a,b){const c=lastClient;textEd(c.x,c.y,'Merknad',[{k:'s',label:'Tekst',v:'',multi:1},{k:'h',label:'Høyde (mm i tegningen)',v:D2T.h,num:1}],o=>{const s=String(o.s||'').trim();if(!s)return;
  const h=numIn(o.h);if(!(h>0))throw new Error('Høyden må være over 0');D2T.h=h;d2Run('add2d',{kind:'note',a,b,s,h});changed(false)})}
 // Tab: linje eller polylinje, bue med tre punkter eller med senter
 function d2Tab(){if(tool==='d2line'){const last=d2From();if(D2T.pline&&D2D&&D2D.pts.length>=2)d2FinishPline(false);D2T.pline=D2T.pline?0:1;D2D=last?{pts:[last],back:[]}:null;
@@ -427,7 +435,7 @@ function panel2dTool(P,dw){const t=tool;
  ${t==='d2line'?`<div class="row"><label>Type (Tab)</label><select id="d2tp">${opts({0:'Linjer, hver for seg',1:'Polylinje, én strek'},D2T.pline)}</select></div>`:''}
  ${t==='d2arc'?`<div class="row"><label>Måte (Tab)</label><select id="d2tp">${opts({0:'Tre punkter',1:'Senter, start og vinkel'},D2T.arcC)}</select></div>`:''}
  ${t==='d2text'||t==='d2note'?`<div class="row"><label>Høyde (mm)</label><input id="d2th" class="num" value="${D2T.h}"></div>`:''}${t==='d2text'?`<div class="row"><label>Justering</label><select id="d2ta">${opts({l:'Venstre',c:'Midt',r:'Høyre'},D2T.al)}</select></div>`:''}
- ${t==='d2rect'||t==='d2circle'||(t==='d2line'&&D2T.pline)?d2FillRows(D2T.fill,D2T.fc,D2T.edge,'d2n')+(t==='d2line'?'<p class="muted">Fyllet gjelder polylinjer som lukkes.</p>':''):''}
+ ${t==='d2rect'||t==='d2circle'||(t==='d2line'&&D2T.pline)?d2FillRows(D2T.fill,D2T.fc,D2T.edge,'d2n',D2T.hs)+(t==='d2line'?'<p class="muted">Fyllet gjelder polylinjer som lukkes.</p>':''):''}
  <p class="muted">${esc(hud2dTool('').replace(/<[^>]+>/g,''))}</p><p class="muted">Punktene fester seg til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på streken (Snapp-menyen). Mål i mm i tegningen.</p>`;
  bindForm(P,{cur:dw.cur},(path,v)=>{try{run('updateDrawing',{id:dw.id,cur:v})}catch(e){renderProps()}});
  const tp=$('#d2tp');if(tp)tp.onchange=()=>{tp.blur();if(t==='d2line'?String(D2T.pline)!==tp.value:String(D2T.arcC)!==tp.value)d2Tab()};
@@ -435,7 +443,38 @@ function panel2dTool(P,dw){const t=tool;
  const ta=$('#d2ta');if(ta)ta.onchange=()=>{ta.blur();D2T.al=ta.value};
  d2FillBind(P,'d2n',v=>{Object.assign(D2T,v);renderProps()})}
 // Fyll, fyllfarge og kantlinje i panelet (som Fyll og Kantlinje på arket). pre skiller feltene for verktøyet og for streken som er valgt.
-function d2FillRows(fill,fc,edge,pre){fill=fill||'';const col=fc||(fill==='hatch'?'#000000':'#ffffff');
- return`<div class="row"><label>Fyll</label><select id="${pre}F">${opts(D2_FILLN,fill)}</select></div>`+(fill?`<div class="row"><label>Farge</label><input type="color" id="${pre}C" value="${col}" aria-label="Fyllfarge"></div><div class="lay"><input type="checkbox" id="${pre}E"${edge===0||edge===false?'':' checked'}><label for="${pre}E">Kantlinje</label></div>`:'')}
-function d2FillBind(P,pre,set){const f=P.querySelector('#'+pre+'F'),c=P.querySelector('#'+pre+'C'),e=P.querySelector('#'+pre+'E');
+function d2FillRows(fill,fc,edge,pre,hs){fill=fill||'';const col=fc||(fill==='hatch'?'#000000':'#ffffff');
+ return`<div class="row"><label>Fyll</label><select id="${pre}F">${opts(D2_FILLN,fill)}</select></div>`+(fill==='hatch'?`<div class="row"><label>Avstand (mm)</label><input id="${pre}H" class="num" inputmode="decimal" placeholder="lik på skjermen" value="${hs||''}" title="Avstand mellom strekene i skravuren, i mm i tegningen. Tom: lik avstand på skjermen uansett zoom."></div>`:'')+(fill?`<div class="row"><label>Farge</label><input type="color" id="${pre}C" value="${col}" aria-label="Fyllfarge"></div><div class="lay"><input type="checkbox" id="${pre}E"${edge===0||edge===false?'':' checked'}><label for="${pre}E">Kantlinje</label></div>`:'')}
+function d2FillBind(P,pre,set){const f=P.querySelector('#'+pre+'F'),c=P.querySelector('#'+pre+'C'),e=P.querySelector('#'+pre+'E'),hi=P.querySelector('#'+pre+'H');
+ if(hi){hi.onkeydown=ev=>{if(ev.key==='Enter')hi.blur()};hi.onchange=()=>{const t=hi.value.trim();if(t===''){set({hs:''});return}try{const v=numIn(t);if(!(v>=1))throw new Error('Avstanden må være minst 1 mm');set({hs:v})}catch(er){toast(er.message);renderProps()}}}
  if(f)f.onchange=()=>{f.blur();set({fill:f.value})};if(c)c.onchange=()=>set({fc:c.value});if(e)e.onchange=()=>{e.blur();set({edge:e.checked?1:0})}}
+
+/* ---------- Grep på strekene (Velg) ---------- */
+// Endene og nodene på det som er valgt (høyst D2_GMAX streker) kan dras med musa, med snapping som når du tegner.
+// Linje og merknad: a og b. Polylinje: hvert punkt. Sirkel: sentrum (flytter) og kvadrantene (radius). Bue: sentrum, start og slutt (radius beholdes). Tekst: festepunktet.
+const D2_GMAX=50;
+function d2Grips(e){if(e.kind==='line'||e.kind==='note')return[{k:'a',p:e.a},{k:'b',p:e.b}];if(e.kind==='pline')return e.pts.map((q,i)=>({k:i,p:q}));
+ if(e.kind==='circle')return[{k:'c',p:{x:e.x,y:e.y}},...[0,1,2,3].map(i=>({k:'r',p:{x:e.x+e.r*Math.cos(i*Math.PI/2),y:e.y+e.r*Math.sin(i*Math.PI/2)}}))];
+ if(e.kind==='arc'){const q=d2ArcPts(e,e.r,(e.ang||0)*D2R,e.sw*D2R);return[{k:'c',p:{x:e.x,y:e.y}},{k:'s',p:q[0]},{k:'e',p:q[q.length-1]}]}
+ return[{k:'c',p:{x:e.x,y:e.y}}]}
+// punktet snappingen regner rett vinkel og hjelpelinjer fra mens grepet dras
+function d2GripFrom(e,k){if(e.kind==='line'||e.kind==='note')return k==='a'?e.b:e.a;
+ if(e.kind==='pline'){const P=e.pts,n=P.length;return k>0?P[k-1]:e.closed?P[n-1]:P[1]}
+ if((e.kind==='circle'&&k==='r')||(e.kind==='arc'&&k!=='c'))return{x:e.x,y:e.y};return null}
+// argumentene til update2d når grepet k slippes i p
+function d2GripArgs(e,k,p){const P={x:p.x,y:p.y};if(e.kind==='line'||e.kind==='note')return{[k]:P};
+ if(e.kind==='pline')return{pts:e.pts.map((q,i)=>i===k?{...q,...P}:{...q})};
+ if(k==='c')return P;if(e.kind==='circle')return{r:r1(V.dist(e,p))};
+ const N=x=>((x%360)+360)%360,A=Math.atan2(p.y-e.y,p.x-e.x)/D2R,a0=e.ang||0,a1=a0+e.sw;
+ if(k==='s'){const sw=e.sw>0?N(a1-A):-N(A-a1);return{ang:N(A),sw}}const sw=e.sw>0?N(A-a0):-N(a0-A);return{sw}}
+function d2GripAt(s){if(tool!=='select'||!SEL.length||SEL.length>D2_GMAX||act)return null;const dw=dwgCur();if(!dw)return null;let best=null,bd=7;
+ for(const id of SEL){const e=d2Find(id);if(!e||e.dwg!==dw.id||!d2LayerOf(e,dw).on)continue;for(const g of d2Grips(e)){const d=V.dist(toS(g.p),s);if(d<bd){bd=d;best={id,k:g.k,p:g.p}}}}return best}
+function d2GripMove(s){const D=drag;if(!D.moved){if(V.dist(s,D.s0)<3)return;D.moved=true}const e=d2Find(D.id);if(!e){drag=null;draw();return}
+ const r=snap(s,{from:d2GripFrom(e,D.k),exclude:[e.id]});hover=r;D.to=r.p;draw()}
+function d2GripEnd(D){const e=d2Find(D.id);hover=null;if(!D.moved||!D.to||!e){draw();return}try{run('update2d',{id:e.id,...d2GripArgs(e,D.k,D.to)})}catch(er){}changed(false)}
+// det som dras: streken slik den blir (rødt stiplet), og grepene på det valgte (firkanter)
+function d2GripDraw(){const dw=dwgCur();if(!dw)return;
+ if(drag&&drag.type==='d2grip'&&drag.moved&&drag.to){const e=d2Find(drag.id);if(e){let n=null;try{n={...e,...d2GripArgs(e,drag.k,drag.to)}}catch(er){}
+  if(n&&n.kind!=='text'&&(n.kind!=='circle'||n.r>0)){ctx.save();ctx.setTransform(dpr*view.s,0,0,-dpr*view.s,dpr*view.ox,dpr*view.oy);const p=new Path2D();d2AddPath(p,n);ctx.setLineDash([6/view.s,4/view.s]);ctx.strokeStyle=C.red;ctx.lineWidth=1.4/view.s;ctx.stroke(p);ctx.restore()}}}
+ if(tool!=='select'||!SEL.length||SEL.length>D2_GMAX||act)return;ctx.save();ctx.lineWidth=1.2;ctx.strokeStyle=C.red;ctx.fillStyle='#fff';
+ for(const id of SEL){const e=d2Find(id);if(!e||e.dwg!==dw.id||!d2LayerOf(e,dw).on)continue;for(const g of d2Grips(e)){const s=toS(g.p);ctx.fillRect(s.x-4,s.y-4,8,8);ctx.strokeRect(s.x-4,s.y-4,8,8)}}ctx.restore()}

@@ -18,7 +18,8 @@ const kdec=(v,d=2)=>v.toFixed(d).replace('.',',');
 function mkDraw(){const L=[];return{L,
  line(a,b,w,ly,dash){L.push({t:'l',a,b,w,ly,dash})},
  poly(rings,o){L.push({t:'p',rings,...o})},
- text(p,s,h,o={}){L.push({t:'t',p,s:String(s),h,ang:0,al:'l',ly:'TEKST',...o})}}}
+ // linjeskift (\n): én tekst per linje, 1,4 × høyden under hverandre (vinkelrett på teksten), så skjerm, PDF og DXF viser det likt
+ text(p,s,h,o={}){const a=(o.ang||0)*D2R;String(s).split('\n').forEach((t,i)=>L.push({t:'t',p:i?[p[0]+Math.sin(a)*i*1.4*h,p[1]-Math.cos(a)*i*1.4*h]:p,s:t,h,ang:0,al:'l',ly:'TEKST',...o}))}}}
 const pt=p=>[p.x,p.y];
 
 /* ---------- Geometrihjelpere ---------- */
@@ -180,7 +181,7 @@ function drawAnnot(D,k,n){{const i0=D.L.length,h=n.h*k;
  if(n.kind==='text')D.text([n.p.x,n.p.y],n.s,h);
  else if(n.kind==='note'){const P=n.p,Q=n.q,u=V.norm(V.sub(P,Q)),r=V.perp(u),bs=V.sub(P,V.mul(u,2.6*k));D.line(pt(Q),pt(bs),LW.thin,'TEKST');
   D.poly([[pt(P),pt(V.add(bs,V.mul(r,0.9*k))),pt(V.sub(bs,V.mul(r,0.9*k)))]],{fill:'#000',w:0,ly:'TEKST'});const right=Q.x>=P.x;
-  D.text([Q.x+(right?1:-1)*1*k,Q.y-0.35*h],n.s,h,{al:right?'l':'r'})}
+  D.text([Q.x+(right?1:-1)*1*k,Q.y-0.35*h+(String(n.s).split('\n').length-1)*0.7*h],n.s,h,{al:right?'l':'r'})}
  else if(ANN_FIGS.includes(n.kind))annFig(D,n,k);
  else{const d=annDir(n);if(V.dist(n.a,n.b)>1&&Math.abs(V.dot(V.sub(n.b,n.a),d))>1)dimChain(D,k,[n.a,n.b],d,V.dot(n.a,V.perp(dimDir(d)))+n.off)}
  for(const it of D.L.slice(i0))it.ann=n.id}}
@@ -702,7 +703,7 @@ function textAt(sh,q){for(const it of sh.items){if(it.t!=='t'||!(it.room||it.tx)
  if(it.ang){if(Math.hypot(q[0]-it.p[0],q[1]-it.p[1])<it.h*1.2)return it;continue}
  const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h-0.3&&q[1]<=it.p[1]+0.4*it.h)return it}return null}
 function sheetDbl(e){const H=sheetHit(e);if(!H)return;vDrag=null;overlay(null,'');const id=annAt(H.sh,H.q),n=id&&ANN_(id),X=e.clientX,Y=e.clientY;
- if(n&&(n.kind==='text'||n.kind==='note')){SEL=[id];renderProps();paintSheets();textEd(X,Y,n.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:n.s,wide:1},{k:'h',label:'Tekststørrelse (mm på arket)',v:n.h,num:1}],o=>run('updateAnnot',{id,s:o.s,h:numIn(o.h)}));return}
+ if(n&&(n.kind==='text'||n.kind==='note')){SEL=[id];renderProps();paintSheets();textEd(X,Y,n.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:n.s,multi:1},{k:'h',label:'Tekststørrelse (mm på arket)',v:n.h,num:1}],o=>run('updateAnnot',{id,s:o.s,h:numIn(o.h)}));return}
  if(n)return;
  // romnavn og tekst fra planen, og tegningshodet, endres der de står
  const it=textAt(H.sh,H.q),rm=it&&it.room&&ROOM(it.room),tx=it&&it.tx&&TXT(it.tx);
@@ -771,12 +772,12 @@ function annEditor(n){if(isFig(n))return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLo
  ${ANN_FILLABLE.includes(n.kind)?rowS('Fyll','fill',opts(FILL_NAMES,n.fill||'')):''}${n.fill?`<div class="lay"><input type="checkbox" id="annEdge"${n.edge===0?'':' checked'}><label for="annEdge">Kantlinje</label></div>`:''}
  <div class="btns"><button class="danger" data-a="annDel">Slett</button></div><p class="muted">Dra figuren for å flytte den, eller bruk Flytt (M) med basispunkt. Mellomrom går tilbake til Velg.</p>`;
  return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
- ${n.kind!=='dim'?'<div class="row"><label>Tekst</label><input data-f="s"></div>':rowS('Retning','mode',opts(DIM_MODES,n.mode||'a'))}${rowN('Tekststørrelse (mm)','h',0.5)}${n.kind==='dim'?rowN('Avstand mållinje (mm)','off',50):''}
+ ${n.kind!=='dim'?'<div class="row"><label>Tekst</label><textarea data-f="s" rows="2"></textarea></div>':rowS('Retning','mode',opts(DIM_MODES,n.mode||'a'))}${rowN('Tekststørrelse (mm)','h',0.5)}${n.kind==='dim'?rowN('Avstand mållinje (mm)','off',50):''}
  <div class="btns"><button class="danger" data-a="annDel">Slett</button></div>
  <p class="muted">${n.kind==='note'?'Dra i pilspissen for å flytte bare spissen, i teksten for å flytte bare teksten, eller i streken for å flytte hele merknaden. ':n.kind==='dim'?'Dra målet for å flytte mållinjen. ':'Dra teksten for å flytte den. '}Mellomrom går tilbake til Velg.</p>`}
 // Feltene for neste påtegning som lages
 function annNewFields(){return ANN.mode==='dim'?`<div class="row" style="margin-top:8px"><label>Retning</label><select id="annD">${opts({auto:DIM_WORDS.auto+' (etter hvor du klikker)',...DIM_MODES},ANN.dimMode)}</select></div>`:
- `<div class="row" style="margin-top:8px"><label>${ANN.mode?'Tekst':'Tekst for ny'}</label><input id="annS" value="${esc(ANN.s)}"></div>`}
+ `<div class="row" style="margin-top:8px"><label>${ANN.mode?'Tekst':'Tekst for ny'}</label><textarea id="annS" rows="2" title="Shift+Enter gir ny linje">${esc(ANN.s)}</textarea></div>`}
 function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.dir!=='along',nDir=across?ax.u:ax.v,sa=SEL.length===1?ANN_(SEL[0]):null;
  // Er en påtegning valgt (og man ikke holder på å lage en ny), viser feltene den valgte. Ellers feltene for ny påtegning.
  const editSel=sa&&(!ANN.mode||ANN.mode==='move');
@@ -832,7 +833,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  if($('#vArk')){const vk=selVk;$('#vArk').onchange=e=>{e.target.blur();run('setSheet',{vp:{[vk]:{x:'',ark:e.target.value}}})};
   for(const[id,key]of[['#vDims','dims'],['#vText','text']])if($(id))$(id).onchange=e=>run('setSheet',{vp:{[vk]:{[key]:e.target.checked?1:0}}})}
  const va=P.querySelector('[data-a=vautoall]');if(va)va.onclick=()=>{va.blur();const vp={};for(const[vk,o]of Object.entries(M.sheet.vp||{}))if(o.x!=null)vp[vk]={x:''};run('setSheet',{vp})};
- if($('#annS'))$('#annS').oninput=e=>{ANN.s=e.target.value};if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
+ if($('#annS')){$('#annS').oninput=e=>{ANN.s=e.target.value};$('#annS').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur()}e.stopPropagation()}}if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
  if($('#annF'))$('#annF').onchange=e=>{ANN.fill=e.target.value;e.target.blur();renderProps();paintSheets()};
  if($('#annE'))$('#annE').onchange=e=>{ANN.edge=e.target.checked?1:0;e.target.blur();paintSheets()};
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};

@@ -355,6 +355,7 @@ cv.addEventListener('pointermove',e=>{const s=sp(e),pm=toM(s);shift=e.shiftKey;m
  if(act)return moveAct(e,s,pm);
  hoverFor(s,pm);draw()});
 function moveDrag(e,s,pm){
+ if(drag.type==='d2grip'){d2GripMove(s);return}
  if(drag.type==='pan'){if(drag.s0&&V.dist(s,drag.s0)>4)drag.moved=true;view.ox+=s.x-drag.last.x;view.oy+=s.y-drag.last.y;drag.last=s;draw();return}
  if(drag.type==='band'){drag.s1=s;if(V.dist(s,drag.s0)>3)drag.moved=true;draw();return}
  if(!drag.moved){if(V.dist(s,drag.s0)<3)return;drag.moved=true;beginTx();
@@ -505,6 +506,7 @@ function hoverFor(s,pm){
 cv.addEventListener('lostpointercapture',()=>{if(!drag)return;if(dragging()&&txSnap)cancelTx();drag=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)});
 cv.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;
  if(D.type==='pan'){if(D.rc&&!D.moved)rightClick();return}
+ if(D.type==='d2grip'){d2GripEnd(D);return}
  if(D.type==='band'){if(D.moved){const a=toM(D.s0),b=toM(D.s1),R={x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y)},ids=bandSelect(R,D.s1.x<D.s0.x);
    if(D.mode==='replace')SEL=ids;else if(D.mode==='add')SEL=[...new Set([...D.base,...ids])];else if(D.mode==='sub'){const I=new Set(ids);SEL=D.base.filter(x=>!I.has(x))}
    else{const s2=new Set(D.base);ids.forEach(x=>s2.has(x)?s2.delete(x):s2.add(x));SEL=[...s2]}}
@@ -523,24 +525,24 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;
 /* ================= Tekstvindu: dobbeltklikk på tekst endrer den der den står ================= */
 // fields: [{k, label, v, num, wide}]. Enter eller klikk utenfor lagrer, Esc avbryter.
 function textEd(cx,cy,title,fields,save){closeTextEd(false);const d=document.createElement('div');d.id='txEd';
- d.innerHTML=`<b>${esc(title)}</b>${fields.map((f,i)=>`<label>${esc(f.label)}<input data-i="${i}"${f.color?' type="color"':''}${f.num?' class="num" inputmode="decimal"':''}${f.ph?` placeholder="${esc(f.ph)}"`:''} value="${esc(String(f.v??''))}"${f.wide?' style="width:260px"':''}></label>`).join('')}<span class="muted">Enter lagrer, Esc avbryter</span>`;
+ d.innerHTML=`<b>${esc(title)}</b>${fields.map((f,i)=>f.multi?`<label>${esc(f.label)}<textarea data-i="${i}" rows="${Math.min(8,Math.max(2,String(f.v??'').split('\n').length))}" style="width:260px">${esc(String(f.v??''))}</textarea></label>`:`<label>${esc(f.label)}<input data-i="${i}"${f.color?' type="color"':''}${f.num?' class="num" inputmode="decimal"':''}${f.ph?` placeholder="${esc(f.ph)}"`:''} value="${esc(String(f.v??''))}"${f.wide?' style="width:260px"':''}></label>`).join('')}<span class="muted">Enter lagrer${fields.some(f=>f.multi)?', Shift+Enter gir ny linje':''}, Esc avbryter</span>`;
  document.body.appendChild(d);const r=d.getBoundingClientRect(),x=Math.max(8,Math.min(innerWidth-r.width-8,cx-r.width/2)),y=Math.max(8,Math.min(innerHeight-r.height-8,cy-r.height-14));d.style.left=x+'px';d.style.top=y+'px';
  // uendret: ingenting lagres (og det blir ikke noe tomt angresteg)
  // tall sammenlignes som tall (2,5 er det samme som 2.5)
  const same=(f,v)=>{if(!f.num)return v===String(f.v??'');try{return numIn(v)===+f.v}catch(e){return false}};
- const ins=[...d.querySelectorAll('input')];textEd.cur={d,t0:performance.now(),cx,cy,ok:()=>{const vals={};fields.forEach((f,i)=>vals[f.k]=ins[i].value);if(fields.every((f,i)=>same(f,ins[i].value)))return;try{save(vals)}catch(er){toast(er.message)}}};
+ const ins=[...d.querySelectorAll('input,textarea')];textEd.cur={d,t0:performance.now(),cx,cy,ok:()=>{const vals={};fields.forEach((f,i)=>vals[f.k]=ins[i].value);if(fields.every((f,i)=>same(f,ins[i].value)))return;try{save(vals)}catch(er){toast(er.message)}}};
  // Ctrl+S, Ctrl+O og Ctrl+P lagrer teksten og går videre til programmet (lagre, åpne, PDF)
  // Tab går rundt mellom feltene i vinduet, så fokus ikke havner bak det
  ins.forEach((i,k)=>i.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&['s','o','p'].includes(e.key.toLowerCase())){closeTextEd(true);return}
   if(e.key==='Tab'){e.preventDefault();const n=ins[(k+(e.shiftKey?-1:1)+ins.length)%ins.length];n.focus();if(n.type!=='color')n.select()}
-  else if(e.key==='Enter'){e.preventDefault();closeTextEd(true)}else if(e.key==='Escape'){e.preventDefault();closeTextEd(false)}e.stopPropagation()});
+  else if(e.key==='Enter'&&!(e.shiftKey&&i.tagName==='TEXTAREA')){e.preventDefault();closeTextEd(true)}else if(e.key==='Escape'){e.preventDefault();closeTextEd(false)}e.stopPropagation()});
  // klikk på tittelen eller teksten i vinduet tar ikke fokus fra feltet
- d.addEventListener('mousedown',e=>{if(e.target.tagName!=='INPUT'&&e.target.tagName!=='LABEL')e.preventDefault()});
+ d.addEventListener('mousedown',e=>{if(e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'&&e.target.tagName!=='LABEL')e.preventDefault()});
  setTimeout(()=>{ins[0].focus();if(ins[0].select)ins[0].select()},0)}
 // Har feltene i tekstvinduet likevel mistet fokus, lukker Esc vinduet og Enter lagrer, i stedet for at tastene går til tegningen bak
 addEventListener('keydown',e=>{const c=textEd.cur;if(!c||c.d.contains(document.activeElement))return;
  if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();e.stopPropagation();closeTextEd(e.key==='Enter');return}
- if(e.key==='Tab'){e.preventDefault();e.stopPropagation();const i=c.d.querySelector('input');if(i){i.focus();i.select()}}},true);
+ if(e.key==='Tab'){e.preventDefault();e.stopPropagation();const i=c.d.querySelector('input,textarea');if(i){i.focus();i.select()}}},true);
 function closeTextEd(saveIt){const c=textEd.cur;if(!c)return;textEd.cur=null;c.d.remove();if(saveIt)c.ok()}
 // klikk utenfor lagrer og lukker, men ikke andre klikk i dobbeltklikket som åpnet vinduet
 // Klikket som lukker, brukes ikke til noe annet (det skal ikke lage en ny tekst der man klikket). Knapper virker fortsatt (click).
