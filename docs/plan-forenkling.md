@@ -278,7 +278,7 @@ J = ja, D = delvis, N = nei, i.a. = ikke aktuelt (elementet har ingen slik visni
 | Utsparing | J | J | i.a. | J | J | J | J | J | J | Behold |
 | Trapp | J | J | J | J | J | J | J | J | D | Rett trapp og repos er nok. Frys bratt, stige, ute og TEK17-kontrollen til tallene er kontrollert |
 | Stolpe og pipe | J | J | J | J | J | J | J | N | D | Behold. Ikke eget MCP-verktøy |
-| Møbel | J | J | D | D | J | J | J | J | J | Frys. Møblene er tatt bort i snittet (JLo 9. desember 2026), `furnSec` gjelder bare fasadene |
+| Møbel | J | J | D | D | J | J | J | J | J | Behold, ikke frys nå (JLo 10. desember 2026: «vent med å fryse møbler»). Møblene er tatt bort i snittet (JLo 9. desember 2026), `furnSec` gjelder bare fasadene |
 | Rom | J | N | N | N | J | J | J | J | D | Behold |
 | Romskille | J | N | N | N | J | N | J | J | D | Behold. Vurder å fjerne at enden følger veggene (punkt 2) (2) |
 | Tekst, mål, påtegning | J | N | D | D | J | N | J | N | J | Behold. Frys interaksjonen på arket |
