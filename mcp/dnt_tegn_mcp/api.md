@@ -598,7 +598,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | furnSec | flagg | `false` | inventaret på fasadene (snittet viser aldri møbler) |
 | color | flagg | `false` | farge på planene: veggene i fargen til veggtypen, søyler og møbler lyse (ellers svart-hvitt). Gjelder arket, PDF og DXF |
 | schedule | flagg | `false` | dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene |
-| vp | objekt |  | per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake |
+| vp | objekt |  | per tegning: {<visning>: {scale, ark, dims, text, x, y, s, clip}}. clip (bare 2D-tegninger) = utsnitt {x0, y0, x1, y1} i mm i tegningen, null = hele tegningen. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake |
 | cut | objekt |  | snittet |
 | cut.dir | `across`, `along` | `across` | på tvers av eller langs mønet |
 | cut.pos | tall eller `''` | `''` | mm fra ytterveggen, '' = automatisk |
@@ -656,6 +656,18 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | 2D-tegningen |
+
+- `copyView2d {`**`view`**`}` → id `tegning-…`. Kopierer visningen av en 2D-tegning på arket, med målestokk, utsnitt og valg, så flere deler av tegningen kan vises. Kopien får egen plass og egen påtegning.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **view** | tekst |  | visningen som kopieres: tegning-<id> eller tegning-<id>.<n> |
+
+- `deleteView2d {`**`view`**`}` → null. Sletter en kopi av visningen av en 2D-tegning på arket, med påtegningen. Hovedvisningen slettes ikke.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **view** | tekst |  | kopien: tegning-<id>.<n> |
 
 - `layer2d {`**`dwg`**`, `**`name`**`, rename, on, w, lt, del}` → null. Lag i en 2D-tegning: lager laget når det ikke finnes, endrer det ellers. rename gir nytt navn, del sletter (strekene går til laget 0).
 

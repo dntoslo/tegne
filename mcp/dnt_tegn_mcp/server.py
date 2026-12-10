@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.20"
+VERSJON = "0.2.21"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()

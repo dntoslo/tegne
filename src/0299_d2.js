@@ -66,7 +66,9 @@ function d2Migrate(m){m.drawings=Array.isArray(m.drawings)?m.drawings.filter(d=>
  for(const d of m.drawings){d.name=String(d.name||'2D-tegning');d.sheet=d.sheet?1:0;if(!d.layers||typeof d.layers!=='object'||Array.isArray(d.layers))d.layers={};
   for(const k of Object.keys(d.layers))if(k in Object.prototype||!d.layers[k]||typeof d.layers[k]!=='object')delete d.layers[k];if(!d2HasLy(d,'0'))d.layers['0']=d2Layer();
   for(const L of Object.values(d.layers)){L.on=L.on===0||L.on===false?0:1;if(!D2_W().includes(L.w))L.w='vis';if(!D2_LT().includes(L.lt))L.lt=''}
-  if(!d2HasLy(d,String(d.cur)))d.cur='0';if(!d.bg||!lv.has(d.bg.lvl))d.bg=null}
+  if(!d2HasLy(d,String(d.cur)))d.cur='0';if(!d.bg||!lv.has(d.bg.lvl))d.bg=null;
+  // kopiene av visningen på arket: [{k}] med k = 2, 3 …
+  const ks=new Set();d.views=Array.isArray(d.views)?d.views.filter(v=>v&&/^\d+$/.test(String(v.k))&&!ks.has(String(v.k))&&ks.add(String(v.k))).map(v=>({k:String(v.k)})):[];if(!d.views.length)delete d.views}
  const D=new Map(m.drawings.map(d=>[d.id,d]));let mx=0;
  // d2Build bruker M bare gjennom need og r1, ikke modellen
  m.draw2d=m.draw2d.filter(e=>{if(!e||typeof e.id!=='string'||!D.has(e.dwg))return false;const dw=D.get(e.dwg),n=d2Ok({...e,ly:e.ly==null||e.ly===''||String(e.ly) in Object.prototype?'0':e.ly},dw);if(!n)return false;
@@ -78,3 +80,8 @@ function d2Migrate(m){m.drawings=Array.isArray(m.drawings)?m.drawings.filter(d=>
 function d2Pts(e){if(e.kind==='line'||e.kind==='note')return[{o:e.a,p0:{...e.a}},{o:e.b,p0:{...e.b}}];if(e.kind==='pline')return e.pts.map(q=>({o:q,p0:{x:q.x,y:q.y}}));
  return[{o:e,p0:{x:e.x,y:e.y},a0:e.ang||0,rot:e.kind!=='circle'}]}
 // Grupper: en strek i en gruppe tar med hele gruppen når den velges, flyttes, dreies, kopieres eller slettes fra musa (trinn 2). Kommandoene tar bare id-ene de får.
+// Visningene av en 2D-tegning på arket (10. desember 2026): hovedvisningen tegning-<id> og kopiene tegning-<id>.<k> (dw.views [{k}]).
+// Utsnittet står i M.sheet.vp[vk].clip {x0, y0, x1, y1} i mm i tegningen. «Med på tegningsarket» (sheet) gjelder alle visningene.
+function d2Views(dw){return[{vk:'tegning-'+dw.id,title:dw.name},...(dw.views||[]).map(v=>({vk:'tegning-'+dw.id+'.'+v.k,title:dw.name+' ('+v.k+')',k:v.k}))]}
+function d2ViewOf(vk){const m=/^tegning-([^.\s]+)(?:\.(\d+))?$/.exec(String(vk));if(!m)return null;const dw=(M.drawings||[]).find(d=>d.id===m[1]);
+ if(!dw||(m[2]&&!(dw.views||[]).some(v=>v.k===m[2])))return null;return{dw,k:m[2]||''}}

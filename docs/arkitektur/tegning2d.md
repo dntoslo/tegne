@@ -48,6 +48,13 @@ Egne 2D-tegninger uten kobling til etasjene, bestilt av JLo 10. desember 2026. P
 - `draw2dDXF(id)` (`DNTTegn.draw2dDXF`, knappen DXF 1:1) er `view2d(dw,1,true)` gjennom `toDXF` som `planDXF`, uten påtegning: koordinatene slik de er i tegningen, teksthøyden × 0,72, og `$LTSCALE` etter målestokken på arket, så stiplede streker synes.
 - `dnt_tegn_skjermbilde` har visningen `2d`. Test: `tests/test_2d_ark.py`.
 
+## Utsnitt og kopier på arket (10. desember 2026)
+
+- Kopier: `dw.views` [{k}] med k = 2, 3 … (høyst 20). Visningene heter `tegning-<id>` og `tegning-<id>.<k>`, tittelen på kopien er «navn (k)». `d2Views(dw)` gir dem, `d2ViewOf(vk)` finner tegningen og kopien (null når den ikke finnes). `copyView2d` kopierer `vp` uten plass (x, y, s) og setter `sheet`. `deleteView2d` sletter kopien med påtegningen og `vp`, ikke hovedvisningen. `deleteDrawing` rydder alle visningene. `addAnnot` godtar kopiene.
+- Utsnitt: `M.sheet.vp[vk].clip` {x0, y0, x1, y1} i mm i tegningen (`setSheet`, minst 10 × 10 mm, bare 2D-visninger, null fjerner det). `view2d(dw,k,false,clip,vk)` kutter med `clipItems`: linjer med `clipSeg` (Liang-Barsky), kanter med `clipRun` (åpne løp, et lukket løp som går gjennom startpunktet henger sammen), flater med `polygonClipping.intersection` som fyll uten kant, tekst bare når festepunktet er innenfor. Påtegningen kuttes ikke. Rammen til visningen er utsnittet (og påtegningen), også der det er tomt (`add(…,bbf)` og `v.bb` i `buildSheets`).
+- Beskjær er på arket (JLo): `CROP={vk,q0,q1}` i `08_sheet.js`. `cropGhost` legger hele tegningen svakt (`view2d(…,true)` gjennom `placeItems`) og rektangelet i `overlay`, også etter `paintSheets`. Slipp gir `setSheet clip`. Har visningen fast plass, flyttes x og y så det som vises, står i ro. Esc og å forlate arket avbryter. I 2D-vinduet vises utsnittene som stiplede rammer med tittelen (`d2ClipDraw`).
+- Teksten i 2D-tegningen er i mm i tegningen og følger målestokken (som modellrom i CAD, og lik i DXF 1:1). Fast størrelse på arket gir påtegningen.
+
 ## Målebenk (`tests/test_2d.py`, 10. desember 2026)
 
 20 000 linjer i én tegning, Chromium i testen: `add2dMany` omtrent 2 s med overføringen, flytt, dreie og kopiere 5 000, slette 10 000 og angre 15 til 80 ms, omtrent 200 MB etter 50 angresteg. Kopi ved skriving i angre trengs ikke nå. Arket er målt (`DNTTegn.sheets()`), men strekene kommer først på arket i trinn 4, så den målingen må gjentas da.

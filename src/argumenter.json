@@ -362,7 +362,7 @@
   "furnSec": {"t": "flagg", "std": false, "d": "inventaret på fasadene (snittet viser aldri møbler)"},
   "color": {"t": "flagg", "std": false, "d": "farge på planene: veggene i fargen til veggtypen, søyler og møbler lyse (ellers svart-hvitt). Gjelder arket, PDF og DXF"},
   "schedule": {"t": "flagg", "std": false, "d": "dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene"},
-  "vp": {"t": "objekt", "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"},
+  "vp": {"t": "objekt", "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s, clip}}. clip (bare 2D-tegninger) = utsnitt {x0, y0, x1, y1} i mm i tegningen, null = hele tegningen. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"},
   "cut": {"t": "objekt", "d": "snittet", "k": {
    "dir": {"t": "tekst", "v": ["across", "along"], "std": "across", "d": "på tvers av eller langs mønet"},
    "pos": {"t": "tall", "eller": [""], "std": "", "d": "mm fra ytterveggen, '' = automatisk"},
@@ -397,6 +397,12 @@
  }},
  "deleteDrawing": {"g": "2D-tegninger", "d": "Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.", "a": {
   "id": {"req": true, "t": "id", "d": "2D-tegningen"}
+ }},
+ "copyView2d": {"g": "2D-tegninger", "ret": "tegning-", "d": "Kopierer visningen av en 2D-tegning på arket, med målestokk, utsnitt og valg, så flere deler av tegningen kan vises. Kopien får egen plass og egen påtegning.", "a": {
+  "view": {"req": true, "t": "tekst", "d": "visningen som kopieres: tegning-<id> eller tegning-<id>.<n>"}
+ }},
+ "deleteView2d": {"g": "2D-tegninger", "d": "Sletter en kopi av visningen av en 2D-tegning på arket, med påtegningen. Hovedvisningen slettes ikke.", "a": {
+  "view": {"req": true, "t": "tekst", "d": "kopien: tegning-<id>.<n>"}
  }},
  "layer2d": {"g": "2D-tegninger", "d": "Lag i en 2D-tegning: lager laget når det ikke finnes, endrer det ellers. rename gir nytt navn, del sletter (strekene går til laget 0).", "a": {
   "dwg": {"req": true, "t": "id", "d": "2D-tegningen"},

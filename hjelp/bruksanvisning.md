@@ -319,6 +319,8 @@ Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadran
 
 **På tegningsarket og som DXF:** en 2D-tegning med **Med på tegningsarket** krysset av (i panelet når ingenting er valgt) ligger på arket som en egen tegning, med navnet som tittel, og kommer med i PDF og DXF. Målestokk, plass og påtegning virker som for de andre tegningene. Lag som er av, tas ikke med. Knappen **DXF 1:1** lagrer tegningen alene som DXF i mm, med koordinatene slik de er i tegningen. Buer og sirkler blir polylinjer, og skravur blir svart på arket.
 
+**Utsnitt og kopier på arket:** velg 2D-tegningen på arket. **Beskjær** viser hele tegningen svakt, og du drar et rektangel rundt det som skal vises (Esc avbryter). **Hele tegningen** tar bort utsnittet. **Kopier visningen** lager en visning til av samme tegning, med samme målestokk og utsnitt, men egen plass og egen påtegning, så du kan vise flere deler av tegningen. **Slett kopien** fjerner den. Teksten i 2D-tegningen er i mm i tegningen og blir større eller mindre med målestokken. Tekst som skal ha fast størrelse på arket, legger du på som påtegning.
+
 Planen som bakgrunn og innlesing av gamle DXF-tegninger kommer i de neste trinnene.
 
 ## Tegningsark

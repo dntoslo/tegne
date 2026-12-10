@@ -378,16 +378,19 @@ const vpOf=vk=>(M.sheet.vp||{})[vk]||{};
 const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
 // Per tegning (vp): dims 0 skjuler målene (laget MAAL, også mål lagt på arket), text 0 skjuler tekst fra modellen (romnummer og navn, tekst,
 // møbelnavn, trappetekst, typemerker). Påtegningstekst, symboler (nordpil, snittbokstav) og tallene i målene blir stående.
-function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),o=vpOf(vk);let L=f(k);
+// bbf (2D-tegning med utsnitt): rammen til tegningen er utsnittet (og påtegningen), også når det er tomt
+function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f,bbf)=>{const k=vkScale(vk),o=vpOf(vk);let L=f(k);
   if(L&&key!=='skjema'){if(o.dims===0)L=L.filter(it=>it.ly!=='MAAL');if(o.text===0&&key!=='2d')L=L.filter(it=>it.t!=='t'||it.ann||it.ly==='SYMBOL'||it.ly==='MAAL')}
-  if(L&&L.length)out.push({key,vk,title,L,k})};
+  if(L&&(L.length||bbf))out.push({key,vk,title,L,k,...(bbf?{bb:bbf(L)}:{})})};
  // én plan per etasje, nedenfra. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>' (også kjelleren, planKey).
  for(const l of M.levels)add('plan',planKey(l.id),M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
  add('snitt','snitt','Snitt A-A',k=>viewSection(k));
  for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));
  if(M.sheet.schedule)add('skjema','skjema','Dør- og vindusskjema',k=>viewSchedule(k));
  // 2D-tegningene med «Med på tegningsarket» (sheet) til slutt, så de ikke skyver snitt og fasader til et nytt ark
- for(const dw of M.drawings||[])if(dw.sheet)add('2d','tegning-'+dw.id,dw.name,k=>view2d(dw,k));return out}
+ for(const dw of M.drawings||[])if(dw.sheet)for(const v of d2Views(dw)){const c=vpOf(v.vk).clip;
+  add('2d',v.vk,v.title,k=>view2d(dw,k,false,c,v.vk),c&&(L=>{const a=L.filter(it=>it.ann),b=a.length?itemsBox(a):null;return b?{x0:Math.min(c.x0,b.x0),y0:Math.min(c.y0,b.y0),x1:Math.max(c.x1,b.x1),y1:Math.max(c.y1,b.y1)}:{...c}}))}
+ return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 // Visninger med fast plass (M.sheet.vp[vk].x/y/s) legges der. De andre fylles inn i rader og går utenom de faste og tegningshodet.
 function buildSheets(){const S=M.sheet,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=TB_W,TBH=TB_H,gap=10,pad=8;
@@ -397,7 +400,7 @@ function buildSheets(){const S=M.sheet,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FO
   if(v.key!=='skjema')sh.items.push({t:'t',p:[x+textW(v.title.toUpperCase(),3.5,true)+3,y+(bb.y1-bb.y0)/k+7],s:'1:'+k,h:2.5,ang:0,al:'l',ly:'TEKST'});
   for(let j=i0;j<sh.items.length;j++)sh.items[j].vk=v.vk;
   if(w>FR-FL-2*pad||h>FB-FT-2*pad)sh.tooBig=true;sh.views.push(v.key)};
- const dims=v=>{const bb=itemsBox(v.L);return{bb,w:(bb.x1-bb.x0)/v.k,h:(bb.y1-bb.y0)/v.k+9}};
+ const dims=v=>{const bb=v.bb||itemsBox(v.L);return{bb,w:(bb.x1-bb.x0)/v.k,h:(bb.y1-bb.y0)/v.k+9}};
  const rest=[],locked=[];for(const v of views){const o=vpOf(v.vk);if(o.x!=null){const{bb,w,h}=dims(v);put(get(o.s||0),v,bb,o.x,o.y,w,h,true)}else if(o.ark)locked.push([v,o.ark-1]);else rest.push(v)}
  // Neste ledige plass på arket fra st (x, y, rowH), bortover og så nedover, utenom tegningene som står der og tegningshodet. false: ikke plass.
  const spot=(sh,st,w,h)=>{let guard=0;for(;;){if(++guard>400)return true;
@@ -499,7 +502,7 @@ function earClip1(r,flip){const P=r.slice();if((ringArea2(P)<0)!==flip)P.reverse
 // 2D-tegning på arket (10. desember 2026): strekene som linjer, flater og tekst i mkDraw, med samme geometri som på skjermen (d2Poly, d2Arrow, d2NoteTxt).
 // Lag som er av, tas ikke med. Laget heter 2D_<lag> på arket og <lag> i DXF 1:1 (bare=true, uten påtegning). Dekkende fyll med fargen (ellers hvit og dekkende),
 // skravur i svart med hs mm, ellers 2 mm på arket (i DXF 1:1 etter målestokken tegningen har på arket). Buer og sirkler blir polylinjer. Teksthøyden er i mm i tegningen, som i planen.
-function view2d(dw,k,bare){const D=mkDraw(),xy=p=>[p.x,p.y],hk=bare?vkScale('tegning-'+dw.id):k,
+function view2d(dw,k,bare,clip,vk){const D=mkDraw(),xy=p=>[p.x,p.y],hk=bare?vkScale('tegning-'+dw.id):k,
   // 1:1: et lag som heter som et av de faste lagene (Skjult, Mål …), får 2D_ foran, så det ikke arver strektypen og fargen deres
   Ly=n=>{const d=dxfLay(n);return bare&&!(d in DXF_LAYERS)&&d!=='ROMSKILLE'?d:('2D_'+d).slice(0,31)};
  for(const e of M.draw2d){if(e.dwg!==dw.id)continue;const L=d2LayerOf(e,dw);if(!L.on)continue;const w=LW[e.w||L.w]||LW.vis,dash=(e.lt||L.lt)||undefined,ly=Ly(e.ly);
@@ -509,7 +512,28 @@ function view2d(dw,k,bare){const D=mkDraw(),xy=p=>[p.x,p.y],hk=bare?vkScale('teg
   if(e.fill&&d2Fillable(e)){const o={w:e.edge===0?0:w,ly,dash,own:1};if(e.fill==='solid'){if(e.fc&&e.fc!=='#ffffff'){o.fill=e.fc;o.col=1}else{o.fill='#ffffff';o.cover=1}}D.poly([r],o);
    if(e.fill==='hatch')for(const[a,b]of hatchSegs(r,Math.max(e.hs||2*hk,d2HatchMin(e)))){D.line(a,b,LW.thin,ly);D.L[D.L.length-1].hatch=1}continue}
   D.poly([r],{w,ly,dash,open:!P.closed})}
- if(!bare)drawAnnots(D,k,'tegning-'+dw.id);return D.L}
+ if(clip)D.L.splice(0,D.L.length,...clipItems(D.L,clip));
+ if(!bare)drawAnnots(D,k,vk||'tegning-'+dw.id);return D.L}
+// Utsnitt (10. desember 2026): streker kuttes mot rektangelet C {x0, y0, x1, y1}, flater skjæres med polygon-clipping, og kanten kuttes som strek.
+// Tekst tas med når festepunktet ligger innenfor. Påtegningen kuttes ikke (den legges til etterpå).
+function clipSeg(a,b,C){let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];
+ for(const[p,q]of[[-dx,a[0]-C.x0],[dx,C.x1-a[0]],[-dy,a[1]-C.y0],[dy,C.y1-a[1]]]){if(Math.abs(p)<1e-12){if(q<0)return null;continue}const r=q/p;if(p<0){if(r>t1)return null;if(r>t0)t0=r}else{if(r<t0)return null;if(r<t1)t1=r}}
+ if(t1-t0<1e-9)return null;return[[a[0]+dx*t0,a[1]+dy*t0],[a[0]+dx*t1,a[1]+dy*t1],t0>0,t1<1]}
+// en strek gjennom punktene (lukket eller åpen) kuttet mot C: liste med åpne løp, eller hele når alt er innenfor
+function clipRun(P,closed,C){const inC=p=>p[0]>=C.x0&&p[0]<=C.x1&&p[1]>=C.y0&&p[1]<=C.y1;if(P.every(inC))return[{pts:P,closed}];const out=[];let cur=null;
+ const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const c=clipSeg(P[i],P[(i+1)%n],C);if(!c){cur=null;continue}if(!cur||c[2]){cur=[c[0]];out.push(cur)}cur.push(c[1]);if(c[3])cur=null}
+ // lukket: løpet som slutter i første punkt, henger sammen med det som begynner der
+ if(closed&&out.length>1&&inC(P[0])){const f=out[0],l=out[out.length-1];if(Math.hypot(l[l.length-1][0]-f[0][0],l[l.length-1][1]-f[0][1])<1e-9){out.pop();out[0]=[...l,...f.slice(1)]}}
+ return out.filter(r=>r.length>1).map(pts=>({pts,closed:false}))}
+function clipItems(L,C){const out=[],inC=p=>p[0]>=C.x0&&p[0]<=C.x1&&p[1]>=C.y0&&p[1]<=C.y1,R=[[[C.x0,C.y0],[C.x1,C.y0],[C.x1,C.y1],[C.x0,C.y1],[C.x0,C.y0]]];
+ for(const it of L){if(it.t==='t'){if(inC(it.p))out.push(it);continue}
+  if(it.t==='l'){const c=clipSeg(it.a,it.b,C);if(c)out.push({...it,a:c[0],b:c[1]});continue}
+  if(it.t!=='p')continue;const all=it.rings.every(r=>r.every(inC));if(all){out.push(it);continue}
+  if(it.fill&&!it.open){let mp=[];try{mp=polygonClipping.intersection(it.rings.map(r=>[...r,r[0]]),R)}catch(e){}
+   // ex: ringene fra polygon-clipping trianguleres med eksakt retning i toDXF (ellers kan en kuttet pilspiss forsvinne)
+   for(const pg of mp)out.push({...it,w:0,ex:1,rings:pg.map(r=>r.slice(0,-1))})}
+  if(it.w)for(const r of it.rings)for(const q of clipRun(r,!it.open,C))out.push({t:'p',rings:[q.pts],w:it.w,ly:it.ly,dash:it.dash,open:!q.closed})}
+ return out}
 // Lagnavn som DXF R12 tåler: store bokstaver, Æ Ø Å som AE OE AA, andre tegn blir _, høyst 31 tegn
 const dxfLay=n=>String(n).toUpperCase().replace(/Æ/g,'AE').replace(/Ø/g,'OE').replace(/Å/g,'AA').replace(/[^A-Z0-9_$-]/g,'_').slice(0,31)||'0';
 // DXF 1:1 av én 2D-tegning: koordinatene slik de er i tegningen (mm), som planDXF
@@ -541,7 +565,7 @@ function toDXF(given,lts=1){const sheets=given||buildSheets(),o=[],g=(c,v)=>o.pu
     g(0,'TEXT');g(8,ly);g(10,X(it.x+2));g(20,Y(it.y+it.h*0.68));g(30,0);g(40,f(it.h*0.36));g(1,'DNT Oslo og Omegn');g(7,'STANDARD')}
    // hvit fyll hoppes over (R12 har ingen dekkende flater), unntatt dekkende figurer (cover), som får ACI 255 (hvit). Fargede flater i planen (col) får nærmeste ACI-farge.
    else if(it.t==='p'){if(it.fill&&(it.fill!=='#ffffff'||it.cover)){const fl=it.fill==='#000'||it.cover||it.own?ly:'SKRAVUR',c=it.cover?255:it.col?aciOf(it.fill):null;
-     for(const r of(it.parts||it.rings))earClip(r,it.cover||it.col).forEach(t=>solid(t,fl,c))}
+     for(const r of(it.parts||it.rings))earClip(r,it.cover||it.col||it.ex).forEach(t=>solid(t,fl,c))}
     if(it.w)for(const r of it.rings){g(0,'POLYLINE');g(8,ly);if(lt(it.dash))g(6,lt(it.dash));g(66,1);g(10,0);g(20,0);g(30,0);g(70,it.open?0:1);
      for(const p of r){g(0,'VERTEX');g(8,ly);g(10,X(p[0]));g(20,Y(p[1]));g(30,0)}g(0,'SEQEND');g(8,ly)}}
    else{g(0,'TEXT');g(8,ly);g(10,X(it.p[0]));g(20,Y(it.p[1]));g(30,0);g(40,f(it.h*0.72));g(1,dxfStr(it.s));if(it.ang)g(50,f(it.ang));g(7,'STANDARD');
@@ -571,7 +595,7 @@ function renderSheets(){const box=$('#sheetWrap');if(!box||box.hidden)return;
  try{SHEETS=buildSheets()}catch(e){SHEETS=null;box.innerHTML=`<p class="sheetErr">Kunne ikke lage tegningene: ${esc(e.message)}</p>`;console.error(e);return}paintSheets();propsSoon()}
 // Tegner arkene på nytt uten å regne ut tegningene (markering og verktøypunkter)
 function paintSheets(){const box=$('#sheetWrap');if(!SHEETS||box.hidden)return;const top=box.scrollTop;
- const left=box.scrollLeft;box.innerHTML=SHEETS.map((s,i)=>`<figure class="sheet" data-i="${i}"><figcaption>Ark ${i+1} av ${SHEETS.length}${ANN.mode?' · <b>'+esc(ANN_MODES[ANN.mode])+':</b> '+esc(annHint()):''}</figcaption>${sheetSVG(s,true,annExtra(s))}</figure>`).join('');sizeSheets();box.scrollTop=top;box.scrollLeft=left}
+ const left=box.scrollLeft;box.innerHTML=SHEETS.map((s,i)=>`<figure class="sheet" data-i="${i}"><figcaption>Ark ${i+1} av ${SHEETS.length}${ANN.mode?' · <b>'+esc(ANN_MODES[ANN.mode])+':</b> '+esc(annHint()):''}</figcaption>${sheetSVG(s,true,annExtra(s))}</figure>`).join('');sizeSheets();box.scrollTop=top;box.scrollLeft=left;if(CROP)cropGhost()}
 // Zoom på arket: SZ = 1 er arket tilpasset bredden på vinduet
 // Grunnbredden (arket ved Tilpass) holdes fast mens man zoomer, så arket ikke endrer størrelse når en rullefelt kommer eller går
 let sheetBase=0;
@@ -597,11 +621,27 @@ function annAt(sh,q){let best=null,bd=1.5;const Q={x:q[0],y:q[1]};for(const it o
  else if(!it.ang){const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h&&q[1]<=it.p[1]+0.4*it.h)d=0}
  if(d<bd){bd=d;best=it.ann;annAt.item=it}}if(!best)annAt.item=null;return best}
 // Samme verktøy igjen beholder verktøyet (som i planen). Mellomrom og Esc går til Velg.
-function annMode(m){ANN.mode=m||null;ANN.pts=[];ANN.vk=null;ANN.mv=null;$('#sheetWrap').style.cursor=ANN.mode?'crosshair':'';syncPal();renderProps();paintSheets()}
+function annMode(m){if(CROP){CROP=null;overlay(null,'')}ANN.mode=m||null;ANN.pts=[];ANN.vk=null;ANN.mv=null;$('#sheetWrap').style.cursor=ANN.mode?'crosshair':'';syncPal();renderProps();paintSheets()}
 // Verktøyet blir stående aktivt etter hver påtegning (som i CAD). Den nye er valgt så den kan endres i panelet.
 function annFinish(id){ANN.pts=[];ANN.vk=null;SEL=[id];renderProps();paintSheets()}
 // Midlertidig påtegning (forhåndsvisning) som papirelementer i en plassert visning
 function annPaper(n,pl){const D=mkDraw();drawAnnot(D,pl.k,n);return placeItems(D.L,pl.bb,pl.k,pl.x,pl.y)}
+// Beskjær (10. desember 2026): med en visning av en 2D-tegning valgt viser Beskjær hele tegningen svakt der den ligger på arket, og et rektangel
+// dras rundt det som skal vises (setSheet vp clip, i mm i tegningen). Har tegningen fast plass, flyttes plassen så det som vises, står der det sto.
+let CROP=null;
+function cropPl(){if(!CROP||!SHEETS)return null;for(const sh of SHEETS){const pl=sh.place.find(p=>p.vk===CROP.vk);if(pl)return{sh,pl}}return null}
+function cropGhost(){const f=cropPl(),V=f&&d2ViewOf(f.pl.vk);if(!V){overlay(null,'');return}const{sh,pl}=f,c=vpOf(pl.vk).clip,P=p=>toPaper(pl,p);
+ const g=placeItems(view2d(V.dw,pl.k,true),pl.bb,pl.k,pl.x,pl.y).map(it=>itemSVG(it,false)).join('');let h=`<g opacity="0.3">${g}</g>`;
+ if(c){const a=P({x:c.x0,y:c.y1}),b=P({x:c.x1,y:c.y0});h+=`<rect x="${a[0]}" y="${a[1]}" width="${b[0]-a[0]}" height="${b[1]-a[1]}" fill="none" stroke="#888" stroke-width="0.3" stroke-dasharray="2 1.2"/>`}
+ if(CROP.q0){const[x0,y0]=CROP.q0,[x1,y1]=CROP.q1;h+=`<rect x="${Math.min(x0,x1)}" y="${Math.min(y0,y1)}" width="${Math.abs(x1-x0)}" height="${Math.abs(y1-y0)}" fill="#d82d20" fill-opacity="0.06" stroke="#d82d20" stroke-width="0.35"/>`}
+ overlay(sh,h)}
+function cropEnd(){const f=cropPl(),q0=CROP.q0,q1=CROP.q1;if(!f){CROP=null;overlay(null,'');return}
+ if(Math.hypot(q1[0]-q0[0],q1[1]-q0[1])<2){CROP.q0=null;cropGhost();return}
+ const{sh,pl}=f,vk=pl.vk,m=q=>({x:pl.bb.x0+(q[0]-pl.x)*pl.k,y:pl.bb.y1-(q[1]-pl.y)*pl.k}),a=m(q0),b=m(q1);
+ const clip={x0:Math.min(a.x,b.x),y0:Math.min(a.y,b.y),x1:Math.max(a.x,b.x),y1:Math.max(a.y,b.y)},o={clip};
+ if(vpOf(vk).x!=null){const an=pl.L.filter(it=>it.ann),ab=an.length?itemsBox(an):null,nb={x0:Math.min(clip.x0,ab?ab.x0:1e18),y1:Math.max(clip.y1,ab?ab.y1:-1e18)};
+  Object.assign(o,{x:pl.x+(nb.x0-pl.bb.x0)/pl.k,y:pl.y+(pl.bb.y1-nb.y1)/pl.k,s:sh.idx||0})}
+ CROP=null;overlay(null,'');try{run('setSheet',{vp:{[vk]:o}})}catch(e){paintSheets();renderProps()}}
 function overlay(sh,html){document.querySelectorAll('#sheetWrap figure').forEach(f=>{const g=f.querySelector('.annOv');if(g)g.innerHTML=SHEETS[+f.dataset.i]===sh?html:''})}
 function snapMark(pl,m,snapped){const[x,y]=toPaper(pl,m);return snapped?`<rect x="${x-1}" y="${y-1}" width="2" height="2" fill="none" stroke="#d82d20" stroke-width="0.3"/>`:`<path d="M${x-1.2} ${y}h2.4M${x} ${y-1.2}v2.4" stroke="#d82d20" stroke-width="0.25"/>`}
 // Forhåndsvisning under musa: festepunkt, og påtegningen slik den blir med punktene som er klikket
@@ -646,8 +686,9 @@ box_().addEventListener('pointermove',e=>{if(sheetPan){const b=box_();b.scrollLe
  if(vDrag){const H=sheetHit(e);if(!H||H.sh!==vDrag.sh)return;if(Math.hypot(H.q[0]-vDrag.q0[0],H.q[1]-vDrag.q0[1])>0.8)vDrag.moved=true;if(!vDrag.moved)return;
   const n=vDragPos(vDrag,H.q);vDrag.to=n;vGhost(vDrag,n);return}
  if(ANN.mv){const H=sheetHit(e);if(H&&H.sh===ANN.mv.sh)vGhost(ANN.mv,vDragPos(ANN.mv,H.q));return}
+ if(CROP){if(CROP.q0){const H=sheetHit(e),f=cropPl();if(H&&f&&H.sh===f.sh){CROP.q1=H.q;cropGhost()}}return}
  annPreview(sheetHit(e))});
-box_().addEventListener('pointerleave',()=>{if(!annDrag)overlay(null,'')});
+box_().addEventListener('pointerleave',()=>{if(CROP){if(!CROP.q0)cropGhost();return}if(!annDrag)overlay(null,'')});
 box_().addEventListener('contextmenu',e=>e.preventDefault());
 // Musehjul zoomer rundt musepekeren, som i planen
 // Punktet under musa står i ro: samme brøkdel av arket (svg) før og etter (marger og bildetekst skaleres ikke). Står musa utenfor arket
@@ -685,8 +726,9 @@ box_().addEventListener('pointerdown',e=>{if(e.button===1||e.button===2){e.preve
  // et klikk rett etter en ny tekst eller merknad (andre klikk i et dobbeltklikk) lager ikke en til oppå
  if((ANN.mode==='text'||ANN.mode==='note')&&!ANN.pts.length){const g=annGuard;if(performance.now()-g.t<450&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6){e.preventDefault();return}}
  // dobbeltklikk: to trykk på samme sted, begge uten verktøy (et klikk som laget en påtegning, og så Esc og et raskt trykk for å dra den, er ikke dobbeltklikk)
- {const t=performance.now(),L=lastSheetDown;lastSheetDown={t,x:e.clientX,y:e.clientY,m:ANN.mode};if(!ANN.mode&&!L.m&&t-L.t<450&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<6){e.preventDefault();lastSheetDown.t=0;annDrag=null;vDrag=null;sheetDbl(e);return}}
+ {const t=performance.now(),L=lastSheetDown;lastSheetDown={t,x:e.clientX,y:e.clientY,m:ANN.mode};if(!CROP&&!ANN.mode&&!L.m&&t-L.t<450&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<6){e.preventDefault();lastSheetDown.t=0;annDrag=null;vDrag=null;sheetDbl(e);return}}
  const H=sheetHit(e);if(!H)return;e.preventDefault();
+ if(CROP){const f=cropPl();if(!f||H.sh!==f.sh){toast('Dra rektangelet på arket der tegningen ligger');return}CROP.q0=CROP.q1=H.q;cropGhost();return}
  if(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();
  if(ANN.mode==='move'){
   // Flytt en hel tegning med basispunkt: første klikk er basispunktet, andre er der det skal
@@ -739,8 +781,9 @@ function sheetDbl(e){const H=sheetHit(e);if(!H)return;vDrag=null;overlay(null,''
  textEd(e.clientX,e.clientY,pv.title,[{k:'k',label:'Målestokk 1:',v:pv.k,num:1}],o=>{const v=Math.round(numIn(o.k));run('setSheet',{vp:{[pv.vk]:{scale:v===M.sheet.scale?'':v}}})})}
 addEventListener('pointercancel',()=>{annDrag=null;sheetPan=null;if(vDrag){vDrag=null;overlay(null,'')}});
 addEventListener('pointerup',e=>{const P_=sheetPan;sheetPan=null;
+ if(CROP&&CROP.q0&&!P_){cropEnd();return}
  // høyreklikk uten å dra: som Esc (punktene, så verktøyet, så markeringen)
- if(P_&&P_.rc&&Math.hypot(e.clientX-P_.x0,e.clientY-P_.y0)<5){if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
+ if(P_&&P_.rc&&Math.hypot(e.clientX-P_.x0,e.clientY-P_.y0)<5){if(CROP){CROP=null;overlay(null,'');paintSheets();renderProps();return}if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
   if(ANN.mode){annMode(null);return}if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}return}
  if(vDrag){const D=vDrag;vDrag=null;overlay(null,'');if(D.moved&&D.to)run('setSheet',{vp:{[D.pv.vk]:{x:D.to.x,y:D.to.y,s:D.sh.idx||0}}});return}
  if(!annDrag)return;const D=annDrag;annDrag=null;const H=sheetHit(e);overlay(null,'');if(!H)return;
@@ -782,11 +825,12 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
  // Mellomrom: tilbake til Velg. Esc: avbryt det som pågår (dra, punktene som er klikket), så verktøyet, så markeringen.
  if(e.key===' '){stop();annMode(null);return}
  if(e.key==='Escape'){stop();
+  if(CROP){CROP=null;overlay(null,'');paintSheets();renderProps();return}
   if(annDrag||vDrag){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
   if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
   if(ANN.mode){annMode(null);return}
   if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}}},true);
-function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;const was=mainView;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';d2ViewSwap(was,mainView);$('#sheetWrap').hidden=!on;layoutUI(false);if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
+function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;const was=mainView;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';d2ViewSwap(was,mainView);$('#sheetWrap').hidden=!on;layoutUI(false);if(!on){CROP=null;ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
  // på arket kan bare påtegninger velges og slettes: det som var valgt i modellen, slippes
  else SEL=SEL.filter(id=>ANN_(id));
  if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();syncPal();renderProps()}
@@ -853,8 +897,10 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();annMode(b.dataset.m)});
  P.querySelectorAll('select[data-vs]').forEach(s=>s.onchange=()=>{s.blur();run('setSheet',{vp:{[s.dataset.vs]:{scale:s.value}}})});
  P.querySelectorAll('[data-vauto]').forEach(b=>b.onclick=()=>{b.blur();run('setSheet',{vp:{[b.dataset.vauto]:{x:''}}})});
- P.querySelectorAll('[data-vsel]').forEach(td=>td.onclick=()=>{selVk=td.dataset.vsel;renderProps();paintSheets()});
- if($('#vArk')){const vk=selVk;$('#vArk').onchange=e=>{e.target.blur();run('setSheet',{vp:{[vk]:{x:'',ark:e.target.value}}})};
+ P.querySelectorAll('[data-vsel]').forEach(td=>td.onclick=()=>{selVk=td.dataset.vsel;if(CROP&&CROP.vk!==selVk){CROP=null;overlay(null,'')}renderProps();paintSheets()});
+ if($('#vArk')){const vk=selVk,B=a=>$('#viewOpts [data-a='+a+']');
+  if(B('v2clip'))B('v2clip').onclick=e=>{e.currentTarget.blur();CROP={vk};renderProps();cropGhost()};if(B('v2all'))B('v2all').onclick=e=>{e.currentTarget.blur();run('setSheet',{vp:{[vk]:{clip:null}}})};
+  if(B('v2copy'))B('v2copy').onclick=e=>{e.currentTarget.blur();const n=run('copyView2d',{view:vk});selVk=n;renderProps()};if(B('v2del'))B('v2del').onclick=e=>{e.currentTarget.blur();run('deleteView2d',{view:vk});selVk=null;renderProps()};$('#vArk').onchange=e=>{e.target.blur();run('setSheet',{vp:{[vk]:{x:'',ark:e.target.value}}})};
   for(const[id,key]of[['#vDims','dims'],['#vText','text']])if($(id))$(id).onchange=e=>run('setSheet',{vp:{[vk]:{[key]:e.target.checked?1:0}}})}
  const va=P.querySelector('[data-a=vautoall]');if(va)va.onclick=()=>{va.blur();const vp={};for(const[vk,o]of Object.entries(M.sheet.vp||{}))if(o.x!=null)vp[vk]={x:''};run('setSheet',{vp})};
  if($('#annS')){$('#annS').oninput=e=>{ANN.s=e.target.value};$('#annS').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.blur()}e.stopPropagation()}}if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
@@ -940,11 +986,14 @@ function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ar
   ${anyFixed?'<div class="btns"><button data-a="vautoall">Plasser alle automatisk</button></div>':''}
   <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem. Klikk på en tegning i lista eller på arket for å velge ark og hva den viser.</p>${viewOpts(P)}`}
 // Den valgte tegningen: hvilket ark den skal på, og om mål og tekst fra modellen vises (10. desember 2026)
+// 2D-tegning: utsnitt og kopier (10. desember 2026)
+function viewOpts2d(p,o){const c=o.clip,V=d2ViewOf(p.vk);return`<div class="row"><label>Utsnitt</label><span>${c?fmt(c.x1-c.x0)+' × '+fmt(c.y1-c.y0)+' mm':'Hele tegningen'}</span></div>
+  <div class="btns"><button data-a="v2clip" title="Hele tegningen vises svakt. Dra et rektangel rundt det som skal vises."${CROP&&CROP.vk===p.vk?' class="on"':''}>Beskjær</button>${c?'<button data-a="v2all">Hele tegningen</button>':''}<button data-a="v2copy" title="En kopi av visningen, så du kan vise flere deler av tegningen">Kopier visningen</button>${V&&V.k?'<button class="danger" data-a="v2del">Slett kopien</button>':''}</div>${CROP&&CROP.vk===p.vk?'<p class="muted">Dra et rektangel på arket rundt det som skal vises. Hele tegningen vises svakt. Esc avbryter.</p>':''}`}
 function viewOpts(P){const p=P.find(q=>q.vk===selVk);if(!p)return'';const o=vpOf(p.vk),n=SHEETS.length,cur=p.fixed?(o.s||0)+1:o.ark||0;
  return`<div id="viewOpts"><h3>Valgt tegning: ${esc(p.title)}</h3>
   <div class="row"><label>Ark</label><select id="vArk" aria-label="Ark for ${esc(p.title)}"><option value="">Automatisk</option>${Array.from({length:Math.min(20,Math.max(n,cur)+1)},(_,i)=>`<option value="${i+1}"${cur===i+1?' selected':''}>Ark ${i+1}${i>=n?' (nytt ark)':''}</option>`).join('')}</select></div>
   ${p.key==='skjema'?'':`<div class="lay"><input type="checkbox" id="vDims"${o.dims===0?'':' checked'}><label for="vDims">Vis mål</label></div>
-  ${p.key==='2d'?'':`<div class="lay"><input type="checkbox" id="vText"${o.text===0?'':' checked'}><label for="vText">Vis romnummer og annen tekst fra modellen</label></div>`}`}
+  ${p.key==='2d'?viewOpts2d(p,o):''}${p.key==='2d'?'':`<div class="lay"><input type="checkbox" id="vText"${o.text===0?'':' checked'}><label for="vText">Vis romnummer og annen tekst fra modellen</label></div>`}`}
   <p class="muted">${p.fixed?'Tegningen har fast plass på ark '+cur+'. Velger du et ark, finner programmet plassen der. ':'Velger du et ark, legges tegningen der og står der selv om andre tegninger endrer seg. '}${p.key==='skjema'?'':'Tekst og figurer du har lagt på arket, vises alltid.'}</p></div>`}
 // Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak). Gulvplatene under 1. etasje
 // (floorPlates3D) ligger i floor, ikke i mesh.

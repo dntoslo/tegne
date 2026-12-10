@@ -2492,7 +2492,7 @@
    },
    "vp": {
     "t": "objekt",
-    "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"
+    "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s, clip}}. clip (bare 2D-tegninger) = utsnitt {x0, y0, x1, y1} i mm i tegningen, null = hele tegningen. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"
    },
    "cut": {
     "t": "objekt",
@@ -2740,6 +2740,29 @@
     "req": true,
     "t": "id",
     "d": "2D-tegningen"
+   }
+  }
+ },
+ "copyView2d": {
+  "g": "2D-tegninger",
+  "d": "Kopierer visningen av en 2D-tegning på arket, med målestokk, utsnitt og valg, så flere deler av tegningen kan vises. Kopien får egen plass og egen påtegning.",
+  "ret": "tegning-",
+  "a": {
+   "view": {
+    "req": true,
+    "t": "tekst",
+    "d": "visningen som kopieres: tegning-<id> eller tegning-<id>.<n>"
+   }
+  }
+ },
+ "deleteView2d": {
+  "g": "2D-tegninger",
+  "d": "Sletter en kopi av visningen av en 2D-tegning på arket, med påtegningen. Hovedvisningen slettes ikke.",
+  "a": {
+   "view": {
+    "req": true,
+    "t": "tekst",
+    "d": "kopien: tegning-<id>.<n>"
    }
   }
  },

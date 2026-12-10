@@ -62,4 +62,4 @@ Kode: `src/08_sheet.js` (lastes etter `07_io.js`, så bare funksjonsdeklarasjone
 `09_logo.js`: DNT Oslo og Omegn-logoen (JPEG, base64) til tegningshodet. Lages av `python tools/lag_logo.py` fra `referanse/dnt-oslo-og-omegn-logo.png`, ikke rediger for hånd. PDF bruker bildet, DXF (R12) får en rød flate med navnet.
 
 Tester: `tests/test_tegningsark.py` (lager `eksempler/Slettningsbu sikringshytte plan.dxf` med `--skriv-repo`), `tests/test_inventar_paategning.py`, `tests/test_tegning_markering.py`.
-- 2D-tegninger på arket (10. desember 2026): visningen `tegning-<id>` fra `view2d`, se `tegning2d.md`.
+- 2D-tegninger på arket (10. desember 2026): visningene `tegning-<id>` og kopiene `tegning-<id>.<k>` fra `view2d`, med utsnitt (`vp.clip`, Beskjær), se `tegning2d.md`.

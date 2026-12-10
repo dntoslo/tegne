@@ -477,8 +477,15 @@ function d2GripMove(s){const D=drag;if(!D.moved){if(V.dist(s,D.s0)<3)return;D.mo
  const r=snap(s,{from:d2GripFrom(e,D.k),exclude:[e.id]});hover=r;D.to=r.p;draw()}
 function d2GripEnd(D){const e=d2Find(D.id);hover=null;if(!D.moved||!D.to||!e){draw();return}try{run('update2d',{id:e.id,...d2GripArgs(e,D.k,D.to)})}catch(er){}changed(false)}
 // det som dras: streken slik den blir (rødt stiplet), og grepene på det valgte (firkanter)
-function d2GripDraw(){const dw=dwgCur();if(!dw)return;
+function d2GripDraw(){const dw=dwgCur();if(!dw)return;d2ClipDraw(dw);
  if(drag&&drag.type==='d2grip'&&drag.moved&&drag.to){const e=d2Find(drag.id);if(e){let n=null;try{n={...e,...d2GripArgs(e,drag.k,drag.to)}}catch(er){}
   if(n&&n.kind!=='text'&&(n.kind!=='circle'||n.r>0)){ctx.save();ctx.setTransform(dpr*view.s,0,0,-dpr*view.s,dpr*view.ox,dpr*view.oy);const p=new Path2D();d2AddPath(p,n);ctx.setLineDash([6/view.s,4/view.s]);ctx.strokeStyle=C.red;ctx.lineWidth=1.4/view.s;ctx.stroke(p);ctx.restore()}}}
  if(tool!=='select'||!SEL.length||SEL.length>D2_GMAX||act)return;ctx.save();ctx.lineWidth=1.2;ctx.strokeStyle=C.red;ctx.fillStyle='#fff';
  for(const id of SEL){const e=d2Find(id);if(!e||e.dwg!==dw.id||!d2LayerOf(e,dw).on)continue;for(const g of d2Grips(e)){const s=toS(g.p);ctx.fillRect(s.x-4,s.y-4,8,8);ctx.strokeRect(s.x-4,s.y-4,8,8)}}ctx.restore()}
+
+/* ---------- Utsnitt av visningene på arket ---------- */
+// Rammene til utsnittene som ligger på arket (stiplet, med tittelen), så man ser hva som vises hvor. Utsnittet velges på arket (Beskjær).
+function d2ClipDraw(dw){if(!dw.sheet)return;ctx.save();ctx.lineWidth=1;ctx.font='12px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.strokeStyle=ctx.fillStyle=C.mute;
+ for(const v of d2Views(dw)){const c=vpOf(v.vk).clip;if(!c)continue;const a=toS({x:c.x0,y:c.y1}),b=toS({x:c.x1,y:c.y0});
+  ctx.setLineDash([8,5]);ctx.strokeRect(a.x+.5,a.y+.5,b.x-a.x,b.y-a.y);ctx.setLineDash([]);ctx.fillText(v.title,a.x+2,a.y-2)}
+ ctx.restore()}

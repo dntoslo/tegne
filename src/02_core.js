@@ -472,7 +472,7 @@ const CMD={
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
  addAnnot({view,kind='text',p,q,a,b,pts,off,s,h,mode,fill,edge}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect, circle eller poly, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
   need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+|tegning-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning>, tegning-<2D-tegning-id> (se DNTTegn.sheets()[i].place)`);
-  if(String(view).startsWith('tegning-'))need((M.drawings||[]).some(d=>'tegning-'+d.id===view),`Fant ikke 2D-tegningen i ${view}`);
+  if(String(view).startsWith('tegning-'))need(d2ViewOf(view),`Fant ikke 2D-tegningen eller kopien i ${view}`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
   if(kind==='poly'){need(pts!=null,'Friform (poly) trenger pts med minst 3 punkter');n.pts=polyPts(pts);delete n.h}
@@ -498,7 +498,13 @@ const CMD={
   if(cur!=null){const c=String(cur);need(d2HasLy(d,c),`Laget ${c} finnes ikke. Lag: ${valid(d.layers)}`);d.cur=c}
   if(bg!==undefined){if(bg==null||bg===''){d.bg=null}else{d.bg={lvl:newLvl(bg)}}}},
  deleteDrawing({id}){need(DWG(id),'Fant ikke 2D-tegning '+id);M.drawings=M.drawings.filter(d=>d.id!==id);M.draw2d=M.draw2d.filter(e=>e.dwg!==id);
-  const vk='tegning-'+id;M.annots=M.annots.filter(a=>a.view!==vk);if(M.sheet.vp)delete M.sheet.vp[vk];SEL=SEL.filter(x=>findEl(x))},
+  const vk='tegning-'+id,mine=v=>v===vk||String(v).startsWith(vk+'.');M.annots=M.annots.filter(a=>!mine(a.view));if(M.sheet.vp)for(const k of Object.keys(M.sheet.vp))if(mine(k))delete M.sheet.vp[k];SEL=SEL.filter(x=>findEl(x))},
+ // kopi av en visning av en 2D-tegning på arket: samme målestokk, utsnitt og valg, egen plass og egen påtegning
+ copyView2d({view}){const V=need(d2ViewOf(view),`Fant ikke visningen ${view}. Visningene heter tegning-<id> og tegning-<id>.<n> (se DNTTegn.sheets()[i].place)`),dw=V.dw;
+  dw.views=dw.views||[];let n=2;while(dw.views.some(v=>v.k===String(n)))n++;need(dw.views.length<20,'Høyst 20 kopier per tegning');dw.views.push({k:String(n)});const vk='tegning-'+dw.id+'.'+n;
+  const o={...((M.sheet.vp||{})[view]||{})};delete o.x;delete o.y;delete o.s;if(o.clip)o.clip={...o.clip};if(Object.keys(o).length){M.sheet.vp=M.sheet.vp||{};M.sheet.vp[vk]=o}else if(M.sheet.vp)delete M.sheet.vp[vk];dw.sheet=1;return vk},
+ deleteView2d({view}){const V=need(d2ViewOf(view),`Fant ikke visningen ${view}`);need(V.k,'Hovedvisningen kan ikke slettes. Ta tegningen av arket med updateDrawing sheet 0, eller slett tegningen');
+  V.dw.views=V.dw.views.filter(v=>v.k!==V.k);if(!V.dw.views.length)delete V.dw.views;M.annots=M.annots.filter(a=>a.view!==view);if(M.sheet.vp)delete M.sheet.vp[view];SEL=SEL.filter(x=>findEl(x))},
  // lag: nytt (navnet finnes ikke), endret (on, w, lt), nytt navn (rename) eller slettet (del: strekene går til laget 0)
  layer2d({dwg,name,rename,on,w,lt,del}){const d=need(DWG(dwg),'Fant ikke 2D-tegning '+dwg);need(name!=null&&String(name)!=='','Mangler name (lagnavnet)');const ly=d2LyName(name);
   if(flag(del,0)){need(ly!=='0','Laget 0 kan ikke slettes');need(d2HasLy(d,ly),'Fant ikke laget '+ly);for(const e of M.draw2d)if(e.dwg===dwg&&e.ly===ly)e.ly='0';delete d.layers[ly];if(d.cur===ly)d.cur='0';return}
@@ -560,6 +566,10 @@ const CMD={
    // ark: tegningen legges automatisk på ark nr. ark (fra 1). dims og text 0: målene og teksten fra modellen vises ikke i den tegningen.
    if('ark' in o){if(o.ark===''||o.ark==null)delete c.ark;else{const n=+o.ark;need(Number.isInteger(n)&&n>=1&&n<=20,'ark må være et heltall fra 1 til 20, eller tom (automatisk)');c.ark=n}}
    for(const k of['dims','text'])if(k in o){if(flag(o[k],1))delete c[k];else c[k]=0}
+   // utsnitt av en 2D-tegning: rektangel i mm i tegningen. null eller '' = hele tegningen
+   if('clip' in o){if(o.clip==null||o.clip===''){delete c.clip}else{need(d2ViewOf(vk),'clip gjelder bare visningene av 2D-tegninger (tegning-<id>)');const q=o.clip;
+    need(q&&typeof q==='object'&&['x0','y0','x1','y1'].every(k=>q[k]!==''&&q[k]!=null&&isFinite(+q[k])),'clip skrives som {x0, y0, x1, y1} i mm i tegningen');
+    const x0=Math.min(+q.x0,+q.x1),x1=Math.max(+q.x0,+q.x1),y0=Math.min(+q.y0,+q.y1),y1=Math.max(+q.y0,+q.y1);need(x1-x0>=10&&y1-y0>=10,'Utsnittet må være minst 10 × 10 mm');c.clip={x0:r1(x0),y0:r1(y0),x1:r1(x1),y1:r1(y1)}}}
    if('x' in o){if(o.x===''||o.x==null){delete c.x;delete c.y;delete c.s}else{need(isFinite(+o.x)&&isFinite(+o.y),'Plassering må være tall (mm på arket)');c.x=Math.round(+o.x*10)/10;c.y=Math.round(+o.y*10)/10;c.s=Math.max(0,Math.round(+o.s||0))}}
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}

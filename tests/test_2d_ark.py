@@ -121,6 +121,95 @@ async def main():
         await R('add2d', {'dwg': d3, 'kind': 'line', 'a': P(0, 0), 'b': P(100000, 0)})
         sh = await ev('DNTTegn.sheets()'); vs = [[q['view'] for q in s['place']] for s in sh]
         chk('snitt' in vs[0] and 'tegning-' + d3 in vs[-1], '2D-tegningen skyver ikke snitt og fasader til et nytt ark', vs)
+        # --- utsnitt og kopier av visningen ---
+        dC = await R('addDrawing', {'name': 'Utsnitt'}); vk = 'tegning-' + dC
+        await R('add2dMany', {'dwg': dC, 'els': [
+            {'kind': 'line', 'a': P(0, 0), 'b': P(10000, 0)},
+            {'kind': 'pline', 'closed': True, 'pts': [P(0, 1000), P(4000, 1000), P(4000, 3000), P(0, 3000)], 'fill': 'solid', 'fc': '#3366cc'},
+            {'kind': 'text', 'x': 500, 'y': 2000, 's': 'Inne', 'h': 200},
+            {'kind': 'text', 'x': 8000, 'y': 2000, 's': 'Ute', 'h': 200}]})
+        CL = {'x0': -500, 'y0': -500, 'x1': 2000, 'y1': 4000}
+        await R('setSheet', {'vp': {vk: {'clip': CL}}})
+        chk((await Mo())['sheet']['vp'][vk]['clip'] == CL, 'utsnittet lagres på visningen')
+        L = await ev(f"view2d(DNTTegn.model().drawings.find(d=>d.id==='{dC}'),50,false,{{x0:-500,y0:-500,x1:2000,y1:4000}},'{vk}')")
+        ln = [it for it in L if it['t'] == 'l']
+        chk(len(ln) == 1 and abs(ln[0]['b'][0] - 2000) < 0.01 and abs(ln[0]['a'][0]) < 0.01, 'linjen kuttes ved kanten av utsnittet', ln)
+        fl = [it for it in L if it['t'] == 'p' and it.get('fill') == '#3366cc']
+        chk(fl and max(q[0] for it in fl for r in it['rings'] for q in r) <= 2000.01 and fl[0]['w'] == 0, 'fyllet skjæres mot utsnittet', fl)
+        eg = [it for it in L if it['t'] == 'p' and not it.get('fill')]
+        chk(len(eg) == 1 and eg[0]['open'] and len(eg[0]['rings'][0]) == 4 and max(q[0] for q in eg[0]['rings'][0]) <= 2000.01, 'kanten blir én åpen strek innenfor', eg)
+        chk([it['s'] for it in L if it['t'] == 't'] == ['Inne'], 'tekst utenfor utsnittet tas ikke med')
+        sh = await ev('DNTTegn.sheets()'); pl = [q for s_ in sh for q in s_['place'] if q['view'] == vk][0]
+        chk([pl['x0'], pl['y0'], pl['x1'], pl['y1']] == [-500, -500, 2000, 4000], 'rammen til tegningen på arket er utsnittet', pl)
+        chk('Error' in (await feil('setSheet', {'vp': {'snitt': {'clip': CL}}}) or 'Error') and 'bare' in (await feil('setSheet', {'vp': {'snitt': {'clip': CL}}}) or ''), 'utsnitt bare på 2D-tegninger')
+        chk('minst 10' in (await feil('setSheet', {'vp': {vk: {'clip': {'x0': 0, 'y0': 0, 'x1': 5, 'y1': 100}}}}) or ''), 'for lite utsnitt avvises')
+        # kopi
+        c2 = await R('copyView2d', {'view': vk})
+        m = await Mo()
+        chk(c2 == vk + '.2' and m['sheet']['vp'][c2]['clip'] == CL, 'kopien får samme utsnitt', (c2, m['sheet']['vp'].get(c2)))
+        await R('setSheet', {'vp': {c2: {'clip': {'x0': 7000, 'y0': 1000, 'x1': 10500, 'y1': 2500}}}})
+        a2 = await R('addAnnot', {'view': c2, 'kind': 'text', 'p': P(7500, 2200), 's': 'Detalj B'})
+        sh = await ev('DNTTegn.sheets()'); ps = {q['view']: q for s_ in sh for q in s_['place']}
+        chk(c2 in ps and ps[c2]['title'] == 'Utsnitt (2)' and vk in ps, 'begge visningene ligger på arket', list(ps))
+        svg = ''.join(s_['svg'] for s_ in sh)
+        chk('Ute' in svg and 'Inne' in svg and 'Detalj B' in svg, 'kopien viser en annen del av tegningen, med egen påtegning')
+        chk('Hovedvisningen' in (await feil('deleteView2d', {'view': vk}) or ''), 'hovedvisningen kan ikke slettes')
+        await R('deleteView2d', {'view': c2}); m = await Mo()
+        chk(c2 not in m['sheet']['vp'] and not any(n['view'] == c2 for n in m['annots']) and 'views' not in [d for d in m['drawings'] if d['id'] == dC][0], 'kopien slettes med påtegningen')
+        await pg.keyboard.press('Control+z'); m = await Mo()
+        chk(c2 in m['sheet']['vp'] and any(n['view'] == c2 for n in m['annots']), 'angre gir kopien tilbake')
+        # lagre og åpne
+        await ev("DNTTegn.load(JSON.parse(JSON.stringify(DNTTegn.model())))")
+        chk(any(q['view'] == c2 for s_ in await ev('DNTTegn.sheets()') for q in s_['place']), 'kopien er med etter lagre og åpne')
+        # Beskjær på arket med musa: hele tegningen svakt, dra rektangel
+        await ev("DNTTegn.mainView('sheet')"); await neste_bilde(pg)
+        await pg.click(f'#props td[data-vsel="{vk}"]'); await neste_bilde(pg)
+        await pg.click('#viewOpts [data-a=v2clip]'); await neste_bilde(pg)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 1, 'Beskjær viser hele tegningen svakt')
+        sh = await ev('DNTTegn.sheets()'); si = [i for i, s_ in enumerate(sh) if any(q['view'] == vk for q in s_['place'])][0]
+        pl = [q for q in sh[si]['place'] if q['view'] == vk][0]; k = (pl['x1'] - pl['x0']) / pl['paper'][2]
+        tp = lambda x, y: [pl['paper'][0] + (x - pl['x0']) / k, pl['paper'][1] + (pl['y1'] - y) / k]
+        cl = lambda q: ev("([i,x,y])=>{const svg=document.querySelectorAll('#sheetWrap figure')[i].querySelector('svg');const p=svg.createSVGPoint();p.x=x;p.y=y;const r=p.matrixTransform(svg.getScreenCTM());return{x:r.x,y:r.y}}", [si, q[0], q[1]])
+        s0 = await cl(tp(-200, 3500))
+        await ev("y=>{document.querySelector('#sheetWrap').scrollTop+=y-250}", s0['y']); await neste_bilde(pg)
+        s0 = await cl(tp(-200, 3500)); s1 = await cl(tp(3000, -300))
+        await pg.mouse.move(s0['x'], s0['y']); await pg.mouse.down(); await pg.mouse.move(s1['x'], s1['y'], steps=5); await pg.mouse.up(); await neste_bilde(pg)
+        c = (await Mo())['sheet']['vp'][vk]['clip']
+        chk(abs(c['x0'] + 200) < 3 * k and abs(c['x1'] - 3000) < 3 * k and abs(c['y0'] + 300) < 3 * k and abs(c['y1'] - 3500) < 3 * k, 'utsnittet dras på arket (også utenfor det som vises)', c)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 0, 'Beskjær avsluttes når rektangelet er dratt')
+        await pg.click('#viewOpts [data-a=v2clip]'); await pg.keyboard.press('Escape'); await neste_bilde(pg)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 0 and (await Mo())['sheet']['vp'][vk]['clip'] == c, 'Esc avbryter Beskjær')
+        await pg.click('#viewOpts [data-a=v2clip]'); await neste_bilde(pg)
+        await pg.mouse.move(5, 5); await pg.mouse.move(s0['x'], s0['y']); await neste_bilde(pg)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 1, 'tegningen vises svakt igjen etter at musa har vært utenfor arket')
+        await pg.keyboard.press('x'); await neste_bilde(pg)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 0, 'et verktøy avslutter Beskjær')
+        await pg.keyboard.press('Escape'); await pg.click('#viewOpts [data-a=v2clip]'); await neste_bilde(pg)
+        await pg.mouse.click(s0['x'], s0['y'], button='right'); await neste_bilde(pg)
+        chk(await pg.locator('.annOv g[opacity="0.3"]').count() == 0 and (await Mo())['sheet']['vp'][vk]['clip'] == c, 'høyreklikk avbryter Beskjær')
+        await pg.click(f'#props td[data-vsel="{vk}"]'); await neste_bilde(pg)
+        await pg.click('#viewOpts [data-a=v2all]'); await neste_bilde(pg)
+        chk('clip' not in (await Mo())['sheet']['vp'].get(vk, {}), 'Hele tegningen tar bort utsnittet')
+        # fast plass: det som vises, blir stående på arket når utsnittet endres
+        await R('setSheet', {'vp': {vk: {'x': 30, 'y': 30, 's': si}}}); await neste_bilde(pg)
+        sh = await ev('DNTTegn.sheets()'); pl = [q for q in sh[si]['place'] if q['view'] == vk][0];
+        k = (pl['x1'] - pl['x0']) / pl['paper'][2]; before = [pl['paper'][0] + (500 - pl['x0']) / k, pl['paper'][1] + (pl['y1'] - 2000) / k]
+        await pg.click(f'#props td[data-vsel="{vk}"]'); await pg.click('#viewOpts [data-a=v2clip]'); await neste_bilde(pg)
+        tp = lambda x, y: [pl['paper'][0] + (x - pl['x0']) / k, pl['paper'][1] + (pl['y1'] - y) / k]
+        s0 = await cl(tp(200, 2600))
+        await ev("y=>{document.querySelector('#sheetWrap').scrollTop+=y-250}", s0['y']); await neste_bilde(pg)
+        s0 = await cl(tp(200, 2600)); s1 = await cl(tp(3800, 1200))
+        await pg.mouse.move(s0['x'], s0['y']); await pg.mouse.down(); await pg.mouse.move(s1['x'], s1['y'], steps=5); await pg.mouse.up(); await neste_bilde(pg)
+        sh = await ev('DNTTegn.sheets()'); pl2 = [q for q in sh[si]['place'] if q['view'] == vk][0]
+        after = [pl2['paper'][0] + (500 - pl2['x0']) / k, pl2['paper'][1] + (pl2['y1'] - 2000) / k]
+        chk(abs(after[0] - before[0]) < 1 and abs(after[1] - before[1]) < 1, 'med fast plass står innholdet i ro når det beskjæres', (before, after))
+        # kuttet pilspiss blir flate i DXF fra arket
+        dN = await R('addDrawing', {'name': 'Pil'})
+        await R('add2d', {'dwg': dN, 'kind': 'note', 'a': P(0, 0), 'b': P(2000, 0), 's': 'Pil'})
+        L = await ev(f"view2d(DNTTegn.model().drawings.find(d=>d.id==='{dN}'),50,false,{{x0:50,y0:-1000,x1:3000,y1:1000}},'tegning-{dN}')")
+        pa = [it for it in L if it['t'] == 'p' and it.get('fill') == '#000']
+        tri = await ev("r=>earClip(r,true).length", pa[0]['rings'][0]) if pa else 0
+        chk(pa and len(pa[0]['rings'][0]) >= 4 and pa[0].get('ex') == 1 and tri >= 2, 'kuttet pilspiss trianguleres i DXF', (pa, tri))
         print('ERR', errs); chk(not errs, 'ingen feil på siden', errs)
         await b.close()
     try:
