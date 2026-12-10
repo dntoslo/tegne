@@ -246,7 +246,8 @@
  }},
  "updateRoom": {"g": "Rom og romskille", "som": "addRoom", "d": "Endrer nummer, navn og funksjon.", "a": {
   "id": {"req": true, "t": "id", "d": "rommet"},
-  "nr": {}, "name": {}, "func": {}
+  "nr": {}, "name": {}, "func": {},
+  "lab": {"t": "punkt", "eller": [""], "d": "flytt romteksten: mm fra midten av rommet. '' = tilbake til midten"}
  }},
  "findRooms": {"g": "Rom og romskille", "d": "Lager rom i alle etasjer.", "a": {}},
  "addRoomSplit": {"g": "Rom og romskille", "ret": "k", "d": "Romskille: en usynlig linje som deler et rom uten vegg (stue og kjøkken). Hver del blir et eget rom. Når linjen ikke deler noe rom, lages den likevel, med melding.", "a": {
@@ -310,7 +311,8 @@
  }},
  "updateFurn": {"g": "Tekst, mål, møbler og stolper", "som": "addFurn", "d": "Endrer et møbel. Ny w eller d skalerer hjørnene i en fri form. Står baksiden inntil en vegg, blir den der når bare d endres. Tomt name, label '' og z 0 tas bort.", "a": {
   "id": {"req": true, "t": "id", "d": "møbelet"},
-  "type": {}, "shape": {}, "x": {}, "y": {}, "ang": {}, "w": {}, "d": {}, "h": {}, "dia": {}, "pts": {}, "z": {}, "name": {}, "label": {}, "color": {}, "wall": {}, "inntil": {}, "offset": {}, "side": {}
+  "type": {}, "shape": {}, "x": {}, "y": {}, "ang": {}, "w": {}, "d": {}, "h": {}, "dia": {}, "pts": {}, "z": {}, "name": {}, "label": {}, "color": {}, "wall": {}, "inntil": {}, "offset": {}, "side": {},
+  "lab": {"t": "punkt", "eller": [""], "d": "flytt navnet: mm fra midten i møbelets egne retninger (x langs bredden, y mot baksiden), følger med når møbelet dreies. '' = tilbake til midten"}
  }},
  "addPost": {"g": "Tekst, mål, møbler og stolper", "ret": "p", "d": "Stolpe eller pipe.", "a": {
   "x": {"req": true, "t": "tall", "d": "midten, mm mot øst"},
@@ -358,7 +360,8 @@
   "autoDims": {"t": "flagg", "std": true, "d": "automatiske målkjeder i planen"},
   "userDims": {"t": "flagg", "std": false, "d": "målene fra planen på arket"},
   "furnSec": {"t": "flagg", "std": false, "d": "inventaret på fasadene (snittet viser aldri møbler)"},
-  "vp": {"t": "objekt", "d": "fast plass og målestokk per tegning: {<visning>: {scale, x, y, s}} (x, y = øvre venstre hjørne i mm på ark nr. s, x '' = automatisk, null = alt tilbake)"},
+  "schedule": {"t": "flagg", "std": false, "d": "dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene"},
+  "vp": {"t": "objekt", "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"},
   "cut": {"t": "objekt", "d": "snittet", "k": {
    "dir": {"t": "tekst", "v": ["across", "along"], "std": "across", "d": "på tvers av eller langs mønet"},
    "pos": {"t": "tall", "eller": [""], "std": "", "d": "mm fra ytterveggen, '' = automatisk"},
@@ -366,12 +369,12 @@
   }}
  }},
  "addAnnot": {"g": "Tegningsarket", "ret": "a", "d": "Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.", "a": {
-  "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"},
-  "kind": {"t": "tekst", "v": ["text", "note", "dim"], "std": "text", "d": "text, note (merknad med pil) eller dim (mål)"},
+  "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"},
+  "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b)"},
   "p": {"t": "punkt", "d": "text: tekstens plass. note: pilspissen"},
   "q": {"t": "punkt", "d": "note: tekstens plass"},
-  "a": {"t": "punkt", "d": "dim: første målepunkt"},
-  "b": {"t": "punkt", "d": "dim: andre målepunkt"},
+  "a": {"t": "punkt", "d": "dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet"},
+  "b": {"t": "punkt", "d": "dim: andre målepunkt. line: slutt. rect: det motsatte hjørnet. circle: et punkt på sirkelen"},
   "off": {"t": "tall", "std": 800, "d": "dim: avstand til mållinjen. h: positiv opp, v: positiv mot venstre, a: positiv over"},
   "s": {"t": "tekst", "std": "Tekst", "d": "teksten"},
   "h": {"t": "tall", "std": 2.5, "d": "tekststørrelse i mm på papiret"},

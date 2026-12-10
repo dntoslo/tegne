@@ -11,7 +11,7 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
- drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawSlabOpenings();drawStairs();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawStairs();drawSlabOpenings();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
  // (også med Utsparing, H). Utsparingene tegnes med omriss (valgt eller under musa: rødt), og pipene vises, så de kan klikkes.
@@ -45,7 +45,7 @@ function drawUnderlay(){if(!U||!U.on)return;
   ctx.translate(p.x,p.y);ctx.rotate(-t.r);ctx.font=px+'px system-ui';ctx.fillText(t.s,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)}ctx.restore()}
 function drawRooms(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;ctx.beginPath();for(const ring of[g.ring,...g.isl]){ring.forEach((q,i)=>{const s=toS(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}
  ctx.fillStyle=selHas(r.id)?C.soft:C.grid;ctx.globalAlpha=selHas(r.id)?1:0.55;ctx.fill('evenodd');ctx.globalAlpha=1}}
-function drawRoomLabels(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const s=toS(g.label),px=Math.max(10,Math.min(18,220*view.s)),on=selHas(r.id),t=roomTitle(r)||'Rom';
+function drawRoomLabels(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const s=toS(roomLabelAt(r,g)),px=Math.max(10,Math.min(18,220*view.s)),on=selHas(r.id),t=roomTitle(r)||'Rom';
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?C.red:C.ink;ctx.font=`650 ${px}px system-ui`;ctx.fillText(t,s.x,s.y-px*0.55);
  ctx.font=`${px*0.8}px system-ui`;ctx.fillStyle=on?C.red:C.mute;ctx.fillText(dec(g.area/1e6,1)+' m²',s.x,s.y+px*0.6);ctx.textAlign='start';ctx.textBaseline='alphabetic'}}
 function drawWalls(){const polys=here('walls').map(w=>[w,wallPoly(w)]).sort((p,q)=>T(p[0]).t-T(q[0]).t);
@@ -90,8 +90,10 @@ function drawSlabOpenings(){if(mainView==='slab')return;const i=lvlIdx(curLvl),u
   if(own&&!o.stair&&!o.post){ctx.lineWidth=on?1.4:.8;const n=r.length,a=r[0],c=r[Math.floor(n/2)];line(a,c);if(n===4)line(r[1],r[3])}}
  ctx.restore()}
 // Trappene i etasjen (og trappene fra etasjen under, sett gjennom hullet). k: mm i modellen per «papir-mm», så piler og tekst får en fast størrelse på skjermen.
-function drawStairs(){for(const st of M.stairs){if(lvlOf(st)!==curLvl&&st.to!==curLvl)continue;drawStairSym(st,selHas(st.id)?C.red:C.ink,selHas(st.id))}}
-function drawStairSym(st,col,on){const g=stairGeom(st),k=Math.min(4.5/view.s,g.w/7),P=stairPlan(st,curLvl,k);ctx.save();ctx.strokeStyle=ctx.fillStyle=col;
+// Trappene er ugjennomsiktige (bunn i papirfargen): trappene fra etasjen under først, så de som starter her (stairsOn), så den øverste dekker den under.
+function drawStairs(){for(const st of stairsOn(curLvl))drawStairSym(st,selHas(st.id)?C.red:C.ink,selHas(st.id))}
+function drawStairSym(st,col,on){const g=stairGeom(st),k=Math.min(4.5/view.s,g.w/7),P=stairPlan(st,curLvl,k),ar=stairArea(st,curLvl);ctx.save();
+ if(ar&&ar.length>=3){ctx.fillStyle=C.paper;path(ar);ctx.fill()}ctx.strokeStyle=ctx.fillStyle=col;
  if(on&&lvlOf(st)===curLvl){ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=C.soft;path(g.outline);ctx.fill();ctx.restore()}
  for(const l of P.l){ctx.lineWidth=l.k==='vis'?(on?2:1.5):1;ctx.setLineDash(l.k==='hid'||l.k==='hidsym'?[6,4]:[]);line(l.a,l.b)}ctx.setLineDash([]);
  for(const f of P.f){ctx.lineWidth=1;ctx.beginPath();f.pts.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});if(f.closed)ctx.closePath();if(f.fill)ctx.fill();else ctx.stroke()}
@@ -110,8 +112,8 @@ function drawRoomSplits(){ctx.save();for(const s of here('roomSplits')){const on
 // Romskillet under musa (innen 5 px fra linjen)
 const hitSplit=pm=>{const tol=5/view.s;return here('roomSplits').slice().reverse().find(s=>s.pts.some((p,i)=>i&&segDist(pm,s.pts[i-1],p).d<tol))};
 function drawFurn(){for(const f of here('furn')){const on=selHas(f.id);if(on){path(furnShape(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1);if(furnLabelOn(f))drawFurnLabel(f,on?C.red:C.ink)}}
-// Navnet på møbelet midt i det, dreid med møbelet (aldri på hodet). 150 mm høyt, høyst 14 px, og ikke når det blir for smått å lese.
-function drawFurnLabel(f,col){const px=Math.min(14,150*view.s);if(px<6)return;const s=toS(f);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-furnLabelAng(f)*D2R);ctx.font=`${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+// Navnet på møbelet midt i det (eller flyttet, lab), dreid med møbelet (aldri på hodet). 150 mm høyt, høyst 14 px, og ikke når det blir for smått å lese.
+function drawFurnLabel(f,col){const px=Math.min(14,150*view.s);if(px<6)return;const s=toS(furnLabelAt(f));ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-furnLabelAng(f)*D2R);ctx.font=`${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.lineWidth=3;ctx.strokeStyle=C.paper;ctx.strokeText(furnName(f),0,0);ctx.fillStyle=col;ctx.fillText(furnName(f),0,0);ctx.restore()}
 // Møbelet under musa (det øverste)
 const hitFurn=pm=>[...here('furn')].reverse().find(f=>inPoly(pm,furnShape(f)));
@@ -201,6 +203,8 @@ function drawOverlays(){
  if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
   ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
   ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
+ // dør eller vindu på linje med en annen åpning eller et hjørne: stiplet hjelpelinje
+ if(hover&&hover.oguide){const a=toS(hover.oguide.a),b=toS(hover.oguide.b);ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
  const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab','rsplit'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}

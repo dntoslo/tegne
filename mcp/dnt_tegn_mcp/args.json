@@ -1753,6 +1753,13 @@
     "t": "tekst",
     "d": "funksjon, f.eks. Oppholdsrom",
     "som": "addRoom"
+   },
+   "lab": {
+    "t": "punkt",
+    "eller": [
+     ""
+    ],
+    "d": "flytt romteksten: mm fra midten av rommet. '' = tilbake til midten"
    }
   }
  },
@@ -2180,6 +2187,13 @@
     ],
     "d": "med wall eller inntil: 1 = venstre side sett fra a mot b (innsiden av en yttervegg mot klokka), -1 = høyre",
     "som": "addFurn"
+   },
+   "lab": {
+    "t": "punkt",
+    "eller": [
+     ""
+    ],
+    "d": "flytt navnet: mm fra midten i møbelets egne retninger (x langs bredden, y mot baksiden), følger med når møbelet dreies. '' = tilbake til midten"
    }
   }
  },
@@ -2466,9 +2480,14 @@
     "std": false,
     "d": "inventaret på fasadene (snittet viser aldri møbler)"
    },
+   "schedule": {
+    "t": "flagg",
+    "std": false,
+    "d": "dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene"
+   },
    "vp": {
     "t": "objekt",
-    "d": "fast plass og målestokk per tegning: {<visning>: {scale, x, y, s}} (x, y = øvre venstre hjørne i mm på ark nr. s, x '' = automatisk, null = alt tilbake)"
+    "d": "per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake"
    },
    "cut": {
     "t": "objekt",
@@ -2508,17 +2527,20 @@
    "view": {
     "req": true,
     "t": "tekst",
-    "d": "plan, plan-<etasje-id>, snitt eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"
+    "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"
    },
    "kind": {
     "t": "tekst",
     "v": [
      "text",
      "note",
-     "dim"
+     "dim",
+     "line",
+     "rect",
+     "circle"
     ],
     "std": "text",
-    "d": "text, note (merknad med pil) eller dim (mål)"
+    "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b)"
    },
    "p": {
     "t": "punkt",
@@ -2530,11 +2552,11 @@
    },
    "a": {
     "t": "punkt",
-    "d": "dim: første målepunkt"
+    "d": "dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet"
    },
    "b": {
     "t": "punkt",
-    "d": "dim: andre målepunkt"
+    "d": "dim: andre målepunkt. line: slutt. rect: det motsatte hjørnet. circle: et punkt på sirkelen"
    },
    "off": {
     "t": "tall",
@@ -2584,12 +2606,12 @@
    },
    "a": {
     "t": "punkt",
-    "d": "dim: første målepunkt",
+    "d": "dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet",
     "som": "addAnnot"
    },
    "b": {
     "t": "punkt",
-    "d": "dim: andre målepunkt",
+    "d": "dim: andre målepunkt. line: slutt. rect: det motsatte hjørnet. circle: et punkt på sirkelen",
     "som": "addAnnot"
    },
    "s": {

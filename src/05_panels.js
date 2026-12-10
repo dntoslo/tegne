@@ -191,10 +191,10 @@ function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=
   <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>
   ${furnSVG(f.type,f.w,f.d,150,110,f)}
   ${gripPanel()}
-  <div class="btns"><button data-a="turn">Snu 180°</button><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Dra for å flytte, Q roterer. Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
+  <div class="btns"><button data-a="turn">Snu 180°</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Dra for å flytte, Q roterer.${furnLabelOn(f)?' Dra i navnet for å flytte bare navnet.':''} Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
  bindForm(P,{...f,name:f.name||'',label:furnLabelOn(f),z:+f.z||0,color:furnColor(f),shape:k},(path,v)=>run('updateFurn',{id:f.id,[path]:v}));bindGripDel(P);
- P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
+ P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateFurn',{id:f.id,lab:''}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Feltene som gjelder for hver fundamenttype
 function foundFields(f){const top=`<div class="row"><label>Overkant (mm)</label><input class="num" data-f="top" placeholder="${f.walls?fmt(foundTop({...f,top:''})):'tom'}: veggenes underkant"></div>`;
  if(f.kind==='slab')return rowN('Tykkelse (mm)','thick')+top;
@@ -375,9 +375,9 @@ function panelRoom(P,r){const g=roomRegion(r);
  P.innerHTML=`<h2>Rom</h2><div class="row"><label>Romnummer</label><input data-f="nr"></div><div class="row"><label>Navn</label><input data-f="name"></div>
   ${rowS('Funksjon','func',ROOM_FUNCS.map(f=>`<option value="${esc(f)}">${esc(f||'Ikke valgt')}</option>`).join(''))}
   <table><tbody><tr><td>Nettoareal</td><td class="num">${g?dec(g.area/1e6,2):'–'} m²</td></tr><tr><td>Omkrets innvendig</td><td class="num">${g?dec(g.perim/1000,2):'–'} m</td></tr></tbody></table>
-  <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''}</p>
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
- bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+  <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''} Dra i romteksten i planen for å flytte den.</p>
+  <div class="btns">${r.lab?'<button data-a="labreset">Teksten til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateRoom',{id:r.id,lab:''}))}
 // Romskille: rommene på hver side, punktene (kan endres) og lengden
 function splitList(){const L=here('roomSplits');return L.length?`<h3>Romskiller i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>{const i=splitInfo(s.id);return`<tr data-rs="${esc(s.id)}" style="cursor:pointer"><td>${i.rom.length?esc(i.rom.map(r=>[r.nr,r.name].filter(Boolean).join(' ')||'Rom').join(' / ')):'Deler ikke noe rom'}</td><td class="num">${dec(i.length/1000,2)} m</td></tr>`}).join('')}</tbody></table>`:''}
 function panelRSplit(P,s){const i=splitInfo(s.id),cl=i.closed,n=cl?s.pts.length-1:s.pts.length;

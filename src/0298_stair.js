@@ -255,6 +255,9 @@ function stairPlan(st,lv,k=100){const g=stairGeom(st),{w,G,F}=g,hw=w/2,L=[],Fg=[
 // Omrisset trappen har i etasjen lv (til klikk): hele trappen der den starter, hullet (eller trappen) i etasjen over
 function stairArea(st,lv){const g=stairGeom(st);if(lvlOf(st)===lv)return g.outline;if(st.to===lv&&st.to!==st.lvl){if(!g.hole)return g.outline;if(g.hole.poly)return g.hole.ring;
   return[g.P(g.hole.s0,-g.w/2),g.P(g.hole.s1,-g.w/2),g.P(g.hole.s1,g.w/2),g.P(g.hole.s0,g.w/2)]}return null}
+// Trappene som vises i etasjen lv, i tegnerekkefølge: først de som kommer opp fra etasjen under (hullet), så de som starter i etasjen.
+// Trappene er ugjennomsiktige, så den siste ligger øverst.
+const stairsOn=lv=>[...M.stairs.filter(s=>s.to===lv&&lvlOf(s)!==lv),...M.stairs.filter(s=>lvlOf(s)===lv)];
 // Utsparingen trappen lager (eller null)
 const stairHoleOf=st=>M.slabOpenings.find(o=>o.stair===st.id);
 // Snittet gjennom trappen (setSheet cut): planet langs første løp, gjennom midten av det

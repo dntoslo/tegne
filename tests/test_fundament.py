@@ -73,7 +73,8 @@ async def main():
         await pg.click('#props [data-a=newfound]'); await pg.select_option('#props select[data-f=kind]','stripe'); await neste_bilde(pg)
         q=await S(1000,3500); await pg.mouse.move(q['x'],q['y'],steps=2); await pg.mouse.click(q['x'],q['y']); q2=await S(2000,3500); await pg.mouse.move(q2['x'],q2['y'],steps=3)
         await pg.keyboard.type('2500'); await pg.keyboard.press('Enter'); await pg.keyboard.press('Enter'); await neste_bilde(pg)
-        st=(await Mo())['found'][-1]; ok(st['kind']=='stripe' and st['paths'][0][1]=={'x':3500,'y':3500}, f"stripemur med skrevet lengde 2500: {st.get('paths')}")
+        st=(await Mo())['found'][-1]; # startpunktet kan feste seg på linje med kanten av vinduet i sørveggen (x 1010), så lengden kontrolleres
+        P=st['paths'][0]; ok(st['kind']=='stripe' and abs(P[1]['x']-P[0]['x']-2500)<0.5 and P[0]['y']==P[1]['y']==3500 and abs(P[0]['x']-1000)<=10, f"stripemur med skrevet lengde 2500: {st.get('paths')}")
         # Flytt (M) i fundamentvisningen med skrevet avstand: sålen 1000 mot sør
         await pg.click('#props [data-a=newfound]'); await pg.uncheck('#fFree'); await pg.evaluate('id=>DNTTegn.select(id)',sl['id']); await neste_bilde(pg)
         await pg.keyboard.press('m'); q=await S(1000,1000); await pg.mouse.move(q['x'],q['y'],steps=2); await pg.mouse.click(q['x'],q['y']); q2=await S(1000,200); await pg.mouse.move(q2['x'],q2['y'],steps=4)

@@ -97,4 +97,6 @@ function syncRooms(){roomsGone=[];
    if(i<0||used.has(i)){M.rooms=M.rooms.filter(x=>x!==r);continue}used.add(i);r.x=regs[i].label.x;r.y=regs[i].label.y}
   if(M.site.autoRooms!==false)regs.map((g,i)=>[g,i]).filter(([g,i])=>!used.has(i)).sort((a,b)=>(b[0].label.y-a[0].label.y)||(a[0].label.x-b[0].label.x))
    .forEach(([g])=>M.rooms.push({id:uid('q'),x:g.label.x,y:g.label.y,nr:nextRoomNr(lv),name:'',func:'',lvl:lv}))}}
+// Romteksten (nummer, navn og areal): midt i rommet (labelPoint), eller flyttet med lab (mm fra den plassen)
+const roomLabelAt=(r,g)=>r.lab?{x:g.label.x+(+r.lab.x),y:g.label.y+(+r.lab.y)}:g.label;
 const roomTitle=r=>[r.nr,r.name||r.func].filter(Boolean).join(' ');

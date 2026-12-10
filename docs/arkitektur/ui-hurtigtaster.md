@@ -22,6 +22,8 @@ Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp
 - `snap()` i 04: endepunkter, hjørner i veggomrisset (`wallCorners`, ref `{wp,i}` så mål følger veggen), midtpunkter, rutenettpunkt, rett vinkel/treff på vegg, på vegg, på linje. Med rutenett på rundes frie punkter og lengder langs rette vinkler til `SNAP.step`.
 - Mål i planen: `dimOffFor` legger mållinjen på linje med andre mål i samme retning (8 px), og målverktøyet fester til punktene andre mål måler mellom. Retning på mål i planen kan overstyres (Tab).
 - `03_plan.js`: canvas-tegning av planen, treff (`hitAny`), markering (vindu/kryss). `04_tools.js`: verktøytilstand `TS`, vegg-kjede, Flytt/Roter med basispunkt (`act`), gjentak med nytt tall (`lastOp`), mus og tastatur, statuslinje.
+- Kantene på dører og vinduer (begge veggflater og senterlinjen) er endepunkter i `snap()`. Hjørnene i møbler (`furnShape`, høyst 12) og firkantede stolper gir bare direkte treff (`nol`, ikke «på linje med»).
+- `openAlign(w,raw,hw,skip)`: dør eller vindu på linje. Midten mot midten av åpninger i parallelle vegger, kantene mot kantene på dem og mot vegghjørner, innen 10 px. Brukes av `openHover` (verktøyene D og N) og drag av åpning. `hover.oguide` gir den røde stiplede linja (03).
 
 ## Felt og fokus
 
@@ -46,3 +48,4 @@ Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp
 - Dobbeltklikk på et mål med Mål-verktøyet glemmer målet første klikk startet.
 - Ctrl+A velger alt i visningen (`selectAllInView`). Ctrl+S, Ctrl+Shift+S, Ctrl+O, Ctrl+P (PDF), F1 (hjelp).
 - Tastene på arket står i `ark.md`, grep i `dekker-grep.md`, mønelinjen i `tak.md`, trapp og utsparing i `trapper.md`.
+- Q (10. desember 2026): i dør- og vindusverktøyet `qPlace` (døra: neste hengsel og slag i `SW`, vinduet: bytter hand). Med valg der alt er `qTurnable` (møbler, trapper, dører uten åpning uten dør) `turnEls` (dører via `doorTurn`). I inventarverktøyet dreier `qPlace` `TS.furn.ang` 90°. I trappeverktøyet bare en melding. Ellers Roter.

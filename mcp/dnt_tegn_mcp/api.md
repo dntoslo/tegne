@@ -419,11 +419,12 @@ Ellers som i `addLevel`: name, z.
 | func | tekst |  | funksjon, f.eks. Oppholdsrom |
 | lvl | tekst | etasjen som vises | etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil |
 
-- `updateRoom {`**`id`**`, nr, name, func}` → null. Endrer nummer, navn og funksjon.
+- `updateRoom {`**`id`**`, nr, name, func, lab}` → null. Endrer nummer, navn og funksjon.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | rommet |
+| lab | punkt eller `''` |  | flytt romteksten: mm fra midten av rommet. '' = tilbake til midten |
 
 Ellers som i `addRoom`: nr, name, func.
 
@@ -517,11 +518,12 @@ Ellers som i `addDim`: off, mode, r.
 | side | `1`, `-1` | siden x, y ligger på, ellers der det er et rom | med wall eller inntil: 1 = venstre side sett fra a mot b (innsiden av en yttervegg mot klokka), -1 = høyre |
 | lvl | tekst | etasjen som vises | etasje-id (f.eks. L1) eller navnet (f.eks. 2. etasje). En etasje som ikke finnes, gir feil |
 
-- `updateFurn {`**`id`**`, type, shape, x, y, ang, w, d, h, dia, pts, z, name, label, color, wall, inntil, offset, side}` → null. Endrer et møbel. Ny w eller d skalerer hjørnene i en fri form. Står baksiden inntil en vegg, blir den der når bare d endres. Tomt name, label '' og z 0 tas bort.
+- `updateFurn {`**`id`**`, type, shape, x, y, ang, w, d, h, dia, pts, z, name, label, color, wall, inntil, offset, side, lab}` → null. Endrer et møbel. Ny w eller d skalerer hjørnene i en fri form. Står baksiden inntil en vegg, blir den der når bare d endres. Tomt name, label '' og z 0 tas bort.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | møbelet |
+| lab | punkt eller `''` |  | flytt navnet: mm fra midten i møbelets egne retninger (x langs bredden, y mot baksiden), følger med når møbelet dreies. '' = tilbake til midten |
 
 Ellers som i `addFurn`: type, shape, x, y, ang, w, d, h, dia, pts, z, name, label, color, wall, inntil, offset, side.
 
@@ -575,7 +577,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 
 ### Tegningsarket
 
-- `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, kote, format, pattern, scale, autoDims, userDims, furnSec, vp, cut}` → null. Tegningshodet og innstillingene for arket. Tom date gir dagens dato.
+- `setSheet {owner, addr, gnr, kommune, drawn, date, rev, nr, kote, format, pattern, scale, autoDims, userDims, furnSec, schedule, vp, cut}` → null. Tegningshodet og innstillingene for arket. Tom date gir dagens dato.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
@@ -594,7 +596,8 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | autoDims | flagg | `true` | automatiske målkjeder i planen |
 | userDims | flagg | `false` | målene fra planen på arket |
 | furnSec | flagg | `false` | inventaret på fasadene (snittet viser aldri møbler) |
-| vp | objekt |  | fast plass og målestokk per tegning: {<visning>: {scale, x, y, s}} (x, y = øvre venstre hjørne i mm på ark nr. s, x '' = automatisk, null = alt tilbake) |
+| schedule | flagg | `false` | dør- og vindusskjema som egen tegning (visningen skjema), og typen (D1, V1 …) ved hver åpning i planene |
+| vp | objekt |  | per tegning: {<visning>: {scale, ark, dims, text, x, y, s}}. ark = arket tegningen legges automatisk på (1, 2 …, '' = automatisk). dims 0 skjuler målene, text 0 skjuler romnummer og annen tekst fra modellen. x, y = fast plass, øvre venstre hjørne i mm på ark nr. s (fra 0), x '' = automatisk. null = alt tilbake |
 | cut | objekt |  | snittet |
 | cut.dir | `across`, `along` | `across` | på tvers av eller langs mønet |
 | cut.pos | tall eller `''` | `''` | mm fra ytterveggen, '' = automatisk |
@@ -604,12 +607,12 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
-| **view** | tekst |  | plan, plan-<etasje-id>, snitt eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view |
-| kind | `text`, `note`, `dim` | `text` | text, note (merknad med pil) eller dim (mål) |
+| **view** | tekst |  | plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view |
+| kind | `text`, `note`, `dim`, `line`, `rect`, `circle` | `text` | text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b) eller circle (sirkel med midtpunkt a gjennom b) |
 | p | punkt |  | text: tekstens plass. note: pilspissen |
 | q | punkt |  | note: tekstens plass |
-| a | punkt |  | dim: første målepunkt |
-| b | punkt |  | dim: andre målepunkt |
+| a | punkt |  | dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet |
+| b | punkt |  | dim: andre målepunkt. line: slutt. rect: det motsatte hjørnet. circle: et punkt på sirkelen |
 | off | tall | `800` | dim: avstand til mållinjen. h: positiv opp, v: positiv mot venstre, a: positiv over |
 | s | tekst | `Tekst` | teksten |
 | h | tall | `2.5` | tekststørrelse i mm på papiret |

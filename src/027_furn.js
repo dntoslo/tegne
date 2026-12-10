@@ -80,6 +80,10 @@ function furnEdge(f,P,i,d){const A=(+f.ang||0)*Math.PI/180,c=Math.cos(A),s=Math.
  if(Math.abs(n.x)>=Math.abs(n.y)){if(n.x>0)x1+=d;else x0-=d}else{if(n.y>0)y1+=d;else y0-=d}
  return L.map(p=>{const x=Math.abs(p.x-X0)<=Math.abs(p.x-X1)?x0:x1,y=Math.abs(p.y-Y0)<=Math.abs(p.y-Y1)?y0:y1;return{x:f.x+x*c-y*s,y:f.y+x*s+y*c}})}
 // Lokale -> globale koordinater for et møbel
+// Navnet i planen: midt i møbelet, eller flyttet (lab, mm i møbelets egne koordinater, så det følger med når møbelet dreies)
+function furnLabelAt(f){return f.lab?furnTf(f)([+f.lab.x,+f.lab.y]):{x:f.x,y:f.y}}
+// Et punkt i planen som lab for møbelet (motsatt av furnTf)
+function furnLabFor(f,p){const a=(f.ang||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=p.x-f.x,dy=p.y-f.y;return{x:r1(dx*c+dy*s),y:r1(-dx*s+dy*c)}}
 function furnTf(f){const a=(f.ang||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return([x,y])=>({x:f.x+x*c-y*s,y:f.y+x*s+y*c})}
 function furnPolys(f){const L=FURN[f.type];if(!L)return[];const tf=furnTf(f);if(f.type==='egen')return[{pts:furnLocal(f).map(tf),closed:true}];return L.sym(f.w,f.d).map(q=>({pts:q.p.map(tf),closed:q.c,dash:q.dash}))}
 function furnRect(f){const tf=furnTf(f),a=f.w/2,b=f.d/2;return[[-a,-b],[a,-b],[a,b],[-a,b]].map(tf)}

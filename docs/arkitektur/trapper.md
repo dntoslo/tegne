@@ -27,6 +27,7 @@ Kode: `src/0298_stair.js` (bare deklarasjoner). Bakgrunn og JLos svar: `docs/pla
 - `stairChecks` mot `STAIR_TEK` og `STAIR_RULES` (boenhet, generell, flere, uu, unntatt; prosjektets `M.site.stairRule`, standard generell, kan overstyres med `rule`), `kontrollert:false` til JLo har sjekket tallene. Foten i en utsparing i gulvet gir avviket `fot` (`stairFootHole`), og `land` i profilen flere nevnes som ikke kontrollert (`repos_lengde`).
 - `stairPlan` gir plansymbolet per løp (pil opp, repos og plattform, OPP/NED, stiplet over snittet med skrå bruddlinje, «13 opptr. 181/260», utenfor langs sidene når teksten ikke får plass i løpet) til lerretet og arket.
 - `stairParts` gir delene som prismer (løp, repos, plattform, vange, trinn) til 3D, snitt og IFC. IFC: IfcStair (`.STRAIGHT_RUN_STAIR.`, `.QUARTER_TURN_STAIR.`, `.HALF_TURN_STAIR.`, stige `.USERDEFINED.` med ObjectType Stige) uten egen geometri samler IfcStairFlight per løp, IfcSlab `.LANDING.` og IfcMember `.STRINGER.`.
+- Ugjennomsiktige (10. desember 2026): `stairsOn(lv)` gir trappene fra etasjen under først. `drawStairSym` og `viewPlan` fyller `stairArea` med papirfarge før strekene, så trappen som starter i etasjen dekker den under. Planen tegner trapper, utsparinger og så møbler.
 
 ## Verktøy
 

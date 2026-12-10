@@ -65,7 +65,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | I | Inventar | Møbler og sanitær fra galleriet. |
 | X | Tekst | Klikk der teksten skal stå. |
 | M | Flytt | Klikk et basispunkt og så der det skal. Skriv avstand og trykk Enter. Klikk på et vegghjørne for å flytte bare hjørnet. |
-| Q | Roter | Velg noe, klikk dreiepunkt, retning og vinkel. Klikk på en dør for å snu den. Med møbler valgt dreier Q dem 90°. |
+| Q | Roter | Velg noe, klikk dreiepunkt, retning og vinkel. Klikk på en dør for å snu den. Med møbler, trapper eller dører valgt dreier Q dem 90° (en dør får neste hengsel og slag). Mens du setter inn en dør, et vindu eller et møbel, dreier Q det du setter inn. |
 | T | Mål | Klikk to punkter og så der mållinjen skal ligge. Klikk inne i en vegg, dør eller et vindu for automatisk mål. |
 | F | Zoom til alt | På tegningsarket: tilpass arket til vinduet. |
 | K | 3D og fasader | Går gjennom 3D, nord, øst, sør og vest i vinduet øverst til høyre. Shift+K går motsatt vei. |
@@ -83,7 +83,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | Tab | Bytter type: veggtype, dørtype, ferdig vindustype, taktype, stolpe eller pipe, fundamenttype, dekketype, målretning og møbel. Shift+Tab går motsatt vei. Er noe valgt, bytter Tab typen på det (kan angres). |
 | S | Bytter side eller måte: klikklinje for vegg (senter, venstre, høyre), hengsel og slag for dør, hengselside for vindu, mønets retning for tak, rund eller firkantet stolpe og pipe, inntil vegg for inventar, og frihånd av og på for fundament og dekke. Med en dør, et vindu, et tak, en stolpe eller et møbel valgt snur S det som er valgt. |
 | U | Under det største bygget: fundament i fundamentvisningen, dekke i dekkevisningen, tak over det i takvisningen. De andre byggene får det samme når du klikker på en av veggene deres. Har bygget det fra før, blir det valgt. Knappen i panelet gjør det samme. |
-| Q | Roter. Med møbler valgt dreier Q dem 90° (Shift+Q motsatt vei). |
+| Q | Roter. Med møbler, trapper eller dører valgt dreier Q dem 90° (Shift+Q motsatt vei). I dør-, vindus- og inventarverktøyet dreier Q det du setter inn, uten å bytte verktøy. |
 | Piltastene | Låser retningen mens du tegner eller flytter: høyre og venstre gir vannrett, opp og ned gir loddrett. Samme tast igjen låser opp. |
 | Enter | Avslutter det du tegner (veggkjede, frihånd), eller bruker tallet du har skrevet. |
 | Esc | Avslutter eller avbryter det du holder på med. En frihåndsfigur blir fullført (har den for få punkter, forkastes den med en melding). Deretter går Esc til Velg og fjerner markeringen. |
@@ -97,7 +97,8 @@ Bytter du visning, etasje eller verktøy midt i en frihåndsfigur, blir figuren 
 
 ## Tegne presist
 
-- **Festepunkter:** Musa fester seg til endepunkter på senterlinjen, hjørner på utsiden og innsiden av veggene, midtpunkter, vegger (senterlinje og flater) og linjer. Et symbol og en tekst ved musa viser hva den har festet seg til: firkant for endepunkt, rombe for hjørne, trekant for midtpunkt. Mål du setter mellom hjørner, følger veggen når den flyttes.
+- **Festepunkter:** Musa fester seg til endepunkter på senterlinjen, hjørner på utsiden og innsiden av veggene, midtpunkter, vegger (senterlinje og flater) og linjer, kantene på dører og vinduer (i begge veggflatene og på senterlinjen), og hjørnene i møbler og firkantede stolper.
+- **Dører og vinduer på linje:** Når du setter inn eller drar en dør eller et vindu, fester midten seg rett ut for midten av en dør eller et vindu i en parallell vegg, og kantene rett ut for kantene på dem eller et vegghjørne. En rød stiplet linje viser hva den står på linje med. Et symbol og en tekst ved musa viser hva den har festet seg til: firkant for endepunkt, rombe for hjørne, trekant for midtpunkt. Mål du setter mellom hjørner, følger veggen når den flyttes.
 - **Snapp-menyen** øverst bestemmer hva musa skal feste seg til. Slå av det som er i veien, eller slå på **Rutenett** og velg avstanden (for eksempel 600 mm). Da tegnes rutenettet i planen, og punkter som ikke fester seg til noe annet, havner på rutenettet. Lengder du tegner langs en rett vinkel, rundes også til rutenettet. **Bare rutenett** slår av alt annet. Valgene huskes i nettleseren.
 - **Mål i planen:** Mållinjen legger seg på linje med andre mål i samme retning når du er nær, så flere mål blir liggende på én linje. Med målverktøyet fester musa seg også til punktene andre mål måler mellom (også kantene på dører og vinduer), så du kan sette mål i kjede.
 - **Skrevne tall:** Mens du tegner, flytter eller roterer, kan du skrive et tall og trykke Enter. Retningen er der musa peker.
@@ -230,6 +231,7 @@ Trykk **E** (Trapp) i planen. Trappen går fra etasjen du står i til etasjen ov
 - **Opptrinn og inntrinn** regnes ut fra etasjehøyden: antall opptrinn rundt 180 mm, og inntrinnet fra 2R + G = 620. Du kan overstyre antallet, inntrinnet og bredden (standard 900 mm) i panelet. Endres etasjehøyden eller overkanten av dekket over, regnes trappen ut på nytt. En trapp går bare én etasje opp, så lag én trapp per etasje.
 - **Hullet i dekket over** lages av trappen, så langt det trengs for fri høyde over trappen (20 mm klaring på hver side). Det følger trappen og kan ikke dras for seg. Sletter du hullet, lager trappen ikke hull før du krysser av for «Lag hull i dekket over» i panelet igjen.
 - **Kontrollen** i panelet viser hva som er i orden og hva som er avvik: inntrinn, 2R + G, bredde, fri høyde, høydeforskjell uten repos, håndløper og om foten står i et hull i gulvet (hullet til trappen fra etasjen under). Regelprofilen velges for hele prosjektet under Prosjekt (standard: generell, 0,9 m bredde og 2,1 m fri høyde), og kan overstyres for hver trapp. Tallene er ikke kontrollert mot gjeldende TEK17, og kontrollen er en hjelp, ikke en godkjenning. Rekkverk rundt trappeåpningen tegnes ikke.
+- **Trapper er ikke gjennomsiktige.** Trappen som starter i etasjen, dekker trappen som kommer opp fra etasjen under, i planen og på arket. Møbler og tekst står over trappene. I DXF er trappene uten den hvite bunnen.
 - **Q** dreier en valgt trapp 90°, **S** snur den (opp blir ned, en trapp med repos svinger da motsatt vei, og trappen dekker det samme som før). En utvendig trapp kan ikke snus. **M** flytter, og hullet følger. Delete sletter trappen med hullet.
 - **I planen og på arket** peker pilen alltid opp. Den står med OPP i etasjen der trappen starter og NED i etasjen over. Trinnene over plansnittet (1,2 m) er stiplet, med skrå bruddlinje. Arket har tekst som «13 opptr. 181/260». Knappen **Legg snittet gjennom trappen** i panelet legger snitt A-A langs trappen.
 - I 3D, snitt og IFC er trappen løp med trinn (IfcStair med IfcStairFlight), og reposet og plattformen er IfcSlab (LANDING). Bratt trapp og stige har vanger (IfcMember) og trinn. Svingt trapp (vindeltrinn) og rekkverk finnes ikke.
@@ -255,7 +257,7 @@ Trykk **I** og velg i galleriet: køyer, senger, bord, benker, stoler, vedovner 
 
 Gi møbelet navn og farge (fargen brukes i 3D) i panelet. Tab på et valgt eget møbel bytter form.
 
-**Navn i planen.** Et eget møbel viser navnet midt i møbelet, i planen og på tegningsarket. For andre møbler slår du det på med «Vis navnet i planen og på arket» i panelet. Står det ikke noe navn, brukes typenavnet. Navnet følger møbelet når det flyttes eller dreies, og står aldri opp ned. Knappene «Vis navn på alle møbler» og «Skjul navn på alle møbler» i panelet for Inventar gjør det samme for alle møblene på én gang (ett angresteg).
+**Navn i planen.** Et eget møbel viser navnet midt i møbelet, i planen og på tegningsarket. For andre møbler slår du det på med «Vis navnet i planen og på arket» i panelet. Står det ikke noe navn, brukes typenavnet. Navnet følger møbelet når det flyttes eller dreies, og står aldri opp ned. Velg møbelet og dra i navnet for å flytte bare navnet, for eksempel et sengenummer ut av køya. Knappen «Navnet til midten» setter det tilbake. Romteksten (nummer, navn og areal) flyttes på samme måte: dra i den i Velg. «Teksten til midten» i panelet for rommet setter den tilbake. Knappene «Vis navn på alle møbler» og «Skjul navn på alle møbler» i panelet for Inventar gjør det samme for alle møblene på én gang (ett angresteg).
 
 **Høyde over gulvet.** Feltet «Høyde over gulvet» løfter møbelet, for eksempel et overskap eller en hylle på veggen. Det vises i 3D og i IFC, og på fasadene når «Vis møbler på fasadene» er krysset av i panelet for tegningsarket (standard av). Snittet viser aldri møbler.
 
@@ -301,11 +303,18 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 
 **Flytte tegningene og velge målestokk per tegning:** Dra en tegning (plan, snitt eller fasade) dit du vil ha den på arket. Den fester seg på linje med kantene til de andre tegningene, og røde stiplede linjer viser hva den er på linje med. En tegning du har flyttet, står fast. De andre fordeles rundt den. Under **Tegninger på arket** i panelet velger du målestokk for hver tegning (1:20, 1:50, 1:100, 1:200 eller 1:500, eller som arket), og **Auto** lar programmet plassere en flyttet tegning igjen. Har tegningene på et ark ulik målestokk, står det «Som vist» i tegningshodet, og målestokken står ved hver tegning.
 
+**Velge ark og skjule mål og tekst per tegning:** Klikk på en tegning under **Tegninger på arket** i panelet. Under lista velger du **Ark** (Automatisk, Ark 1, Ark 2 …). En tegning med valgt ark ligger alltid der, og de andre fordeles på arkene som før. Får den ikke plass, får du en advarsel. **Vis mål** og **Vis romnummer og tekst** slår av og på målene og teksten fra modellen (romnummer, romnavn, møbelnavn, tekst) for den ene tegningen. Påtegning du har lagt på arket, står alltid.
+
+**Dør- og vindusskjema:** Kryss av for **Dør- og vindusskjema** i panelet. Like dører og vinduer samles i typer (D1, D2 … og V1, V2 …) med beskrivelse, bredde × høyde, brystning og antall. Skjemaet blir en egen tegning på arket, og typen står ved hver dør og hvert vindu i planene.
+
 **Påtegning på arket** (ligger bare på arket, ikke i modellen):
 
 | Tast | Påtegning |
 |---|---|
 | X | Tekst. S bytter mellom tekst og merknad med pil (klikk der pilen skal peke, så der teksten skal stå). Tab bytter tekststørrelse. |
+| L | Linje: klikk start og slutt. |
+| K | Firkant: klikk to motsatte hjørner. |
+| C | Sirkel: klikk midtpunktet og så et punkt på sirkelen. |
 | T | Mål: klikk to punkter og så mållinjen. Over eller under punktene blir målet vannrett, til siden blir det loddrett. Tab bytter retning. |
 | M | Flytt med basispunkt: en påtegning, eller en hel tegning (klikk i tegningen) |
 | Mellomrom | Tilbake til Velg |

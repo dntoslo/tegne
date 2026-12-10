@@ -27,7 +27,7 @@ Kode: `src/08_sheet.js` (lastes etter `07_io.js`, så bare funksjonsdeklarasjone
 
 ## Påtegning (`M.annots`)
 
-- `kind` text/note/dim, `view` = plan, snitt eller `fasade-<himmelretning>`. Koordinater i visningens modellmål: plan = x/y, snitt og fasader = vannrett posisjon og høyde z. `h` = tekststørrelse i mm på papiret. `DNTTegn.sheets()[i].place` gir visningene og koordinatområdet deres.
+- `kind` text/note/dim og figurene `ANN_FIGS` line/rect/circle (10. desember 2026, `a` og `b`: linje fra a til b, firkant med motsatte hjørner, sirkel med midtpunkt a gjennom b, tegnes av `annFig` som 64-kant på lag SYMBOL). `view` = plan, snitt, skjema eller `fasade-<himmelretning>`. Koordinater i visningens modellmål: plan = x/y, snitt og fasader = vannrett posisjon og høyde z. `h` = tekststørrelse i mm på papiret. `DNTTegn.sheets()[i].place` gir visningene og koordinatområdet deres.
 - Mål på arket har `mode` a (langs punktene), h (vannrett) eller v (loddrett). Ved klikk velges retningen automatisk som i CAD (`autoDimMode`: mållinje over/under punktene gir h, til siden gir v), eller fast i panelet. `DIM_WORDS` og `nextOf` (026) gir samme ord og rekkefølge for målretning overalt.
 - Merknad med pil: dra pilspissen (`p`), teksten (`q`) eller streken (begge). Pilspissen ligger i visningens modellkoordinater og står i ro når arket organiseres om, men følger ikke etter hvis bygget flyttes.
 - Festing på arket (`annSnap`): ender av alle streker, også andre påtegninger, og målepunktene på mål (midt i markeringsstrekene). `alignDim` legger mållinjen på linje med andre mål i samme retning innen 2 mm på papiret.
@@ -35,7 +35,10 @@ Kode: `src/08_sheet.js` (lastes etter `07_io.js`, så bare funksjonsdeklarasjone
 
 ## Tegningene på arket og innstillinger
 
-- `M.sheet.vp[visning] = {scale, x, y, s}` (målestokk per tegning, og fast plass: øvre venstre hjørne i mm på ark nr. s). `buildSheets()` legger faste tegninger først og fyller resten inn rundt dem og tegningshodet (`TB_W`×`TB_H` = 120×46 mm, uten målestokkstrek).
+- `M.sheet.vp[visning] = {scale, x, y, s, ark, dims, text}` (målestokk per tegning, fast plass: øvre venstre hjørne i mm på ark nr. s). `buildSheets()` legger faste tegninger først, så tegninger med `ark` (1, 2 …) på sitt ark (`spot`, `sh.full` gir advarsel når de ikke får plass), og fyller resten inn rundt dem og tegningshodet (`TB_W`×`TB_H` = 120×46 mm, uten målestokkstrek). Bare tomme ark til slutt fjernes, så ark 4 gir fire ark.
+- `dims: 0` tar bort alt på lag MAAL i den tegningen (også mål på arket, koter og takvinkel). `text: 0` tar bort tekst fra modellen (rom, møbelnavn, tekst), ikke påtegning eller SYMBOL. Filtrene brukes i `sheetViews`, ikke for skjemaet.
+- Dør- og vindusskjema (`M.sheet.schedule`): `schedTypes` samler like åpninger (`schedKey`) i typene D1 … og V1 …, `viewSchedule` lager tabellen (visningen `skjema`, i papirmm × målestokk, uten målestokktekst), og `schedTags` setter typen ved hver åpning i planene. `DNTTegn.openingSchedule()`.
+- Trappene i planen (`viewPlan`): `stairsOn(lv)` gir trappene fra etasjen under først og trappene som starter i etasjen sist, hver med hvit bunn (`stairArea`). Tegnes etter stolper og før møbler. DXF hopper over hvit fyll.
 - I Velg dras en tegning (`vDrag`, `vDragPos` fester til kantene på de andre), og panelet har lista «Tegninger på arket» (`viewList`).
 - `setSheet {vp:{snitt:{scale:50}}}`, `{vp:{plan:{x:30,y:20,s:0}}}`, `{vp:{plan:{x:''}}}` (auto igjen), `{vp:null}` (alt tilbake).
 - Arkinnstillinger i `M.sheet` (tegningshode, format, målestokk, kote for gulv, snitt `cut.dir/pos/flip`, `autoDims`, `userDims`, `pattern`, `furnSec`), standard i `SHEET_DEF`.
@@ -44,7 +47,7 @@ Kode: `src/08_sheet.js` (lastes etter `07_io.js`, så bare funksjonsdeklarasjone
 
 ## Tastatur og mus på arket
 
-- X tekst, S bytter mellom tekst og merknad med pil (P gir bare en melding), T mål, M flytt med basispunkt (påtegning, eller hel tegning via `ANN.mv`), F tilpass, Tab målretning eller tekststørrelse (også på valgt påtegning). Esc og høyreklikk avbryter punktene, så verktøyet, så markeringen. Backspace tar bort siste punkt (`ANN.pts`, basispunktet `ANN.mv`), og Delete og Backspace sletter aldri midt i en påtegning. Tall og Enter svelges på arket. Visningstastene virker også fra arket, modellverktøy (W, D, N osv.) gir bare en melding.
+- L linje, K firkant, C sirkel (`isFig`, to klikk, Tab gir bare en melding). X tekst, S bytter mellom tekst og merknad med pil (P gir bare en melding), T mål, M flytt med basispunkt (påtegning, eller hel tegning via `ANN.mv`), F tilpass, Tab målretning eller tekststørrelse (også på valgt påtegning). Esc og høyreklikk avbryter punktene, så verktøyet, så markeringen. Backspace tar bort siste punkt (`ANN.pts`, basispunktet `ANN.mv`), og Delete og Backspace sletter aldri midt i en påtegning. Tall og Enter svelges på arket. Visningstastene virker også fra arket, modellverktøy (W, D, N osv.) gir bare en melding.
 - Med Tekst aktiv åpner klikk på en påtegning eller en tekst fra planen tekstvinduet, med merknad bare påtegninger (`annGuard` hindrer dobbel tekst). Dobbeltklikk (`sheetDbl`, to trykk på samme sted innen 450 ms, begge uten verktøy, `lastSheetDown.m`) på påtegning, romnavn (`room` på tekstelementet), tekst fra planen (`tx`) og tegningshodet (`sh.tb`) åpner tekstvindu.
 - Ctrl+Z mens en påtegning eller tegning dras (`annDrag`, `vDrag`), avbryter draget.
 - Er en påtegning valgt, viser panelet dens tekst og innstillinger (ikke feltet for ny). Arket tegner panelet med `propsSoon`, så fokus på en knapp eller avkrysningsboks blir stående.

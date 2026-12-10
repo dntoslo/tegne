@@ -40,3 +40,4 @@
 - Inventar på fasadene: `M.sheet.furnSec` (standard av). Snittet viser aldri møbler. Møbler står ikke på fryslista: nye møbler i biblioteket legges til etter JLos ønsker (Neste steg i CLAUDE.md).
 - API: `addFurn {type, shape, x, y, ang, w, d, h, dia, pts, z, name, label, color, wall, inntil, offset, side, lvl}` (type fra `DNTTegn.furniture()`, `egen` med `shape` rect, oval eller poly; `wall`/`inntil` legger baksiden mot veggen, `offset` fra a, `side` 1 venstre for a→b), `updateFurn` det samme med `id`. MCP: `dnt_tegn_mobel`.
 - Test: `tests/test_mobler.py`.
+- `lab` {x, y}: navnet flyttet, i møbelets egne retninger fra midten (`furnLabelAt`, `furnLabFor`). Dras i Velg når møbelet er valgt alene (`hitLabel`, drag `lab`, `updateFurn {lab}`), `lab:''` tilbake til midten.

@@ -37,6 +37,8 @@ const WIN_PRESETS=[
  {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
 const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør',aapning:'Åpning uten dør'};
 // Åpning uten dør (gjennomgang): door.style 'aapning'. Hull i veggen med dørens mål, uten karm, blad og slag. Hengsel og slag (hand, swing) brukes ikke.
+// Figurer på tegningsarket (påtegning): linje fra a til b, firkant med hjørnene a og b, sirkel med midtpunkt a gjennom b
+const ANN_FIGS=['line','rect','circle'];
 const isGap=o=>!!o&&o.kind==='door'&&o.door?.style==='aapning';
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
@@ -282,7 +284,9 @@ function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.len
 const isPt=p=>!!p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
 const flag=(v,d)=>v==null||v===''?d:v===true?1:v===false?0:typeof v==='string'?(/^(1|true|ja)$/i.test(v.trim())?1:0):+v?1:0;
 // Valgfritt på alle møbler: name (tomt = typenavnet), label (navnet i planen, '' = standard), z (høyde over gulvet, 0 tas bort), color (#rrggbb, '' = standard)
-function furnExtra(f,p){if(p.name!=null){const n=String(p.name).trim();need(n.length<=80,'name kan ha høyst 80 tegn');if(n)f.name=n;else delete f.name}
+// Flyttet tekst (navnet på møbler, nummer og navn på rom): lab = {x, y} i mm fra standardplassen. '' eller null tar den bort.
+function labArg(o,v){if(v==null||v===''){delete o.lab;return}need(isPt(v),`lab må være et punkt {x, y} (mm fra standardplassen) eller '', fikk ${JSON.stringify(v)}`);const x=r1(+v.x),y=r1(+v.y);if(Math.abs(x)<0.5&&Math.abs(y)<0.5)delete o.lab;else o.lab={x,y}}
+function furnExtra(f,p){if('lab' in p)labArg(f,p.lab);if(p.name!=null){const n=String(p.name).trim();need(n.length<=80,'name kan ha høyst 80 tegn');if(n)f.name=n;else delete f.name}
  if(p.label!=null){if(p.label==='')delete f.label;else f.label=flag(p.label,0)}
  if(p.z!=null&&p.z!==''){const z=numArg(p.z,'z');if(Math.abs(z)<0.05)delete f.z;else f.z=r1(z)}
  if(p.color!=null){const c=String(p.color).trim().toLowerCase();if(!c)delete f.color;else{need(/^#[0-9a-f]{6}$/.test(c),`color må være en farge som #rrggbb, fikk ${JSON.stringify(p.color)}`);f.color=c}}}
@@ -454,11 +458,12 @@ const CMD={
   if(p.round!=null)f.round=flag(p.round,0);if(p.walls){f.walls=wallsIn(p.walls).map(w=>w.id);delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
- addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),`kind må være text, note eller dim, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
-  need(/^(plan(-\S+)?|snitt|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
+ addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect eller circle, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+  need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
-  if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
+  if(ANN_FIGS.includes(kind)){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');need(V.dist(n.a,n.b)>=1,'a og b kan ikke være samme punkt');delete n.h}
+  else if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
   M.annots.push(n);return n.id},
  updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
@@ -487,10 +492,15 @@ const CMD={
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
   // inventar på fasadene (9. desember 2026, snittet viser aldri møbler): av som standard, og lagres bare når det er slått på
   if(p.furnSec!=null){if(flag(p.furnSec,0))S.furnSec=1;else delete S.furnSec}
+  // dør- og vindusskjema som egen tegning på arket (10. desember 2026): av som standard, lagres bare når det er på
+  if(p.schedule!=null){if(flag(p.schedule,0))S.schedule=1;else delete S.schedule}
   // Visningene på arket: vp = {visning: {scale, x, y, s}}. x/y = øvre venstre hjørne i mm på ark nr. s (fra 0). null fjerner.
   if(p.vp===null)S.vp={};
   else if(p.vp!=null){S.vp=S.vp||{};for(const[vk,o]of Object.entries(p.vp)){if(o===null){delete S.vp[vk];continue}const c={...(S.vp[vk]||{})};
    if('scale' in o){if(o.scale===''||o.scale==null)delete c.scale;else{need(SHEET_SCALES.includes(+o.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));c.scale=+o.scale}}
+   // ark: tegningen legges automatisk på ark nr. ark (fra 1). dims og text 0: målene og teksten fra modellen vises ikke i den tegningen.
+   if('ark' in o){if(o.ark===''||o.ark==null)delete c.ark;else{const n=+o.ark;need(Number.isInteger(n)&&n>=1&&n<=20,'ark må være et heltall fra 1 til 20, eller tom (automatisk)');c.ark=n}}
+   for(const k of['dims','text'])if(k in o){if(flag(o[k],1))delete c[k];else c[k]=0}
    if('x' in o){if(o.x===''||o.x==null){delete c.x;delete c.y;delete c.s}else{need(isFinite(+o.x)&&isFinite(+o.y),'Plassering må være tall (mm på arket)');c.x=Math.round(+o.x*10)/10;c.y=Math.round(+o.y*10)/10;c.s=Math.max(0,Math.round(+o.s||0))}}
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
@@ -690,7 +700,7 @@ const CMD={
     const n1=g.n-g.n1;st.n1=n1===Math.min(Math.max(2,Math.round(g.n/2)),Math.max(2,g.n-2))?'auto':n1;
     if(g.kind==='L'){const ld=st.land,lb=st.lw;st.land=isAuto(lb)?'auto':lb;st.lw=isAuto(ld)?'auto':ld}}}
   stairOk(st);if(!_s)stairSync(st)},
- updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
+ updateRoom({id,nr,name,func,...o}){const r=need(ROOM(id),'Fant ikke rom '+id);if('lab' in o)labArg(r,o.lab);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a},
  // Romskille (9. desember 2026): en linje som deler et rom uten vegg (stue, spisestue og kjøkken). pts: minst 2 punkter, lukket når siste punkt er det første.
  // Linjen må nå fra vegg til vegg (eller til et annet romskille) for å dele. Ellers lages den likevel, med melding.

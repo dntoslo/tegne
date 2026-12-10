@@ -3,7 +3,7 @@
 Feil som er funnet i testing og ikke rettet. I testfasen rettes bare kritiske feil. Resten samles her og tas med videre.
 Mål i mm, x øst, y nord. yv = yttervegg 250 mm, lv = laft 150 mm, lg = levegg, gjerde, halvvegg.
 
-Sist oppdatert 9. desember 2026.
+Sist oppdatert 10. desember 2026.
 
 ## Forbedringsliste (ønsker fra JLo)
 
@@ -22,6 +22,27 @@ Køen og rekkefølgen for punktene under står i `docs/arbeidsko.md` (avtalt med
 
 - **Egne veggtyper:** løst 8. desember 2026. Prosjekt → Veggtyper har navn, farge, tykkelse, rolle (yttervegg, innervegg, levegg), kledning, ny type og sletting av ubrukte typer (`setType`, `deleteType`). 9. desember 2026 (JLo fant den ikke): «Ny veggtype …» og «Rediger veggtyper» ved veggtypen i veggverktøyet og panelet for en valgt vegg, og MCP-verktøyet `dnt_tegn_veggtype` (test i `tests/test_veggtype_knapper.py`). Gjenstår (lav): knappene finnes ikke når flere vegger er valgt.
 - **Tak på bygg med arker og fløyer:** fase 1 (fløyer med mønelinje, L, T og U) er laget 8. desember 2026. Fase 2 og 3 i `docs/plan-tak-i-vinkel.md` gjenstår: arker og takopplett med egne arkvegger, halvvalm (valm, sprang i veggtoppen under en fløy med annen raftehøyde og grep for å dra endene av mønet er laget 8. desember 2026), «Gjør om til fløyer» og forslag til fløyer ved klikk og U, materialtekster og koter per fløy, og piper mot den skårne takflaten (`roofTopAt` finnes nå i `0297_roof.js` og brukes av materialtekstene, men ikke av pipene).
+
+## Innspill fra brukere (8. til 10. desember 2026)
+
+Kom inn med knappen Innspill (tabellen `dnt_tegn_innspill` i Supabase). Alle er sendt som forbedringsforslag, og ingen er kritiske feil.
+
+**Gjort 10. desember 2026** (bestilt av JLo, `tests/test_innspill_forbedringer.py`):
+- Velge ark for en tegning (`vp[visning].ark`), linje, firkant og sirkel på arket (L, K, C), skjule mål og tekst per tegning (`dims`, `text`), dør- og vindusskjema (`schedule`).
+- Trapper er ikke gjennomsiktige: trappen som starter i etasjen tegnes over trappen fra etasjen under. Møbler og tekst står over trappene.
+- Flytte romteksten og navnet på et møbel (`lab`, dra med musa). Alle møbler kunne allerede vise navnet («Vis navnet i planen og på arket»).
+- Snapping til kantene på dører og vinduer og hjørnene i møbler og stolper. Dører og vinduer på linje med andre åpninger og hjørner.
+- Q dreier det som settes inn (dør, vindu, møbel) og valgte dører.
+
+**Gjenstår etter dette**
+- **DXF uten trappebunn:** DXF hopper over hvit fyll, så trappene over hverandre kan gi rotete streker i DXF.
+- **Figurene på arket** har fast strektykkelse og ingen fyll eller stiplet strek. Firkanten kan ikke dreies.
+- **Skjemaet** står på arket som én tegning. Blir lista lengre enn arket, deles den ikke.
+- **Flyttet romtekst** står fast i forhold til midten av rommet. Endres rommet mye, kan teksten havne utenfor.
+- **Q i trappeverktøyet** dreier ikke (retningen gis med klikket).
+
+**Større ønske**
+- **Egen 2D-modul for frihåndstegning** (10. desember): tegne fritt i 2D, hente utsnitt til tegningsarkene, og importere og eksportere CAD-filer for å jobbe videre på gamle tegninger eller tegninger fra andre. Utredet i `docs/plan-2d-modul.md`, ikke startet.
 
 ## Romskille (9. desember 2026)
 

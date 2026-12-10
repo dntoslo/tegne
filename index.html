@@ -293,7 +293,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 </script>
 <script>
 {
-const CMD_ARGS={"addWall":"a!,b!,type,height,base,lvl","updateWall":"id!,type,height,base,length,a,b,clad,join","moveEndpoint":"id!,end!,to!,join","moveWall":"id!,dx,dy,join","rotateWall":"id!,angle!,pivot","moveSelection":"ids!,dx,dy","rotateSelection":"ids!,angle!,pivot!","setType":"key!,name,t,c,ext,skjerm,clad,cladW","deleteType":"key!","addOpening":"wall!,kind,offset,width,height,sill,hand,swing,win,door","updateOpening":"id!,wall,kind,offset,width,height,sill,hand,swing,win,door","addRoof":"wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends","updateRoof":"id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends","addFound":"kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","updateFound":"id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","addSlab":"kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir","updateSlab":"id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir","editShape":"id!,op!,i!,ring,to,d","addStair":"x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw","updateStair":"id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip","addSlabOpening":"shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl","updateSlabOpening":"id!,x,y,w,d,ang,pts,clear,purpose,slab,free","addLevel":"name,z,copyWalls,slab,thick,below,type","updateLevel":"id!,name,z","deleteLevel":"id!","addRoom":"x!,y!,nr,name,func,lvl","updateRoom":"id!,nr,name,func","findRooms":"","addRoomSplit":"pts!,lvl","updateRoomSplit":"id!,pts","addText":"x!,y!,s,h,ang,lvl","updateText":"id!,x,y,s,h,ang","addDim":"kind!,p1!,p2!,c,mode,off,r,lvl","updateDim":"id!,off,mode,r","setDimValue":"id!,value!","addFurn":"type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl","updateFurn":"id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side","addPost":"x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl","updatePost":"id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq","delete":"id,ids","setName":"name!","setSite":"ground,autoRooms,stairRule","setSheet":"owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,vp,cut","addAnnot":"view!,kind,p,q,a,b,off,s,h,mode","updateAnnot":"id!,p,q,a,b,s,h,off,mode","addMaterialNotes":""};
+const CMD_ARGS={"addWall":"a!,b!,type,height,base,lvl","updateWall":"id!,type,height,base,length,a,b,clad,join","moveEndpoint":"id!,end!,to!,join","moveWall":"id!,dx,dy,join","rotateWall":"id!,angle!,pivot","moveSelection":"ids!,dx,dy","rotateSelection":"ids!,angle!,pivot!","setType":"key!,name,t,c,ext,skjerm,clad,cladW","deleteType":"key!","addOpening":"wall!,kind,offset,width,height,sill,hand,swing,win,door","updateOpening":"id!,wall,kind,offset,width,height,sill,hand,swing,win,door","addRoof":"wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends","updateRoof":"id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends","addFound":"kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","updateFound":"id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","addSlab":"kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir","updateSlab":"id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir","editShape":"id!,op!,i!,ring,to,d","addStair":"x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw","updateStair":"id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip","addSlabOpening":"shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl","updateSlabOpening":"id!,x,y,w,d,ang,pts,clear,purpose,slab,free","addLevel":"name,z,copyWalls,slab,thick,below,type","updateLevel":"id!,name,z","deleteLevel":"id!","addRoom":"x!,y!,nr,name,func,lvl","updateRoom":"id!,nr,name,func,lab","findRooms":"","addRoomSplit":"pts!,lvl","updateRoomSplit":"id!,pts","addText":"x!,y!,s,h,ang,lvl","updateText":"id!,x,y,s,h,ang","addDim":"kind!,p1!,p2!,c,mode,off,r,lvl","updateDim":"id!,off,mode,r","setDimValue":"id!,value!","addFurn":"type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl","updateFurn":"id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lab","addPost":"x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl","updatePost":"id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq","delete":"id,ids","setName":"name!","setSite":"ground,autoRooms,stairRule","setSheet":"owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,schedule,vp,cut","addAnnot":"view!,kind,p,q,a,b,off,s,h,mode","updateAnnot":"id!,p,q,a,b,s,h,off,mode","addMaterialNotes":""};
 /* ================= Rom: finnes automatisk som lukkede områder mellom veggene ================= */
 const ROOM_FUNCS=['','Soverom','Stue','Kjøkken','Spiserom','Bad','WC','Dusj','Gang','Vindfang','Bod','Vedbod','Proviantrom','Teknisk rom','Tørkerom','Annet'];
 let roomCache={key:'',list:[]};
@@ -393,6 +393,8 @@ function syncRooms(){roomsGone=[];
    if(i<0||used.has(i)){M.rooms=M.rooms.filter(x=>x!==r);continue}used.add(i);r.x=regs[i].label.x;r.y=regs[i].label.y}
   if(M.site.autoRooms!==false)regs.map((g,i)=>[g,i]).filter(([g,i])=>!used.has(i)).sort((a,b)=>(b[0].label.y-a[0].label.y)||(a[0].label.x-b[0].label.x))
    .forEach(([g])=>M.rooms.push({id:uid('q'),x:g.label.x,y:g.label.y,nr:nextRoomNr(lv),name:'',func:'',lvl:lv}))}}
+// Romteksten (nummer, navn og areal): midt i rommet (labelPoint), eller flyttet med lab (mm fra den plassen)
+const roomLabelAt=(r,g)=>r.lab?{x:g.label.x+(+r.lab.x),y:g.label.y+(+r.lab.y)}:g.label;
 const roomTitle=r=>[r.nr,r.name||r.func].filter(Boolean).join(' ');
 
 /* ================= Snappinnstillinger ================= */
@@ -488,6 +490,10 @@ function furnEdge(f,P,i,d){const A=(+f.ang||0)*Math.PI/180,c=Math.cos(A),s=Math.
  if(Math.abs(n.x)>=Math.abs(n.y)){if(n.x>0)x1+=d;else x0-=d}else{if(n.y>0)y1+=d;else y0-=d}
  return L.map(p=>{const x=Math.abs(p.x-X0)<=Math.abs(p.x-X1)?x0:x1,y=Math.abs(p.y-Y0)<=Math.abs(p.y-Y1)?y0:y1;return{x:f.x+x*c-y*s,y:f.y+x*s+y*c}})}
 // Lokale -> globale koordinater for et møbel
+// Navnet i planen: midt i møbelet, eller flyttet (lab, mm i møbelets egne koordinater, så det følger med når møbelet dreies)
+function furnLabelAt(f){return f.lab?furnTf(f)([+f.lab.x,+f.lab.y]):{x:f.x,y:f.y}}
+// Et punkt i planen som lab for møbelet (motsatt av furnTf)
+function furnLabFor(f,p){const a=(f.ang||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=p.x-f.x,dy=p.y-f.y;return{x:r1(dx*c+dy*s),y:r1(-dx*s+dy*c)}}
 function furnTf(f){const a=(f.ang||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return([x,y])=>({x:f.x+x*c-y*s,y:f.y+x*s+y*c})}
 function furnPolys(f){const L=FURN[f.type];if(!L)return[];const tf=furnTf(f);if(f.type==='egen')return[{pts:furnLocal(f).map(tf),closed:true}];return L.sym(f.w,f.d).map(q=>({pts:q.p.map(tf),closed:q.c,dash:q.dash}))}
 function furnRect(f){const tf=furnTf(f),a=f.w/2,b=f.d/2;return[[-a,-b],[a,-b],[a,b],[-a,b]].map(tf)}
@@ -1478,6 +1484,9 @@ function stairPlan(st,lv,k=100){const g=stairGeom(st),{w,G,F}=g,hw=w/2,L=[],Fg=[
 // Omrisset trappen har i etasjen lv (til klikk): hele trappen der den starter, hullet (eller trappen) i etasjen over
 function stairArea(st,lv){const g=stairGeom(st);if(lvlOf(st)===lv)return g.outline;if(st.to===lv&&st.to!==st.lvl){if(!g.hole)return g.outline;if(g.hole.poly)return g.hole.ring;
   return[g.P(g.hole.s0,-g.w/2),g.P(g.hole.s1,-g.w/2),g.P(g.hole.s1,g.w/2),g.P(g.hole.s0,g.w/2)]}return null}
+// Trappene som vises i etasjen lv, i tegnerekkefølge: først de som kommer opp fra etasjen under (hullet), så de som starter i etasjen.
+// Trappene er ugjennomsiktige, så den siste ligger øverst.
+const stairsOn=lv=>[...M.stairs.filter(s=>s.to===lv&&lvlOf(s)!==lv),...M.stairs.filter(s=>lvlOf(s)===lv)];
 // Utsparingen trappen lager (eller null)
 const stairHoleOf=st=>M.slabOpenings.find(o=>o.stair===st.id);
 // Snittet gjennom trappen (setSheet cut): planet langs første løp, gjennom midten av det
@@ -1645,6 +1654,8 @@ const WIN_PRESETS=[
  {name:'Fast vindu',win:{op:'fixed',sashes:1,mx:0,my:0}}];
 const DOOR_STYLES={tett:'Tett dør',glass:'Dør med glassfelt',snipp:'Dør med snippvindu',fylling:'Fyllingsdør',aapning:'Åpning uten dør'};
 // Åpning uten dør (gjennomgang): door.style 'aapning'. Hull i veggen med dørens mål, uten karm, blad og slag. Hengsel og slag (hand, swing) brukes ikke.
+// Figurer på tegningsarket (påtegning): linje fra a til b, firkant med hjørnene a og b, sirkel med midtpunkt a gjennom b
+const ANN_FIGS=['line','rect','circle'];
 const isGap=o=>!!o&&o.kind==='door'&&o.door?.style==='aapning';
 // Tegningsark: tegningshode, format og snitt. cut.pos = avstand fra ytterveggen (tom = automatisk), cut.dir = across/along mønet
 const SHEET_FORMATS={A3:[420,297],A2:[594,420],A1:[841,594]};
@@ -1890,7 +1901,9 @@ function setPath(o,path,val){const k=path.split('.');let x=o;for(let i=0;i<k.len
 const isPt=p=>!!p&&typeof p==='object'&&p.x!=null&&p.y!=null&&p.x!==''&&p.y!==''&&isFinite(+p.x)&&isFinite(+p.y);
 const flag=(v,d)=>v==null||v===''?d:v===true?1:v===false?0:typeof v==='string'?(/^(1|true|ja)$/i.test(v.trim())?1:0):+v?1:0;
 // Valgfritt på alle møbler: name (tomt = typenavnet), label (navnet i planen, '' = standard), z (høyde over gulvet, 0 tas bort), color (#rrggbb, '' = standard)
-function furnExtra(f,p){if(p.name!=null){const n=String(p.name).trim();need(n.length<=80,'name kan ha høyst 80 tegn');if(n)f.name=n;else delete f.name}
+// Flyttet tekst (navnet på møbler, nummer og navn på rom): lab = {x, y} i mm fra standardplassen. '' eller null tar den bort.
+function labArg(o,v){if(v==null||v===''){delete o.lab;return}need(isPt(v),`lab må være et punkt {x, y} (mm fra standardplassen) eller '', fikk ${JSON.stringify(v)}`);const x=r1(+v.x),y=r1(+v.y);if(Math.abs(x)<0.5&&Math.abs(y)<0.5)delete o.lab;else o.lab={x,y}}
+function furnExtra(f,p){if('lab' in p)labArg(f,p.lab);if(p.name!=null){const n=String(p.name).trim();need(n.length<=80,'name kan ha høyst 80 tegn');if(n)f.name=n;else delete f.name}
  if(p.label!=null){if(p.label==='')delete f.label;else f.label=flag(p.label,0)}
  if(p.z!=null&&p.z!==''){const z=numArg(p.z,'z');if(Math.abs(z)<0.05)delete f.z;else f.z=r1(z)}
  if(p.color!=null){const c=String(p.color).trim().toLowerCase();if(!c)delete f.color;else{need(/^#[0-9a-f]{6}$/.test(c),`color må være en farge som #rrggbb, fikk ${JSON.stringify(p.color)}`);f.color=c}}}
@@ -2062,11 +2075,12 @@ const CMD={
   if(p.round!=null)f.round=flag(p.round,0);if(p.walls){f.walls=wallsIn(p.walls).map(w=>w.id);delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
- addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim'].includes(kind),`kind må være text, note eller dim, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
-  need(/^(plan(-\S+)?|snitt|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
+ addAnnot({view,kind='text',p,q,a,b,off,s,h,mode}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect eller circle, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+  need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
-  if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
+  if(ANN_FIGS.includes(kind)){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');need(V.dist(n.a,n.b)>=1,'a og b kan ikke være samme punkt');delete n.h}
+  else if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
   M.annots.push(n);return n.id},
  updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
@@ -2095,10 +2109,15 @@ const CMD={
   for(const k of['autoDims','userDims'])if(p[k]!=null)S[k]=+p[k]&&p[k]!=='0'?1:0;
   // inventar på fasadene (9. desember 2026, snittet viser aldri møbler): av som standard, og lagres bare når det er slått på
   if(p.furnSec!=null){if(flag(p.furnSec,0))S.furnSec=1;else delete S.furnSec}
+  // dør- og vindusskjema som egen tegning på arket (10. desember 2026): av som standard, lagres bare når det er på
+  if(p.schedule!=null){if(flag(p.schedule,0))S.schedule=1;else delete S.schedule}
   // Visningene på arket: vp = {visning: {scale, x, y, s}}. x/y = øvre venstre hjørne i mm på ark nr. s (fra 0). null fjerner.
   if(p.vp===null)S.vp={};
   else if(p.vp!=null){S.vp=S.vp||{};for(const[vk,o]of Object.entries(p.vp)){if(o===null){delete S.vp[vk];continue}const c={...(S.vp[vk]||{})};
    if('scale' in o){if(o.scale===''||o.scale==null)delete c.scale;else{need(SHEET_SCALES.includes(+o.scale),'Målestokk må være '+SHEET_SCALES.map(s=>'1:'+s).join(', '));c.scale=+o.scale}}
+   // ark: tegningen legges automatisk på ark nr. ark (fra 1). dims og text 0: målene og teksten fra modellen vises ikke i den tegningen.
+   if('ark' in o){if(o.ark===''||o.ark==null)delete c.ark;else{const n=+o.ark;need(Number.isInteger(n)&&n>=1&&n<=20,'ark må være et heltall fra 1 til 20, eller tom (automatisk)');c.ark=n}}
+   for(const k of['dims','text'])if(k in o){if(flag(o[k],1))delete c[k];else c[k]=0}
    if('x' in o){if(o.x===''||o.x==null){delete c.x;delete c.y;delete c.s}else{need(isFinite(+o.x)&&isFinite(+o.y),'Plassering må være tall (mm på arket)');c.x=Math.round(+o.x*10)/10;c.y=Math.round(+o.y*10)/10;c.s=Math.max(0,Math.round(+o.s||0))}}
    if(Object.keys(c).length)S.vp[vk]=c;else delete S.vp[vk]}}
   if(cut){if(cut.dir!=null){need(['across','along'].includes(cut.dir),'Snittretning må være across eller along');S.cut.dir=cut.dir}
@@ -2298,7 +2317,7 @@ const CMD={
     const n1=g.n-g.n1;st.n1=n1===Math.min(Math.max(2,Math.round(g.n/2)),Math.max(2,g.n-2))?'auto':n1;
     if(g.kind==='L'){const ld=st.land,lb=st.lw;st.land=isAuto(lb)?'auto':lb;st.lw=isAuto(ld)?'auto':ld}}}
   stairOk(st);if(!_s)stairSync(st)},
- updateRoom({id,nr,name,func}){const r=need(ROOM(id),'Fant ikke rom '+id);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
+ updateRoom({id,nr,name,func,...o}){const r=need(ROOM(id),'Fant ikke rom '+id);if('lab' in o)labArg(r,o.lab);if(nr!=null)r.nr=String(nr);if(name!=null)r.name=String(name);if(func!=null)r.func=String(func)},
  findRooms(){const a=M.site.autoRooms;M.site.autoRooms=true;syncRooms();M.site.autoRooms=a},
  // Romskille (9. desember 2026): en linje som deler et rom uten vegg (stue, spisestue og kjøkken). pts: minst 2 punkter, lukket når siste punkt er det første.
  // Linjen må nå fra vegg til vegg (eller til et annet romskille) for å dele. Ellers lages den likevel, med melding.
@@ -2611,7 +2630,7 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
- drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawSlabOpenings();drawStairs();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
+ drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawStairs();drawSlabOpenings();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
  // (også med Utsparing, H). Utsparingene tegnes med omriss (valgt eller under musa: rødt), og pipene vises, så de kan klikkes.
@@ -2645,7 +2664,7 @@ function drawUnderlay(){if(!U||!U.on)return;
   ctx.translate(p.x,p.y);ctx.rotate(-t.r);ctx.font=px+'px system-ui';ctx.fillText(t.s,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)}ctx.restore()}
 function drawRooms(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;ctx.beginPath();for(const ring of[g.ring,...g.isl]){ring.forEach((q,i)=>{const s=toS(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.closePath()}
  ctx.fillStyle=selHas(r.id)?C.soft:C.grid;ctx.globalAlpha=selHas(r.id)?1:0.55;ctx.fill('evenodd');ctx.globalAlpha=1}}
-function drawRoomLabels(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const s=toS(g.label),px=Math.max(10,Math.min(18,220*view.s)),on=selHas(r.id),t=roomTitle(r)||'Rom';
+function drawRoomLabels(){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const s=toS(roomLabelAt(r,g)),px=Math.max(10,Math.min(18,220*view.s)),on=selHas(r.id),t=roomTitle(r)||'Rom';
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=on?C.red:C.ink;ctx.font=`650 ${px}px system-ui`;ctx.fillText(t,s.x,s.y-px*0.55);
  ctx.font=`${px*0.8}px system-ui`;ctx.fillStyle=on?C.red:C.mute;ctx.fillText(dec(g.area/1e6,1)+' m²',s.x,s.y+px*0.6);ctx.textAlign='start';ctx.textBaseline='alphabetic'}}
 function drawWalls(){const polys=here('walls').map(w=>[w,wallPoly(w)]).sort((p,q)=>T(p[0]).t-T(q[0]).t);
@@ -2690,8 +2709,10 @@ function drawSlabOpenings(){if(mainView==='slab')return;const i=lvlIdx(curLvl),u
   if(own&&!o.stair&&!o.post){ctx.lineWidth=on?1.4:.8;const n=r.length,a=r[0],c=r[Math.floor(n/2)];line(a,c);if(n===4)line(r[1],r[3])}}
  ctx.restore()}
 // Trappene i etasjen (og trappene fra etasjen under, sett gjennom hullet). k: mm i modellen per «papir-mm», så piler og tekst får en fast størrelse på skjermen.
-function drawStairs(){for(const st of M.stairs){if(lvlOf(st)!==curLvl&&st.to!==curLvl)continue;drawStairSym(st,selHas(st.id)?C.red:C.ink,selHas(st.id))}}
-function drawStairSym(st,col,on){const g=stairGeom(st),k=Math.min(4.5/view.s,g.w/7),P=stairPlan(st,curLvl,k);ctx.save();ctx.strokeStyle=ctx.fillStyle=col;
+// Trappene er ugjennomsiktige (bunn i papirfargen): trappene fra etasjen under først, så de som starter her (stairsOn), så den øverste dekker den under.
+function drawStairs(){for(const st of stairsOn(curLvl))drawStairSym(st,selHas(st.id)?C.red:C.ink,selHas(st.id))}
+function drawStairSym(st,col,on){const g=stairGeom(st),k=Math.min(4.5/view.s,g.w/7),P=stairPlan(st,curLvl,k),ar=stairArea(st,curLvl);ctx.save();
+ if(ar&&ar.length>=3){ctx.fillStyle=C.paper;path(ar);ctx.fill()}ctx.strokeStyle=ctx.fillStyle=col;
  if(on&&lvlOf(st)===curLvl){ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=C.soft;path(g.outline);ctx.fill();ctx.restore()}
  for(const l of P.l){ctx.lineWidth=l.k==='vis'?(on?2:1.5):1;ctx.setLineDash(l.k==='hid'||l.k==='hidsym'?[6,4]:[]);line(l.a,l.b)}ctx.setLineDash([]);
  for(const f of P.f){ctx.lineWidth=1;ctx.beginPath();f.pts.forEach((p,i)=>{const q=toS(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});if(f.closed)ctx.closePath();if(f.fill)ctx.fill();else ctx.stroke()}
@@ -2710,8 +2731,8 @@ function drawRoomSplits(){ctx.save();for(const s of here('roomSplits')){const on
 // Romskillet under musa (innen 5 px fra linjen)
 const hitSplit=pm=>{const tol=5/view.s;return here('roomSplits').slice().reverse().find(s=>s.pts.some((p,i)=>i&&segDist(pm,s.pts[i-1],p).d<tol))};
 function drawFurn(){for(const f of here('furn')){const on=selHas(f.id);if(on){path(furnShape(f));ctx.fillStyle=C.soft;ctx.fill()}strokeFurn(f,on?C.red:C.ink,on?1.6:1);if(furnLabelOn(f))drawFurnLabel(f,on?C.red:C.ink)}}
-// Navnet på møbelet midt i det, dreid med møbelet (aldri på hodet). 150 mm høyt, høyst 14 px, og ikke når det blir for smått å lese.
-function drawFurnLabel(f,col){const px=Math.min(14,150*view.s);if(px<6)return;const s=toS(f);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-furnLabelAng(f)*D2R);ctx.font=`${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+// Navnet på møbelet midt i det (eller flyttet, lab), dreid med møbelet (aldri på hodet). 150 mm høyt, høyst 14 px, og ikke når det blir for smått å lese.
+function drawFurnLabel(f,col){const px=Math.min(14,150*view.s);if(px<6)return;const s=toS(furnLabelAt(f));ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-furnLabelAng(f)*D2R);ctx.font=`${px}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.lineWidth=3;ctx.strokeStyle=C.paper;ctx.strokeText(furnName(f),0,0);ctx.fillStyle=col;ctx.fillText(furnName(f),0,0);ctx.restore()}
 // Møbelet under musa (det øverste)
 const hitFurn=pm=>[...here('furn')].reverse().find(f=>inPoly(pm,furnShape(f)));
@@ -2801,6 +2822,8 @@ function drawOverlays(){
  if(drag&&drag.type==='band'&&drag.moved){const a=drag.s0,b=drag.s1,cross=b.x<a.x,col=cross?C.selc:C.selw;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
   ctx.globalAlpha=.08;ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.globalAlpha=1;if(cross)ctx.setLineDash([6,4]);
   ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.setLineDash([])}
+ // dør eller vindu på linje med en annen åpning eller et hjørne: stiplet hjelpelinje
+ if(hover&&hover.oguide){const a=toS(hover.oguide.a),b=toS(hover.oguide.b);ctx.strokeStyle=C.red;ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
  const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab','rsplit'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
@@ -2889,6 +2912,16 @@ let mouseM={x:0,y:0},mouseS={x:0,y:0};
 const KIND={laas:'Låst retning',pkt:'Endepunkt',hjorne:'Hjørne',midt:'Midtpunkt',vegg:'På vegg',kryss:'Treffer vegg',linje:'På linje',mone:'På mønet',skille:'På romskille',grid:'Rutenett',orto:'',fri:''};
 
 /* ================= Snapping ================= */
+// Dører og vinduer på linje (10. desember 2026): midten rett ut for midten av en åpning i en parallell vegg, eller en av kantene rett ut for
+// en kant på en slik åpning eller et vegghjørne, innen 10 px. Gir {off, guide, at} (guide: punktet den står på linje med, at: samme sted på veggen) eller null.
+function openAlign(w,raw,hw,skip){const d=wdir(w),L=wlen(w),tol=10/view.s,refs=[];
+ for(const o of here('openings')){if(o.id===skip)continue;const ow=W(o.wall);if(!ow||ow===w||Math.abs(V.dot(wdir(ow),d))<0.99)continue;const c=openCenter(o),od=wdir(ow);refs.push({...c,mid:1});for(const sg of[-1,1])refs.push(V.add(c,V.mul(od,sg*o.width/2)))}
+ for(const x of here('walls'))if(x!==w&&wlen(x)>1)refs.push(...wallPoly(x));
+ let best=null,bd=tol;for(const P of refs){const sp=V.dot(V.sub(P,w.a),d);for(const k of P.mid?[0]:[hw,-hw]){const off=sp+k;if(off<hw-0.5||off>L-hw+0.5)continue;const dd=Math.abs(off-raw);if(dd<bd){bd=dd;best={off:r1(off),guide:{x:P.x,y:P.y},at:V.add(w.a,V.mul(d,sp))}}}}
+ return best}
+// Dør eller vindu under musa (verktøyene D og N): veggen og plassen, festet på linje med andre åpninger og hjørner
+function openHover(pm){const h=hitWall(pm,12);if(!h)return null;const hw=TS[tool].width/2,L=wlen(h.w),raw=Math.max(hw,Math.min(L-hw,h.t*L)),al=openAlign(h.w,raw,hw);
+ return{wall:h.w.id,off:al?al.off:Math.max(hw,Math.min(L-hw,Math.round(raw/10)*10)),...(al?{oguide:{a:al.guide,b:al.at}}:{})}}
 function wallLines(w){const d=wdir(w),n=V.perp(d),t=T(w).t/2,L=wlen(w);return[0,t,-t].map(o=>({p:V.add(w.a,V.mul(n,o)),d,L,ext:t}))}
 const rnd=p=>{const g=SNAP.grid?SNAP.step:10;return{x:Math.round(p.x/g)*g,y:Math.round(p.y/g)*g}};
 const rlen=L=>{const g=SNAP.grid?SNAP.step:10;return Math.round(L/g)*g};
@@ -2900,7 +2933,13 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
   return{p:rp(V.add(from,V.mul(lockDir,k))),kind:'laas',guide:r.kind!=='fri'?r.p:null}}
  const pm=toM(sp),tol=10/view.s,ok=w=>onLvl(w)&&!skipWalls.includes(w.id)&&wlen(w)>1;
  const eps=[];if(SNAP.pkt){for(const w of M.walls)if(onLvl(w))for(const e of['a','b'])if(!exclude.includes(w.id+e))eps.push({x:w[e].x,y:w[e].y,ref:{w:w.id,e}});
-  for(const p of M.posts)if(onLvl(p)&&!exclude.includes(p.id))eps.push({x:p.x,y:p.y})}
+  for(const p of M.posts)if(onLvl(p)&&!exclude.includes(p.id))eps.push({x:p.x,y:p.y});
+  // kantene på dører og vinduer (karmene i begge veggflatene og på senterlinjen), hjørnene i møbler og firkantede stolper (10. desember 2026)
+  for(const o of here('openings')){const w=W(o.wall);if(!w||exclude.includes(o.id)||skipWalls.includes(o.id)||skipWalls.includes(o.wall))continue;const d=wdir(w),n=V.perp(d),t=T(w).t/2,c=openCenter(o);
+   for(const sg of[-1,1]){const j=V.add(c,V.mul(d,sg*o.width/2));for(const u of[-t,0,t])eps.push(V.add(j,V.mul(n,u)))}}
+  // (hjørnene i møbler og stolper gir bare direkte treff, ikke «på linje med», nol)
+  for(const f of here('furn'))if(!exclude.includes(f.id)&&!skipWalls.includes(f.id)){const q=furnShape(f);if(q.length<=12)eps.push(...q.map(p=>({x:p.x,y:p.y,nol:1})))}
+  for(const p of here('posts'))if(p.kind!=='pipe'&&!p.round&&!exclude.includes(p.id)&&!skipWalls.includes(p.id))eps.push(...postPoly(p).map(q=>({x:q.x,y:q.y,nol:1})))}
  if(SNAP.hjorne)eps.push(...wallCorners(skipWalls,exclude));
  // frihånd: punktene som allerede er klikket (særlig det første, for å lukke)
  if(fdraw&&fdAny())for(const p of fdraw.pts)eps.push({x:p.x,y:p.y,fd:1});
@@ -2933,7 +2972,7 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
  if(ray){if(SNAP.vegg)for(const w of M.walls)if(ok(w))for(const l of wallLines(w)){const I=inter(from,ray,l.p,l.d);if(!I)continue;const s=V.dot(V.sub(I,l.p),l.d);
    if(s<-l.ext||s>l.L+l.ext||V.dot(V.sub(I,from),ray)<=1)continue;cand(I,'kryss')}
   if(best)return best;
-  for(const E of eps){const s=V.dot(V.sub(E,from),ray);if(s<=1)continue;const P=V.add(from,V.mul(ray,s));if(V.dist(P,E)<1)continue;cand(P,'linje',{guide:{x:E.x,y:E.y}})}
+  for(const E of eps){if(E.nol)continue;const s=V.dot(V.sub(E,from),ray);if(s<=1)continue;const P=V.add(from,V.mul(ray,s));if(V.dist(P,E)<1)continue;cand(P,'linje',{guide:{x:E.x,y:E.y}})}
   if(best)return best}
  // 3. på en vegg (senterlinje eller flate)
  if(!ray&&SNAP.vegg&&rOn)for(const r of here('roofs'))if(r.ridge&&!rSkip.has(r.id)){const a=ridgePt(r.ridge.a),b=ridgePt(r.ridge.b),d=V.norm(V.sub(b,a)),L=V.dist(a,b),s=V.dot(V.sub(pm,a),d);if(s>0&&s<L)cand(V.add(a,V.mul(d,Math.round(s/10)*10)),'mone')}
@@ -2942,7 +2981,7 @@ function snap(sp,{from=null,exclude=[],skipWalls=[]}={}){
  if(best)return best;
  if(ray){const L=rlen(V.dot(V.sub(pm,from),ray));return{p:rp(V.add(from,V.mul(ray,L))),kind:'orto'}}
  // 4. på linje med endepunkter i x og/eller y
- let gx=null,gy=null,bx=tol,by=tol;if(SNAP.linje)for(const E of eps){const dx=Math.abs(E.x-pm.x),dy=Math.abs(E.y-pm.y);if(dx<bx){bx=dx;gx=E}if(dy<by){by=dy;gy=E}}
+ let gx=null,gy=null,bx=tol,by=tol;if(SNAP.linje)for(const E of eps){if(E.nol)continue;const dx=Math.abs(E.x-pm.x),dy=Math.abs(E.y-pm.y);if(dx<bx){bx=dx;gx=E}if(dy<by){by=dy;gy=E}}
  if(gx||gy){const r=rnd(pm);return{p:{x:gx?gx.x:r.x,y:gy?gy.y:r.y},kind:'linje',guide:gx&&{x:gx.x,y:gx.y},guide2:gy&&{x:gy.x,y:gy.y}}}
  if(from&&!SNAP.grid){const v=V.sub(pm,from),L=Math.round(V.len(v)/10)*10;return{p:rp(V.add(from,V.mul(V.norm(v),L))),kind:'fri'}}
  return{p:rnd(pm),kind:'fri'}}
@@ -3045,7 +3084,16 @@ function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;loc
 function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
 const SW=[['L',1],['R',1],['R',-1],['L',-1]];
 const GAP_TURN='En åpning uten dør har ingen hengsel eller slag å snu';
-function rotDoor(o){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+1)%4];run('updateOpening',{id:o.id,hand:h,swing:s})}
+function doorTurn(o,dir=1){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+dir+4)%4];return['updateOpening',{id:o.id,hand:h,swing:s}]}
+function rotDoor(o){run(...doorTurn(o))}
+// Det Q kan dreie uten å bytte verktøy: møbler, trapper og dører (ikke åpning uten dør)
+const qTurnable=id=>{const f=findEl(id);return!!f&&(f.k==='furn'||f.k==='stair'||(f.k==='open'&&f.e.kind==='door'&&!isGap(f.e)))};
+// Q mens noe settes inn (10. desember 2026): døra får neste hengsel og slag (som S), vinduet bytter hengselside, møbelet dreies 90°
+function qPlace(dir){
+ if(tool==='door'){if(TS.door.door.style==='aapning'){toast('Åpning uten dør har ingen hengsel eller slag');return}const i=SW.findIndex(([h,s])=>h===TS.door.hand&&s===(TS.door.swing>=0?1:-1)),[h,s]=SW[(i+dir+4)%4];TS.door.hand=h;TS.door.swing=s;toast('Dør: '+doorPos(h,s)+' (Q dreier videre)');renderProps();draw();return}
+ if(tool==='window'){TS.window.hand=TS.window.hand==='L'?'R':'L';toast('Vindu: hengsler '+(TS.window.hand==='L'?'venstre':'høyre')+', sett utenfra');renderProps();draw();return}
+ if(tool==='furn'){if(furnFd()){toast('Klikk hjørnene først. Når møbelet er laget, er det valgt, og Q dreier det.');return}TS.furn.ang=((+TS.furn.ang||0)+dir*90+360)%360;toast('Møbelet settes inn dreid '+TS.furn.ang+'°'+(TS.furn.wall?'. Inntil en vegg følger det veggen.':''));renderProps();refreshHover();draw();return}
+ if(tool==='stair')toast(stdraw?'Retningen på trappen velges med neste klikk.':'Klikk foten av trappen og så retningen. Etterpå er trappen valgt, og Q dreier den.')}
 function turnFurn(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}]}))}
 function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id of ids){const f=findEl(id);if(!f)continue;for(const s of shapesOf(f.k,f.e))for(const p of s.pts){a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)}}
  return rp({x:(a.x+b.x)/2,y:(a.y+b.y)/2})}
@@ -3059,7 +3107,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPU
  lastOp=null;
  if(tool==='select')return downSelect(e,s,pm,mod);
  if(tool==='wall'){const r=snap(s,{from:chain?.from});if(!chain)chain={from:r.p,start:r.p};else if(V.dist(r.p,chain.from)>1)chainAdd(r.p);typed='';draw();return}
- if(tool==='door'||tool==='window'){const h=hitWall(pm,12);if(h)run('addOpening',{wall:h.w.id,kind:tool,offset:Math.round(h.t*wlen(h.w)/10)*10,...clone(TS[tool])});else drag={type:'pan',last:s};return}
+ if(tool==='door'||tool==='window'){const h=openHover(pm);if(h)run('addOpening',{wall:h.wall,kind:tool,offset:h.off,...clone(TS[tool])});else drag={type:'pan',last:s};return}
  if(tool==='roof'&&TS.roof.ridge==='draw'){ridgeClick(s);return}
  if(tool==='roof'){const g=hitRidgeGrip(s);if(g){ridgeGripDown(g,s);return}const h=hitWall(pm,8);if(h){const ex=roofOver(h.w);if(ex){setTool('select');SEL=[ex.id];changed(false);toast('Bygget har allerede tak. Det er valgt, så du kan endre det i panelet (eller slette det først).');return}
   const t=TS.roof;let id;try{id=run('addRoof',{wall:h.w.id,kind:t.kind,pitch:t.pitch,ridge:t.ridge,over:clone(t.over),thick:t.thick,mat:t.mat,hi:t.hi})}catch(er){return}setTool('select');SEL=[id];changed(false);roofLvlNote()}else drag={type:'pan',last:s};return}
@@ -3148,13 +3196,16 @@ function stairMake(d,going){if(!d)return;stdraw=null;typed='';const a={kind:d.ki
 function stairHudTxt(d){if(!d)return'';const g=stairGeom(d),av=stairChecks(d,g).filter(c=>c.level==='avvik');
  return` · <b>${stairInfoText(g)}</b>, løp ${fmt(g.Ls)} mm, ${dec(g.H/1000,2)} m opp · `+(av.length?`<span style="color:var(--red)"><b>${av.length} avvik:</b> ${esc(av.map(c=>c.msg).join('. '))}</span>`:'<span style="color:#2a7a2a">ingen avvik fra TEK17 § 12-14</span>')}
 // Drei trapper og møbler 90° (Q): møbler om sitt midtpunkt, trapper om midten av trappen (boksen rundt den)
-function turnEls(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;if(findEl(id).k==='furn')return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}];
+// (dører: neste hengsel og slag, Shift+Q motsatt vei)
+function turnEls(ids,deg){runBatch(ids.map(id=>{const f=findEl(id).e;if(findEl(id).k==='furn')return['updateFurn',{id,ang:((f.ang+deg)%360+360)%360}];if(findEl(id).k==='open')return doorTurn(f,deg<0?-1:1);
  const g=stairGeom(f),c=g.mid,a=deg*D2R,v=V.sub(f,c),n={x:c.x+v.x*Math.cos(a)-v.y*Math.sin(a),y:c.y+v.x*Math.sin(a)+v.y*Math.cos(a)};
  return['updateStair',{id,x:r1(n.x),y:r1(n.y),ang:r1((((+f.ang||0)+deg)%360+360)%360)}]}))}
 function downSelect(e,s,pm,mod){const one=selOne();
  if(!e.shiftKey&&!mod){const g=hitRidgeGrip(s);if(g){ridgeGripDown(g,s);return}}
  // grep på et valgt eget møbel (hjørner og kanter, 0296_grip.js). Ctrl og dra midt på en kant flytter kanten.
  if(!e.shiftKey){const gh=hitGrip(s);if(gh){gripDown(gh,s,mod);return}if(GSEL&&GSEL.gone)GSEL=null}
+ // navnet på et valgt møbel, eller nummer og navn på et rom: dra for å flytte teksten (lab, 10. desember 2026)
+ if(!e.shiftKey&&!mod){const lb=hitLabel(s);if(lb){SEL=[lb.id];changed(false);drag={type:'lab',k:lb.k,id:lb.id,p0:lb.p,m0:pm,s0:s,moved:false};return}}
  if(one&&one.k==='wall'&&!e.shiftKey&&!mod){const w=one.e;for(const e2 of['a','b'])if(V.dist(toS(w[e2]),s)<9){const j=endsAt(w[e2],w.id),tjs=tJoinsEnd([{w,e:e2},...j]);
   drag={type:'end',o:{w,e:e2,joined:j,tjs},w,e:e2,other:{...w[e2==='a'?'b':'a']},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)],s0:s,moved:false};return}}
  const id=hitAny(s);
@@ -3200,8 +3251,10 @@ function moveDrag(e,s,pm){
  if(drag.type==='wall'){let dl=V.sub(pm,drag.m0);if(!e.shiftKey)dl=V.mul(drag.n,V.dot(dl,drag.n));dl=rnd(dl);drag.dl=dl;applyGroup(drag.G,tr(dl))}
  if(drag.type==='group'){const r=snap(s,{from:drag.grab,exclude:drag.G.ex,skipWalls:drag.ids});hover=r;drag.dl=V.sub(r.p,drag.grab);applyGroup(drag.G,tr(drag.dl))}
  if(drag.type==='grip')gripMove(drag,s);
+ if(drag.type==='lab'){const p=rnd(V.add(drag.p0,V.sub(pm,drag.m0)));if(drag.k==='room'){const r=ROOM(drag.id),g=r&&roomRegion(r);if(g)labArg(r,{x:p.x-g.label.x,y:p.y-g.label.y})}else{const f=FU(drag.id);if(f)labArg(f,furnLabFor(f,p))}}
  if(drag.type==='ridge')ridgeGripMove(drag,s);
- if(drag.type==='open')placeOpening(drag.o,pm,Math.max(T(W(drag.o.wall)).t/2+300,30/view.s));
+ if(drag.type==='open'){placeOpening(drag.o,pm,Math.max(T(W(drag.o.wall)).t/2+300,30/view.s));const w=W(drag.o.wall),al=w&&openAlign(w,drag.o.offset,drag.o.width/2,drag.o.id);
+  if(al)drag.o.offset=al.off;hover=al?{oguide:{a:al.guide,b:al.at}}:null}
  if(drag.type==='dim'){if(drag.m.kind==='lin')drag.m.off=dimOffFor(drag.m,pm);else drag.m.r=Math.max(100,Math.round(V.dist(pm,RP(drag.m.c))/10)*10)}
  if(txSnap)splitFollow(txSplit);changed(true)}
 function moveAct(e,s,pm){
@@ -3324,7 +3377,7 @@ function hoverFor(s,pm){
   if(hitFurn(pm)){cv.style.cursor='move';hover=null;return}
   cv.style.cursor='crosshair';const g=furnGhost(s,pm),t=TS.furn;hover={furn:{type:t.type,shape:t.shape,...g,w:t.w,d:t.d}};return}
  if(tool==='wall')hover=snap(s,{from:chain?.from});
- else if(tool==='door'||tool==='window'){const h=hitWall(pm,12),hw=TS[tool].width/2;hover=h?{wall:h.w.id,off:Math.max(hw,Math.min(wlen(h.w)-hw,h.t*wlen(h.w)))}:null}
+ else if(tool==='door'||tool==='window')hover=openHover(pm);
  else if(tool==='roof'&&TS.roof.ridge==='draw'){cv.style.cursor='crosshair';const r=snap(s,{from:rdraw&&!rdraw.b?rdraw.a:null});hover=r;
   if(rdraw){let w=null;if(rdraw.b){try{w=eaveW(rdraw,r.p)}catch(e){}}const d=ridgeDraft(rdraw.b||rPt(r),w);if(d)hover.roof=d}}
  else if(tool==='roof'){const h=hitWall(pm,8);hover=h?{roof:roofDraft(h.w.id)}:null}
@@ -3349,6 +3402,7 @@ cv.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;
   if(D.type==='grip')gripEnd(D);
   if(D.type==='ridge')ridgeGripEnd(D);
   if(D.type==='open')endTx('updateOpening',{id:D.o.id,wall:D.o.wall,offset:D.o.offset});
+  if(D.type==='lab'){const o=D.k==='room'?ROOM(D.id):FU(D.id);endTx(D.k==='room'?'updateRoom':'updateFurn',{id:D.id,lab:o&&o.lab?{...o.lab}:''})}
   if(D.type==='dim')endTx('updateDim',D.m.kind==='lin'?{id:D.m.id,off:D.m.off}:{id:D.m.id,r:D.m.r})}
  if(tool==='select')hover=null;lockDir=null;lockFrom=null;lockBy=null;draw()});
 /* ================= Tekstvindu: dobbeltklikk på tekst endrer den der den står ================= */
@@ -3379,8 +3433,14 @@ addEventListener('pointerdown',e=>{const c=textEd.cur;if(!c||c.d.contains(e.targ
 // tomt felt er ikke 0
 const numIn=v=>{const t=String(v).replace(',','.').replace(/\s/g,''),n=+t;if(t===''||!isFinite(n))throw new Error('Skriv et tall');return n};
 // romteksten i planen (nummer og navn, areal under)
-function hitRoomLabel(s){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const q=toS(g.label),px=Math.max(10,Math.min(18,220*view.s)),w=Math.max(40,(roomTitle(r)||'Rom').length*px*0.33);
+function hitRoomLabel(s){for(const r of here('rooms')){const g=roomRegion(r);if(!g)continue;const q=toS(roomLabelAt(r,g)),px=Math.max(10,Math.min(18,220*view.s)),w=Math.max(40,(roomTitle(r)||'Rom').length*px*0.33);
  if(Math.abs(s.x-q.x)<w&&s.y>q.y-px*1.2&&s.y<q.y+px*1.2)return r}return null}
+// Tekst som kan dras: navnet på et møbel som er valgt (alene), eller romteksten. Romteksten går foran møbler, trapper og dekker under den
+// (det er da den trenger å flyttes), men ikke foran vegger, dører, vinduer, stolper, tekst og mål. {k, id, p} eller null.
+function hitLabel(s){if(mainView!=='plan')return null;const one=selOne();
+ if(one&&one.k==='furn'&&furnLabelOn(one.e)){const f=one.e,px=Math.min(14,150*view.s),c=toS(furnLabelAt(f)),a=furnLabelAng(f)*D2R,dx=s.x-c.x,dy=s.y-c.y,u=dx*Math.cos(a)-dy*Math.sin(a),v=dx*Math.sin(a)+dy*Math.cos(a);
+  if(px>=6&&Math.abs(u)<furnName(f).length*px*0.3+4&&Math.abs(v)<px*0.8)return{k:'furn',id:f.id,p:furnLabelAt(f)}}
+ const r=hitRoomLabel(s);if(!r)return null;const id=hitAny(s),k=id&&findEl(id)?.k;if(id&&id!==r.id&&!['room','furn','stair','sopen','found','slab'].includes(k))return null;return{k:'room',id:r.id,p:roomLabelAt(r,roomRegion(r))}}
 function editAt(s,cx,cy){const pm=toM(s),dm=hitDim(s);
  if(mainView==='roof'){const rf=hitRoof(s)||here('roofs').find(r=>inRoof(pm,r));if(rf&&rf.kind!=='flat'){SEL=[rf.id];changed(false);textEd(cx,cy,ROOF_KINDS[rf.kind],[{k:'p',label:'Takvinkel (°)',v:rf.pitch,num:1}],o=>run('updateRoof',{id:rf.id,pitch:numIn(o.p)}));return true}return false}
  if(dm&&dm.kind==='lin'){SEL=[dm.id];changed(false);const g=linGeom(dm);textEd(cx,cy,'Mål (styrende)',[{k:'v',label:'Lengde (mm)',v:Math.round(g.val),num:1}],o=>run('setDimValue',{id:dm.id,value:numIn(o.v)}));return true}
@@ -3714,9 +3774,13 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!mod){const f=lockSrc();if(f){e.preventDefault();const d=/Left|Right/.test(e.key)?{x:1,y:0}:{x:0,y:1};
   if(lockBy==='arrow'&&lockDir&&Math.abs(V.dot(lockDir,d))>0.99)unlockArrow();else{lockDir=d;lockFrom=f.from;lockBy='arrow'}refreshHover();draw();return}}
  if(mod||e.altKey)return;
- // Q med bare møbler valgt: drei dem 90° om sitt eget midtpunkt (Shift+Q motsatt vei), uten å bytte verktøy
- // (trapper og møbler: trappene om midten av løpet)
- if(K==='q'&&!act&&SEL.length&&SEL.every(id=>['furn','stair'].includes(findEl(id)?.k))){e.preventDefault();turnEls(SEL,e.shiftKey?-90:90);return}
+ // Q mens en dør eller et vindu settes inn: drei det som settes inn, ikke bytt til Roter
+ if(K==='q'&&!act&&(tool==='door'||tool==='window')){e.preventDefault();qPlace(e.shiftKey?-1:1);return}
+ // Q med møbler, trapper og dører valgt: drei dem 90° (møbler om sitt eget midtpunkt, trapper om midten av løpet, dører: neste hengsel og slag),
+ // Shift+Q motsatt vei, uten å bytte verktøy
+ if(K==='q'&&!act&&SEL.length&&SEL.every(qTurnable)){e.preventDefault();turnEls(SEL,e.shiftKey?-90:90);return}
+ // Q med møbel- eller trappeverktøyet: drei møbelet som settes inn (trappen får retningen ved neste klikk)
+ if(K==='q'&&!act&&(tool==='furn'||tool==='stair')){e.preventDefault();qPlace(e.shiftKey?-1:1);return}
  if(K==='s'){e.preventDefault();try{sideKey()}catch(er){renderProps()}return}
  if(K==='u'){e.preventDefault();underAll();return}
  if(K==='k'){e.preventDefault();cycle3D(e.shiftKey?-1:1);return}
@@ -3738,7 +3802,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
  switch(tool){
   case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(drag&&drag.type==='grip'){h=gripHud(ty);break}h=gripEl()?gripHelp():ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length===1&&selOne()?.k==='rsplit'?'Romskille: dra for å flytte, M flytter med basispunkt, Q roterer. Punktene endres i panelet. Delete sletter.':SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype. Egne veggtyper: «Ny veggtype …» i panelet.`;break;
-  case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S bytter ${tool==='door'?'hengsel og slag':'hengselside'}.`;break}
+  case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S eller Q ${tool==='door'?'dreier døra (hengsel og slag)':'bytter hengselside'}. Den fester seg på linje med andre dører, vinduer og hjørner.`;break}
   case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
    h=`<b>Mønelinje</b>, ${ROOF_KINDS[TS.roof.kind].toLowerCase()}${Wd} · `+(!rdraw?'Klikk start på mønet. Det fester seg til midtpunktet av en vegg. Tab bytter taktype, S bytter måte.':!rdraw.b?L+(typed?'':'skriv lengde og trykk Enter · ')+'klikk slutten av mønet · Shift eller piltast låser retningen · Backspace fjerner punktet · Esc avbryter':'Klikk på raftet for bredden, eller skriv bredden · Enter, høyreklikk eller dobbeltklikk bruker bredden fra veggene · Backspace fjerner siste punkt · Esc avbryter');break}
    h=`Klikk på en yttervegg for ${ROOF_KINDS[TS.roof.kind].toLowerCase()} over bygget den hører til, eller trykk U. Tab bytter taktype${TS.roof.kind==='flat'?'':', S mønets retning'}.`;break;
@@ -3754,7 +3818,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
     :`Klikk retningen opp${ty||', eller skriv lengden på løpet og trykk Enter'}`+lk)+stairHudTxt(d);break}
   case'sopen':h=TS.sopen.free?fdHud('utsparingen'):drag&&drag.type==='grip'?gripHud(ty):sodraw?`Klikk det motsatte hjørnet${ty||', eller skriv bredde;dybde og trykk Enter'} · Esc avbryter`:gripEl()?gripHelp():`Utsparing (${esc(SOPEN_PURPOSE[TS.sopen.purpose].toLowerCase())}, Tab bytter) i dekket i ${esc(LVL(curLvl).name)}: klikk to hjørner, eller klikk på en pipe for hull rundt den. S: frihånd.`;break;
   case'found':h=TS.found.free?fdHud(FOUND_KINDS[TS.found.kind].toLowerCase()):'Fundamentvisning. Klikk på et fundament for å endre det, Delete sletter. '+(TS.found.kind==='stripe'?'Klikk på en vegg for ny stripemur.':`Klikk på en yttervegg for ny ${FOUND_KINDS[TS.found.kind].toLowerCase()}, eller trykk U.`)+' Tab bytter type, S: frihånd.';break;
-  case'furn':h=furnFd()?fdHud('møbelet'):drag&&drag.type==='grip'?gripHud(ty):gripEl()?gripHelp():`Klikk for å sette inn ${esc((TS.furn.type==='egen'?'eget møbel ('+FURN_SHAPES[TS.furn.shape].toLowerCase()+')':FURN[TS.furn.type].name).toLowerCase())}.${TS.furn.wall?' Nær en vegg legges baksiden inntil veggen.':''} Tab bytter møbel, S inntil vegg av/på. Klikk på et møbel velger det, og Q dreier det. Dobbeltklikk på et møbel for navn og mål.`;break;
+  case'furn':h=furnFd()?fdHud('møbelet'):drag&&drag.type==='grip'?gripHud(ty):gripEl()?gripHelp():`Klikk for å sette inn ${esc((TS.furn.type==='egen'?'eget møbel ('+FURN_SHAPES[TS.furn.shape].toLowerCase()+')':FURN[TS.furn.type].name).toLowerCase())}.${TS.furn.wall?' Nær en vegg legges baksiden inntil veggen.':''} Tab bytter møbel, S inntil vegg av/på, Q dreier det som settes inn. Klikk på et møbel velger det, og Q dreier det. Dobbeltklikk på et møbel for navn og mål.`;break;
   case'rsplit':{const n=fdraw?fdraw.pts.length:0,last=n&&fdraw.pts[n-1];h=n?(last&&hover&&hover.p?`Lengde <b>${fmt(V.dist(last,hover.p))}</b> mm · `:'')+(typed?'':'skriv lengde og trykk Enter · ')+'Enter, Esc, høyreklikk eller dobbeltklikk avslutter'+(n>=3?' · klikk på første punkt for en lukket sone':'')+' · Backspace fjerner siste punkt · Shift eller piltast låser retningen':
    'Romskille: klikk fra vegg til vegg (eller til et annet romskille) for å dele rommet uten vegg. Punktene fester seg til veggflater, hjørner og andre romskiller.';break}
   case'room':h=M.site.autoRooms!==false?'Rom lages automatisk når vegger lukker et område. Klikk i et rom for å gi det nummer og navn.':'Klikk inne i et lukket område for å lage et rom.';break;
@@ -3956,10 +4020,10 @@ function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=
   <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>
   ${furnSVG(f.type,f.w,f.d,150,110,f)}
   ${gripPanel()}
-  <div class="btns"><button data-a="turn">Snu 180°</button><button class="danger" data-a="del">Slett</button></div>
-  <p class="muted">Dra for å flytte, Q roterer. Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
+  <div class="btns"><button data-a="turn">Snu 180°</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
+  <p class="muted">Dra for å flytte, Q roterer.${furnLabelOn(f)?' Dra i navnet for å flytte bare navnet.':''} Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
  bindForm(P,{...f,name:f.name||'',label:furnLabelOn(f),z:+f.z||0,color:furnColor(f),shape:k},(path,v)=>run('updateFurn',{id:f.id,[path]:v}));bindGripDel(P);
- P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
+ P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateFurn',{id:f.id,lab:''}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
 // Feltene som gjelder for hver fundamenttype
 function foundFields(f){const top=`<div class="row"><label>Overkant (mm)</label><input class="num" data-f="top" placeholder="${f.walls?fmt(foundTop({...f,top:''})):'tom'}: veggenes underkant"></div>`;
  if(f.kind==='slab')return rowN('Tykkelse (mm)','thick')+top;
@@ -4140,9 +4204,9 @@ function panelRoom(P,r){const g=roomRegion(r);
  P.innerHTML=`<h2>Rom</h2><div class="row"><label>Romnummer</label><input data-f="nr"></div><div class="row"><label>Navn</label><input data-f="name"></div>
   ${rowS('Funksjon','func',ROOM_FUNCS.map(f=>`<option value="${esc(f)}">${esc(f||'Ikke valgt')}</option>`).join(''))}
   <table><tbody><tr><td>Nettoareal</td><td class="num">${g?dec(g.area/1e6,2):'–'} m²</td></tr><tr><td>Omkrets innvendig</td><td class="num">${g?dec(g.perim/1000,2):'–'} m</td></tr></tbody></table>
-  <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''}</p>
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div>`;
- bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id})}
+  <p class="muted">Rommet følger veggene. ${M.site.autoRooms!==false?'Det lages på nytt automatisk så lenge veggene lukker området.':''} Dra i romteksten i planen for å flytte den.</p>
+  <div class="btns">${r.lab?'<button data-a="labreset">Teksten til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>`;
+ bindForm(P,r,(path,v)=>run('updateRoom',{id:r.id,[path]:v}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:r.id});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateRoom',{id:r.id,lab:''}))}
 // Romskille: rommene på hver side, punktene (kan endres) og lengden
 function splitList(){const L=here('roomSplits');return L.length?`<h3>Romskiller i ${esc(LVL(curLvl).name)}</h3><table><tbody>${L.map(s=>{const i=splitInfo(s.id);return`<tr data-rs="${esc(s.id)}" style="cursor:pointer"><td>${i.rom.length?esc(i.rom.map(r=>[r.nr,r.name].filter(Boolean).join(' ')||'Rom').join(' / ')):'Deler ikke noe rom'}</td><td class="num">${dec(i.length/1000,2)} m</td></tr>`}).join('')}</tbody></table>`:''}
 function panelRSplit(P,s){const i=splitInfo(s.id),cl=i.closed,n=cl?s.pts.length-1:s.pts.length;
@@ -5060,8 +5124,13 @@ function drawAnnot(D,k,n){{const i0=D.L.length,h=n.h*k;
  else if(n.kind==='note'){const P=n.p,Q=n.q,u=V.norm(V.sub(P,Q)),r=V.perp(u),bs=V.sub(P,V.mul(u,2.6*k));D.line(pt(Q),pt(bs),LW.thin,'TEKST');
   D.poly([[pt(P),pt(V.add(bs,V.mul(r,0.9*k))),pt(V.sub(bs,V.mul(r,0.9*k)))]],{fill:'#000',w:0,ly:'TEKST'});const right=Q.x>=P.x;
   D.text([Q.x+(right?1:-1)*1*k,Q.y-0.35*h],n.s,h,{al:right?'l':'r'})}
+ else if(ANN_FIGS.includes(n.kind))annFig(D,n);
  else{const d=annDir(n);if(V.dist(n.a,n.b)>1&&Math.abs(V.dot(V.sub(n.b,n.a),d))>1)dimChain(D,k,[n.a,n.b],d,V.dot(n.a,V.perp(dimDir(d)))+n.off)}
  for(const it of D.L.slice(i0))it.ann=n.id}}
+// Figurer på arket (10. desember 2026): linje a til b, firkant med hjørnene a og b (rett i visningen), sirkel med midtpunkt a gjennom b
+function annFig(D,n){const a=n.a,b=n.b,o={w:LW.vis,ly:'SYMBOL'};if(n.kind==='line')D.line(pt(a),pt(b),LW.vis,'SYMBOL');
+ else if(n.kind==='rect')D.poly([[[a.x,a.y],[b.x,a.y],[b.x,b.y],[a.x,b.y]]],o);
+ else{const r=V.dist(a,b);D.poly([Array.from({length:64},(_,i)=>[a.x+Math.cos(i/64*2*Math.PI)*r,a.y+Math.sin(i/64*2*Math.PI)*r])],o)}}
 const facadeKey=e=>'fasade-'+compass(e);
 // Materialtekster for hver fasade: kledningen på den lengste veggen mot betrakteren (pil der det ikke er åpninger)
 // og tekkingen på taket (pil på den synlige takflaten). Tekstene står til venstre for bygget.
@@ -5107,20 +5176,22 @@ function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
   if(p.kind==='pipe'){const outer=p.sq?postPoly({...p,w:p.dia,d:p.dia}).map(pt):circ(p.dia/2),inner=p.sq?postPoly({...p,w:p.dia*0.6,d:p.dia*0.6}).map(pt):circ(p.dia*0.3);
    D.poly([outer],{fill:'#ffffff',w:LW.cut,ly:'KONTUR'});D.poly([inner],{w:LW.thin,ly:'SYNLIG'})}
   else D.poly([p.round?circ(p.w/2):postPoly(p).map(pt)],{fill:POCHE,w:LW.cut,ly:'KONTUR'})}
+ // trapper: løpet til plansnittet (1,2 m) heltrukket, trinnene over stiplet med bruddlinje, ganglinje med pil opp, OPP og NED, og opptrinn/inntrinn.
+ // Ugjennomsiktige (10. desember 2026): hver trapp har hvit bunn, så den dekker en trapp under. Trappene fra etasjen under først, så de som starter her
+ // (stairsOn). Møbler, utsparinger og tekst tegnes etter trappene. I DXF er bunnen ikke med (R12 har ingen dekkende flater).
+ for(const st of stairsOn(lv)){const P=stairPlan(st,lv,k),ar=stairArea(st,lv);if(ar&&ar.length>=3)D.poly([ar.map(pt)],{fill:'#ffffff',w:0,ly:'SYMBOL',stair:st.id});
+  for(const l of P.l)D.line(pt(l.a),pt(l.b),l.k==='vis'?LW.vis:LW.thin,l.k==='vis'?'SYNLIG':l.k==='thin'?'TYNN':l.k==='hid'?'SKJULT':'SYMBOL',l.k==='hid'||l.k==='hidsym'?'dash':undefined);
+  for(const f of P.f)D.poly([f.pts.map(pt)],f.fill?{fill:'#000',w:0,ly:'SYMBOL'}:{w:LW.thin,open:!f.closed,ly:'SYMBOL'});
+  for(const t of P.t)D.text([t.p.x+Math.sin(t.ang*D2R)*t.h*0.35,t.p.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,stair:st.id})}
  for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR'});
  // navnet på møblene som har det på (label, standard for egne møbler): 1,8 mm på arket, midt i møbelet, dreid med det
- for(const f of PL('furn'))if(furnLabelOn(f)){const h=1.8*k,a=furnLabelAng(f);D.text([f.x+Math.sin(a*D2R)*h*0.35,f.y-Math.cos(a*D2R)*h*0.35],furnName(f),h,{al:'c',ang:a,ly:'INVENTAR',fu:f.id})}
+ for(const f of PL('furn'))if(furnLabelOn(f)){const h=1.8*k,a=furnLabelAng(f),c=furnLabelAt(f);D.text([c.x+Math.sin(a*D2R)*h*0.35,c.y-Math.cos(a*D2R)*h*0.35],furnName(f),h,{al:'c',ang:a,ly:'INVENTAR',fu:f.id})}
  // romskille: tynn stiplet linje utenfor veggene, laget ROMSKILLE
  for(const sp of PL('roomSplits'))for(const[a,b]of splitSegs(sp))D.line(pt(a),pt(b),LW.thin,'ROMSKILLE','dash');
  // utsparinger: i gulvet i etasjen omriss med kryss (trappeåpningen og hullet rundt en pipe uten kryss), i taket (dekket over) stiplet
  {const up=M.levels[lvlIdx(lv)+1]?.id;for(const o of M.slabOpenings){const own=lvlOf(o)===lv;if(!own&&(lvlOf(o)!==up||o.stair))continue;const r=openingRing(o);if(!r)continue;
   if(!own){D.poly([r.map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});continue}D.poly([r.map(pt)],{w:LW.vis,ly:'SYNLIG'});
   if(!o.stair&&!o.post&&r.length===4){D.line(pt(r[0]),pt(r[2]),LW.thin,'TYNN');D.line(pt(r[1]),pt(r[3]),LW.thin,'TYNN')}}}
- // trapper: løpet til plansnittet (1,2 m) heltrukket, trinnene over stiplet med bruddlinje, ganglinje med pil opp, OPP og NED, og opptrinn/inntrinn
- for(const st of M.stairs){if(lvlOf(st)!==lv&&st.to!==lv)continue;const P=stairPlan(st,lv,k);
-  for(const l of P.l)D.line(pt(l.a),pt(l.b),l.k==='vis'?LW.vis:LW.thin,l.k==='vis'?'SYNLIG':l.k==='thin'?'TYNN':l.k==='hid'?'SKJULT':'SYMBOL',l.k==='hid'||l.k==='hidsym'?'dash':undefined);
-  for(const f of P.f)D.poly([f.pts.map(pt)],f.fill?{fill:'#000',w:0,ly:'SYMBOL'}:{w:LW.thin,open:!f.closed,ly:'SYMBOL'});
-  for(const t of P.t)D.text([t.p.x+Math.sin(t.ang*D2R)*t.h*0.35,t.p.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,stair:st.id})}
  const kilSeen=new Set(),kilKey=l=>[l.a,l.b].map(p=>Math.round(p.x)+','+Math.round(p.y)).sort().join('|');
  for(const r of PL('roofs')){const F=roofFrame(r),cg=roofCutOf(r);
   // fløy skåret mot andre: ytterkanten (raft og gavl) stiplet, mønet der det synes, kilrenner og grater tynn heltrukket (én gang, begge fløyene har dem)
@@ -5128,11 +5199,12 @@ function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
     else if((l.t==='kil'||l.t==='grat')&&!kilSeen.has(kilKey(l))){kilSeen.add(kilKey(l));D.line(pt(l.a),pt(l.b),LW.thin,'TYNN')}continue}
   D.poly([roofOutline(F).map(pt)],{w:LW.thin,dash:'dash',ly:'SKJULT'});
   if(r.kind==='gable')D.line(pt(P2(F,-F.g1,F.W/2)),pt(P2(F,F.L+F.g2,F.W/2)),LW.thin,'SKJULT','dashdot')}
- for(const r of PL('rooms')){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k;
-  if(t)D.text([g.label.x,g.label.y+0.25*h],t,h,{al:'c',bold:true,room:r.id});D.text([g.label.x,g.label.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c',room:r.id})}
+ for(const r of PL('rooms')){const g=roomRegion(r);if(!g)continue;const t=roomTitle(r),h=2.5*k,c=roomLabelAt(r,g);
+  if(t)D.text([c.x,c.y+0.25*h],t,h,{al:'c',bold:true,room:r.id});D.text([c.x,c.y-1.15*h],dec(g.area/1e6,1)+' m²',2*k,{al:'c',room:r.id})}
  for(const t of PL('texts'))D.text([t.x+Math.sin(t.ang*D2R)*t.h*0.35,t.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,tx:t.id});
  if(simple)return D.L;
  const S=M.sheet,ax=mainAxis(),E=bldExtents(ax,lv);
+ if(S.schedule)schedTags(D,k,PL('openings'));
  if(E&&S.autoDims)planDims(D,k,ax,E,lv);
  if(S.userDims)for(const m of PL('dims'))if(m.kind==='lin'){const g=linGeom(m);if(g.val>1)dimChain(D,k,[g.p1,g.p2],g.d,V.dot(g.e1,V.perp(g.d)))}
  const cut=cutLine(lv);if(cut)cutMarks(D,k,cut);
@@ -5195,6 +5267,32 @@ function viewSection(k){const c=cutLine();if(!c)return null;const e=V.mul(c.f,-1
  const b=elevBox(segs,wr.flat().map(p=>p[0]).concat((cs.groups.roof||[]).flat().map(p=>p[0])));if(!b)return null;
  terrain(D,b.x0-600,b.x1+600,terrainCut(c));koteMarks(D,k,b.x1+800);roofPitchMarks(D,k,c.f);drawAnnots(D,k,'snitt');return D.L}
 
+/* ---------- Dør- og vindusskjema (10. desember 2026) ----------
+ Like åpninger (samme slag, dørtype eller hengsling, fag, bredde, høyde og brystning) er én type: D1, D2 … for dører og åpninger uten dør,
+ V1, V2 … for vinduer, sortert etter bredde og høyde. M.sheet.schedule viser skjemaet som en egen tegning ('skjema') og typemerket ved hver
+ åpning i planene på arket. Skjemaet tegnes i mm på papiret (uavhengig av målestokken). */
+function schedKey(o){return o.kind==='door'?['D',o.door?.style||'tett',o.width,o.height].join('|'):['V',o.win?.op||'side',o.win?.sashes||1,o.width,o.height,+o.sill||0].join('|')}
+function schedTypes(){const by={},T_={};for(const o of M.openings){const w=W(o.wall);if(!w)continue;const k=schedKey(o);(T_[k]=T_[k]||{k,kind:o.kind,o,ids:[],lv:new Set()}).ids.push(o.id);T_[k].lv.add(lvlOf(w))}
+ const L=Object.values(T_),sort=(a,b)=>a.o.width-b.o.width||a.o.height-b.o.height||a.k.localeCompare(b.k),D=L.filter(t=>t.kind==='door').sort(sort),Wn=L.filter(t=>t.kind!=='door').sort(sort);
+ D.forEach((t,i)=>t.nr='D'+(i+1));Wn.forEach((t,i)=>t.nr='V'+(i+1));const types=[...D,...Wn];for(const t of types)for(const id of t.ids)by[id]=t.nr;return{types,by}}
+function schedDesc(t){const o=t.o;if(t.kind==='door')return DOOR_STYLES[o.door?.style||'tett']||'Dør';const n=o.win?.sashes||1;return(WIN_OPS[o.win?.op||'side']||'Vindu')+(n>1?', '+n+' fag':'')}
+// Radene i skjemaet (også til DNTTegn.openingSchedule)
+function schedRows(){return schedTypes().types.map(t=>({type:t.nr,kind:t.kind,desc:schedDesc(t),width:t.o.width,height:t.o.height,sill:t.kind==='door'?null:+t.o.sill||0,count:t.ids.length,levels:M.levels.filter(l=>t.lv.has(l.id)).map(l=>l.name),ids:t.ids.slice()}))}
+function viewSchedule(k){const R=schedRows();if(!R.length)return null;const D=mkDraw(),multi=M.levels.length>1,rh=6;
+ const cols=[['Type',13],['Beskrivelse',46],['Bredde × høyde',29],['Brystning',20],['Antall',15],...(multi?[['Etasje',34]]:[])],Wt=cols.reduce((a,c)=>a+c[1],0),n=R.length+1,H=n*rh;
+ // papir-mm (y ned fra øverste kant) til visningens modellmål (y opp)
+ const P=(x,y)=>[x*k,-y*k],L=(x0,y0,x1,y1,w)=>D.line(P(x0,y0),P(x1,y1),w,'TYNN');
+ for(let i=0;i<=n;i++)L(0,i*rh,Wt,i*rh,i<=1||i===n?LW.vis:LW.thin);
+ let x=0;for(const c of cols){L(x,0,x,H,x?LW.thin:LW.vis);x+=c[1]}L(Wt,0,Wt,H,LW.vis);
+ const cell=(row,j,s,b)=>{const x0=cols.slice(0,j).reduce((a,c)=>a+c[1],0);D.text(P(x0+1.5,row*rh+rh*0.7),s,2.3*k,{bold:b})};
+ cols.forEach((c,j)=>cell(0,j,c[0],true));
+ R.forEach((r,i)=>[r.type,r.desc,fmt(r.width)+' × '+fmt(r.height),r.sill==null?'–':fmt(r.sill),String(r.count),...(multi?[r.levels.join(', ')]:[])].forEach((v,j)=>cell(i+1,j,v,j===0)));
+ drawAnnots(D,k,'skjema');return D.L}
+// Typemerket ved hver åpning i planen: utenfor yttervegger, ved dører på motsatt side av bladet
+function schedTags(D,k,ops){const{by}=schedTypes();for(const o of ops){const w=W(o.wall),nr=by[o.id];if(!w||!nr)continue;const n=V.perp(wdir(w)),t=T(w).t/2,h=2*k;
+ const sg=o.kind==='door'&&!isGap(o)?-(o.swing>=0?1:-1):T(w).ext?outSign(w):1,p=V.add(openCenter(o),V.mul(n,sg*(t+1.2*k+h*0.5)));
+ D.text([p.x,p.y-0.35*h],nr,h,{al:'c',sched:o.id})}}
+
 /* ---------- Ark: plassering, tegningshode og målestokk ---------- */
 function itemsBox(L){const bb={x0:1e18,y0:1e18,x1:-1e18,y1:-1e18},add=(x,y)=>{bb.x0=Math.min(bb.x0,x);bb.x1=Math.max(bb.x1,x);bb.y0=Math.min(bb.y0,y);bb.y1=Math.max(bb.y1,y)};
  for(const it of L){if(it.t==='l'){add(...it.a);add(...it.b)}else if(it.t==='p')it.rings.forEach(r=>r.forEach(p=>add(...p)));
@@ -5206,31 +5304,43 @@ function placeItems(L,bb,k,px,py){const P=p=>[px+(p[0]-bb.x0)/k,py+(bb.y1-p[1])/
  return L.map(it=>it.t==='l'?{...it,a:P(it.a),b:P(it.b)}:it.t==='p'?{...it,rings:it.rings.map(r=>r.map(P)),parts:it.parts?.map(r=>r.map(P))}:{...it,p:P(it.p),h:it.h/k})}
 const vpOf=vk=>(M.sheet.vp||{})[vk]||{};
 const vkScale=vk=>vpOf(vk).scale||M.sheet.scale;
-function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),L=f(k);if(L&&L.length)out.push({key,vk,title,L,k})};
+// Per tegning (vp): dims 0 skjuler målene (laget MAAL, også mål lagt på arket), text 0 skjuler tekst fra modellen (romnummer og navn, tekst,
+// møbelnavn, trappetekst, typemerker). Påtegningstekst, symboler (nordpil, snittbokstav) og tallene i målene blir stående.
+function sheetViews(){const ax=mainAxis(),out=[];const add=(key,vk,title,f)=>{const k=vkScale(vk),o=vpOf(vk);let L=f(k);
+  if(L&&key!=='skjema'){if(o.dims===0)L=L.filter(it=>it.ly!=='MAAL');if(o.text===0)L=L.filter(it=>it.t!=='t'||it.ann||it.ly==='SYMBOL'||it.ly==='MAAL')}
+  if(L&&L.length)out.push({key,vk,title,L,k})};
  // én plan per etasje, nedenfra. Påtegningen i 1. etasje har view 'plan' (som før), de andre 'plan-<etasje>' (også kjelleren, planKey).
  for(const l of M.levels)add('plan',planKey(l.id),M.levels.length>1?'Plan '+l.name:'Plan',k=>viewPlan(k,false,l.id));
  add('snitt','snitt','Snitt A-A',k=>viewSection(k));
- for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));return out}
+ for(const e of[V.mul(ax.v,-1),ax.u,ax.v,V.mul(ax.u,-1)])add('fasade',facadeKey(e),'Fasade mot '+compass(e),k=>viewFacade(e,k));
+ if(M.sheet.schedule)add('skjema','skjema','Dør- og vindusskjema',k=>viewSchedule(k));return out}
 function dateNo(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 // Visninger med fast plass (M.sheet.vp[vk].x/y/s) legges der. De andre fylles inn i rader og går utenom de faste og tegningshodet.
 function buildSheets(){const S=M.sheet,[PW,PH]=SHEET_FORMATS[S.format]||SHEET_FORMATS.A3,FL=20,FT=10,FR=PW-10,FB=PH-10,TBW=TB_W,TBH=TB_H,gap=10,pad=8;
  const views=sheetViews(),sheets=[];const get=i=>{while(sheets.length<=i)sheets.push({W:PW,H:PH,items:[],views:[],place:[],used:[]});return sheets[i]};get(0);
- const put=(sh,v,bb,x,y,w,h,fixed)=>{const k=v.k,i0=sh.items.length;sh.items.push(...placeItems(v.L,bb,k,x,y));sh.place.push({vk:v.vk,title:v.title,x,y,w,h:h-9,bb,k,L:v.L,fixed});sh.used.push({x,y,w,h});
-  sh.items.push({t:'t',p:[x,y+(bb.y1-bb.y0)/k+7],s:v.title.toUpperCase(),h:3.5,ang:0,al:'l',bold:true,ly:'TEKST'},{t:'t',p:[x+textW(v.title.toUpperCase(),3.5,true)+3,y+(bb.y1-bb.y0)/k+7],s:'1:'+k,h:2.5,ang:0,al:'l',ly:'TEKST'});
+ const put=(sh,v,bb,x,y,w,h,fixed)=>{const k=v.k,i0=sh.items.length;sh.items.push(...placeItems(v.L,bb,k,x,y));sh.place.push({vk:v.vk,key:v.key,title:v.title,x,y,w,h:h-9,bb,k,L:v.L,fixed});sh.used.push({x,y,w,h});
+  sh.items.push({t:'t',p:[x,y+(bb.y1-bb.y0)/k+7],s:v.title.toUpperCase(),h:3.5,ang:0,al:'l',bold:true,ly:'TEKST'});
+  if(v.key!=='skjema')sh.items.push({t:'t',p:[x+textW(v.title.toUpperCase(),3.5,true)+3,y+(bb.y1-bb.y0)/k+7],s:'1:'+k,h:2.5,ang:0,al:'l',ly:'TEKST'});
   for(let j=i0;j<sh.items.length;j++)sh.items[j].vk=v.vk;
   if(w>FR-FL-2*pad||h>FB-FT-2*pad)sh.tooBig=true;sh.views.push(v.key)};
  const dims=v=>{const bb=itemsBox(v.L);return{bb,w:(bb.x1-bb.x0)/v.k,h:(bb.y1-bb.y0)/v.k+9}};
- const rest=[];for(const v of views){const o=vpOf(v.vk);if(o.x!=null){const{bb,w,h}=dims(v);put(get(o.s||0),v,bb,o.x,o.y,w,h,true)}else rest.push(v)}
- let si=0,sh=sheets[0],x=FL+pad,y=FT+pad,rowH=0;
- for(const v of rest){const{bb,w,h}=dims(v);let guard=0;
-  for(;;){if(++guard>400)break;
-   const right=y+h>FB-TBH-gap?FR-TBW-gap:FR-pad,hit=sh.used.find(r=>x<r.x+r.w+gap&&x+w+gap>r.x&&y<r.y+r.h+gap&&y+h+gap>r.y);
-   if(!hit&&x+w<=right&&y+h<=FB-pad)break;
-   if(hit&&hit.x+hit.w+gap+w<=right){x=hit.x+hit.w+gap;continue}
-   if(x>FL+pad+1||hit){x=FL+pad;y+=Math.max(rowH,hit?hit.y+hit.h-y:0)+gap;rowH=0;if(y+h<=FB-pad)continue}
-   if(!sh.used.length)break;si++;sh=get(si);x=FL+pad;y=FT+pad;rowH=0}
-  put(sh,v,bb,x,y,w,h,false);x+=w+gap;rowH=Math.max(rowH,h)}
- const out=sheets.filter(s=>s.views.length||s===sheets[0]);out.forEach((s,i)=>{s.idx=sheets.indexOf(s);frameAndTitle(s,i,out.length,{FL,FT,FR,FB,TBW,TBH})});return out}
+ const rest=[],locked=[];for(const v of views){const o=vpOf(v.vk);if(o.x!=null){const{bb,w,h}=dims(v);put(get(o.s||0),v,bb,o.x,o.y,w,h,true)}else if(o.ark)locked.push([v,o.ark-1]);else rest.push(v)}
+ // Neste ledige plass på arket fra st (x, y, rowH), bortover og så nedover, utenom tegningene som står der og tegningshodet. false: ikke plass.
+ const spot=(sh,st,w,h)=>{let guard=0;for(;;){if(++guard>400)return true;
+   const right=st.y+h>FB-TBH-gap?FR-TBW-gap:FR-pad,hit=sh.used.find(r=>st.x<r.x+r.w+gap&&st.x+w+gap>r.x&&st.y<r.y+r.h+gap&&st.y+h+gap>r.y);
+   if(!hit&&st.x+w<=right&&st.y+h<=FB-pad)return true;
+   if(hit&&hit.x+hit.w+gap+w<=right){st.x=hit.x+hit.w+gap;continue}
+   if(st.x>FL+pad+1||hit){st.x=FL+pad;st.y+=Math.max(st.rowH,hit?hit.y+hit.h-st.y:0)+gap;st.rowH=0;if(st.y+h<=FB-pad)continue}
+   return false}};
+ // tegninger med valgt ark (vp.ark, 10. desember 2026): første ledige plass på det arket. Får den ikke plass, legges den øverst til venstre, og arket får en melding.
+ for(const[v,i]of locked){const{bb,w,h}=dims(v),sh=get(i),st={x:FL+pad,y:FT+pad,rowH:0};if(!spot(sh,st,w,h)&&sh.used.length){st.x=FL+pad;st.y=FT+pad;sh.full=true}put(sh,v,bb,st.x,st.y,w,h,false)}
+ // de andre fylles inn fra ark 1 og videre
+ let si=0,sh=sheets[0];const st={x:FL+pad,y:FT+pad,rowH:0};
+ for(const v of rest){const{bb,w,h}=dims(v);
+  while(!spot(sh,st,w,h)&&sh.used.length){si++;sh=get(si);st.x=FL+pad;st.y=FT+pad;st.rowH=0}
+  put(sh,v,bb,st.x,st.y,w,h,false);st.x+=w+gap;st.rowH=Math.max(st.rowH,h)}
+ // tomme ark bakerst tas bort, et tomt ark mellom to andre blir stående (en tegning er lagt på et senere ark)
+ const last=sheets.reduce((m,s,i)=>s.views.length?i:m,0),out=sheets.slice(0,last+1);out.forEach((s,i)=>{s.idx=i;frameAndTitle(s,i,out.length,{FL,FT,FR,FB,TBW,TBH})});return out}
 // Tegningshodet nederst til høyre: 120 × 46 mm
 const TB_W=120,TB_H=46;
 function frameAndTitle(sh,i,n,{FL,FT,FR,FB,TBW,TBH}){const S=M.sheet,it=sh.items,L=(a,b,w=LW.thin)=>it.push({t:'l',a,b,w,ly:'RAMME'}),T=(p,s,h,o={})=>it.push({t:'t',p,s:String(s),h,ang:0,al:'l',ly:'RAMME',...o});
@@ -5238,18 +5348,19 @@ function frameAndTitle(sh,i,n,{FL,FT,FR,FB,TBW,TBH}){const S=M.sheet,it=sh.items
  const x0=FR-TBW,y0=FB-TBH;it.push({t:'p',rings:[[[x0,y0],[FR,y0],[FR,FB],[x0,FB]]],w:LW.frame,ly:'RAMME',fill:'#ffffff'});sh.tb={x0,y0,x1:FR,y1:FB};
  const rows=[y0+10,y0+19,y0+28,y0+37];rows.forEach(y=>L([x0,y],[FR,y]));const xm=x0+TBW/2;L([xm,rows[0]],[xm,rows[2]]);
  [0.25,0.5,0.75].forEach(f=>L([x0+TBW*f,rows[2]],[x0+TBW*f,rows[3]]));L([xm,rows[3]],[xm,FB]);
- const has=new Set(sh.views),parts=[has.has('plan')&&'plan',has.has('snitt')&&'snitt',has.has('fasade')&&'fasader'].filter(Boolean),inn=parts.length?(parts.length>1?parts.slice(0,-1).join(', ')+' og '+parts[parts.length-1]:parts[0]):'';
+ const has=new Set(sh.views),parts=[has.has('plan')&&'plan',has.has('snitt')&&'snitt',has.has('fasade')&&'fasader',has.has('skjema')&&'dør- og vindusskjema'].filter(Boolean),inn=parts.length?(parts.length>1?parts.slice(0,-1).join(', ')+' og '+parts[parts.length-1]:parts[0]):'';
  const lab=(x,y,s)=>T([x+1.5,y+2.6],s,1.8),val=(x,y,s,b,h=2.6)=>T([x+1.5,y+7.2],s,h,{bold:b});
  const lh=7,lw=lh*LOGO.w/LOGO.h;it.push({t:'i',x:FR-1.25-lw,y:y0+1.5,w:lw,h:lh,ly:'RAMME'});
  T([x0+1.5,y0+3],'Tiltak',1.8);T([x0+1.5,y0+8.2],M.name,M.name.length>28?2.8:3.4,{bold:true});
  lab(x0,rows[0],'Tiltakshaver');val(x0,rows[0],S.owner);lab(xm,rows[0],'Eiendom');val(xm,rows[0],[S.gnr&&'Gnr/bnr '+S.gnr,S.kommune].filter(Boolean).join(', '));
  lab(x0,rows[1],'Adresse');val(x0,rows[1],S.addr);lab(xm,rows[1],'Innhold');val(xm,rows[1],inn.charAt(0).toUpperCase()+inn.slice(1));
- const ks=[...new Set(sh.place.map(p=>p.k))],mst=ks.length===1?'1:'+ks[0]:ks.length?'Som vist':'1:'+S.scale;
+ const ks=[...new Set(sh.place.filter(p=>p.key!=='skjema').map(p=>p.k))],mst=ks.length===1?'1:'+ks[0]:ks.length?'Som vist':'1:'+S.scale;
  const c4=[['Målestokk',mst+' ('+S.format+')'],['Dato',S.date||dateNo()],['Tegnet av',S.drawn],['Revisjon',S.rev||'-']];
  c4.forEach(([a,b],j)=>{lab(x0+TBW*j/4,rows[2],a);val(x0+TBW*j/4,rows[2],b,false,2.3)});
  lab(x0,rows[3],'Tegningsnr');T([x0+1.5,FB-1.8],(S.nr||'A')+(n>1?'-'+(i+1):''),5,{bold:true});
  lab(xm,rows[3],'Ark');T([xm+1.5,FB-2.4],(i+1)+' av '+n,2.6);
- if(sh.tooBig)T([FL+3,FT+5],'Tegningen er større enn arket. Velg større format eller mindre målestokk.',3,{bold:true})}
+ if(sh.tooBig)T([FL+3,FT+5],'Tegningen er større enn arket. Velg større format eller mindre målestokk.',3,{bold:true});
+ if(sh.full)T([FL+3,FT+(sh.tooBig?10:5)],'Tegningene får ikke plass på dette arket. Velg et annet ark for en av dem, eller større format.',3,{bold:true})}
 
 /* ---------- SVG ---------- */
 // preview: valgte påtegninger i rødt og midlertidige punkter (extra) for verktøyet. Eksporten bruker aldri preview.
@@ -5341,7 +5452,8 @@ function vDragPos(D,q){const p=D.pv;let x=p.x+q[0]-D.q0[0],y=p.y+q[1]-D.q0[1];co
   for(const[a,b]of[[x,o.x],[x+p.w,o.x+o.w],[x+p.w/2,o.x+o.w/2],[x,o.x+o.w+10],[x+p.w,o.x-10]]){const d=Math.abs(a-b);if(d<bx){bx=d;ax={dx:b-a,g:b}}}
   for(const[a,b]of[[y,o.y],[y+p.h,o.y+o.h],[y,o.y+o.h+19],[y+p.h,o.y-19]]){const d=Math.abs(a-b);if(d<by){by=d;ay={dy:b-a,g:b}}}}
  if(ax){x+=ax.dx;gx.push(ax.g)}else x=Math.round(x*2)/2;if(ay){y+=ay.dy;gy.push(ay.g)}else y=Math.round(y*2)/2;return{x,y,gx,gy}}
-const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto',mv:null},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål'},ANN_KEYS={text:'X',note:'S',dim:'T',move:'M'};
+const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto',mv:null},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål',line:'Linje',rect:'Firkant',circle:'Sirkel'},ANN_KEYS={text:'X',note:'S',dim:'T',line:'L',rect:'K',circle:'C',move:'M'};
+const isFig=n=>!!n&&ANN_FIGS.includes(n.kind);
 const ANN_MODES={...ANN_NAMES,move:'Flytt'};
 function renderSheetsSoon(){clearTimeout(sheetT);sheetT=setTimeout(renderSheets,60)}
 function renderSheets(){const box=$('#sheetWrap');if(!box||box.hidden)return;
@@ -5356,6 +5468,7 @@ function sizeSheets(){const box=$("#sheetWrap");if(!box.classList.contains('zoom
  box.querySelectorAll('.sheet').forEach(f=>{f.style.width=Math.round(sheetBase*SZ)+'px';f.style.maxWidth='none'})}
 function annHint(){const n=ANN.pts.length;if(ANN.mode==='move')return n||ANN.mv?'Klikk der basispunktet skal flyttes til.':SEL.some(ANN_)?'Klikk et basispunkt.':selVk?'Klikk et basispunkt for tegningen.':'Klikk på en påtegning, eller i en tegning for å flytte hele tegningen (punktet blir basispunkt).';
  return ANN.mode==='text'?'Klikk der teksten skal stå.':ANN.mode==='note'?(n?'Klikk der teksten skal stå.':'Klikk punktet pilen skal peke på.'):
+ ANN.mode==='line'?(n?'Klikk andre punkt.':'Klikk første punkt. Det fester seg til hjørner og linjeender.'):ANN.mode==='rect'?(n?'Klikk det motsatte hjørnet.':'Klikk første hjørne.'):ANN.mode==='circle'?(n?'Klikk et punkt på sirkelen.':'Klikk midtpunktet.'):
  ['Klikk første punkt. Det fester seg til hjørner og linjeender.','Klikk andre punkt.','Klikk der mållinjen skal ligge.'][n]||''}
 const toPaper=(pl,p)=>[pl.x+(p.x-pl.bb.x0)/pl.k,pl.y+(pl.bb.y1-p.y)/pl.k];
 function annExtra(sh){return ANN.pts.filter(q=>q.sh===sh).map(q=>toPaper(q.pl,q))}
@@ -5369,7 +5482,7 @@ function annSnap(pl,m,skip){let best=null,bd=2*pl.k;for(const it of pl.L){if(ski
  if(it.t==='l'&&it.ly==='MAAL'&&Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1])<3*pl.k)ps.push([(it.a[0]+it.b[0])/2,(it.a[1]+it.b[1])/2]);
  for(const p of ps){const d=Math.hypot(p[0]-m.x,p[1]-m.y);if(d<bd){bd=d;best={x:p[0],y:p[1]}}}}annSnap.hit=!!best;return best?rp(best):{x:Math.round(m.x/10)*10,y:Math.round(m.y/10)*10}}
 function annAt(sh,q){let best=null,bd=1.5;const Q={x:q[0],y:q[1]};for(const it of sh.items){if(!it.ann)continue;let d=1e9;
- if(it.t==='l')d=segDist(Q,{x:it.a[0],y:it.a[1]},{x:it.b[0],y:it.b[1]}).d;else if(it.t==='p')d=Math.min(...it.rings.flat().map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])));
+ if(it.t==='l')d=segDist(Q,{x:it.a[0],y:it.a[1]},{x:it.b[0],y:it.b[1]}).d;else if(it.t==='p')d=Math.min(...it.rings.flatMap(r=>r.map((p,i)=>{const b=r[(i+1)%r.length];return segDist(Q,{x:p[0],y:p[1]},{x:b[0],y:b[1]}).d})));
  else if(!it.ang){const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h&&q[1]<=it.p[1]+0.4*it.h)d=0}
  if(d<bd){bd=d;best=it.ann;annAt.item=it}}if(!best)annAt.item=null;return best}
 // Samme verktøy igjen beholder verktøyet (som i planen). Mellomrom og Esc går til Velg.
@@ -5391,12 +5504,14 @@ function annPreview(H){if(!H||!H.pl){overlay(null,'');return}
  else if(ANN.mode==='note'&&P.length===1)n={kind:'note',p:P[0],q:m,s:ANN.s||'Tekst',h:ANN.h};
  else if(ANN.mode==='dim'&&P.length===1&&V.dist(P[0],m)>1)n={kind:'dim',a:P[0],b:m,off:0,h:ANN.h};
  else if(ANN.mode==='dim'&&P.length===2)n=newDim(P[0],P[1],m,H.pl);
+ else if(ANN_FIGS.includes(ANN.mode)&&P.length===1&&V.dist(P[0],m)>=1)n={kind:ANN.mode,a:P[0],b:m};
  overlay(H.sh,(n?annPaper(n,H.pl).map(it=>itemSVG(it,true)).join(''):'')+snapMark(H.pl,m,snapped))}
 // Påtegningen slik den blir etter dra. Merknad: tak i pilspissen flytter bare spissen, tak i teksten flytter bare teksten,
 // tak i streken flytter hele. Mål: flytter mållinjen.
 function annMoved(D,H){const n=ANN_(D.id);if(!n)return null;const dx=(H.q[0]-D.q0[0])*D.pl.k,dy=-(H.q[1]-D.q0[1])*D.pl.k,mv=p=>({x:r1(p.x+dx),y:r1(p.y+dy)});
  if(n.kind==='text')return{...n,p:mv(n.p)};
  if(n.kind==='note')return D.part==='tip'?{...n,p:mv(n.p)}:D.part==='text'?{...n,q:mv(n.q)}:{...n,p:mv(n.p),q:mv(n.q)};
+ if(isFig(n))return{...n,a:mv(n.a),b:mv(n.b)};
  const nn=annNrm(n);return alignDim({...n,off:Math.round((n.off+dx*nn.x+dy*nn.y)/10)*10},D.pl,n.id)}
 // Hvilken del av en merknad som ble truffet (mm på papiret)
 function notePart(n,pl,q,it){if(n.kind!=='note')return'all';const tp=toPaper(pl,n.p);if(Math.hypot(tp[0]-q[0],tp[1]-q[1])<2.5)return'tip';return it&&it.t==='t'?'text':'all'}
@@ -5408,7 +5523,7 @@ function alignDim(n,pl,skip){const d=annDir(n),nn=annNrm(n),c0=V.dot(n.a,nn)+n.o
   if(L<1||Math.abs(u.x*d.y-u.y*d.x)/L>1e-3)continue;const c=it.a[0]*nn.x+it.a[1]*nn.y,dd=Math.abs(c-c0);if(dd<bd&&dd>0.01){bd=dd;best=c}else if(dd<=0.01){best=c;bd=0}}
  if(best==null)return n;alignDim.hit=true;return{...n,off:r1(best-V.dot(n.a,nn))}}
 // Hele påtegningen flyttet med v (Flytt-verktøyet): tekst og merknad flyttes helt, mål flytter mållinjen
-function annShift(n,v){if(!n)return null;const mv=p=>({x:r1(p.x+v.x),y:r1(p.y+v.y)});if(n.kind==='text')return{...n,p:mv(n.p)};if(n.kind==='note')return{...n,p:mv(n.p),q:mv(n.q)};
+function annShift(n,v){if(!n)return null;const mv=p=>({x:r1(p.x+v.x),y:r1(p.y+v.y)});if(n.kind==='text')return{...n,p:mv(n.p)};if(n.kind==='note')return{...n,p:mv(n.p),q:mv(n.q)};if(isFig(n))return{...n,a:mv(n.a),b:mv(n.b)};
  return{...n,off:Math.round((n.off+V.dot(v,annNrm(n)))/10)*10}}
 const box_=()=>$('#sheetWrap');
 // Tegningen slik den blir når den flyttes (dra, eller Flytt med basispunkt), med hjelpelinjene den fester seg til
@@ -5470,16 +5585,17 @@ box_().addEventListener('pointerdown',e=>{if(e.button===1||e.button===2){e.preve
    const n=ANN_(id);if(n.view!==H.pl.vk){toast('Basispunktet må ligge i samme tegning som påtegningen');return}const m=annSnap(H.pl,H.m,id);
    SEL=[id];ANN.vk=H.pl.vk;ANN.pts=[{...m,pl:H.pl,sh:H.sh}];renderProps();paintSheets();return}
   if(!H.pl||H.pl.vk!==ANN.vk){toast('Klikk i samme tegning');return}const m=annSnap(H.pl,H.m,SEL[0]),g=annShift(ANN_(SEL[0]),V.sub(m,ANN.pts[0]));ANN.pts=[];ANN.vk=null;
-  if(g)run('updateAnnot',{id:g.id,p:g.p,q:g.q,off:g.off});return}
+  if(g)run('updateAnnot',isFig(g)?{id:g.id,a:g.a,b:g.b}:{id:g.id,p:g.p,q:g.q,off:g.off});return}
  // Tekst og merknad: klikk på en tekst som finnes, åpner den i tekstvinduet (som i planen), og et klikk rett etter en ny tekst
  // (andre klikk i et dobbeltklikk) lager ikke en til oppå
  // Med Tekst gjelder det også tekst fra planen, som i planen (romnavn endres med dobbeltklikk i Velg, og med Merknad kan pilen peke på tekst)
- if((ANN.mode==='text'||ANN.mode==='note')&&!ANN.pts.length){const id=annAt(H.sh,H.q),n=id&&ANN_(id);if((n&&n.kind!=='dim')||(!n&&ANN.mode==='text'&&textAt(H.sh,H.q)?.tx)){annGuard={t:performance.now(),x:e.clientX,y:e.clientY};sheetDbl(e);return}}
+ if((ANN.mode==='text'||ANN.mode==='note')&&!ANN.pts.length){const id=annAt(H.sh,H.q),n=id&&ANN_(id);if((n&&(n.kind==='text'||n.kind==='note'))||(!n&&ANN.mode==='text'&&textAt(H.sh,H.q)?.tx)){annGuard={t:performance.now(),x:e.clientX,y:e.clientY};sheetDbl(e);return}}
  if(ANN.mode){if(!H.pl){toast('Klikk inne i en av tegningene');return}if(ANN.vk&&ANN.vk!==H.pl.vk){toast('Klikk i samme tegning som første punkt');return}
   const m=annSnap(H.pl,H.m);ANN.vk=H.pl.vk;ANN.pts.push({...m,pl:H.pl,sh:H.sh});const P=ANN.pts,view=ANN.vk,xy=p=>({x:p.x,y:p.y}),guard=()=>{annGuard={t:performance.now(),x:e.clientX,y:e.clientY}};
   try{if(ANN.mode==='text'){guard();return annFinish(run('addAnnot',{view,kind:'text',p:xy(P[0]),s:ANN.s,h:ANN.h}))}
    if(ANN.mode==='note'&&P.length===2){guard();return annFinish(run('addAnnot',{view,kind:'note',p:xy(P[0]),q:xy(P[1]),s:ANN.s,h:ANN.h}))}
    if(ANN.mode==='dim'&&P.length===2&&V.dist(P[0],P[1])<1){P.pop();return}
+   if(ANN_FIGS.includes(ANN.mode)&&P.length===2){if(V.dist(P[0],P[1])<1){P.pop();return}return annFinish(run('addAnnot',{view,kind:ANN.mode,a:xy(P[0]),b:xy(P[1])}))}
    if(ANN.mode==='dim'&&P.length===3){const n=newDim(P[0],P[1],P[2],H.pl);return annFinish(run('addAnnot',{view,kind:'dim',a:xy(n.a),b:xy(n.b),off:n.off,mode:n.mode,h:ANN.h}))}}catch(er){ANN.pts=[];ANN.vk=null}
   paintSheets();renderProps();return}
  const id=annAt(H.sh,H.q),it=annAt.item;SEL=id?[id]:[];if(id){const n=ANN_(id),pl=H.sh.place.find(p=>p.vk===n.view);if(pl)annDrag={id,q0:H.q,pl,part:notePart(n,pl,H.q,it)}}
@@ -5495,7 +5611,7 @@ function textAt(sh,q){for(const it of sh.items){if(it.t!=='t'||!(it.room||it.tx)
  if(it.ang){if(Math.hypot(q[0]-it.p[0],q[1]-it.p[1])<it.h*1.2)return it;continue}
  const w=textW(it.s,it.h,it.bold),x0=it.p[0]-(it.al==='c'?w/2:it.al==='r'?w:0);if(q[0]>=x0-0.5&&q[0]<=x0+w+0.5&&q[1]>=it.p[1]-it.h-0.3&&q[1]<=it.p[1]+0.4*it.h)return it}return null}
 function sheetDbl(e){const H=sheetHit(e);if(!H)return;vDrag=null;overlay(null,'');const id=annAt(H.sh,H.q),n=id&&ANN_(id),X=e.clientX,Y=e.clientY;
- if(n&&n.kind!=='dim'){SEL=[id];renderProps();paintSheets();textEd(X,Y,n.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:n.s,wide:1},{k:'h',label:'Tekststørrelse (mm på arket)',v:n.h,num:1}],o=>run('updateAnnot',{id,s:o.s,h:numIn(o.h)}));return}
+ if(n&&(n.kind==='text'||n.kind==='note')){SEL=[id];renderProps();paintSheets();textEd(X,Y,n.kind==='note'?'Merknad':'Tekst',[{k:'s',label:'Tekst',v:n.s,wide:1},{k:'h',label:'Tekststørrelse (mm på arket)',v:n.h,num:1}],o=>run('updateAnnot',{id,s:o.s,h:numIn(o.h)}));return}
  if(n)return;
  // romnavn og tekst fra planen, og tegningshodet, endres der de står
  const it=textAt(H.sh,H.q),rm=it&&it.room&&ROOM(it.room),tx=it&&it.tx&&TXT(it.tx);
@@ -5513,7 +5629,7 @@ addEventListener('pointerup',e=>{const P_=sheetPan;sheetPan=null;
  if(vDrag){const D=vDrag;vDrag=null;overlay(null,'');if(D.moved&&D.to)run('setSheet',{vp:{[D.pv.vk]:{x:D.to.x,y:D.to.y,s:D.sh.idx||0}}});return}
  if(!annDrag)return;const D=annDrag;annDrag=null;const H=sheetHit(e);overlay(null,'');if(!H)return;
  if(Math.hypot(H.q[0]-D.q0[0],H.q[1]-D.q0[1])<0.5)return;const n=annMoved(D,H);if(!n)return;
- run('updateAnnot',n.kind==='text'?{id:n.id,p:n.p}:n.kind==='note'?{id:n.id,p:n.p,q:n.q}:{id:n.id,off:n.off})});
+ run('updateAnnot',n.kind==='text'?{id:n.id,p:n.p}:n.kind==='note'?{id:n.id,p:n.p,q:n.q}:isFig(n)?{id:n.id,a:n.a,b:n.b}:{id:n.id,off:n.off})});
 // Hurtigtaster i arkvisningen, de samme som i planen der det finnes noe tilsvarende: M flytt, T mål, X tekst, P merknad med pil,
 // F tilpass, Esc/mellomrom avslutter. Tegneverktøy for modellen (vegg, dør osv.) virker bare i planen og sender deg ikke dit.
 addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKey||e.altKey||dlgOpen())return;
@@ -5528,7 +5644,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
  // tall og Enter gjentar flyttinger i planen. På arket gjør de ingenting.
  if(e.key==='Enter'||/^[0-9.,-]$/.test(e.key)){stop();return}
  // samme verktøytast igjen beholder verktøyet. Merknad med pil er en variant av Tekst: X, og S bytter mellom dem.
- const m={x:'text',t:'dim',m:'move'}[k];
+ const m={x:'text',t:'dim',m:'move',l:'line',k:'rect',c:'circle'}[k];
  if(m){stop();if(!(m==='text'&&ANN.mode==='note')&&ANN.mode!==m)annMode(m);return}
  if(k==='s'){stop();if(ANN.mode==='text'||ANN.mode==='note'){annMode(ANN.mode==='text'?'note':'text');toast(ANN.mode==='note'?'Merknad med pil (S tilbake til tekst)':'Tekst (S for merknad med pil)')}else toast('S bytter mellom tekst og merknad med pil. Trykk X først.');return}
  if(k==='p'){stop();toast('Merknad med pil: trykk X for tekst og så S');return}
@@ -5542,9 +5658,10 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
   if(ANN.mode==='text'||ANN.mode==='note'){ANN.h=nextOf(SZS,ANN.h,sh);toast('Tekststørrelse '+mm(ANN.h)+' (Tab for neste)');renderProps();return}
   const sa=SEL.length===1&&ANN_(SEL[0]);
   if(sa&&sa.kind==='dim'){const v=nextOf(['h','v','a'],sa.mode||'a',sh);run('updateAnnot',{id:sa.id,mode:v});toast('Mål: '+DIM_WORDS[v].toLowerCase()+' (Tab for neste)');return}
+  if(isFig(sa)){toast('En figur har ingen tekststørrelse');return}
   if(sa){const v=nextOf(SZS,sa.h,sh);run('updateAnnot',{id:sa.id,h:v});toast('Tekststørrelse '+mm(v)+' (Tab for neste)');return}
   toast('Tab bytter retning på mål og størrelse på tekst. Velg Mål (T) eller Tekst (X), eller en påtegning.');return}
- if(k.length===1&&'wldnioqeh'.includes(k)){stop();toast('Det verktøyet tegner i modellen. Trykk V for planen, G for fundament, B for dekker eller R for tak.');return}
+ if(k.length===1&&'wdnioqeh'.includes(k)){stop();toast('Det verktøyet tegner i modellen. Trykk V for planen, G for fundament, B for dekker eller R for tak.');return}
  // Mellomrom: tilbake til Velg. Esc: avbryt det som pågår (dra, punktene som er klikket), så verktøyet, så markeringen.
  if(e.key===' '){stop();annMode(null);return}
  if(e.key==='Escape'){stop();
@@ -5558,7 +5675,9 @@ function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}
  if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();syncPal();renderProps()}
 syncPal();
 const DIM_MODES={h:DIM_WORDS.h,v:DIM_WORDS.v,a:DIM_WORDS.a};
-function annEditor(n){return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
+function annEditor(n){if(isFig(n))return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
+ <div class="btns"><button class="danger" data-a="annDel">Slett</button></div><p class="muted">Dra figuren for å flytte den, eller bruk Flytt (M) med basispunkt. Mellomrom går tilbake til Velg.</p>`;
+ return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
  ${n.kind!=='dim'?'<div class="row"><label>Tekst</label><input data-f="s"></div>':rowS('Retning','mode',opts(DIM_MODES,n.mode||'a'))}${rowN('Tekststørrelse (mm)','h',0.5)}${n.kind==='dim'?rowN('Avstand mållinje (mm)','off',50):''}
  <div class="btns"><button class="danger" data-a="annDel">Slett</button></div>
  <p class="muted">${n.kind==='note'?'Dra i pilspissen for å flytte bare spissen, i teksten for å flytte bare teksten, eller i streken for å flytte hele merknaden. ':n.kind==='dim'?'Dra målet for å flytte mållinjen. ':'Dra teksten for å flytte den. '}Mellomrom går tilbake til Velg.</p>`}
@@ -5573,7 +5692,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="btns" style="margin-top:0">${Object.entries(ANN_MODES).map(([k,t])=>`<button data-m="${k}"${ANN.mode===k?' class="on"':''} title="${t} (${ANN_KEYS[k]})">${t}<kbd>${ANN_KEYS[k]}</kbd></button>`).join('')}</div>
  ${editSel?'':annNewFields()+`<div class="row"><label>Tekststørrelse (mm)</label><input id="annH" class="num" type="number" step="0.5" min="1" value="${ANN.h}"></div>`}
  <div id="annEd">${editSel?annEditor(sa):''}</div>
- <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':editSel?'':'Velg Tekst (X) eller Mål (T) og klikk i en tegning. S bytter mellom tekst og merknad med pil. Mål blir vannrette eller loddrette etter hvor du legger mållinjen (Tab bytter). Klikk på en påtegning for å velge og endre den, og dra for å flytte. Dobbeltklikk på tekst, romnavn eller tegningshodet for å skrive. Flytt (M) flytter påtegninger og hele tegninger med basispunkt, som i planen. Delete sletter.'}</p>
+ <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':editSel?'':'Velg Tekst (X), Mål (T), Linje (L), Firkant (K) eller Sirkel (C) og klikk i en tegning. S bytter mellom tekst og merknad med pil. Mål blir vannrette eller loddrette etter hvor du legger mållinjen (Tab bytter). Klikk på en påtegning for å velge og endre den, og dra for å flytte. Dobbeltklikk på tekst, romnavn eller tegningshodet for å skrive. Flytt (M) flytter påtegninger og hele tegninger med basispunkt, som i planen. Delete sletter.'}</p>
  <p class="muted">Musehjulet zoomer, høyreklikk og dra panorerer, F tilpasser arket til vinduet. V går til planen, A tilbake dit du var.</p>
  ${viewList()}
  <div id="sheetForm"><h3>Tegningshode</h3>
@@ -5602,18 +5721,23 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  <div class="lay"><input type="checkbox" id="sUser"${S.userDims?' checked':''}><label for="sUser">Ta med mål tegnet i planen</label></div>
  <h3>Inventar</h3>
  <div class="lay"><input type="checkbox" id="sFurn"${S.furnSec?' checked':''}><label for="sFurn">Vis møbler på fasadene</label></div>
+ <h3>Dør- og vindusskjema</h3>
+ <div class="lay"><input type="checkbox" id="sSched"${S.schedule?' checked':''}><label for="sSched">Lag dør- og vindusskjema</label></div>
+ <p class="muted">Like dører og vinduer samles i typer (D1, D2 … og V1, V2 …) med mål og antall. Typen står ved hver åpning i planene på arket.</p>
  <div class="btns"><button data-a="pdf">Eksporter PDF …</button><button data-a="dxf">Eksporter DXF …</button><button data-a="back">Tilbake til planen</button></div>
  <p class="muted">Tegningene lages fra modellen og oppdateres når du endrer den. DXF-en er i mm på papiret (1:${S.scale}), med lag for kontur, mål, tekst og skravur.</p></div>`;
  P.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.blur();annMode(b.dataset.m)});
  P.querySelectorAll('select[data-vs]').forEach(s=>s.onchange=()=>{s.blur();run('setSheet',{vp:{[s.dataset.vs]:{scale:s.value}}})});
  P.querySelectorAll('[data-vauto]').forEach(b=>b.onclick=()=>{b.blur();run('setSheet',{vp:{[b.dataset.vauto]:{x:''}}})});
  P.querySelectorAll('[data-vsel]').forEach(td=>td.onclick=()=>{selVk=td.dataset.vsel;renderProps();paintSheets()});
+ if($('#vArk')){const vk=selVk;$('#vArk').onchange=e=>{e.target.blur();run('setSheet',{vp:{[vk]:{x:'',ark:e.target.value}}})};
+  for(const[id,key]of[['#vDims','dims'],['#vText','text']])if($(id))$(id).onchange=e=>run('setSheet',{vp:{[vk]:{[key]:e.target.checked?1:0}}})}
  const va=P.querySelector('[data-a=vautoall]');if(va)va.onclick=()=>{va.blur();const vp={};for(const[vk,o]of Object.entries(M.sheet.vp||{}))if(o.x!=null)vp[vk]={x:''};run('setSheet',{vp})};
  if($('#annS'))$('#annS').oninput=e=>{ANN.s=e.target.value};if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};
  if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
- $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});$('#sFurn').onchange=e=>run('setSheet',{furnSec:e.target.checked?1:0});
+ $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});$('#sFurn').onchange=e=>run('setSheet',{furnSec:e.target.checked?1:0});$('#sSched').onchange=e=>run('setSheet',{schedule:e.target.checked?1:0});
  P.querySelector('[data-a=matnotes]').onclick=e=>{e.currentTarget.blur();const n=run('addMaterialNotes',{});toast(n?n+' materialtekster lagt på fasadene':'Fant ingen kledning eller tekking å skrive')};
  P.querySelector('[data-a=pdf]').onclick=exportPDF;P.querySelector('[data-a=dxf]').onclick=exportDXF;P.querySelector('[data-a=back]').onclick=()=>showSheets(false)}
 async function exportPDF(){closeMenu();if(await writeFile(M.name+' tegninger.pdf',toPDF(),'application/pdf','.pdf',false))toast('PDF eksportert')}
@@ -5671,6 +5795,8 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
  // foundation(id): antall prismer, ytre og indre mål (bredde, dybde), areal i m² og antall hjørner på første prisme, overkant og underkant
  foundation:id=>{const f=M.found.find(x=>x.id===id);if(!f)return null;const S=foundSolids(f),ext=r=>{if(!r)return null;const xs=r.map(p=>p.x),ys=r.map(p=>p.y);return[r1(Math.max(...xs)-Math.min(...xs)),r1(Math.max(...ys)-Math.min(...ys))]};
   return{solids:S.length,outer:ext(S[0]?.outer),inner:ext(S[0]?.holes[0]),m2:S[0]?Math.round(ringArea(S[0].outer)/1e4)/100:null,corners:S[0]?S[0].outer.length:0,top:foundTop(f),bot:Math.min(foundBot(f),foundTop(f)-10)}},
+ // openingSchedule(): dør- og vindusskjemaet som rader (type D1/V1, beskrivelse, mål, brystning, antall, etasjer, id-ene)
+ openingSchedule:()=>schedRows(),
  furniture:()=>Object.fromEntries(Object.entries(FURN).map(([k,f])=>[k,k==='egen'?{name:f.name,cat:f.cat,shapes:{...FURN_SHAPES},standard:FURN_SHAPE_DEF}:{name:f.name,cat:f.cat,w:f.w,d:f.d,h:f.h}])),
  // furn(id): møbelet med navn, form, mål, høyde over gulvet, om navnet vises, fargen, omrisset i planen (pts, hjørnene til editShape når hjorner er true)
  // og veggen baksiden står inntil (innen 5 mm), med offset (fra veggens a til midten) og side (1 = venstre side av a → b)
@@ -5681,10 +5807,17 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
 function viewList(){const P=(SHEETS||[]).flatMap((s,i)=>s.place.map(p=>({...p,ark:i+1}))),S=M.sheet;if(!P.length)return'';
  const anyFixed=P.some(p=>p.fixed);
  return`<h3>Tegninger på arket</h3><table><tbody>${P.map(p=>`<tr${p.vk===selVk?' style="color:var(--red);font-weight:650"':''}><td data-vsel="${esc(p.vk)}" style="cursor:pointer">${esc(p.title)}${SHEETS.length>1?` <span class="muted">ark ${p.ark}</span>`:''}</td>
-  <td style="width:150px"><select data-vs="${esc(p.vk)}" aria-label="Målestokk for ${esc(p.title)}" style="width:100%;min-height:28px;padding:2px 4px"><option value="">Som arket (1:${S.scale})</option>${SHEET_SCALES.map(s=>`<option value="${s}"${vpOf(p.vk).scale===s?' selected':''}>1:${s}</option>`).join('')}</select></td>
+  <td style="width:150px">${p.key==='skjema'?'':`<select data-vs="${esc(p.vk)}" aria-label="Målestokk for ${esc(p.title)}" style="width:100%;min-height:28px;padding:2px 4px"><option value="">Som arket (1:${S.scale})</option>${SHEET_SCALES.map(s=>`<option value="${s}"${vpOf(p.vk).scale===s?' selected':''}>1:${s}</option>`).join('')}</select>`}</td>
   <td style="width:58px;text-align:right">${p.fixed?`<button data-vauto="${esc(p.vk)}" title="La programmet plassere tegningen igjen" style="min-height:28px;padding:2px 6px">Auto</button>`:''}</td></tr>`).join('')}</tbody></table>
   ${anyFixed?'<div class="btns"><button data-a="vautoall">Plasser alle automatisk</button></div>':''}
-  <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem.</p>`}
+  <p class="muted">Dra en tegning på arket for å flytte den. Den fester seg på linje med kantene til de andre tegningene. Tegninger du har flyttet, står fast, de andre fordeles rundt dem. Klikk på en tegning i lista eller på arket for å velge ark og hva den viser.</p>${viewOpts(P)}`}
+// Den valgte tegningen: hvilket ark den skal på, og om mål og tekst fra modellen vises (10. desember 2026)
+function viewOpts(P){const p=P.find(q=>q.vk===selVk);if(!p)return'';const o=vpOf(p.vk),n=SHEETS.length,cur=p.fixed?(o.s||0)+1:o.ark||0;
+ return`<div id="viewOpts"><h3>Valgt tegning: ${esc(p.title)}</h3>
+  <div class="row"><label>Ark</label><select id="vArk" aria-label="Ark for ${esc(p.title)}"><option value="">Automatisk</option>${Array.from({length:Math.min(20,Math.max(n,cur)+1)},(_,i)=>`<option value="${i+1}"${cur===i+1?' selected':''}>Ark ${i+1}${i>=n?' (nytt ark)':''}</option>`).join('')}</select></div>
+  ${p.key==='skjema'?'':`<div class="lay"><input type="checkbox" id="vDims"${o.dims===0?'':' checked'}><label for="vDims">Vis mål</label></div>
+  <div class="lay"><input type="checkbox" id="vText"${o.text===0?'':' checked'}><label for="vText">Vis romnummer og annen tekst fra modellen</label></div>`}
+  <p class="muted">${p.fixed?'Tegningen har fast plass på ark '+cur+'. Velger du et ark, finner programmet plassen der. ':'Velger du et ark, legges tegningen der og står der selv om andre tegninger endrer seg. '}${p.key==='skjema'?'':'Tekst og figurer du har lagt på arket, vises alltid.'}</p></div>`}
 // Testkrok: geometrien som 3D, fasader og ark bygger på, avrundet til 0,1 mm (regresjonstesten for tak). Gulvplatene under 1. etasje
 // (floorPlates3D) ligger i floor, ikke i mesh.
 window.DNTTegn._geo=()=>{const q=x=>(Math.round(x*10)/10).toFixed(1),out={faces:{},hlr:{},mesh:[],floor:[]};
@@ -5713,6 +5846,10 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) elementene i en tegning på arket (visningens modellmål), etter at mål og tekst er skjult etter vp
+// (testene) punktet romteksten står på i planen (midt i rommet, eller flyttet med lab)
+window.DNTTegn._roomLabel=id=>{const r=ROOM(id),g=r&&roomRegion(r);return g?roomLabelAt(r,g):null};
+window.DNTTegn._viewItems=vk=>{const v=sheetViews().find(v=>v.vk===vk);return v?v.L:null};
 // (testene) romskillet under musa i Velg (rødt), ellers null
 window.DNTTegn._hoverSplit=()=>hover&&hover.splitId||null;
 // (testene) strekene i en fasade sett fra retningen e ({x, y}, f.eks. {x:0,y:-1} = fasade mot sør): [[x, z], [x, z], lag], z over gulvet i 1. etasje

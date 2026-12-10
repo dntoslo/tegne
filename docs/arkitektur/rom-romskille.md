@@ -11,6 +11,7 @@ Kode: `src/025_rooms.js`.
 - `syncRooms` legger rom som slås sammen i en etasje med romskiller (eller med navn) i `roomsGone`, og `goneNote` gir meldingen.
 - API: `addRoom`, `updateRoom`, `findRooms`, hjelper `roomAt(x,y,lvl)`. Romnavn på arket åpnes med dobbeltklikk.
 - Test: `tests/test_rom.py`.
+- `lab` {x, y}: romteksten flyttet fra `g.label` (midten), `roomLabelAt(r,g)`. Dras i Velg (`hitLabel`): romteksten går foran møbler, trapper, utsparinger, fundament og dekker under den, ikke foran vegger, åpninger, stolper, tekst og mål.
 
 ## Romskiller (`M.roomSplits`, k `rsplit`, id `k…`, `{pts, lvl}`)
 
