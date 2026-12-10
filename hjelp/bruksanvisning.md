@@ -39,7 +39,7 @@ Programmet har seks hovedvisninger. Du bytter med fanene øverst, eller med hurt
 | Fundament | G | Velg eller legg til, ringmur, stripemur, såle, peler, frihånd og flytt. Resten av planen er gråtonet. |
 | Dekker | B | Velg eller legg til, bjelkelag, betong, frihånd og flytt. Dra hjørner og kanter på et valgt dekke. |
 | Tak | R | Velg, legg til, saltak, pulttak, flatt tak, stolpe og pipe, og flytt. Her velger du bare tak og piper, så du ikke treffer vegger og rom ved et uhell. |
-| 2D | Y | Velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under). |
+| 2D | Y | Tegn, velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under). |
 | Tegningsark | A | Velg, tekst, merknad med pil, mål, flytt, tilpass, PDF og DXF. |
 
 Visningstastene V, G, B, R, Y og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.
@@ -300,7 +300,19 @@ Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling t
 - **G** grupperer det valgte, **Shift+G** løser opp gruppen. **Delete** sletter.
 - **Panelet:** uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.
 
-Tegneverktøyene (linje, rektangel, sirkel, bue, tekst) og innlesing av gamle DXF-tegninger kommer i de neste trinnene.
+**Tegne:** verktøyene står i paletten til venstre. Nye streker havner på gjeldende lag (velges i panelet mens verktøyet er valgt). Skriv et tall og trykk Enter i stedet for å klikke: lengden går i retningen musa peker. **Shift** eller en piltast låser retningen. Esc, Enter, høyreklikk eller dobbeltklikk avslutter, og samme tast igjen beholder verktøyet.
+
+| Tast | Verktøy | Slik virker det |
+|---|---|---|
+| L | Linje | Klikk punkt etter punkt, hver linje for seg. Backspace angrer siste linje. **Tab** gir polylinje (én strek): Enter lagrer den åpen, klikk på første punkt lukker den. |
+| K | Firkant | To hjørner, eller første hjørne og skriv bredde;høyde (ett tall gir kvadrat). |
+| C | Sirkel | Midtpunkt og et punkt på sirkelen, eller skriv radius. |
+| B | Bue | Start, slutt og et punkt på buen. **Tab** gir bue med senter: senter, start (radius) og slutten mot klokka, eller skriv buevinkelen (negativ: med klokka). |
+| X | Tekst | Klikk der teksten skal stå, skriv teksten og høyden. Høyde og justering for neste tekst står i panelet. |
+
+Punktene fester seg til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene (slås av og på i Snapp-menyen).
+
+Innlesing av gamle DXF-tegninger kommer i neste trinn.
 
 ## Tegningsark
 
@@ -340,9 +352,9 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 | A | Tilbake til visningen du var i. V, G, B, R og Y går til plan, fundament, dekker, tak og 2D. |
 | Ctrl+P | Lag PDF |
 
-Firkant, sirkel og friform kan ha **Fyll** (i panelet når verktøyet eller figuren er valgt): Ingen, Dekkende (hvit, skjuler det som ligger under, også i DXF) eller Skravur (skrå streker).
+Firkant, sirkel og friform kan ha **Fyll** (i panelet når verktøyet eller figuren er valgt): Ingen, Dekkende (hvit, skjuler det som ligger under, også i DXF) eller Skravur (skrå streker). Med fyll kan du ta bort **Kantlinje**, så bare fyllet vises.
 
-**Farge på planene:** Kryss av for **Farge** i panelet. Da fylles veggene i planene med fargen til veggtypen, og søyler og møbler får lys farge, på arket, i PDF og i DXF. Uten avkrysning er tegningene svart-hvitt som før.
+**Farge på planene:** Kryss av for **Farge** i panelet. Da fylles veggene i planene med fargen til veggtypen, søyler får lys farge og møbler fargen de har i 3D (**Farge** på møbelet), på arket, i PDF og i DXF. Uten avkrysning er tegningene svart-hvitt som før.
 
 **Smal skjerm:** **Skjul panelet** øverst i panelet gir arket hele bredden. **Panel** oppe til høyre henter det tilbake.
 

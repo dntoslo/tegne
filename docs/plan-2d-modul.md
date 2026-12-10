@@ -106,7 +106,7 @@ Laget av tre uavhengige utkast (minst mulig først, risiko først, brukeren før
 
 ### Trinn
 
-Status 10. desember 2026: trinn 1 og 2a er bygget (se `docs/arkitektur/tegning2d.md`). Strekene kan ikke dras med musa i 2a, de flyttes med M.
+Status 10. desember 2026: trinn 1, 2a og 2b er bygget (se `docs/arkitektur/tegning2d.md`). Strekene kan ikke dras med musa i 2a, de flyttes med M.
 
 1. **Datamodell, kommandoer og målebenk (M).** Alt under Datamodell, uten import. `tests/test_2d.py` del 1: lage, flytte, rotere, kopiere, slette, angre, lagre og åpne, og at ingenting fra 2D kommer med i planen. Målebenk med 20 000 streker: tid for kommando, angre, flytt, sletting og arket (`buildSheets`, `paintSheets`), og minne etter 50 steg. Er det for tregt, legges en grense på angresteg for store modeller før trinn 2.
 2. **a) Visningen (M):** Y, tegning på skjermen, valg (med grupper), Flytt, Roter, Delete, Ctrl+A, G og Shift+G, panelet. **b) Verktøyene (L):** L, K, C, B, X med skrevne tall og festing. Hele testpakken etter hver del.

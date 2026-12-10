@@ -2561,6 +2561,11 @@
     ],
     "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"
    },
+   "edge": {
+    "t": "flagg",
+    "std": true,
+    "d": "rect, circle og poly med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)"
+   },
    "p": {
     "t": "punkt",
     "d": "text: tekstens plass. note: pilspissen"
@@ -2671,6 +2676,11 @@
      "hatch"
     ],
     "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)",
+    "som": "addAnnot"
+   },
+   "edge": {
+    "t": "flagg",
+    "d": "rect, circle og poly med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)",
     "som": "addAnnot"
    }
   }

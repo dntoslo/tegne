@@ -188,7 +188,7 @@ function drawAnnot(D,k,n){{const i0=D.L.length,h=n.h*k;
 // friform (poly) gjennom pts. Firkant, sirkel og friform kan være dekkende (hvit fyll, cover: også i DXF) eller ha skravur (45°, 2 mm på arket).
 function annFig(D,n,k=1){const o={w:LW.vis,ly:'SYMBOL'};if(n.kind==='line'){D.line(pt(n.a),pt(n.b),LW.vis,'SYMBOL');return}
  const r=figRing(n);if(!r||r.length<2)return;if(n.open||r.length<3){D.poly([r],{...o,open:true});return}
- if(n.fill==='white'){o.fill='#ffffff';o.cover=1}D.poly([r],o);
+ if(n.fill==='white'){o.fill='#ffffff';o.cover=1}if(n.fill&&n.edge===0)o.w=0;D.poly([r],o);
  if(n.fill==='hatch')for(const[a,b]of hatchSegs(r,2*k)){D.line(a,b,LW.thin,'SKRAVUR');D.L[D.L.length-1].hatch=1}}
 function figRing(n){if(n.kind==='poly')return(n.pts||[]).map(pt);const a=n.a,b=n.b;if(!a||!b)return null;
  if(n.kind==='rect')return[[a.x,a.y],[b.x,a.y],[b.x,b.y],[a.x,b.y]];const r=V.dist(a,b);return Array.from({length:64},(_,i)=>[a.x+Math.cos(i/64*2*Math.PI)*r,a.y+Math.sin(i/64*2*Math.PI)*r])}
@@ -226,7 +226,7 @@ function autoDimMode(a,b,c){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=M
 /* ---------- Visninger ---------- */
 // simple: bare bygningsdelene og romtekstene (uten mål, snittmarkering, nordpil og påtegning), til plan-DXF i 1:1
 // Farge (setSheet color, ikke i plan-DXF i 1:1): veggene fylles med fargen til veggtypen, søyler i tre og møbler lyse. Ellers svart-hvitt som før.
-const COL_POST='#c9a36a',COL_FURN='#e3ebf3';
+const COL_POST='#c9a36a';
 function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);const D=mkDraw(),pieces=[],col=!simple&&!!M.sheet.color,byCol=new Map();
  for(const w of PL('walls')){if(wlen(w)<1)continue;const P=wallPoly(w),d=wdir(w),sv=p=>V.dot(V.sub(p,w.a),d),ops=PL('openings').filter(o=>o.wall===w.id).map(o=>[o.offset-o.width/2,o.offset+o.width/2]).sort((a,b)=>a[0]-b[0]);
   let cur=-1e9;const iv=[];for(const[a,b]of ops){iv.push([cur,a]);cur=Math.max(cur,b)}iv.push([cur,1e9]);
@@ -254,7 +254,7 @@ function viewPlan(k,simple,lv=LG()){const PL=kk=>M[kk].filter(e=>lvlOf(e)===lv);
   for(const l of P.l)D.line(pt(l.a),pt(l.b),l.k==='vis'?LW.vis:LW.thin,l.k==='vis'?'SYNLIG':l.k==='thin'?'TYNN':l.k==='hid'?'SKJULT':'SYMBOL',l.k==='hid'||l.k==='hidsym'?'dash':undefined);
   for(const f of P.f)D.poly([f.pts.map(pt)],f.fill?{fill:'#000',w:0,ly:'SYMBOL'}:{w:LW.thin,open:!f.closed,ly:'SYMBOL'});
   for(const t of P.t)D.text([t.p.x+Math.sin(t.ang*D2R)*t.h*0.35,t.p.y-Math.cos(t.ang*D2R)*t.h*0.35],t.s,t.h,{al:'c',ang:t.ang,stair:st.id})}
- for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR',...(col&&q.closed&&!q.dash?{fill:COL_FURN,col:1}:{})});
+ for(const f of PL('furn'))for(const q of furnPolys(f))D.poly([q.pts.map(pt)],{w:LW.thin,open:!q.closed,dash:q.dash?'dash':undefined,ly:'INVENTAR',...(col&&q.closed&&!q.dash?{fill:furnColor(f),col:1}:{})});
  // navnet på møblene som har det på (label, standard for egne møbler): 1,8 mm på arket, midt i møbelet, dreid med det
  for(const f of PL('furn'))if(furnLabelOn(f)){const h=1.8*k,a=furnLabelAng(f),c=furnLabelAt(f);D.text([c.x+Math.sin(a*D2R)*h*0.35,c.y-Math.cos(a*D2R)*h*0.35],furnName(f),h,{al:'c',ang:a,ly:'INVENTAR',fu:f.id})}
  // romskille: tynn stiplet linje utenfor veggene, laget ROMSKILLE
@@ -443,7 +443,7 @@ function sheetSVG(sh,preview,extra=[]){const o=[];
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sh.W} ${sh.H}" width="${sh.W}mm" height="${sh.H}mm"><rect width="${sh.W}" height="${sh.H}" fill="#fff"/><g stroke="#000" stroke-linecap="round" stroke-linejoin="round" fill="#000" font-family="Helvetica,Arial,sans-serif">${o.join('')}<g class="annOv" pointer-events="none"></g></g></svg>`}
 function itemSVG(it,red){const o=[],c=v=>(Math.round(v*100)/100),da=it.dash?` stroke-dasharray="${DASH[it.dash].join(' ')}"`:'',k=red?'#d82d20':'#000',sc=red?` stroke="${k}"`:'';{
   if(it.t==='l')o.push(`<line x1="${c(it.a[0])}" y1="${c(it.a[1])}" x2="${c(it.b[0])}" y2="${c(it.b[1])}" stroke-width="${it.w}"${sc}${da}/>`);
-  else if(it.t==='p'){const d=it.rings.map(r=>'M'+r.map(p=>c(p[0])+' '+c(p[1])).join('L')+(it.open?'':'Z')).join('');o.push(`<path d="${d}" fill="${it.fill?(red&&it.fill==='#000'?k:it.fill):'none'}" fill-rule="evenodd" stroke="${it.w?k:'none'}" stroke-width="${it.w||0}"${da}/>`)}
+  else if(it.t==='p'){const d=it.rings.map(r=>'M'+r.map(p=>c(p[0])+' '+c(p[1])).join('L')+(it.open?'':'Z')).join('');o.push(`<path d="${d}" fill="${it.fill?(red&&it.fill==='#000'?k:it.fill):'none'}" fill-rule="evenodd" stroke="${it.w||red?k:'none'}" stroke-width="${it.w||(red?0.25:0)}"${da}/>`)}
   else if(it.t==='i')o.push(`<image x="${c(it.x)}" y="${c(it.y)}" width="${c(it.w)}" height="${c(it.h)}" preserveAspectRatio="none" href="data:image/jpeg;base64,${LOGO.jpg}"/>`);
   else o.push(`<text stroke="none"${red?` fill="${k}"`:''} x="${c(it.p[0])}" y="${c(it.p[1])}" font-size="${c(it.h)}"${it.bold?' font-weight="700"':''}${it.al!=='l'?` text-anchor="${it.al==='c'?'middle':'end'}"`:''}${it.ang?` transform="rotate(${c(-it.ang)} ${c(it.p[0])} ${c(it.p[1])})"`:''}>${esc(it.s)}</text>`)}
  return o.join('')}
@@ -533,7 +533,9 @@ function vDragPos(D,q){const p=D.pv;let x=p.x+q[0]-D.q0[0],y=p.y+q[1]-D.q0[1];co
   for(const[a,b]of[[x,o.x],[x+p.w,o.x+o.w],[x+p.w/2,o.x+o.w/2],[x,o.x+o.w+10],[x+p.w,o.x-10]]){const d=Math.abs(a-b);if(d<bx){bx=d;ax={dx:b-a,g:b}}}
   for(const[a,b]of[[y,o.y],[y+p.h,o.y+o.h],[y,o.y+o.h+19],[y+p.h,o.y-19]]){const d=Math.abs(a-b);if(d<by){by=d;ay={dy:b-a,g:b}}}}
  if(ax){x+=ax.dx;gx.push(ax.g)}else x=Math.round(x*2)/2;if(ay){y+=ay.dy;gy.push(ay.g)}else y=Math.round(y*2)/2;return{x,y,gx,gy}}
-const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto',mv:null,fill:''},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål',line:'Linje',rect:'Firkant',circle:'Sirkel',poly:'Friform'},ANN_KEYS={text:'X',note:'S',dim:'T',line:'L',rect:'K',circle:'C',poly:'O',move:'M'};
+// fyll og kantlinje for en ny figur (kantlinjen kan bare skrus av når figuren har fyll)
+const annFillArgs=()=>ANN.fill?{fill:ANN.fill,...(ANN.edge?{}:{edge:0})}:{};
+const ANN={mode:null,pts:[],vk:null,s:'Tekst',h:2.5,dimMode:'auto',mv:null,fill:'',edge:1},ANN_NAMES={text:'Tekst',note:'Merknad med pil',dim:'Mål',line:'Linje',rect:'Firkant',circle:'Sirkel',poly:'Friform'},ANN_KEYS={text:'X',note:'S',dim:'T',line:'L',rect:'K',circle:'C',poly:'O',move:'M'};
 const FILL_NAMES={'':'Ingen',white:'Dekkende (hvit)',hatch:'Skravur'};
 // det som sendes til updateAnnot når en påtegning er flyttet
 const annUpd=n=>n.kind==='text'?{id:n.id,p:n.p}:n.kind==='note'?{id:n.id,p:n.p,q:n.q}:n.kind==='poly'?{id:n.id,pts:n.pts}:isFig(n)?{id:n.id,a:n.a,b:n.b}:{id:n.id,off:n.off};
@@ -588,8 +590,8 @@ function annPreview(H){if(!H||!H.pl){overlay(null,'');return}
  else if(ANN.mode==='note'&&P.length===1)n={kind:'note',p:P[0],q:m,s:ANN.s||'Tekst',h:ANN.h};
  else if(ANN.mode==='dim'&&P.length===1&&V.dist(P[0],m)>1)n={kind:'dim',a:P[0],b:m,off:0,h:ANN.h};
  else if(ANN.mode==='dim'&&P.length===2)n=newDim(P[0],P[1],m,H.pl);
- else if(ANN.mode==='poly'&&P.length)n={kind:'poly',pts:[...P,m],open:P.length<2,fill:ANN.fill};
- else if(ANN_FIGS.includes(ANN.mode)&&P.length===1&&V.dist(P[0],m)>=1)n={kind:ANN.mode,a:P[0],b:m,fill:ANN.fill};
+ else if(ANN.mode==='poly'&&P.length)n={kind:'poly',pts:[...P,m],open:P.length<2,fill:ANN.fill,edge:ANN.edge};
+ else if(ANN_FIGS.includes(ANN.mode)&&P.length===1&&V.dist(P[0],m)>=1)n={kind:ANN.mode,a:P[0],b:m,fill:ANN.fill,edge:ANN.edge};
  overlay(H.sh,(n?annPaper(n,H.pl).map(it=>itemSVG(it,true)).join(''):'')+snapMark(H.pl,m,snapped))}
 // Påtegningen slik den blir etter dra. Merknad: tak i pilspissen flytter bare spissen, tak i teksten flytter bare teksten,
 // tak i streken flytter hele. Mål: flytter mållinjen.
@@ -683,8 +685,8 @@ box_().addEventListener('pointerdown',e=>{if(e.button===1||e.button===2){e.preve
    // friform: klikk på det første punktet (innen 1,5 mm på arket) eller Enter lukker figuren. Et klikk på samme punkt to ganger teller ikke.
    if(ANN.mode==='poly'){const L=P.length;if(L>=2&&V.dist(P[L-1],P[L-2])<1){P.pop();return}
     if(L===3&&V.dist(P[2],P[0])<1.5*H.pl.k){P.pop();toast('Friformen trenger minst 3 punkter før den lukkes');return}
-    if(L>=4&&V.dist(P[L-1],P[0])<1.5*H.pl.k){P.pop();return annFinish(run('addAnnot',{view,kind:'poly',pts:P.map(xy),fill:ANN.fill}))}}
-   else if(ANN_FIGS.includes(ANN.mode)&&P.length===2){if(V.dist(P[0],P[1])<1){P.pop();return}return annFinish(run('addAnnot',{view,kind:ANN.mode,a:xy(P[0]),b:xy(P[1]),...(ANN.mode!=='line'&&ANN.fill?{fill:ANN.fill}:{})}))}
+    if(L>=4&&V.dist(P[L-1],P[0])<1.5*H.pl.k){P.pop();return annFinish(run('addAnnot',{view,kind:'poly',pts:P.map(xy),...annFillArgs()}))}}
+   else if(ANN_FIGS.includes(ANN.mode)&&P.length===2){if(V.dist(P[0],P[1])<1){P.pop();return}return annFinish(run('addAnnot',{view,kind:ANN.mode,a:xy(P[0]),b:xy(P[1]),...(ANN.mode!=='line'&&annFillArgs())}))}
    if(ANN.mode==='dim'&&P.length===3){const n=newDim(P[0],P[1],P[2],H.pl);return annFinish(run('addAnnot',{view,kind:'dim',a:xy(n.a),b:xy(n.b),off:n.off,mode:n.mode,h:ANN.h}))}}catch(er){ANN.pts=[];ANN.vk=null}
   paintSheets();renderProps();return}
  const id=annAt(H.sh,H.q),it=annAt.item;SEL=id?[id]:[];if(id){const n=ANN_(id),pl=H.sh.place.find(p=>p.vk===n.view);if(pl)annDrag={id,q0:H.q,pl,part:notePart(n,pl,H.q,it)}}
@@ -731,7 +733,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
   if(ANN.pts.length||ANN.mv){stop();if(e.key==='Backspace'){if(ANN.mv)ANN.mv=null;else{ANN.pts.pop();if(!ANN.pts.length)ANN.vk=null}overlay(null,'');paintSheets();renderProps()}return}
   if(annDrag||vDrag||(e.key==='Backspace'&&ANN.mode)){stop();return}}
  // tall og Enter gjentar flyttinger i planen. På arket gjør de ingenting.
- if(e.key==='Enter'&&ANN.mode==='poly'&&ANN.pts.length>=3){stop();try{annFinish(run('addAnnot',{view:ANN.vk,kind:'poly',pts:ANN.pts.map(p=>({x:p.x,y:p.y})),fill:ANN.fill}))}catch(er){ANN.pts=[];ANN.vk=null;paintSheets();renderProps()}return}
+ if(e.key==='Enter'&&ANN.mode==='poly'&&ANN.pts.length>=3){stop();try{annFinish(run('addAnnot',{view:ANN.vk,kind:'poly',pts:ANN.pts.map(p=>({x:p.x,y:p.y})),...annFillArgs()}))}catch(er){ANN.pts=[];ANN.vk=null;paintSheets();renderProps()}return}
  if(e.key==='Enter'||/^[0-9.,-]$/.test(e.key)){stop();return}
  // samme verktøytast igjen beholder verktøyet. Merknad med pil er en variant av Tekst: X, og S bytter mellom dem.
  const m={x:'text',t:'dim',m:'move',l:'line',k:'rect',c:'circle',o:'poly'}[k];
@@ -766,7 +768,7 @@ function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}
 syncPal();
 const DIM_MODES={h:DIM_WORDS.h,v:DIM_WORDS.v,a:DIM_WORDS.a};
 function annEditor(n){if(isFig(n))return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
- ${ANN_FILLABLE.includes(n.kind)?rowS('Fyll','fill',opts(FILL_NAMES,n.fill||'')):''}
+ ${ANN_FILLABLE.includes(n.kind)?rowS('Fyll','fill',opts(FILL_NAMES,n.fill||'')):''}${n.fill?`<div class="lay"><input type="checkbox" id="annEdge"${n.edge===0?'':' checked'}><label for="annEdge">Kantlinje</label></div>`:''}
  <div class="btns"><button class="danger" data-a="annDel">Slett</button></div><p class="muted">Dra figuren for å flytte den, eller bruk Flytt (M) med basispunkt. Mellomrom går tilbake til Velg.</p>`;
  return`<h3>Valgt: ${esc(ANN_NAMES[n.kind].toLowerCase())}</h3>
  ${n.kind!=='dim'?'<div class="row"><label>Tekst</label><input data-f="s"></div>':rowS('Retning','mode',opts(DIM_MODES,n.mode||'a'))}${rowN('Tekststørrelse (mm)','h',0.5)}${n.kind==='dim'?rowN('Avstand mållinje (mm)','off',50):''}
@@ -782,7 +784,7 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
  // som verktøypanelet i planen, og ellers tegningene og innstillingene for arket.
  const annOn=ANN.mode||editSel;
  P.innerHTML=annOn?`<h2>${editSel?'Påtegning':esc(ANN_MODES[ANN.mode])}</h2>
- ${!editSel&&ANN_FILLABLE.includes(ANN.mode)?`<div class="row" style="margin-top:8px"><label>Fyll</label><select id="annF">${opts(FILL_NAMES,ANN.fill)}</select></div>`:''}
+ ${!editSel&&ANN_FILLABLE.includes(ANN.mode)?`<div class="row" style="margin-top:8px"><label>Fyll</label><select id="annF">${opts(FILL_NAMES,ANN.fill)}</select></div>${ANN.fill?`<div class="lay"><input type="checkbox" id="annE"${ANN.edge?' checked':''}><label for="annE">Kantlinje</label></div>`:''}`:''}
  ${editSel||ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':annNewFields()+`<div class="row"><label>Tekststørrelse (mm)</label><input id="annH" class="num" type="number" step="0.5" min="1" value="${ANN.h}"></div>`}
  <div id="annEd">${editSel?annEditor(sa):''}</div>
  <p class="muted">${ANN.mode?esc(annHint())+' Du ser resultatet under musa før du klikker. En rød firkant betyr at punktet fester seg til tegningen. '+(ANN.mode==='dim'?'Tab bytter retning. ':ANN.mode==='move'||ANN_FIGS.includes(ANN.mode)?'':'Tab bytter tekststørrelse, S bytter mellom tekst og merknad med pil. ')+'Esc eller høyreklikk avbryter, mellomrom går tilbake til Velg.':''}</p>`
@@ -831,9 +833,11 @@ function panelSheet(P){const S=M.sheet,ax=mainAxis(),c=cutLine(),across=S.cut.di
   for(const[id,key]of[['#vDims','dims'],['#vText','text']])if($(id))$(id).onchange=e=>run('setSheet',{vp:{[vk]:{[key]:e.target.checked?1:0}}})}
  const va=P.querySelector('[data-a=vautoall]');if(va)va.onclick=()=>{va.blur();const vp={};for(const[vk,o]of Object.entries(M.sheet.vp||{}))if(o.x!=null)vp[vk]={x:''};run('setSheet',{vp})};
  if($('#annS'))$('#annS').oninput=e=>{ANN.s=e.target.value};if($('#annD'))$('#annD').onchange=e=>{ANN.dimMode=e.target.value;e.target.blur()};
- if($('#annF'))$('#annF').onchange=e=>{ANN.fill=e.target.value;e.target.blur();paintSheets()};
+ if($('#annF'))$('#annF').onchange=e=>{ANN.fill=e.target.value;e.target.blur();renderProps();paintSheets()};
+ if($('#annE'))$('#annE').onchange=e=>{ANN.edge=e.target.checked?1:0;e.target.blur();paintSheets()};
  if($('#annH'))$('#annH').onchange=e=>{const v=+String(e.target.value).replace(',','.');if(v>0)ANN.h=v};
- if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
+ if(editSel){const ed=$('#annEd');bindForm(ed,sa,(path,v)=>{try{run('updateAnnot',{id:sa.id,[path]:v})}catch(e){}});
+  const ae=$('#annEdge');if(ae)ae.onchange=()=>{ae.blur();try{run('updateAnnot',{id:sa.id,edge:ae.checked?1:0})}catch(e){renderProps()}};ed.querySelector('[data-a=annDel]').onclick=()=>run('delete',{id:sa.id})}
  if(!$('#sheetForm'))return;
  bindForm($('#sheetForm'),{name:M.name,...S,cut:{...S.cut}},(path,v)=>{try{if(path==='name')run('setName',{name:v});else if(path.startsWith('cut.'))run('setSheet',{cut:{[path.slice(4)]:v}});else run('setSheet',{[path]:v})}catch(e){renderProps()}});
  $('#sFlip').onchange=e=>run('setSheet',{cut:{flip:e.target.checked?1:0}});$('#sAuto').onchange=e=>run('setSheet',{autoDims:e.target.checked?1:0});$('#sUser').onchange=e=>run('setSheet',{userDims:e.target.checked?1:0});$('#sFurn').onchange=e=>run('setSheet',{furnSec:e.target.checked?1:0});$('#sColor').onchange=e=>run('setSheet',{color:e.target.checked?1:0});$('#sSched').onchange=e=>run('setSheet',{schedule:e.target.checked?1:0});

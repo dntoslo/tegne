@@ -604,7 +604,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | cut.pos | tall eller `''` | `''` | mm fra ytterveggen, '' = automatisk |
 | cut.flip | flagg | `false` | snu retningen snittet ses i |
 
-- `addAnnot {`**`view`**`, kind, pts, fill, p, q, a, b, off, s, h, mode}` → id `a…`. Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.
+- `addAnnot {`**`view`**`, kind, pts, fill, edge, p, q, a, b, off, s, h, mode}` → id `a…`. Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
@@ -612,6 +612,7 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | kind | `text`, `note`, `dim`, `line`, `rect`, `circle`, `poly` | `text` | text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts) |
 | pts | punkter |  | poly: hjørnene i friformen, minst 3 |
 | fill | `''`, `white`, `hatch` |  | rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°) |
+| edge | flagg | `true` | rect, circle og poly med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill) |
 | p | punkt |  | text: tekstens plass. note: pilspissen |
 | q | punkt |  | note: tekstens plass |
 | a | punkt |  | dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet |
@@ -621,13 +622,13 @@ Ellers som i `addPost`: kind, x, y, w, d, dia, z0, z1, ang, round, sq.
 | h | tall | `2.5` | tekststørrelse i mm på papiret |
 | mode | `a`, `h`, `v` | `a` | dim: a langs punktene, h vannrett, v loddrett |
 
-- `updateAnnot {`**`id`**`, p, q, a, b, s, h, off, mode, pts, fill}` → null. Endrer en påtegning.
+- `updateAnnot {`**`id`**`, p, q, a, b, s, h, off, mode, pts, fill, edge}` → null. Endrer en påtegning.
 
 | argument | type | standard | beskrivelse |
 |---|---|---|---|
 | **id** | id |  | påtegningen |
 
-Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill.
+Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 
 - `addMaterialNotes {}` → tall. Merknader om kledning og tekking på fasadene. Erstatter de forrige og gir antallet.
 

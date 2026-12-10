@@ -371,7 +371,7 @@
  }},
  "addAnnot": {"g": "Tegningsarket", "ret": "a", "d": "Påtegning på arket. Koordinatene er i visningens modellmål: plan = x og y, snitt og fasade = vannrett posisjon og høyde over gulvet i 1. etasje.", "a": {
   "view": {"req": true, "t": "tekst", "d": "plan, plan-<etasje-id>, snitt, skjema eller fasade-<retning> (f.eks. fasade-sør). Fra DNTTegn.sheets()[i].place[].view"},
-  "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle", "poly"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts)"}, "pts": {"t": "punkter", "d": "poly: hjørnene i friformen, minst 3"}, "fill": {"t": "tekst", "v": ["", "white", "hatch"], "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"},
+  "kind": {"t": "tekst", "v": ["text", "note", "dim", "line", "rect", "circle", "poly"], "std": "text", "d": "text, note (merknad med pil), dim (mål), line (linje a til b), rect (firkant med hjørnene a og b), circle (sirkel med midtpunkt a gjennom b) eller poly (friform, lukket gjennom pts)"}, "pts": {"t": "punkter", "d": "poly: hjørnene i friformen, minst 3"}, "fill": {"t": "tekst", "v": ["", "white", "hatch"], "d": "rect, circle og poly: tom (bare omriss), white (dekkende, skjuler det som ligger under, også i DXF) eller hatch (skravur på 45°)"}, "edge": {"t": "flagg", "std": true, "d": "rect, circle og poly med fyll: kantlinje rundt figuren. false gir bare fyllet (krever fill)"},
   "p": {"t": "punkt", "d": "text: tekstens plass. note: pilspissen"},
   "q": {"t": "punkt", "d": "note: tekstens plass"},
   "a": {"t": "punkt", "d": "dim: første målepunkt. line: start. rect: et hjørne. circle: midtpunktet"},
@@ -383,7 +383,7 @@
  }},
  "updateAnnot": {"g": "Tegningsarket", "som": "addAnnot", "d": "Endrer en påtegning.", "a": {
   "id": {"req": true, "t": "id", "d": "påtegningen"},
-  "p": {}, "q": {}, "a": {}, "b": {}, "s": {}, "h": {}, "off": {}, "mode": {}, "pts": {}, "fill": {}
+  "p": {}, "q": {}, "a": {}, "b": {}, "s": {}, "h": {}, "off": {}, "mode": {}, "pts": {}, "fill": {}, "edge": {}
  }},
  "addDrawing": {"g": "2D-tegninger", "ret": "d", "d": "Ny 2D-tegning: egen tegning med streker, buer og tekst, uten kobling til etasjene. Den har laget 0 fra start.", "a": {
   "name": {"t": "tekst", "stdt": "«2D-tegning n»", "d": "navnet (står på arket)"},

@@ -104,7 +104,7 @@ li{margin:3px 0}
 <tr>
 <td>2D</td>
 <td>Y</td>
-<td>Velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under).</td>
+<td>Tegn, velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under).</td>
 </tr>
 <tr>
 <td>Tegningsark</td>
@@ -494,7 +494,45 @@ li{margin:3px 0}
 <li><strong>G</strong> grupperer det valgte, <strong>Shift+G</strong> løser opp gruppen. <strong>Delete</strong> sletter.</li>
 <li><strong>Panelet:</strong> uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.</li>
 </ul>
-<p>Tegneverktøyene (linje, rektangel, sirkel, bue, tekst) og innlesing av gamle DXF-tegninger kommer i de neste trinnene.</p>
+<p><strong>Tegne:</strong> verktøyene står i paletten til venstre. Nye streker havner på gjeldende lag (velges i panelet mens verktøyet er valgt). Skriv et tall og trykk Enter i stedet for å klikke: lengden går i retningen musa peker. <strong>Shift</strong> eller en piltast låser retningen. Esc, Enter, høyreklikk eller dobbeltklikk avslutter, og samme tast igjen beholder verktøyet.</p>
+<table>
+<thead>
+<tr>
+<th>Tast</th>
+<th>Verktøy</th>
+<th>Slik virker det</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L</td>
+<td>Linje</td>
+<td>Klikk punkt etter punkt, hver linje for seg. Backspace angrer siste linje. <strong>Tab</strong> gir polylinje (én strek): Enter lagrer den åpen, klikk på første punkt lukker den.</td>
+</tr>
+<tr>
+<td>K</td>
+<td>Firkant</td>
+<td>To hjørner, eller første hjørne og skriv bredde;høyde (ett tall gir kvadrat).</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Sirkel</td>
+<td>Midtpunkt og et punkt på sirkelen, eller skriv radius.</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Bue</td>
+<td>Start, slutt og et punkt på buen. <strong>Tab</strong> gir bue med senter: senter, start (radius) og slutten mot klokka, eller skriv buevinkelen (negativ: med klokka).</td>
+</tr>
+<tr>
+<td>X</td>
+<td>Tekst</td>
+<td>Klikk der teksten skal stå, skriv teksten og høyden. Høyde og justering for neste tekst står i panelet.</td>
+</tr>
+</tbody>
+</table>
+<p>Punktene fester seg til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på strekene (slås av og på i Snapp-menyen).</p>
+<p>Innlesing av gamle DXF-tegninger kommer i neste trinn.</p>
 <h2>Tegningsark</h2>
 <p>Klikk <strong>Tegningsark</strong> øverst, eller trykk <strong>A</strong>. Programmet lager plan, snitt A-A og fire fasader med:</p>
 <ul>
@@ -572,8 +610,8 @@ li{margin:3px 0}
 </tr>
 </tbody>
 </table>
-<p>Firkant, sirkel og friform kan ha <strong>Fyll</strong> (i panelet når verktøyet eller figuren er valgt): Ingen, Dekkende (hvit, skjuler det som ligger under, også i DXF) eller Skravur (skrå streker).</p>
-<p><strong>Farge på planene:</strong> Kryss av for <strong>Farge</strong> i panelet. Da fylles veggene i planene med fargen til veggtypen, og søyler og møbler får lys farge, på arket, i PDF og i DXF. Uten avkrysning er tegningene svart-hvitt som før.</p>
+<p>Firkant, sirkel og friform kan ha <strong>Fyll</strong> (i panelet når verktøyet eller figuren er valgt): Ingen, Dekkende (hvit, skjuler det som ligger under, også i DXF) eller Skravur (skrå streker). Med fyll kan du ta bort <strong>Kantlinje</strong>, så bare fyllet vises.</p>
+<p><strong>Farge på planene:</strong> Kryss av for <strong>Farge</strong> i panelet. Da fylles veggene i planene med fargen til veggtypen, søyler får lys farge og møbler fargen de har i 3D (<strong>Farge</strong> på møbelet), på arket, i PDF og i DXF. Uten avkrysning er tegningene svart-hvitt som før.</p>
 <p><strong>Smal skjerm:</strong> <strong>Skjul panelet</strong> øverst i panelet gir arket hele bredden. <strong>Panel</strong> oppe til høyre henter det tilbake.</p>
 <p>Samme verktøytast to ganger beholder verktøyet, som i planen. Er en påtegning valgt, bytter Tab retning på målet eller størrelse på teksten.</p>
 <p>Dobbeltklikk på en påtegning, et romnavn, en tekst fra planen eller tegningshodet for å skrive ny tekst. Med Tekst (X) aktiv holder det å klikke på en påtegning eller en tekst fra planen som finnes (romnavn endres med dobbeltklikk). Med merknad aktiv gjelder det påtegningene. Ctrl+Z midt i en påtegning eller en flytting tar bare bort punktene, og Ctrl+Z mens du drar en påtegning eller en tegning avbryter draget. Musehjulet zoomer rundt punktet under musa. Tall og Enter gjør ingenting på arket. Romnavn og tekst fra planen endres i modellen, så de blir riktige overalt. Dobbeltklikk i en tegning for å velge målestokk for den.</p>

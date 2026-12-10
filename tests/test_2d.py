@@ -254,8 +254,8 @@ async def main():
         chk(len(await ev('DNTTegn.selection()')) == 5, 'Ctrl+A velger strekene på synlige lag', len(await ev('DNTTegn.selection()')))
         # ukjent tast og planens taster gjør ingenting i 2D
         await pg.keyboard.press('Escape'); n0 = len((await Mo())['walls'])
-        await pg.keyboard.press('w'); await pg.keyboard.press('k'); await neste_bilde(pg)
-        chk(await ev('DNTTegn.mainView()') == 'd2' and (await ev('DNTTegn._d2()'))['tool'] == 'select', 'W og K bytter ikke verktøy eller visning i 2D')
+        await pg.keyboard.press('w'); await pg.keyboard.press('i'); await neste_bilde(pg)
+        chk(await ev('DNTTegn.mainView()') == 'd2' and (await ev('DNTTegn._d2()'))['tool'] == 'select', 'W og I bytter ikke verktøy eller visning i 2D')
         # PgUp/PgDn mellom tegningene, og zoomen huskes per tegning
         vA = (await ev('DNTTegn._d2()'))['view']
         dB = await R('addDrawing', {'name': 'Snitt'}); await R('add2d', {'dwg': dB, 'kind': 'line', 'a': P(0, 0), 'b': P(100000, 0)})

@@ -470,7 +470,7 @@ const CMD={
   if(p.round!=null)f.round=flag(p.round,0);if(p.walls){f.walls=wallsIn(p.walls).map(w=>w.id);delete f.paths}if(p.paths||p.pts){f.paths=checkPaths(p.paths||[p.pts],f.kind);f.walls=[]}},
  // Materialtekster på fasadene (kledning og tekking) som merknader med pil. Erstatter de forrige automatiske.
  addMaterialNotes(){M.annots=M.annots.filter(n=>n.auto!=='mat');const L=materialNotes();for(const n of L)M.annots.push({id:uid('a'),...n,auto:'mat'});return L.length},
- addAnnot({view,kind='text',p,q,a,b,pts,off,s,h,mode,fill}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect, circle eller poly, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
+ addAnnot({view,kind='text',p,q,a,b,pts,off,s,h,mode,fill,edge}){need(['text','note','dim',...ANN_FIGS].includes(kind),`kind må være text, note, dim, line, rect, circle eller poly, fikk ${JSON.stringify(kind)}`);need(view,'Mangler view (plan, snitt eller fasade-<retning>)');
   need(/^(plan(-\S+)?|snitt|skjema|fasade-\S+)$/.test(String(view)),`Ukjent view ${view}. Gyldige: plan, plan-<etasje-id>, snitt, skjema, fasade-<retning> (se DNTTegn.sheets()[i].place)`);
   const P=v=>{if(v==null)return null;need(isPt(v),`Punktene skrives som {x, y}, fikk ${JSON.stringify(v)}`);return{x:r1(+v.x),y:r1(+v.y)}},n={id:uid('a'),view:String(view),kind,h:numArg(h,'h',2.5,'mm på papiret')};need(n.h>0,'Tekststørrelse (h) må være over 0 (mm på papiret)');
   if(mode!=null&&mode!=='')need(['a','h','v'].includes(mode),`mode må være a, h eller v, fikk ${JSON.stringify(mode)}`);
@@ -478,10 +478,12 @@ const CMD={
   else if(ANN_FIGS.includes(kind)){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');need(V.dist(n.a,n.b)>=1,'a og b kan ikke være samme punkt');delete n.h}
   else if(kind==='dim'){n.a=need(P(a),'Mangler a');n.b=need(P(b),'Mangler b');n.off=numArg(off,'off',800);n.mode=['h','v'].includes(mode)?mode:'a'}else{n.p=need(P(p),'Mangler p');n.s=String(s??'Tekst');if(kind==='note')n.q=need(P(q),'Mangler q for merknaden')}
   if(fill!=null&&fill!==''){need(ANN_FILLABLE.includes(kind),'fill gjelder bare rect, circle og poly');need(ANN_FILLS.includes(fill),`fill må være white, hatch eller tom, fikk ${JSON.stringify(fill)}`);n.fill=fill}
+  if(!flag(edge,1)){need(n.fill,'edge: kantlinjen kan bare skrus av på en figur med fyll (fill white eller hatch)');n.edge=0}
   M.annots.push(n);return n.id},
  updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
   if(u.pts!=null){need(n.kind==='poly','pts gjelder bare friform (poly)');n.pts=polyPts(u.pts)}
-  if(u.fill!=null){if(u.fill==='')delete n.fill;else{need(ANN_FILLABLE.includes(n.kind),'fill gjelder bare rect, circle og poly');need(ANN_FILLS.includes(u.fill),'fill må være white, hatch eller tom');n.fill=u.fill}}
+  if(u.fill!=null){if(u.fill===''){delete n.fill;delete n.edge}else{need(ANN_FILLABLE.includes(n.kind),'fill gjelder bare rect, circle og poly');need(ANN_FILLS.includes(u.fill),'fill må være white, hatch eller tom');n.fill=u.fill}}
+  if(u.edge!=null){if(flag(u.edge,1))delete n.edge;else{need(n.fill,'edge: kantlinjen kan bare skrus av på en figur med fyll (fill white eller hatch)');n.edge=0}}
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
  delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);
   // 2D-streker slettes samlet (én gang gjennom lista, ikke én gang per strek)
@@ -1031,14 +1033,16 @@ function postOk(q){for(const k of q.kind==='pipe'?['dia']:+q.round?['w']:['w','d
 function roofWallsFor(w){return foundWallsFor(w,'ring')}
 // tilbake til angresteg nr. n uten å legge det angrede i gjør om (Esc i et felt etter piltaster)
 function undoTo(n,f){if(txSnap||hist.length<=n)return false;M=hist[n];hist.length=n;if(f){fut.length=0;fut.push(...f)}lastOp=null;changed();return true}
-function undo(){if(act){cancelAct();syncPal();return}if(rdraw){ridgeDrop();return}if(dragging()){if(txSnap)cancelTx();drag=null;typed='';lockDir=null;lockFrom=null;lockBy=null;changed(false);return}
+function undo(){if(act){cancelAct();syncPal();return}
+ // 2D: angre midt i det som tegnes tar bort siste punkt eller linje (som Backspace), så kjeden og angre-lista følges
+ if(D2D&&isD2Tool(tool)&&!d2Back.busy){d2Back();return}if(rdraw){ridgeDrop();return}if(dragging()){if(txSnap)cancelTx();drag=null;typed='';lockDir=null;lockFrom=null;lockBy=null;changed(false);return}
  if(dimSt){dimSt=null;draw();return}if(foundMovePick){foundMovePick=false;syncPal();draw();return}
  if(sheetOn&&(ANN.pts.length||ANN.mv)){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
  // en påtegning eller tegning som dras på arket, avbrytes (den flyttes ikke når musa slippes)
  if(sheetOn&&(annDrag||vDrag)){annDrag=null;vDrag=null;overlay(null,'');paintSheets();return}
  if(!hist.length)return;const b=M,f=clone(M);fut.push(f);M=hist.pop();if(LOADED.has(M))LOADED.add(f);lastOp=null;showUndoLvl(b,'angret');changed()}
 // Gjør om midt i en veggkjede eller noe annet som tegnes, ville gitt en kjede som fortsetter fra feil sted: avslutt først
-function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||stdraw||sodraw||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
+function redo(){if(act||txSnap||dragging()||(sheetOn&&(annDrag||vDrag))||!fut.length)return;if(chain||fdraw||dimSt||rdraw||stdraw||sodraw||(D2D&&isD2Tool(tool))||(sheetOn&&(ANN.pts.length||ANN.mv))){toast('Avslutt det du tegner først (Enter eller Esc), så gjør om');return}
  const b=M,h=clone(M);hist.push(h);M=fut.pop();if(LOADED.has(M))LOADED.add(h);lastOp=null;showUndoLvl(b,'gjort om');changed()}
 // Angre og gjør om i en annen etasje enn den som vises: bytt til etasjen som ble endret, så du ser hva som skjedde
 function lvlIn(m,e){if(!e)return m.levels[0].id;if(e.lvl)return e.lvl;const w=id=>m.walls.find(x=>x.id===id);if(e.wall)return lvlIn(m,w(e.wall));if(e.walls&&e.walls.length)return lvlIn(m,w(e.walls[0]));return m.levels[0].id}

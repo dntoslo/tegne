@@ -30,8 +30,9 @@ function d2Dist(p,e){if(e.kind==='line')return segDist(p,e.a,e.b).d;
   if(t<=Math.abs(sw))return Math.abs(V.dist(p,e)-e.r);const q=d2ArcPts(e,e.r,a0,sw);return Math.min(V.dist(p,q[0]),V.dist(p,q[q.length-1]))}
  const P=d2Poly(e),n=P.pts.length;if(P.area&&inPoly(p,P.pts))return 0;let d=1e18;for(let i=0;i<(P.closed?n:n-1);i++)d=Math.min(d,segDist(p,P.pts[i],P.pts[(i+1)%n]).d);return d}
 // streken under musa (s i skjermpunkter): den nærmeste innen 6 px, den øverste ved likhet
-function hit2d(s){const dw=dwgCur();if(!dw)return null;const pm=toM(s),tol=6/view.s;let best=null,bd=tol;
- for(const e of M.draw2d){if(e.dwg!==dw.id||!d2LayerOf(e,dw).on)continue;const d=d2Dist(pm,e);if(d<=bd){bd=d;best=e}}return best?best.id:null}
+function hit2d(s){const dw=dwgCur();if(!dw)return null;const pm=toM(s),tol=6/view.s;let best=null,bd=tol,bi=-1;
+ // den øverste (sist i lista) ved likhet, som før indeksen
+ for(const e of d2Near(dw,pm,tol)){const d=d2Dist(pm,e);if(d<bd||(d===bd&&best&&M.draw2d.indexOf(e)>bi)){bd=d;best=e;bi=M.draw2d.indexOf(e)}}return best?best.id:null}
 // hele gruppene til strekene (rekkefølgen beholdes, ingen dubletter)
 // bare i tegningen strekene er i, og bare på synlige lag
 function d2Expand(ids){const E=ids.map(d2Find).filter(Boolean);if(!E.some(e=>e.grp))return[...new Set(ids)];const G=new Set(E.map(e=>e.grp).filter(Boolean)),D=new Set(E.map(e=>e.dwg)),out=new Set(ids);
@@ -42,19 +43,28 @@ function band2d(R,crossing){const dw=dwgCur(),out=[];for(const e of d2Shown(dw))
   let hit=pts.some(p=>inRect(p,R));for(let i=0;!hit&&i<(P.closed?n:n-1);i++)if(segRect(pts[i],pts[(i+1)%n],R))hit=true;
   if(!hit&&P.area&&inPoly({x:(R.x0+R.x1)/2,y:(R.y0+R.y1)/2},pts))hit=true;if(hit)out.push(e.id)}
  return d2Expand(out)}
-// Snapping i 2D (enkel, uten romlig indeks: kommer i trinn 2b): endepunkt, midtpunkt, sentrum og kvadrant, rutenett, rett vinkel og 45° fra forrige punkt.
+// Snapping i 2D: endepunkt, midtpunkt, sentrum, kvadrant og skjæring (rette stykker), så på streken, rutenett, rett vinkel og 45° fra forrige punkt.
+// Strekene hentes fra den romlige indeksen (d2Near).
 // exclude: Set med id-ene som flyttes (de fester seg ikke til seg selv)
 function snap2d(sp,{from=null,exclude=null}={}){
  if(from&&lockDir){const r=snap2d(sp,{exclude});let k=V.dot(V.sub(r.p,from),lockDir);if(r.kind==='fri'||r.kind==='grid')k=rlen(k);return{p:rp(V.add(from,V.mul(lockDir,k))),kind:'laas',guide:r.kind!=='fri'?r.p:null}}
  const pm=toM(sp),tol=10/view.s,dw=dwgCur();let best=null,bd=tol;
  const cand=(p,kind)=>{const d=V.dist(p,pm);if(d<bd){bd=d;best={p:rp(p),kind}}};
- if(dw)for(const e of M.draw2d){if(e.dwg!==dw.id||(exclude&&exclude.has(e.id))||!d2LayerOf(e,dw).on)continue;
+ const near=dw?[...d2Near(dw,pm,tol)].filter(e=>!(exclude&&exclude.has(e.id))):[];
+ for(const e of near){
   if(e.kind==='line'){if(SNAP.pkt){cand(e.a,'pkt');cand(e.b,'pkt')}if(SNAP.midt)cand(V.mul(V.add(e.a,e.b),.5),'midt')}
   else if(e.kind==='pline'){const P=e.pts,n=P.length;if(SNAP.pkt)P.forEach(q=>cand(q,'pkt'));if(SNAP.midt)for(let i=0;i<(e.closed?n:n-1);i++){const p=P[i],q=P[(i+1)%n];if(!p.bu)cand(V.mul(V.add(p,q),.5),'midt')}}
   else if(e.kind==='circle'){if(SNAP.pkt){cand(e,'senter');for(let i=0;i<4;i++)cand({x:e.x+e.r*Math.cos(i*Math.PI/2),y:e.y+e.r*Math.sin(i*Math.PI/2)},'kvadrant')}}
   else if(e.kind==='arc'){const q=d2ArcPts(e,e.r,(e.ang||0)*D2R,e.sw*D2R);if(SNAP.pkt){cand(e,'senter');cand(q[0],'pkt');cand(q[q.length-1],'pkt')}if(SNAP.midt){const a=((e.ang||0)+e.sw/2)*D2R;cand({x:e.x+e.r*Math.cos(a),y:e.y+e.r*Math.sin(a)},'midt')}}
   else if(SNAP.pkt)cand(e,'pkt')}
+ // punktene i det som tegnes nå (lukke polylinjen, gå tilbake til start)
+ if(SNAP.pkt&&D2D&&isD2Tool(tool))for(const q of D2D.pts)cand(q,'pkt');
+ // skjæring mellom rette stykker som går nær musa
+ if(SNAP.pkt){const sg=[];for(const e of near)for(const s of d2Segs(e))if(segDist(pm,s[0],s[1]).d<tol)sg.push(s);
+  if(sg.length<=60)for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const x=d2SegX(sg[i][0],sg[i][1],sg[j][0],sg[j][1]);if(x)cand(x,'skjaer')}}
  if(best)return best;
+ // på streken: nærmeste punkt på en strek innen festeavstanden
+ if(SNAP.vegg){for(const e of near){const q=d2On(pm,e);if(q)cand(q,'paa')}if(best)return{...best,p:{x:Math.round(best.p.x*10)/10,y:Math.round(best.p.y*10)/10}}}
  if(SNAP.grid){const g=SNAP.step;if(g*view.s>=6)cand({x:Math.round(pm.x/g)*g,y:Math.round(pm.y/g)*g},'grid');if(best)return best}
  if(from&&SNAP.linje){const v=V.sub(pm,from);if(V.len(v)>1){const a=Math.atan2(v.y,v.x),sa=Math.round(a/(Math.PI/4))*Math.PI/4;if(Math.abs(a-sa)<0.05){const ray={x:Math.cos(sa),y:Math.sin(sa)};return{p:rp(V.add(from,V.mul(ray,rlen(V.dot(v,ray))))),kind:'orto'}}}}
  if(from&&!SNAP.grid){const v=V.sub(pm,from),L=Math.round(V.len(v)/10)*10;return{p:rp(V.add(from,V.mul(V.norm(v),L))),kind:'fri'}}
@@ -85,6 +95,7 @@ function drawD2(){const dw=dwgCur();drawGrid();
  if(D2H.key!==hk||D2H.sel!==SEL){const p=new Path2D();for(const e of M.draw2d)if(e.kind!=='text'&&sel.has(e.id)&&e.dwg===dw.id&&d2LayerOf(e,dw).on)d2AddPath(p,e);D2H={key:hk,sel:SEL,p}}
  ctx.setLineDash([]);ctx.strokeStyle=C.red;ctx.lineWidth=2.4/view.s;ctx.stroke(D2H.p);
  if(act&&act.copy&&act.dl){ctx.save();ctx.translate(act.dl.x,act.dl.y);ctx.setLineDash([6/view.s,4/view.s]);ctx.lineWidth=1.4/view.s;ctx.stroke(D2H.p);ctx.restore()}
+ const pv=d2Preview();if(pv){const p=new Path2D();d2AddPath(p,pv);ctx.setLineDash([6/view.s,4/view.s]);ctx.strokeStyle=C.red;ctx.lineWidth=1.4/view.s;ctx.stroke(p);ctx.setLineDash([])}
  if(hv){const p=new Path2D();for(const id of hv){const e=d2Find(id);if(e&&e.kind!=='text'&&!sel.has(id))d2AddPath(p,e)}ctx.globalAlpha=.6;ctx.lineWidth=2/view.s;ctx.stroke(p);ctx.globalAlpha=1}
  ctx.restore();
  // tekst i skjermpunkter (mindre enn 3 px vises ikke)
@@ -105,12 +116,13 @@ function d2ViewSwap(a,b){if((a==='d2')===(b==='d2'))return;
  renderLevels();layoutUI(false)}
 function d2ViewLoad(){const v=curDwg&&D2VIEW[curDwg];if(v)Object.assign(view,v);else d2Fit();draw()}
 // bytt 2D-tegning (PgUp/PgDn, lista øverst, panelet)
-function setDrawing(id){if(!DWG(id))return;if(act)cancelAct();lastOp=null;typed='';hover=null;if(mainView==='d2'&&curDwg&&curDwg!==id)D2VIEW[curDwg]={...view};const was=curDwg;curDwg=id;SEL=[];
+function setDrawing(id){if(!DWG(id))return;if(act)cancelAct();d2Flush();lastOp=null;typed='';hover=null;if(mainView==='d2'&&curDwg&&curDwg!==id)D2VIEW[curDwg]={...view};const was=curDwg;curDwg=id;SEL=[];
  if(mainView==='d2'&&was!==id)d2ViewLoad();changed(false)}
 function d2NewDrawing(){if(act)cancelAct();let id;try{id=run('addDrawing',{})}catch(e){return}if(mainView!=='d2')setMainView('d2');setDrawing(id);toast('Ny 2D-tegning: '+(DWG(id)?.name||''))}
 
 /* ---------- Mus ---------- */
 function d2Down(e,s,pm,mod){
+ if(isD2Tool(tool)){d2DrawDown(s);return}
  if(tool==='move'){if(act){finishAct();return}if(!SEL.length){const id=hit2d(s);if(!id){drag={type:'pan',last:s};return}SEL=d2Expand([id])}
   // kopi: originalene står i ro og kan snappes til. Kopien vises rødt stiplet (drawD2) og lages med copy2d (d2FinishCopy).
   if(d2copy||mod){act={type:'move',ids:[...SEL],base:snap(s).p,copy:true,ex:[],skip:[]};changed(true);return}
@@ -126,7 +138,7 @@ function d2Down(e,s,pm,mod){
   else if(mod)SEL=[...SEL,...ids.filter(x=>!S.has(x))];else if(!has)SEL=ids;
   changed(false);return}
  drag={type:'band',s0:s,s1:s,mode:e.shiftKey?(mod?'sub':'toggle'):(mod?'add':'replace'),base:[...SEL],moved:false}}
-function d2Hover(s){if(tool==='select'){cv.style.cursor='default';const id=hit2d(s);hover=id?{d2Id:id}:null}else hover=snap(s)}
+function d2Hover(s){if(tool==='select'){cv.style.cursor='default';const id=hit2d(s);hover=id?{d2Id:id}:null}else hover=snap(s,isD2Tool(tool)?{from:d2SnapFrom()}:undefined)}
 // kopien legges med forskyvningen (copy2d i ett angresteg). Originalen står.
 function d2FinishCopy(A){const dl=A.dl||{x:0,y:0};if(V.len(dl)<0.5){toast('Kopieringen er avbrutt: kopien ville havnet oppå originalen. Flytt musa eller skriv en avstand neste gang.');changed(false);return}
  try{SEL=run('copy2d',{ids:A.ids,dx:r1(dl.x),dy:r1(dl.y)})}catch(e){}changed(false)}
@@ -137,23 +149,28 @@ function d2Key(e,K,mod){
  if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();if(act)return true;const L=M.drawings,i=L.findIndex(d=>d.id===curDwg)+(e.key==='PageUp'?1:-1);if(L[i])setDrawing(L[i].id);return true}
  if(mod&&!e.altKey&&!e.shiftKey&&K==='m'){e.preventDefault();if(act)return true;d2CopyTool();return true}
  if(mod||e.altKey)return false;
- if(e.key==='Tab'){if($('#props').contains(document.activeElement))return false;e.preventDefault();return true}
+ // mens du tegner: Enter (uten tall) avslutter, Esc avslutter eller avbryter, Backspace tar bort siste punkt
+ if(D2D&&isD2Tool(tool)){if(e.key==='Enter'&&!typed){e.preventDefault();d2Enter();return true}if(e.key==='Escape'){e.preventDefault();typed='';d2Esc();return true}if(e.key==='Backspace'&&!typed){e.preventDefault();d2Back();return true}}
+ if(e.key==='Tab'){if($('#props').contains(document.activeElement))return false;e.preventDefault();if(!act)d2Tab();return true}
  if(!/^[a-zæøå]$/.test(K)||['v','a','f'].includes(K))return false;
  e.preventDefault();if(K==='y')return true;
  if(act){toast('Fullfør flyttingen først (klikk eller Enter), eller avbryt med Esc');return true}
  if(K==='m'){if(tool!=='move'||d2copy)setTool('move');return true}
  if(K==='q'){if(tool!=='rotate')setTool('rotate');return true}
  if(K==='g'){if(e.shiftKey)d2Ungroup();else d2Group();return true}
- toast('Tasten brukes ikke i 2D-tegningen. M flytter, Ctrl+M kopierer, Q roterer, G grupperer. V går til planen, A til arket.',5000);return true}
+ // tegneverktøyene: samme tast igjen beholder verktøyet og det som tegnes
+ if(D2_TKEY[K]){if(!dwgCur()){toast('Lag en 2D-tegning først, med «Ny 2D-tegning» i panelet til høyre');return true}if(tool!==D2_TKEY[K])setTool(D2_TKEY[K]);return true}
+ toast('Tasten brukes ikke i 2D-tegningen. L linje, K firkant, C sirkel, B bue, X tekst, M flytter, Ctrl+M kopierer, Q roterer, G grupperer. V går til planen, A til arket.',5000);return true}
 function d2CopyTool(){setTool('move');d2copy=true;syncPal();renderProps();draw()}
 function d2Group(){const ids=SEL.filter(id=>d2Find(id));if(ids.length<2){toast('Velg minst to streker for å gruppere');return}try{run('group2d',{ids});toast(`${fmt(ids.length)} streker er gruppert. Et klikk velger nå hele gruppen.`)}catch(e){}}
 function d2Ungroup(){const ids=SEL.filter(id=>d2Find(id)?.grp);if(!ids.length){toast('Det valgte er ikke i en gruppe');return}try{run('ungroup2d',{ids});toast('Gruppen er løst opp')}catch(e){}}
 function hud2d(ty,re){const dw=dwgCur();if(!dw)return'2D-tegning: ingen tegning ennå. Lag en med «Ny 2D-tegning» i panelet til høyre.';const n=SEL.length;
+ if(isD2Tool(tool))return hud2dTool(ty);
  if(tool==='move'){const cp=act?act.copy:d2copy;return act?`${cp?'Kopierer':'Flytter'} <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift eller piltast låser retningen · klikk eller Enter plasserer, Esc eller høyreklikk avbryter`
   :n?`${cp?'Kopier':'Flytt'}: klikk et basispunkt for ${fmt(n)} ${n>1?'streker':'strek'}.${cp?'':' Ctrl+M kopierer i stedet.'}`:`${cp?'Kopier':'Flytt'}: klikk på en strek, og så basispunktet. Eller velg først.`}
  if(tool==='rotate')return act?(act.type==='rotPick'?'Klikk et referansepunkt som gir startretningen.':`Vinkel <b>${dec((act.ang||0)/D2R)}°</b> (15°-trinn, Shift gir 1°)${ty||' · skriv grader og trykk Enter'} · klikk for å plassere`):`Roter: klikk et dreiepunkt for ${n?fmt(n)+' valgte':'streken du klikker på'}.`;
  return(n?`<b>${fmt(n)}</b> ${n>1?'streker':'strek'} valgt. M flytter, Ctrl+M kopierer, Q roterer, G grupperer, Shift+G løser opp, Delete sletter.`
-  :`2D-tegning <b>${esc(dw.name)}</b>. Klikk på en strek for å velge (en gruppe velges hel), dra for vindusvalg. Ctrl+A velger alt på synlige lag. PgUp/PgDn bytter tegning, F zoomer til alt.`)+re}
+  :`2D-tegning <b>${esc(dw.name)}</b>. L linje, K firkant, C sirkel, B bue, X tekst. Klikk på en strek for å velge (en gruppe velges hel), dra for vindusvalg. Ctrl+A velger alt på synlige lag. PgUp/PgDn bytter tegning, F zoomer til alt.`)+re}
 
 /* ---------- Panelet ---------- */
 function panel2d(P){const dw=dwgCur();
@@ -161,6 +178,7 @@ function panel2d(P){const dw=dwgCur();
  if(act){P.innerHTML=`<h2>2D-tegning</h2><p class="muted">Fullfør ${act.copy?'kopieringen':act.type==='move'?'flyttingen':'roteringen'} (klikk eller Enter), eller avbryt med Esc.</p>`;return}
  if(!dw){P.innerHTML=`<h2>2D-tegning</h2><p class="muted">Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Gamle tegninger kan senere leses inn fra DXF og brukes som utgangspunkt.</p><div class="btns"><button data-a="d2new">Ny 2D-tegning</button></div>`;
   P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};return}
+ if(isD2Tool(tool))return panel2dTool(P,dw);
  const els=SEL.map(d2Find).filter(e=>e&&e.dwg===dw.id);
  if(els.length===1)return panel2dOne(P,els[0],dw);if(els.length)return panel2dMulti(P,els,dw);
  const cnt={},per={};for(const e of M.draw2d){per[e.dwg]=(per[e.dwg]||0)+1;if(e.dwg===dw.id)cnt[e.ly]=(cnt[e.ly]||0)+1}
@@ -212,3 +230,125 @@ function panel2dMulti(P,els,dw){const cnt={};els.forEach(e=>cnt[e.kind]=(cnt[e.k
  ${d2Btns(els.length,G.size>0)}`;
  bindForm(P,{},(path,v)=>{if(v==='__'||(path==='ly'&&v===''))return;const L=els.filter(e=>e.kind!=='text'||path==='ly');runBatch(L.map(e=>['update2d',{id:e.id,[path]:v}]))});
  d2BindBtns(P)}
+
+/* ---------- Romlig indeks (trinn 2b) ---------- */
+// Rutenett over strekene i tegningen som vises (synlige lag), laget på nytt når modellen endres (D2VER). Brukes av treff og snapping.
+let D2IX={key:null};
+function d2BBox(e){const P=e.kind==='line'?[e.a,e.b]:e.kind==='circle'?[{x:e.x-e.r,y:e.y-e.r},{x:e.x+e.r,y:e.y+e.r}]:d2Poly(e).pts;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+ for(const p of P){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y}return{x0,y0,x1,y1}}
+function d2Index(dw){const key=dw.id+'|'+D2VER;if(D2IX.key===key&&D2IX.arr===M.draw2d)return D2IX;
+ const els=d2Shown(dw),bbs=els.map(d2BBox);let X0=1e18,Y0=1e18,X1=-1e18,Y1=-1e18;for(const b of bbs){X0=Math.min(X0,b.x0);Y0=Math.min(Y0,b.y0);X1=Math.max(X1,b.x1);Y1=Math.max(Y1,b.y1)}
+ const n=els.length,cell=n?Math.max(200,Math.sqrt(Math.max(1,(X1-X0)*(Y1-Y0))/n)*2):1000,g=new Map(),big=[];
+ els.forEach((e,i)=>{const b=bbs[i],i0=Math.floor(b.x0/cell),i1=Math.floor(b.x1/cell),j0=Math.floor(b.y0/cell),j1=Math.floor(b.y1/cell);
+  if((i1-i0+1)*(j1-j0+1)>64){big.push(e);return}for(let ii=i0;ii<=i1;ii++)for(let jj=j0;jj<=j1;jj++){const k=ii+','+jj;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(e)}});
+ D2IX={key,arr:M.draw2d,cell,g,big};return D2IX}
+// strekene som kan ligge innen tol fra p (synlige lag i tegningen som vises), uten dubletter
+function d2Near(dw,p,tol){const I=d2Index(dw),c=I.cell,out=new Set(I.big);
+ for(let i=Math.floor((p.x-tol)/c);i<=Math.floor((p.x+tol)/c);i++)for(let j=Math.floor((p.y-tol)/c);j<=Math.floor((p.y+tol)/c);j++){const a=I.g.get(i+','+j);if(a)for(const e of a)out.add(e)}return out}
+// de rette stykkene i en strek (linje, og polylinje uten bulge), til skjæring
+function d2Segs(e){if(e.kind==='line')return[[e.a,e.b]];if(e.kind!=='pline')return[];const P=e.pts,n=P.length,o=[];for(let i=0;i<(e.closed?n:n-1);i++)if(!P[i].bu)o.push([P[i],P[(i+1)%n]]);return o}
+function d2SegX(a,b,c,d){const r=V.sub(b,a),s=V.sub(d,c),den=r.x*s.y-r.y*s.x;if(Math.abs(den)<1e-9)return null;const q=V.sub(c,a),t=(q.x*s.y-q.y*s.x)/den,u=(q.x*r.y-q.y*r.x)/den;
+ return t>=-1e-9&&t<=1+1e-9&&u>=-1e-9&&u<=1+1e-9?V.add(a,V.mul(r,t)):null}
+// nærmeste punkt på streken (på strek): linje, polylinje (også buene som punkter), sirkel og bue
+function d2On(p,e){if(e.kind==='text')return null;if(e.kind==='circle'||e.kind==='arc'){const d=V.sub(p,e),L=V.len(d);if(L<1e-6)return null;const q=V.add(e,V.mul(d,e.r/L));return d2Dist(q,e)<0.5?q:null}
+ if(e.kind==='line'){const r=segDist(p,e.a,e.b);return V.add(e.a,V.mul(V.sub(e.b,e.a),r.t))}
+ // polylinje: rette stykker på linjen, stykker med bulge på den ekte buen (innenfor buen, ellers nærmeste ende)
+ const Q=e.pts,n=Q.length;let best=null,bd=1e18;const try_=q=>{const d=V.dist(p,q);if(d<bd){bd=d;best=q}};
+ for(let i=0;i<(e.closed?n:n-1);i++){const a=Q[i],b=Q[(i+1)%n];
+  if(!a.bu){const r=segDist(p,a,b);try_(V.add(a,V.mul(V.sub(b,a),r.t)));continue}
+  const g=d2Bulge(a,b,a.bu),v=V.sub(p,g.c),L=V.len(v);let t=(Math.atan2(v.y,v.x)-g.a0)*Math.sign(g.sw);t=((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  if(L>1e-6&&t<=Math.abs(g.sw))try_(V.add(g.c,V.mul(v,g.r/L)));else{try_(a);try_(b)}}
+ return best}
+
+/* ---------- Tegneverktøyene (trinn 2b) ---------- */
+// L linje i kjede (Tab: polylinje), K firkant, C sirkel, B bue (tre punkter, Tab: senter, start og vinkel), X tekst.
+// Skrevet tall og Enter: lengde i retningen musa peker (Shift eller piltast låser), firkant bredde;høyde, sirkel radius, bue med senter: buevinkelen.
+const D2_TOOLS={d2line:'Linje',d2rect:'Firkant',d2circle:'Sirkel',d2arc:'Bue',d2text:'Tekst'},D2_TKEY={l:'d2line',k:'d2rect',c:'d2circle',b:'d2arc',x:'d2text'};
+const D2T={pline:0,arcC:0,h:250,al:'l'};
+// det som tegnes: pts er punktene som er klikket, back er linjene i kjeden (id og lengden på angre-lista rett etter)
+let D2D=null;
+const isD2Tool=t=>!!D2_TOOLS[t];
+function d2From(){return D2D&&D2D.pts.length?D2D.pts[D2D.pts.length-1]:null}
+// punktet snappingen regner rett vinkel og 45° fra: ingen for firkanten (sidene følger aksene) og punktet på buen, senteret for slutten av buen med senter
+function d2SnapFrom(){if(!D2D||!D2D.pts.length)return null;if(tool==='d2rect')return null;if(tool==='d2arc'&&D2D.pts.length===2)return D2T.arcC?D2D.pts[0]:null;return d2From()}
+// avslutter det som tegnes når verktøy, tegning eller visning byttes: polylinjen lagres (som med Enter), resten forkastes
+function d2Flush(){if(D2D&&tool==='d2line'&&D2T.pline&&D2D.pts.length>=2&&dwgCur()){const d=D2D;D2D=null;typed='';d2Run('add2d',{kind:'pline',closed:false,pts:d.pts.map(p=>({x:p.x,y:p.y}))})}D2D=null}
+function d2Run(cmd,a){try{return run(cmd,{dwg:curDwg,...a})}catch(e){return null}}
+function d2Done(a){D2D=null;typed='';unlockArrow();d2Run('add2d',a);changed(false)}
+function d2Reset(){D2D=null}
+function d2DrawDown(s){if(!dwgCur()){toast('Lag en 2D-tegning først, med «Ny 2D-tegning» i panelet til høyre');return}const r=snap(s,{from:d2SnapFrom()});d2Add(r.p,s)}
+// neste punkt i verktøyet (fra klikk eller skrevet lengde)
+function d2Add(p,s){const t=tool;
+ if(t==='d2text'){d2TextAt(p);return}
+ if(!D2D){D2D={pts:[p],back:[]};typed='';unlockArrow();draw();return}
+ const P=D2D.pts,last=P[P.length-1];if(V.dist(p,last)<0.5)return;
+ if(t==='d2line'){
+  if(D2T.pline){if(P.length>=3&&V.dist(p,P[0])<0.5){d2FinishPline(true);return}P.push(p);unlockArrow();typed='';draw();return}
+  const id=d2Run('add2d',{kind:'line',a:last,b:p});if(!id)return;D2D.back.push({id,h:hist.length});P.push(p);unlockArrow();typed='';changed(false);return}
+ if(t==='d2rect'){const a=P[0];if(Math.abs(p.x-a.x)<1||Math.abs(p.y-a.y)<1){toast('Firkanten trenger både bredde og høyde');return}d2Done({kind:'pline',closed:true,pts:[a,{x:p.x,y:a.y},p,{x:a.x,y:p.y}]});return}
+ if(t==='d2circle'){const r=r1(V.dist(P[0],p));if(r<1)return;d2Done({kind:'circle',x:P[0].x,y:P[0].y,r});return}
+ if(t==='d2arc'){if(P.length===1){P.push(p);unlockArrow();typed='';draw();return}
+  const g=d2ArcGeo(P[0],P[1],p);if(!g){toast(D2T.arcC?'Pek et annet sted enn startpunktet':'Punktene ligger på en linje. Klikk et punkt på buen, utenfor linjen.');return}d2Done({kind:'arc',...g})}}
+// buen: tre punkter (start, slutt og et punkt på buen), eller med senter (senter, start = radius og startvinkel, og en retning for slutten, mot klokka)
+function d2ArcGeo(a,b,c){const R=x=>Math.round(x*1000)/1000;
+ if(D2T.arcC){const r=V.dist(a,b);if(r<1||V.dist(a,c)<1)return null;const a0=Math.atan2(b.y-a.y,b.x-a.x);let sw=(Math.atan2(c.y-a.y,c.x-a.x)-a0)/D2R;sw=((sw%360)+360)%360;if(sw<0.1||sw>359.9)return null;
+  return{x:a.x,y:a.y,r:r1(r),ang:a0/D2R,sw}}
+ const B=V.sub(b,a),Cc=V.sub(c,a),d=2*(B.x*Cc.y-B.y*Cc.x),lb=V.len(B),lc=V.len(Cc);if(lb<1||lc<1||V.dist(b,c)<1||Math.abs(d)/2/lb<1)return null;
+ const b2=B.x*B.x+B.y*B.y,c2=Cc.x*Cc.x+Cc.y*Cc.y,o0=V.add(a,{x:(Cc.y*b2-B.y*c2)/d,y:(B.x*c2-Cc.x*b2)/d});
+ // senteret rundes som i modellen (0,1 mm), og vinklene regnes fra det, så endepunktene treffer punktene det ble klikket på
+ const o={x:r1(o0.x),y:r1(o0.y)},r=V.dist(o,a);
+ const ang=q=>Math.atan2(q.y-o.y,q.x-o.x),N=x=>((x%(2*Math.PI))+2*Math.PI)%(2*Math.PI),A0=ang(a),sb=N(ang(b)-A0),sc=N(ang(c)-A0);
+ let sw=(sc<sb?sb:sb-2*Math.PI)/D2R;if(Math.abs(sw)<0.1||Math.abs(sw)>359.9)return null;return{x:o.x,y:o.y,r:r1(r),ang:A0/D2R,sw}}
+function d2FinishPline(closed){const P=D2D?D2D.pts:[];if(P.length<(closed?3:2)){D2D=null;draw();return}d2Done({kind:'pline',closed:!!closed,pts:P.map(p=>({x:p.x,y:p.y}))})}
+// Enter uten tall: polylinjen lagres åpen, linjekjeden avsluttes. Esc og høyreklikk: det samme, eller avbryt.
+function d2Enter(){if(!D2D)return;if(tool==='d2line'&&D2T.pline){d2FinishPline(false);return}D2D=null;typed='';unlockArrow();draw()}
+function d2Esc(){d2Enter()}
+// Backspace og Ctrl+Z mens du tegner: siste punkt (i linjekjeden: siste linje, som angres)
+function d2Back(){if(!D2D)return;const P=D2D.pts;typed='';unlockArrow();
+ if(tool==='d2line'&&!D2T.pline&&D2D.back.length){const b=D2D.back.pop(),keep=D2D;if(hist.length===b.h){d2Back.busy=1;try{undo()}finally{d2Back.busy=0}}else d2Run('delete',{id:b.id});D2D=keep;P.pop();if(!P.length)D2D=null;changed(false);return}
+ P.pop();if(!P.length)D2D=null;draw()}
+function d2Dbl(){if(D2D&&isD2Tool(tool))d2Enter()}
+// skrevet tall og Enter
+function d2ApplyTyped(){const raw=typed;typed='';if(!D2D||!D2D.pts.length){draw();return}const v=raw.split(';').map(x=>parseFloat(x.replace(',','.'))),L=v[0];if(!isFinite(L)){draw();return}
+ const P=D2D.pts,last=P[P.length-1],m=hover&&hover.p?hover.p:mouseM;
+ if(tool==='d2rect'){const a=P[0],w=v[0],h=v.length>1?v[1]:v[0];if(!(w>0&&h>0)){toast('Skriv bredde;høyde i mm, for eksempel 1200;900');draw();return}d2Add({x:r1(a.x+(m.x<a.x?-w:w)),y:r1(a.y+(m.y<a.y?-h:h))});return}
+ if(tool==='d2circle'){if(!(L>0)){toast('Radius må være over 0');draw();return}d2Done({kind:'circle',x:P[0].x,y:P[0].y,r:r1(L)});return}
+ if(tool==='d2arc'&&P.length===2){if(!D2T.arcC){toast('Klikk et punkt på buen');draw();return}
+  if(!(Math.abs(L)>=0.1&&Math.abs(L)<=359.9)){toast('Buevinkelen må være mellom 0,1 og 359,9 grader (negativ: med klokka)');draw();return}
+  const c=P[0];d2Done({kind:'arc',x:c.x,y:c.y,r:r1(V.dist(c,P[1])),ang:Math.round(Math.atan2(P[1].y-c.y,P[1].x-c.x)/D2R*1000)/1000,sw:L});return}
+ const w=V.sub(m,last),d=lockDir?V.mul(lockDir,V.dot(w,lockDir)<0?-1:1):V.len(w)<0.5?null:V.norm(w);
+ if(!d){toast('Pek i retningen og skriv lengden');draw();return}if(!(L>0)){toast('Lengden må være over 0');draw();return}d2Add(rp(V.add(last,V.mul(d,L))))}
+// tekst: vinduet for teksten der du klikker
+function d2TextAt(p){const c=lastClient;textEd(c.x,c.y,'Ny tekst',[{k:'s',label:'Tekst',v:'',wide:1},{k:'h',label:'Høyde (mm i tegningen)',v:D2T.h,num:1}],o=>{const s=String(o.s||'').trim();if(!s)return;
+ const h=numIn(o.h);if(!(h>0))throw new Error('Høyden må være over 0');D2T.h=h;d2Run('add2d',{kind:'text',x:p.x,y:p.y,s,h,al:D2T.al});changed(false)})}
+// Tab: linje eller polylinje, bue med tre punkter eller med senter
+function d2Tab(){if(tool==='d2line'){const last=d2From();if(D2T.pline&&D2D&&D2D.pts.length>=2)d2FinishPline(false);D2T.pline=D2T.pline?0:1;D2D=last?{pts:[last],back:[]}:null;
+  toast(D2T.pline?'Polylinje: én strek gjennom punktene. Enter avslutter, klikk på første punkt lukker. Tab: linjer':'Linjer: hver strek for seg. Tab: polylinje');renderProps();draw();return true}
+ if(tool==='d2arc'){D2T.arcC=D2T.arcC?0:1;D2D=null;toast(D2T.arcC?'Bue med senter: klikk senter, så start (radius), så slutten (mot klokka) eller skriv buevinkelen. Tab: tre punkter':'Bue gjennom tre punkter: start, slutt og et punkt på buen. Tab: med senter');renderProps();draw();return true}
+ return false}
+// det som tegnes, som en midlertidig strek (vises rødt stiplet)
+function d2Preview(){if(!D2D||!D2D.pts.length||!isD2Tool(tool))return null;const P=D2D.pts,m=hover&&hover.p?hover.p:null;if(!m)return null;const last=P[P.length-1];
+ if(tool==='d2line')return D2T.pline?{kind:'pline',pts:[...P,m]}:{kind:'line',a:last,b:m};
+ if(tool==='d2rect')return{kind:'pline',closed:true,pts:[P[0],{x:m.x,y:P[0].y},m,{x:P[0].x,y:m.y}]};
+ if(tool==='d2circle')return V.dist(P[0],m)>=1?{kind:'circle',x:P[0].x,y:P[0].y,r:V.dist(P[0],m)}:null;
+ if(tool==='d2arc'){if(P.length===1)return D2T.arcC?(V.dist(P[0],m)>=1?{kind:'circle',x:P[0].x,y:P[0].y,r:V.dist(P[0],m)}:null):{kind:'line',a:P[0],b:m};const g=d2ArcGeo(P[0],P[1],m);return g?{kind:'arc',...g}:{kind:'line',a:P[0],b:P[1]}}
+ return null}
+function hud2dTool(ty){const n=D2D?D2D.pts.length:0,t=tool;
+ const msg=t==='d2line'?(D2T.pline?(n?`Polylinje, ${n} ${n>1?'punkter':'punkt'}: klikk neste punkt eller skriv lengden. Enter avslutter, klikk på første punkt lukker, Backspace tar bort siste punkt.`:'Polylinje: klikk første punkt. Tab: linjer hver for seg.')
+   :(n?'Linje: klikk neste punkt eller skriv lengden og trykk Enter. Enter, Esc eller høyreklikk avslutter kjeden, Backspace angrer siste linje.':'Linje: klikk startpunktet. Tab: polylinje (én strek).'))
+  :t==='d2rect'?(n?'Firkant: klikk det motsatte hjørnet, eller skriv bredde;høyde (ett tall gir kvadrat).':'Firkant: klikk første hjørne.')
+  :t==='d2circle'?(n?'Sirkel: klikk et punkt på sirkelen, eller skriv radius.':'Sirkel: klikk midtpunktet.')
+  :t==='d2arc'?(D2T.arcC?['Bue med senter: klikk senter.','Klikk startpunktet (gir radius og startvinkel), eller skriv radius.','Klikk der buen skal slutte (mot klokka), eller skriv buevinkelen i grader.'][n]:['Bue: klikk startpunktet. Tab: med senter.','Klikk sluttpunktet, eller skriv avstanden.','Klikk et punkt på buen.'][n])
+  :'Tekst: klikk der teksten skal stå (venstre ende av grunnlinjen).';
+ return msg+(n?' Shift eller piltast låser retningen.':'')+ty}
+// panelet mens et tegneverktøy er valgt: gjeldende lag og innstillingene for verktøyet
+function panel2dTool(P,dw){const t=tool;
+ P.innerHTML=`<h2>${D2_TOOLS[t]}</h2>${rowS('Lag for nye streker','cur',d2LyOpts(dw,dw.cur))}
+ ${t==='d2line'?`<div class="row"><label>Type (Tab)</label><select id="d2tp">${opts({0:'Linjer, hver for seg',1:'Polylinje, én strek'},D2T.pline)}</select></div>`:''}
+ ${t==='d2arc'?`<div class="row"><label>Måte (Tab)</label><select id="d2tp">${opts({0:'Tre punkter',1:'Senter, start og vinkel'},D2T.arcC)}</select></div>`:''}
+ ${t==='d2text'?`<div class="row"><label>Høyde (mm)</label><input id="d2th" class="num" value="${D2T.h}"></div><div class="row"><label>Justering</label><select id="d2ta">${opts({l:'Venstre',c:'Midt',r:'Høyre'},D2T.al)}</select></div>`:''}
+ <p class="muted">${esc(hud2dTool('').replace(/<[^>]+>/g,''))}</p><p class="muted">Punktene fester seg til endepunkter, midtpunkter, sentrum, kvadranter, skjæringer og på streken (Snapp-menyen). Mål i mm i tegningen.</p>`;
+ bindForm(P,{cur:dw.cur},(path,v)=>{try{run('updateDrawing',{id:dw.id,cur:v})}catch(e){renderProps()}});
+ const tp=$('#d2tp');if(tp)tp.onchange=()=>{tp.blur();if(t==='d2line'?String(D2T.pline)!==tp.value:String(D2T.arcC)!==tp.value)d2Tab()};
+ const th=$('#d2th');if(th)th.onchange=()=>{try{const h=numIn(th.value);if(h>0)D2T.h=h;else throw 0}catch(e){th.value=D2T.h}};
+ const ta=$('#d2ta');if(ta)ta.onchange=()=>{ta.blur();D2T.al=ta.value}}

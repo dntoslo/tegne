@@ -38,7 +38,8 @@ function d2Build(p,o,dw){const n=o||{id:null,dwg:dw.id,ly:dw.cur||'0',kind:p.kin
   if(p.closed!=null)n.closed=flag(p.closed,0)?1:0;n.closed=n.closed?1:0;need(n.pts&&n.pts.length>=(n.closed?3:2),n.closed?'En lukket polylinje trenger minst 3 punkter':'En polylinje trenger minst 2 punkter')}
  if(k==='circle'||k==='arc'||k==='text'){for(const x of['x','y'])if(has(x))n[x]=r1(numArg(p[x],x));need(isFinite(n.x)&&isFinite(n.y),`${k==='text'?'Teksten':k==='arc'?'Buen':'Sirkelen'} trenger x og y`)}
  if(k==='circle'||k==='arc'){if(has('r'))n.r=r1(numArg(p.r,'r'));need(n.r>0,'Radius (r) må være over 0')}
- if(k==='arc'){if(has('ang'))n.ang=r1(((numArg(p.ang,'ang','','grader')%360)+360)%360);if(has('sw'))n.sw=r1(numArg(p.sw,'sw','','grader'));n.ang=n.ang||0;
+ // buevinklene lagres med 6 desimaler: 0,1° flytter endepunktet r × 0,0009 (over 200 mm på en slak bue med radius 250 m)
+ if(k==='arc'){const rD=v=>Math.round(v*1e6)/1e6;if(has('ang'))n.ang=rD(((numArg(p.ang,'ang','','grader')%360)+360)%360)%360;if(has('sw'))n.sw=rD(numArg(p.sw,'sw','','grader'));n.ang=n.ang||0;
   need(isFinite(n.sw)&&Math.abs(n.sw)>=0.1&&Math.abs(n.sw)<360,'sw (buens vinkel) må være mellom 0,1 og 359,9 grader, negativ med klokka')}
  if(k==='text'){if(p.s!=null)n.s=String(p.s);need(n.s&&n.s.trim(),'Teksten kan ikke være tom');need(n.s.length<=500,'Teksten kan ha høyst 500 tegn');
   if(has('h'))n.h=r1(numArg(p.h,'h'));if(n.h==null)n.h=250;need(n.h>0,'Teksthøyden (h) må være over 0');if(has('ang'))n.ang=r1(numArg(p.ang,'ang',0,'grader'));n.ang=n.ang||0;

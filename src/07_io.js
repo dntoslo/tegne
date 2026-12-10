@@ -244,7 +244,7 @@ window.DNTTegn={run:(c,a)=>{apiTouch++;if(a==null)a={};let w;
  load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y,lvl)=>{const g=regionAt({x:+x,y:+y},lvl&&M.levels.some(l=>l.id===lvl)?lvl:curLvl),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
  mainView:v=>{if(v)setMainView(v);return mainView},snap:o=>{if(o)setSnap(o);return{...SNAP}},
  // testkrok for 2D-visningen (trinn 2a)
- _d2:()=>({cur:curDwg,tool,view:{...view},hud:$('#hud').textContent,copy:d2copy,lvlSel:[...$('#lvlSel').options].map(o=>o.value)}),
+ _d2:()=>({cur:curDwg,tool,view:{...view},hud:$('#hud').textContent,copy:d2copy,hv:hover&&hover.kind?{kind:hover.kind,p:hover.p}:null,draft:D2D?D2D.pts.length:0,pline:D2T.pline,arcC:D2T.arcC,lvlSel:[...$('#lvlSel').options].map(o=>o.value)}),
  _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
 
 /* ================= Oppstart ================= */

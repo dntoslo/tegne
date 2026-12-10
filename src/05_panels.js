@@ -189,7 +189,7 @@ function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=
   <div class="row"><label>Navn</label><input data-f="name" maxlength="80" placeholder="${esc(FURN[f.type].name)}"></div>
   <div class="lay"><input type="checkbox" id="fuLab" data-f="label"><label for="fuLab">Vis navnet i planen og på arket</label></div>
   ${rowN(k==='oval'?'Bredde, diameter (mm)':'Bredde (mm)','w')}${rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}${rowN('Høyde over gulvet (mm)','z')}${rowN('Vinkel (°)','ang',1)}${rowN('x (mm)','x')}${rowN('y (mm)','y')}
-  <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>
+  <div class="row"><label>Farge</label><input type="color" data-f="color" aria-label="Farge"></div>
   ${furnSVG(f.type,f.w,f.d,150,110,f)}
   ${gripPanel()}
   <div class="btns"><button data-a="turn">Snu 180°</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
@@ -264,7 +264,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
    return`<button data-g="egen:${k}"${egen&&t.shape===k?' class="on"':''} title="Eget møbel: ${esc(n.toLowerCase())}">${furnSVG('egen',D.w,D.d,64,52,f)}<span>${esc(n)}</span></button>`}).join('')}</div>
   ${FURN_CATS.map(c=>`<h3>${esc(c)}</h3><div class="gal">${Object.entries(FURN).filter(([k,f])=>f.cat===c).map(([k,f])=>`<button data-g="${k}"${k===t.type?' class="on"':''} title="${esc(f.name)}, ${f.w} × ${f.d} mm">${furnSVG(k,f.w,f.d,64,52)}<span>${esc(f.name)}</span></button>`).join('')}</div>`).join('')}
   <h3>Neste møbel</h3>${egen?`${rowS('Form','shape',opts(FURN_SHAPES,t.shape))}<div class="row"><label>Navn</label><input data-f="name" maxlength="80" placeholder="Eget møbel"></div>
-   <div class="row"><label>Farge i 3D</label><input type="color" data-f="color" aria-label="Farge i 3D"></div>`:''}
+   <div class="row"><label>Farge</label><input type="color" data-f="color" aria-label="Farge"></div>`:''}
   ${poly?'':rowN(egen&&t.shape==='oval'?'Bredde, diameter (mm)':'Bredde (mm)','w')+rowN('Dybde (mm)','d')}${rowN('Høyde (mm)','h')}${rowN('Høyde over gulvet (mm)','z')}
   ${poly?'':`<div class="lay"><input type="checkbox" id="fWall"${t.wall?' checked':''}><label for="fWall">Legg inntil nærmeste vegg</label></div>${t.wall?'':rowN('Vinkel (°)','ang',90)}`}
   <p class="muted">${poly?'Fri form: '+fdHelp(3):'Klikk i planen for å sette inn. Klikk på et møbel for å velge det (det kan dras), og trykk Q for å dreie det 90° (Shift+Q motsatt vei). Målene kan også endres etterpå.'} ${egen?'Et eget møbel viser navnet i planen. ':''}Dobbeltklikk på et møbel for navn og mål.</p>

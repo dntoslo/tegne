@@ -45,6 +45,18 @@ async def main():
         await R('updateAnnot', {'id': rid, 'fill': 'white'})
         await R('updateAnnot', {'id': pid, 'pts': [P(cx - 3000, cy), P(cx - 2000, cy + 1500), P(cx - 1000, cy), P(cx - 2000, cy - 500)]})
         ok(len(An(await Mo(), pid)['pts']) == 4, 'updateAnnot endrer punktene i friformen')
+        # kantlinje av på figurer med fyll
+        e1 = await R('addAnnot', {'view': 'plan', 'kind': 'rect', 'a': P(cx + 9000, cy), 'b': P(cx + 10000, cy + 800), 'fill': 'white', 'edge': False})
+        ok(An(await Mo(), e1).get('edge') == 0, 'edge false lagres på figuren med fyll')
+        it_e = await pg.evaluate("id=>buildSheets().flatMap(x=>x.items).filter(i=>i.ann===id&&i.t==='p').map(i=>({w:i.w||0,fill:i.fill||null}))", e1)
+        ok(it_e and all(i['w'] == 0 and i['fill'] == '#ffffff' for i in it_e), f'uten kantlinje: bare fyllet på arket {it_e}')
+        ok('Kantlinjen' in (await Rerr('addAnnot', {'view': 'plan', 'kind': 'rect', 'a': P(0, 0), 'b': P(500, 500), 'edge': False}) or '').replace('kantlinjen', 'Kantlinjen'), 'edge false uten fyll avvises')
+        await R('updateAnnot', {'id': e1, 'edge': True}); ok('edge' not in An(await Mo(), e1), 'edge true tar kantlinjen tilbake')
+        await R('updateAnnot', {'id': e1, 'edge': 0}); await R('updateAnnot', {'id': e1, 'fill': ''})
+        ok('edge' not in An(await Mo(), e1) and 'fill' not in An(await Mo(), e1), 'fyll tatt bort gir kantlinjen tilbake')
+        await R('delete', {'ids': [e1]})
+        sv = await pg.evaluate("[itemSVG({t:'p',rings:[[[0,0],[10,0],[10,10]]],w:0,fill:'#ffffff',cover:1},true),itemSVG({t:'p',rings:[[[0,0],[10,0],[10,10]]],w:0,fill:'#ffffff',cover:1},false)]")
+        ok('stroke="#d82d20"' in sv[0] and 'stroke="none"' in sv[1], 'figur uten kantlinje: tynn rød kant når den er valgt eller tegnes, ingen kant ellers')
 
         # --- arket, PDF og DXF ---
         items = await pg.evaluate("id=>{const s=buildSheets();return s.flatMap(x=>x.items).filter(i=>i.ann===id).map(i=>({t:i.t,ly:i.ly,fill:i.fill||null,cover:!!i.cover,hatch:!!i.hatch}))}", pid)
@@ -73,6 +85,10 @@ async def main():
         ok((await Mo())['sheet'].get('color') == 1, 'color lagres på arket')
         aci = await pg.evaluate("[aciOf('#ff0000'),aciOf('#ffffff'),aciOf('#000000'),aciOf('#cdb894')]")
         ok(aci[0] == 10 and aci[1] == 255 and aci[2] == 7 and 10 <= aci[3] <= 249, f'nærmeste ACI: {aci}')
+        fu = await R('addFurn', {'type': 'egen', 'shape': 'rect', 'x': cx, 'y': cy, 'w': 800, 'd': 600, 'color': '#3366cc'})
+        fc = await pg.evaluate("()=>buildSheets().flatMap(s=>s.items).filter(i=>i.ly==='INVENTAR'&&i.col).map(i=>i.fill)")
+        ok('#3366cc' in fc, f'farge: møbelet får fargen det har i 3D {fc}')
+        await R('delete', {'ids': [fu]})
         await R('setSheet', {'color': 0}); ok('color' not in (await Mo())['sheet'], 'color 0 tar bort valget')
         plan_dxf = await pg.evaluate('DNTTegn.planDXF()')
         ok('\r\n62\r\n255' not in plan_dxf, 'plan-DXF i 1:1 uten påtegning og uten farge')
@@ -123,6 +139,16 @@ async def main():
         ok((await Mo())['annots'][-1].get('fill') == 'white', 'firkant med dekkende fyll fra panelet')
         await pg.keyboard.press('l'); await neste_bilde(pg)
         ok(await pg.locator('#annF').count() == 0, 'linje har ikke fyll')
+        # kantlinje av for en ny figur med fyll, og på den valgte
+        await pg.keyboard.press('k'); await neste_bilde(pg)
+        ok(await pg.locator('#annE').is_checked(), 'Kantlinje er på som standard når figuren har fyll')
+        await pg.click('#annE'); await neste_bilde(pg)
+        for X, Y in [(cx - 6000, cy + 3000), (cx - 5000, cy + 3800)]:
+            x, y = scr('plan', X, Y); await pg.mouse.click(x, y); await neste_bilde(pg)
+        nk = (await Mo())['annots'][-1]
+        ok(nk.get('fill') == 'white' and nk.get('edge') == 0, f'ny firkant uten kantlinje fra panelet {nk}')
+        await pg.click('#annE'); await neste_bilde(pg)
+        await pg.keyboard.press('l'); await neste_bilde(pg)
         # friform: klikk på første punkt etter to punkter lukker ikke (ingen flat figur)
         await pg.keyboard.press('o'); await neste_bilde(pg); n1 = len((await Mo())['annots'])
         for X, Y in [(cx + 5000, cy - 2000), (cx + 6000, cy - 2000), (cx + 5000, cy - 2000)]:
