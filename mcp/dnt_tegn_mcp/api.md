@@ -649,7 +649,7 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode, pts, fill, edge.
 | name | tekst |  | nytt navn |
 | sheet | flagg |  | med på tegningsarket |
 | cur | tekst |  | gjeldende lag (må finnes) |
-| bg | tekst eller `''` |  | etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn) |
+| bg | tekst eller `''` |  | etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen kan festes til, men ikke endres, og kommer ikke på arket |
 
 - `deleteDrawing {`**`id`**`}` → null. Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.
 

@@ -2728,7 +2728,7 @@
     "eller": [
      ""
     ],
-    "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn)"
+    "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen kan festes til, men ikke endres, og kommer ikke på arket"
    }
   }
  },

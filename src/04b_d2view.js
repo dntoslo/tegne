@@ -82,6 +82,7 @@ function snap2d(sp,{from=null,exclude=null}={}){
   else if(e.kind==='note'){if(SNAP.pkt){cand(e.a,'pkt');cand(e.b,'pkt')}}
   else if(SNAP.pkt)cand(e,'pkt')}
  if(SNAP.pkt&&D2D&&isD2Tool(tool))for(const q of D2D.pts)cand(q,'pkt');
+ if(SNAP.pkt&&dw)for(const q of d2BgNear(dw,pm,tol))cand(q,'pkt');
  const sg=[];for(const e of near)for(const s of d2Segs(e))if(segDist(pm,s[0],s[1]).d<tol)sg.push(s);
  if(SNAP.pkt&&sg.length<=60)for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const x=d2SegX(sg[i][0],sg[i][1],sg[j][0],sg[j][1]);if(x)cand(x,'skjaer')}
  if(best)return best;
@@ -153,6 +154,7 @@ function drawD2(){const dw=dwgCur();drawGrid();
  if(!dw){ctx.fillStyle=C.mute;ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Ingen 2D-tegning ennå. Lag en med «Ny 2D-tegning» i panelet til høyre.',CW/2,CH/2);ctx.textAlign='left';drawOverlays();hud();return}
  const sel=new Set(SEL),hv=hover&&hover.d2Id?new Set(d2Expand([hover.d2Id])):null;
  ctx.save();ctx.setTransform(dpr*view.s,0,0,-dpr*view.s,dpr*view.ox,dpr*view.oy);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=C.ink;
+ d2BgDraw(dw);
  const PS=d2Paths(dw);
  // tekst i skjermpunkter midt i løpene (transformasjonen til visningen tas av og på)
  const txt=r=>{if(!r.texts.length)return;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);for(const e of r.texts)d2DrawText(e.kind==='note'?d2NoteTxt(e):e,sel.has(e.id)||(hv&&hv.has(e.id))?C.red:C.ink);ctx.restore()};
@@ -176,6 +178,8 @@ function drawD2(){const dw=dwgCur();drawGrid();
  drawOverlays();hud()}
 // zoom til alt i tegningen (F), uten å bygge 3D på nytt
 function d2Fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const e of d2Shown(dwgCur())){const q=d2BBox(e);a.x=Math.min(a.x,q.x0);a.y=Math.min(a.y,q.y0);b.x=Math.max(b.x,q.x1);b.y=Math.max(b.y,q.y1)}
+ // bakgrunnen er med, så F viser planen også i en tom tegning
+ const B=d2Bg(dwgCur());if(B)for(const c of B.grid.values())for(const q of c){a.x=Math.min(a.x,q.x);a.y=Math.min(a.y,q.y);b.x=Math.max(b.x,q.x);b.y=Math.max(b.y,q.y)}
  if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
  const L=CW>500?90:0,Rr=CW-L-PANEL_R>300?PANEL_R:0;view.s=Math.min((CW-L-Rr)/w,CH/h)*0.85;view.ox=(CW+L-Rr)/2-(a.x+w/2)*view.s;view.oy=CH/2+(a.y+h/2)*view.s;draw()}
 // visningen huskes per tegning. Inn i 2D: planens visning lagres. Ut av 2D: tegningens lagres og planens hentes.
@@ -247,8 +251,8 @@ function hud2d(ty,re){const dw=dwgCur();if(!dw)return'2D-tegning: ingen tegning 
 function panel2d(P){const dw=dwgCur();
  // mens noe flyttes, kopieres eller roteres: ingen knapper eller felt (de ville endret modellen midt i flyttingen)
  if(act){P.innerHTML=`<h2>2D-tegning</h2><p class="muted">Fullfør ${act.copy?'kopieringen':act.type==='move'?'flyttingen':'roteringen'} (klikk eller Enter), eller avbryt med Esc.</p>`;return}
- if(!dw){P.innerHTML=`<h2>2D-tegning</h2><p class="muted">Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Gamle tegninger kan senere leses inn fra DXF og brukes som utgangspunkt.</p><div class="btns"><button data-a="d2new">Ny 2D-tegning</button></div>`;
-  P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};return}
+ if(!dw){P.innerHTML=`<h2>2D-tegning</h2><p class="muted">Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Gamle tegninger kan leses inn fra DXF og brukes som utgangspunkt.</p><div class="btns"><button data-a="d2new">Ny 2D-tegning</button><button data-a="d2imp" title="DXF-filen blir en ny 2D-tegning med strekene, lagene og blokkene (som grupper). DWG må lagres som DXF først.">Les inn DXF …</button></div>`;
+  P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};P.querySelector('[data-a=d2imp]').onclick=e=>{e.currentTarget.blur();d2ImportFile()};return}
  if(isD2Tool(tool))return panel2dTool(P,dw);
  const els=SEL.map(d2Find).filter(e=>e&&e.dwg===dw.id);
  if(els.length===1)return panel2dOne(P,els[0],dw);if(els.length)return panel2dMulti(P,els,dw);
@@ -256,8 +260,9 @@ function panel2d(P){const dw=dwgCur();
  const sm='min-height:26px;padding:1px 4px;font-size:12px';
  P.innerHTML=`<h2>2D-tegning</h2><div class="row"><label>Navn</label><input data-f="name"></div>
  <div class="lay"><input type="checkbox" id="d2Sheet"${dw.sheet?' checked':''}><label for="d2Sheet">Med på tegningsarket</label></div>
+ <div class="row"><label>Bakgrunn</label><select id="d2Bg" title="Planen for en etasje vises grått under strekene. Punktene fester seg til hjørnene i den, men den kan ikke endres her og kommer ikke på arket.">${opts({'':'Ingen',...Object.fromEntries(M.levels.map(l=>[l.id,'Planen, '+l.name]))},dw.bg?dw.bg.lvl:'')}</select></div>
  <h3>Tegninger</h3><table><tbody>${M.drawings.map(d=>`<tr${d.id===dw.id?' style="font-weight:650"':''}><td>${esc(d.name)}</td><td class="num">${fmt(per[d.id]||0)}</td><td class="num">${d.id===dw.id?'vises':`<button style="min-height:28px;padding:2px 8px" data-dgo="${esc(d.id)}">Vis</button>`}</td></tr>`).join('')}</tbody></table>
- <div class="btns"><button data-a="d2new">Ny 2D-tegning</button><button data-a="d2dxf" title="Tegningen som DXF i mm, 1:1, med koordinatene slik de er i tegningen">DXF 1:1</button><button class="danger" data-a="d2del">Slett ${esc(dw.name)}</button></div>
+ <div class="btns"><button data-a="d2new">Ny 2D-tegning</button><button data-a="d2imp" title="DXF-filen blir en ny 2D-tegning med strekene, lagene og blokkene (som grupper). DWG må lagres som DXF først.">Les inn DXF …</button><button data-a="d2dxf" title="Tegningen som DXF i mm, 1:1, med koordinatene slik de er i tegningen">DXF 1:1</button><button class="danger" data-a="d2del">Slett ${esc(dw.name)}</button></div>
  <h3>Lag</h3><table><thead><tr><th title="Gjeldende lag: nye streker havner her">Gj.</th><th title="Vis laget">Vis</th><th>Navn</th><th>Bredde</th><th>Strek</th><th></th><th></th></tr></thead><tbody>
  ${Object.keys(dw.layers).map(n=>{const L=dw.layers[n],a=esc(n);return`<tr><td><input type="radio" name="d2cur" data-lcur="${a}"${dw.cur===n?' checked':''} aria-label="Gjeldende lag"></td><td><input type="checkbox" data-lon="${a}"${L.on?' checked':''} aria-label="Vis laget"></td>
   <td><input style="width:100%;${sm}" data-lname="${a}" value="${a}"${n==='0'?' disabled title="Laget 0 kan ikke få nytt navn"':''} aria-label="Navn på laget"></td><td><select style="${sm}" data-lw="${a}">${opts(D2_WN,L.w)}</select></td><td><select style="${sm}" data-llt="${a}">${opts(D2_LTN,L.lt)}</select></td>
@@ -275,7 +280,8 @@ function panel2d(P){const dw=dwgCur();
  L('data-ldel',(i,n)=>i.onclick=()=>{i.blur();go({name:n,del:1})});
  L('data-dgo',(i,n)=>i.onclick=()=>{i.blur();setDrawing(n)});
  const nl=P.querySelector('[data-a=d2lnew]');nl.onchange=()=>{const v=nl.value.trim();if(!v)return;if(d2HasLy(dw,v)){toast('Laget '+v+' finnes allerede');return}runBatch([['layer2d',{dwg:dw.id,name:v}],['updateDrawing',{id:dw.id,cur:v}]])};
- P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};
+ P.querySelector('[data-a=d2new]').onclick=e=>{e.currentTarget.blur();d2NewDrawing()};P.querySelector('[data-a=d2imp]').onclick=e=>{e.currentTarget.blur();d2ImportFile()};
+ P.querySelector('#d2Bg').onchange=e=>{e.target.blur();try{run('updateDrawing',{id:dw.id,bg:e.target.value})}catch(er){renderProps()}};
  P.querySelector('#d2Sheet').onchange=e=>{e.target.blur();try{run('updateDrawing',{id:dw.id,sheet:e.target.checked?1:0})}catch(er){renderProps()}};
  P.querySelector('[data-a=d2dxf]').onclick=async e=>{e.currentTarget.blur();let t;try{t=draw2dDXF(dw.id)}catch(er){toast(er.message);return}if(await writeFile(dw.name+'.dxf',t,'application/dxf','.dxf',false))toast(dw.name+' eksportert som DXF (mm, 1:1)')};
  P.querySelector('[data-a=d2del]').onclick=e=>{e.currentTarget.blur();const n=per[dw.id]||0;if(confirm(`Slette 2D-tegningen ${dw.name}${n?` med ${fmt(n)} streker`:''}? Angre (Ctrl+Z) henter den tilbake.`))try{run('deleteDrawing',{id:dw.id})}catch(er){}}}
@@ -489,3 +495,39 @@ function d2ClipDraw(dw){if(!dw.sheet)return;ctx.save();ctx.lineWidth=1;ctx.font=
  for(const v of d2Views(dw)){const c=vpOf(v.vk).clip;if(!c)continue;const a=toS({x:c.x0,y:c.y1}),b=toS({x:c.x1,y:c.y0});
   ctx.setLineDash([8,5]);ctx.strokeRect(a.x+.5,a.y+.5,b.x-a.x,b.y-a.y);ctx.setLineDash([]);ctx.fillText(v.title,a.x+2,a.y-2)}
  ctx.restore()}
+
+/* ---------- Planen som bakgrunn (trinn 4, 10. desember 2026) ---------- */
+// dw.bg {lvl}: planen for etasjen (viewPlan med simple, som plan-DXF: bygningsdelene og romtekstene, uten mål) grått under strekene.
+// Bufres til noe annet enn 2D-tegningene, påtegningen og arket endres (signaturen regnes bare når D2VER er ny). Punktene fester seg til hjørnene.
+let D2BG={ver:-1,key:null};
+const D2BG_SKIP=new Set(['draw2d','drawings','annots','sheet','d2seq']);
+function d2Bg(dw){const lv=dw&&dw.bg&&dw.bg.lvl;if(!lv||!M.levels.some(l=>l.id===lv))return null;
+ if(D2BG.ver!==D2VER||D2BG.lv!==lv){const sig=lv+'|'+JSON.stringify(M,(k,v)=>D2BG_SKIP.has(k)?undefined:v);D2BG.ver=D2VER;D2BG.lv=lv;
+  if(sig!==D2BG.key){D2BG.key=sig;let L=[];try{L=viewPlan(100,true,lv)}catch(e){}D2BG.g=d2BgBuild(L)}}
+ return D2BG.g}
+function d2BgBuild(L){const line=new Path2D(),fill=new Path2D(),texts=[],cell=500,grid=new Map(),add=p=>{const k=Math.floor(p[0]/cell)+','+Math.floor(p[1]/cell);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push({x:p[0],y:p[1]})};
+ for(const it of L){if(it.t==='l'){line.moveTo(...it.a);line.lineTo(...it.b);add(it.a);add(it.b);continue}
+  if(it.t==='t'){texts.push({x:it.p[0],y:it.p[1],s:it.s,h:it.h,ang:it.ang||0,al:it.al});continue}
+  if(it.t!=='p')continue;for(const r of it.rings){if(r.length<2)continue;const f=it.fill&&!it.cover&&!it.open,P=it.w||!f?line:null;
+   if(f){fill.moveTo(...r[0]);for(const q of r.slice(1))fill.lineTo(...q);fill.closePath()}
+   if(P){P.moveTo(...r[0]);for(const q of r.slice(1))P.lineTo(...q);if(!it.open)P.closePath()}if(!it.hatch)r.forEach(add)}}
+ return{line,fill,texts,grid,cell}}
+// hjørnene i bakgrunnen innen tol fra p
+function d2BgNear(dw,p,tol){const B=d2Bg(dw);if(!B)return[];const c=B.cell,out=[],nc=(2*tol/c+2)**2;
+ // zoomet langt ut: flere ruter enn det finnes, så gå gjennom punktene i stedet
+ if(nc>B.grid.size){for(const a of B.grid.values())for(const q of a)if(Math.abs(q.x-p.x)<=tol&&Math.abs(q.y-p.y)<=tol)out.push(q);return out}
+ for(let i=Math.floor((p.x-tol)/c);i<=Math.floor((p.x+tol)/c);i++)for(let j=Math.floor((p.y-tol)/c);j<=Math.floor((p.y+tol)/c);j++){const a=B.grid.get(i+','+j);if(a)out.push(...a)}return out}
+// tegnes i mm (transformasjonen til visningen er satt), teksten i skjermpunkter
+function d2BgDraw(dw){const B=d2Bg(dw);if(!B)return;ctx.save();ctx.fillStyle=C.mute;ctx.globalAlpha=0.18;ctx.fill(B.fill,'evenodd');
+ ctx.globalAlpha=0.55;ctx.strokeStyle=C.mute;ctx.lineWidth=1/view.s;ctx.setLineDash([]);ctx.stroke(B.line);ctx.restore();
+ if(B.texts.length){ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);for(const t of B.texts)d2DrawText(t,C.mute,0.7);ctx.restore()}}
+
+/* ---------- Les inn DXF (trinn 5) ---------- */
+// Velg fil, les bytene (tegnsettet med dxfDecode), lag tegningen (d2ImportDXF, ett angresteg) og vis den. Det som ikke ble lest, telles i meldingen.
+const D2_SKIPN={HATCH:'skravurer',SOLID:'fylte trekanter',ELLIPSE:'ellipser',SPLINE:'splines',ATTRIB:'attributter',POINT:'punkter','3DFACE':'3D-flater',INSERT:'blokker',DIMENSION:'mål'};
+function d2ImportFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.dxf';
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const r=d2ImportDXF(dxfDecode(new Uint8Array(await f.arrayBuffer())),f.name.replace(/\.dxf$/i,''));d2ImportShow(r)}catch(er){toast('Kunne ikke lese DXF: '+er.message,6000)}};inp.click()}
+function d2ImportShow(r){if(act)cancelAct();setMainView('d2');setDrawing(r.id);SEL=[];d2Fit();renderProps();
+ const sk=Object.entries(r.skip).map(([t,n])=>`${fmt(n)} ${D2_SKIPN[t]||t}`).join(', ');
+ toast(`Lest inn ${fmt(r.n)} streker i ${Object.keys(DWG(r.id).layers).length} lag. Tegningen er ikke på tegningsarket før du krysser av for det.${sk?' Ikke lest: '+sk+'.':''}`,8000)}
+

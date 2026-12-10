@@ -393,7 +393,7 @@
   "id": {"req": true, "t": "id", "d": "2D-tegningen (d…)"},
   "name": {"t": "tekst", "d": "nytt navn"}, "sheet": {"t": "flagg", "d": "med på tegningsarket"},
   "cur": {"t": "tekst", "d": "gjeldende lag (må finnes)"},
-  "bg": {"t": "tekst", "eller": [""], "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen tegnes ikke ennå (neste trinn)"}
+  "bg": {"t": "tekst", "eller": [""], "d": "etasjen hvis plan skal vises grått som bakgrunn (id eller navn). '' = ingen. Bakgrunnen kan festes til, men ikke endres, og kommer ikke på arket"}
  }},
  "deleteDrawing": {"g": "2D-tegninger", "d": "Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.", "a": {
   "id": {"req": true, "t": "id", "d": "2D-tegningen"}

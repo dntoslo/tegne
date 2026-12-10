@@ -37,7 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from playwright.async_api import BrowserContext, Page, async_playwright
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-VERSJON = "0.2.21"
+VERSJON = "0.2.22"
 URL = os.environ.get("DNT_TEGN_URL", "https://dntoslo.github.io/tegne/")
 if URL and not URL.startswith(("http://", "https://", "file:")):
     URL = Path(URL).expanduser().resolve().as_uri()
@@ -522,13 +522,19 @@ async def dnt_tegn_oversikt() -> str:
 @mcp.tool()
 async def dnt_tegn_modell(utvalg: Annotated[str, Field(description=(
         "tomt for hele modellen, eller ett utvalg: walls, openings, roofs, posts, rooms, texts, dims, furn, found, "
-        "slabs, levels, types, sheet, annots, site"))] = "") -> str:
-    """Hele modellen som JSON, eller ett utvalg. Bruk den for å finne id-er, koordinater og verdier før du endrer noe. Endrer ingenting."""
+        "slabs, levels, types, sheet, annots, site, drawings, draw2d"))] = "") -> str:
+    """Hele modellen som JSON, eller ett utvalg. Bruk den for å finne id-er, koordinater og verdier før du endrer noe. Endrer ingenting.
+    Hele modellen gir antall 2D-streker per tegning i draw2d. Strekene selv står i utvalget draw2d."""
     m = await NB.js("DNTTegn.model()")
     if utvalg:
         if utvalg not in m:
             raise ToolError(f"Ukjent utvalg '{utvalg}'. Velg blant: {', '.join(m)}")
         return ut(m[utvalg])
+    if isinstance(m.get("draw2d"), list):
+        per = {}
+        for e in m["draw2d"]:
+            per[e.get("dwg")] = per.get(e.get("dwg"), 0) + 1
+        m["draw2d"] = {"antall_per_tegning": per, "merknad": "strekene står i utvalget draw2d"}
     return ut(m)
 
 

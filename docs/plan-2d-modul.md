@@ -106,7 +106,7 @@ Laget av tre uavhengige utkast (minst mulig først, risiko først, brukeren før
 
 ### Trinn
 
-Status 10. desember 2026: trinn 1, 2 og 3 (arket) er bygget, neste er 4 (bakgrunn). Trinn 1, 2a og 2b er bygget (se `docs/arkitektur/tegning2d.md`), og etter JLos ønsker også snapping som i planen, fyll (dekkende og skravur med farge, kantlinje og avstand), merknad med pil, linjeskift i tekst og grep på endene og nodene.
+Status 10. desember 2026: alle trinnene er bygget (1, 2, 3 arket, 4 bakgrunn og 5 DXF inn). Bakgrunnen viser planen som på arket uten mål, «Les inn DXF» ligger i 2D-panelet, og importerte tegninger er ikke på arket før det krysses av (JLo). Trinn 1, 2a og 2b er bygget (se `docs/arkitektur/tegning2d.md`), og etter JLos ønsker også snapping som i planen, fyll (dekkende og skravur med farge, kantlinje og avstand), merknad med pil, linjeskift i tekst og grep på endene og nodene.
 
 **Forenklet 10. desember 2026 (JLo):** Forleng (E, `extend2d`) er tatt ut. Trinn 4 kommer før trinn 3, fordi det ikke avhenger av DXF inn. Bakgrunnen kommer før DXF inn, fordi man kan ville tegne detaljer som skal passe med planen uansett om man har en DXF. Trinn 6 er delt ut på hvert trinn (dokumentasjon og MCP følger med koden). Det som står under Datamodell, DXF inn og Arket og eksport ovenfor, gjelder med disse endringene.
 

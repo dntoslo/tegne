@@ -952,7 +952,9 @@ Object.assign(window.DNTTegn,{sheets:()=>buildSheets().map(s=>({views:s.views,sv
   const bx=ps=>ps.length?{x0:r1(Math.min(...ps.map(p=>p.x))),y0:r1(Math.min(...ps.map(p=>p.y))),x1:r1(Math.max(...ps.map(p=>p.x))),y1:r1(Math.max(...ps.map(p=>p.y)))}:null;
   const poly=w=>{try{return wallPoly(w)}catch(e){return[w.a,w.b]}};
   return{name:M.name,ulagret:unsaved(),levels:per,found:M.found.length,shown:curLvl,view:mainView,box:bx(M.walls.filter(w=>wlen(w)>=1).flatMap(poly)),senter:bx(M.walls.flatMap(w=>[w.a,w.b])),
-   types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)']))}},
+   types:Object.fromEntries(Object.entries(M.types).map(([k,t])=>[k,t.name+' ('+t.t+' mm)'])),
+   // 2D-tegningene med antall streker (strekene selv: DNTTegn.model().draw2d)
+   drawings:(M.drawings||[]).map(d=>({id:d.id,name:d.name,streker:M.draw2d.filter(e=>e.dwg===d.id).length,arket:d.sheet?1:0,bakgrunn:d.bg?d.bg.lvl:null}))}},
  // roof(id): taket som flater og linjer etter skjæringen mot de andre fløyene, med meldinger (faste koder) i notes
  roof:id=>roofInfo(id),
  // stair(id): trappen utregnet (opptrinn, inntrinn, løpet, fri høyde, hullet) og kontrollen mot TEK17 § 12-14 (checks, avvik)

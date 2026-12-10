@@ -55,6 +55,19 @@ Egne 2D-tegninger uten kobling til etasjene, bestilt av JLo 10. desember 2026. P
 - Beskjær er på arket (JLo): `CROP={vk,q0,q1}` i `08_sheet.js`. `cropGhost` legger hele tegningen svakt (`view2d(…,true)` gjennom `placeItems`) og rektangelet i `overlay`, også etter `paintSheets`. Slipp gir `setSheet clip`. Har visningen fast plass, flyttes x og y så det som vises, står i ro. Esc og å forlate arket avbryter. I 2D-vinduet vises utsnittene som stiplede rammer med tittelen (`d2ClipDraw`).
 - Teksten i 2D-tegningen er i mm i tegningen og følger målestokken (som modellrom i CAD, og lik i DXF 1:1). Fast størrelse på arket gir påtegningen.
 
+## Planen som bakgrunn (trinn 4, 10. desember 2026, `04b_d2view.js`)
+
+- `dw.bg {lvl}` (`updateDrawing bg`, valget «Bakgrunn» i panelet). `d2Bg(dw)` gir `viewPlan(100,true,lvl)` (som plan-DXF: bygningsdelene og romtekstene, uten mål) som `Path2D` for streker og fyll, tekstene og et rutenett (500 mm) med hjørnene. Bufres: signaturen (JSON av modellen uten `draw2d`, `drawings`, `annots`, `sheet`, `d2seq`) regnes bare når `D2VER` er ny, og planen tegnes på nytt bare når signaturen endres.
+- `d2BgDraw` tegner den grått under strekene. `snap2d` fester til hjørnene (`d2BgNear`, som endepunkt). Den kan ikke velges, kommer ikke på arket og ikke i DXF. `d2Fit` (F) tar den med. En etasje som slettes, setter `bg` til null.
+
+## DXF inn (trinn 5, 10. desember 2026)
+
+- `dxfDecode(bytes)` (`0299_d2.js`): AC1021 og nyere som UTF-8. Eldre som windows-1252, eller cp850 når bytene for æ, ø, å i cp850 finnes og de i windows-1252 ikke gjør det (tabellen `CP850`). Underlaget leses på samme måte.
+- `parseDXF` (`07_io.js`) gir nå også `layers` (lagtabellen), `seq` (gruppekodene i rekkefølge, for bulge i LWPOLYLINE og tekstbitene i MTEXT) og bulge i POLYLINE. `flatten` (underlaget) er uendret.
+- `d2FromDXF(D,k)`: LINE, LWPOLYLINE og POLYLINE med bulge, CIRCLE, ARC, TEXT (justering 72 med punkt 11), MTEXT (formatering, `\P` som linjeskift, festepunkt 71). INSERT (også rader og kolonner) og DIMENSION sprenges med en affin matrise, og hver blir én gruppe (grupper med én strek fjernes). Lag 0 i en blokk arver laget. Speiling snur buene og bulge, og tekst holdes lesbar. Ekstrusjon (0, 0, -1) speiles. Skjev skalering gjør buer til polylinjer. Teksthøyden deles på 0,72. Lag som er av eller frosset, får `on 0`, strektypen fra navnet (DASH, HIDDEN gir stiplet, CENTER, DASHDOT gir strekpunkt). Det som ikke leses, telles i `skip`.
+- `d2ImportDXF(text,name)`: `beginTx`, `addDrawing` (sheet 0, JLo), `layer2d` per brukt lag, `add2dMany` med nye `d2Grp()`, `endTx('importDXF',{streker,lag})` (kort logg, uten filnavn). Knappen «Les inn DXF …» i panelet (`d2ImportFile`), `DNTTegn.dxfTil2d(text,name)` for testene. Enhet med `guessK`. Test: `tests/test_2d_inn.py`.
+- MCP 0.2.22: `dnt_tegn_modell` uten utvalg gir antall streker per tegning, `DNTTegn.summary()` har `drawings`.
+
 ## Målebenk (`tests/test_2d.py`, 10. desember 2026)
 
 20 000 linjer i én tegning, Chromium i testen: `add2dMany` omtrent 2 s med overføringen, flytt, dreie og kopiere 5 000, slette 10 000 og angre 15 til 80 ms, omtrent 200 MB etter 50 angresteg. Kopi ved skriving i angre trengs ikke nå. Arket er målt (`DNTTegn.sheets()`), men strekene kommer først på arket i trinn 4, så den målingen må gjentas da.

@@ -321,7 +321,9 @@ Punktene fester seg som i planen: til endepunkter, midtpunkter, sentrum, kvadran
 
 **Utsnitt og kopier på arket:** velg 2D-tegningen på arket. **Beskjær** viser hele tegningen svakt, og du drar et rektangel rundt det som skal vises (Esc avbryter). **Hele tegningen** tar bort utsnittet. **Kopier visningen** lager en visning til av samme tegning, med samme målestokk og utsnitt, men egen plass og egen påtegning, så du kan vise flere deler av tegningen. **Slett kopien** fjerner den. Teksten i 2D-tegningen er i mm i tegningen og blir større eller mindre med målestokken. Tekst som skal ha fast størrelse på arket, legger du på som påtegning.
 
-Planen som bakgrunn og innlesing av gamle DXF-tegninger kommer i de neste trinnene.
+**Planen som bakgrunn:** velg en etasje under **Bakgrunn** i panelet. Planen for etasjen vises grått under strekene, og punktene fester seg til hjørnene i den, så du kan tegne detaljer som passer med planen. Bakgrunnen kan ikke velges eller endres her, og den kommer ikke på tegningsarket. Den følger med når planen endres.
+
+**Les inn DXF:** knappen **Les inn DXF …** i panelet gjør en DXF-fil om til en ny 2D-tegning med streker du kan endre. Lagene blir med (også om de er av, og stiplede streker), og hver blokk (dør, symbol) blir én gruppe som velges samlet. Æ, ø og å leses riktig også fra gamle DOS-tegninger. Tegningen kommer ikke på arket før du krysser av for det, så du kan rydde bort ramme og tegningshode først. Skravur, ellipser, splines og attributter leses ikke, og meldingen sier hvor mange det gjaldt. Angre (Ctrl+Z) tar bort hele innlesingen. En DWG-fil må lagres som DXF først, for eksempel med DWG TrueView eller ODA File Converter, som er gratis.
 
 ## Tegningsark
 

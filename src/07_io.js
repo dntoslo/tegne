@@ -15,19 +15,21 @@ function changed(dragging){D2VER++;const nd=DWG(curDwg)?curDwg:M.drawings[0]?.id
 function saveDraft(){clearTimeout(changed.t);try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){if(!saveDraft.full){saveDraft.full=1;toast('Tegningen er for stor til utkastet i nettleseren. Lagre den som fil (Ctrl+S).',8000)}}}
 
 /* ================= DXF-import (underlag) ================= */
-function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,'')]);
- let i=0,sec=null,cb=null,ins=0;const blocks={},ents=[];
- const read=()=>{const type=P[i][1].trim();i++;const g={};while(i<P.length&&P[i][0]!==0){(g[P[i][0]]||(g[P[i][0]]=[])).push(P[i][1]);i++}return{type,g}};
+function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,''),L[i+1].replace(/\r$/,'')]);
+ let i=0,sec=null,cb=null,ins=0;const blocks={},ents=[],layers=[];
+ // seq: gruppekodene i rekkefølge (bulge per punkt i LWPOLYLINE, tekstbitene i MTEXT)
+ const read=()=>{const type=P[i][1].trim();i++;const g={},seq=[];while(i<P.length&&P[i][0]!==0){(g[P[i][0]]||(g[P[i][0]]=[])).push(P[i][1]);seq.push([P[i][0],P[i][2]]);i++}return{type,g,seq}};
  while(i<P.length){const[c,v0]=P[i],v=v0.trim();
   if(c===0&&v==='SECTION'){sec=(P[i+1]||[0,''])[1].trim();i+=2;continue}if(c===0&&v==='ENDSEC'){sec=null;i++;continue}
   if(sec==='HEADER'&&c===9&&v==='$INSUNITS'){ins=parseInt(P[i+1][1]);i+=2;continue}
+  if(sec==='TABLES'&&c===0&&v==='LAYER'){layers.push(read());continue}
   if(c===0&&(sec==='ENTITIES'||sec==='BLOCKS')){
    if(v==='BLOCK'){const e=read();cb={name:(e.g[2]||[''])[0].trim(),base:{x:+(e.g[10]||[0])[0],y:+(e.g[20]||[0])[0]},ents:[]};blocks[cb.name]=cb;continue}
    if(v==='ENDBLK'){read();cb=null;continue}
-   const e=read();if(e.type==='POLYLINE'){e.verts=[];while(i<P.length&&P[i][0]===0&&P[i][1].trim()==='VERTEX'){const vx=read();e.verts.push({x:+(vx.g[10]||[0])[0],y:+(vx.g[20]||[0])[0]})}if(i<P.length&&P[i][1].trim()==='SEQEND')read()}
+   const e=read();if(e.type==='POLYLINE'){e.verts=[];while(i<P.length&&P[i][0]===0&&P[i][1].trim()==='VERTEX'){const vx=read();e.verts.push({x:+(vx.g[10]||[0])[0],y:+(vx.g[20]||[0])[0],bu:+(vx.g[42]||[0])[0]||0,vf:+(vx.g[70]||[0])[0]||0})}if(i<P.length&&P[i][1].trim()==='SEQEND')read()}
    (cb?cb.ents:ents).push(e);continue}
   i++}
- return{blocks,ents,ins}}
+ return{blocks,ents,ins,layers}}
 function flatten(D,k){const layers={},texts=[],pts=[];const lay=n=>layers[n]||(layers[n]={segs:[],on:true});
  const seg=(a,b,l,snapIt)=>{lay(l).segs.push(a.x,a.y,b.x,b.y);if(snapIt)pts.push(a.x,a.y,b.x,b.y)};
  const walk=(list,TF,lo,depth)=>{for(const e of list){const g=e.g,n=(c,j=0)=>+((g[c]||[])[j]??0);let l=((g[8]||['0'])[0]).trim();if(l==='0'&&lo)l=lo;
@@ -215,7 +217,7 @@ $('#bSave').onclick=()=>{closeMenu();save(false)};$('#bSaveAs').onclick=()=>{clo
 $('#bOpen').onclick=async()=>{closeMenu();if(window.showOpenFilePicker&&!framed){try{const[h]=await showOpenFilePicker({types:[{description:'DNT Tegn',accept:{'application/json':['.json']}}]});openModel(await(await h.getFile()).text(),h);return}catch(e){if(e.name==='AbortError')return}}$('#fOpen').click()};
 $('#fOpen').onchange=async e=>{const f=e.target.files[0];if(f)try{openModel(await f.text())}catch(er){toast(er.message)}e.target.value=''};
 $('#bDxf').onclick=()=>{closeMenu();$('#fDxf').click()};
-$('#fDxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadDXF(await f.text(),f.name)}catch(er){toast('Kunne ikke lese DXF: '+er.message)}e.target.value=''};
+$('#fDxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadDXF(dxfDecode(new Uint8Array(await f.arrayBuffer())),f.name)}catch(er){toast('Kunne ikke lese DXF: '+er.message)}e.target.value=''};
 $('#bIfc').onclick=async()=>{closeMenu();const s=toIFC();if(await writeFile(M.name+'.ifc',s,'application/x-step','.ifc',false))toast('IFC eksportert')};
 $('#bNew').onclick=()=>{closeMenu();loadModel(emptyModel());toast('Nytt blankt prosjekt. Angre (Ctrl+Z) henter tilbake det forrige.')};
 $('#bExample').onclick=()=>{closeMenu();if(!EXAMPLE){toast('Eksempelet mangler i denne versjonen');return}loadModel(clone(EXAMPLE));toast('Åpnet eksempel: '+EXAMPLE.name)};
@@ -241,7 +243,9 @@ window.DNTTegn={run:(c,a)=>{apiTouch++;if(a==null)a={};let w;
  switched:()=>LOADED.has(M),
  // last(): meldingen fra programmet og advarslene fra API-et etter siste run eller batch, hver for seg (MCP-serveren)
  last:()=>({melding:cmdNote||null,advarsler:[...apiWarn]}),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));pruneSel();changed(false)},
- load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y,lvl)=>{const g=regionAt({x:+x,y:+y},lvl&&M.levels.some(l=>l.id===lvl)?lvl:curLvl),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
+ load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y,lvl)=>{const g=regionAt({x:+x,y:+y},lvl&&M.levels.some(l=>l.id===lvl)?lvl:curLvl),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),
+ // DXF-tekst inn som ny 2D-tegning (som «Les inn DXF» i 2D-panelet). Gir {id, n, skip}.
+ dxfTil2d:(text,name)=>{apiTouch++;const r=d2ImportDXF(String(text),name||'DXF');if(mainView==='d2')d2ImportShow(r);return r},loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
  mainView:v=>{if(v)setMainView(v);return mainView},snap:o=>{if(o)setSnap(o);return{...SNAP}},
  // testkrok for 2D-visningen (trinn 2a)
  _d2:()=>({cur:curDwg,tool,view:{...view},hud:$('#hud').textContent,copy:d2copy,hv:hover&&hover.kind?{kind:hover.kind,p:hover.p}:null,draft:D2D?D2D.pts.length:0,pline:D2T.pline,arcC:D2T.arcC,lvlSel:[...$('#lvlSel').options].map(o=>o.value)}),
