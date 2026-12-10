@@ -113,10 +113,11 @@ function renderProps(){const P=$('#props');syncPal();if(P.contains(document.acti
  if(inPropsChange&&(!document.activeElement||document.activeElement===document.body)){propsStale=true;propsLater();return}
  propsStale=false;
  if(sheetOn)return panelSheet(P);
+ if(mainView==='d2')return panel2d(P);
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);
+ if(one&&one.k!=='annot'&&one.k!=='d2')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -439,8 +440,11 @@ function newLevel(below){const id=run('addLevel',below?{below:1}:{});const nt=cm
 // et nytt tall etter bytte av etasje skal ikke endre noe i etasjen man kom fra
 function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
 function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=LG();
+ // i 2D-visningen viser lista 2D-tegningene
+ if(mainView==='d2'){s.title='2D-tegningen du ser og tegner i (PgUp/PgDn bytter)';s.setAttribute('aria-label','2D-tegning');s.innerHTML=(M.drawings.length?'':'<option value="" selected disabled>Ingen 2D-tegning</option>')+M.drawings.map(d=>`<option value="${esc(d.id)}"${d.id===curDwg?' selected':''}>${esc(d.name)}</option>`).join('')+'<option value="__d2ny">+ Ny 2D-tegning</option>';s.hidden=false;return}
+ s.title='Etasjen du ser og tegner i (PgUp/PgDn bytter)';s.setAttribute('aria-label','Etasje');
  s.innerHTML=[...M.levels].reverse().map(l=>`<option value="${esc(l.id)}"${l.id===curLvl?' selected':''}>${esc(l.name)}</option>`).join('')+'<option value="__ny">+ Ny etasje over</option><option value="__nyu">+ Ny etasje under</option>';s.hidden=false}
-$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(v==='__ny'||v==='__nyu'){newLevel(v==='__nyu');return}setLevel(v)};
+$('#lvlSel').onchange=e=>{const v=e.target.value;e.target.blur();if(mainView==='d2'){if(v==='__d2ny')d2NewDrawing();else setDrawing(v);renderLevels();return}if(v==='__ny'||v==='__nyu'){newLevel(v==='__nyu');return}setLevel(v)};
 // Dekke: verktøy og valgt dekke
 function slabFields(s){return`${rowS('Type','kind',opts(SLAB_KINDS,s.kind))}${rowN('Tykkelse (mm)','thick')}${rowN('Overkant fra gulvet (mm)','top')}
  ${rowS('Kant','edge','<option value="inner">Innenfor ytterveggene</option><option value="outer">Oppå veggene under</option>')}

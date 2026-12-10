@@ -24,7 +24,7 @@ li{margin:3px 0}
 <p>Ny i programmet? Start med <a href="tutorial-utebod.html">tutorialen: tegn en utebod</a>.</p>
 <h2>Skjermbildet</h2>
 <ul>
-<li><strong>Øverst:</strong> Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.</li>
+<li><strong>Øverst:</strong> Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak, 2D og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.</li>
 <li><strong>Planen</strong> fyller vinduet. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.</li>
 <li><strong>Panelet til høyre</strong> flyter over planen: 3D og fasader øverst, og under det innstillinger for verktøyet eller det du har valgt. Pilen øverst til høyre i panelet skjuler det, og knappen <strong>Panel</strong> henter det fram igjen.</li>
 <li><strong>Nederst til venstre:</strong> statuslinjen forteller hva verktøyet venter på.</li>
@@ -71,7 +71,7 @@ li{margin:3px 0}
 </table>
 <p>Programmet husker også siste tegning i nettleseren, men bare i den nettleseren på den maskinen. Lagre som fil når du er ferdig.</p>
 <h2>Hovedvisninger</h2>
-<p>Programmet har fem hovedvisninger. Du bytter med fanene øverst, eller med hurtigtastene. Hver visning har sine egne verktøy i stolpen til venstre.</p>
+<p>Programmet har seks hovedvisninger. Du bytter med fanene øverst, eller med hurtigtastene. Hver visning har sine egne verktøy i stolpen til venstre.</p>
 <table>
 <thead>
 <tr>
@@ -102,13 +102,18 @@ li{margin:3px 0}
 <td>Velg, legg til, saltak, pulttak, flatt tak, stolpe og pipe, og flytt. Her velger du bare tak og piper, så du ikke treffer vegger og rom ved et uhell.</td>
 </tr>
 <tr>
+<td>2D</td>
+<td>Y</td>
+<td>Velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under).</td>
+</tr>
+<tr>
 <td>Tegningsark</td>
 <td>A</td>
 <td>Velg, tekst, merknad med pil, mål, flytt, tilpass, PDF og DXF.</td>
 </tr>
 </tbody>
 </table>
-<p>Visningstastene V, G, B, R og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.</p>
+<p>Visningstastene V, G, B, R, Y og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.</p>
 <p>Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på med, og fjerner markeringen når det ikke er noe mer å avbryte.</p>
 <h2>Verktøy og hurtigtaster</h2>
 <table>
@@ -219,6 +224,11 @@ li{margin:3px 0}
 <td>K</td>
 <td>3D og fasader</td>
 <td>Går gjennom 3D, nord, øst, sør og vest i vinduet øverst til høyre. Shift+K går motsatt vei.</td>
+</tr>
+<tr>
+<td>Y</td>
+<td>2D-tegning</td>
+<td>Egne 2D-tegninger uten kobling til etasjene. PgUp og PgDn bytter tegning (se <a href="#2d-tegninger-y">2D-tegninger</a>).</td>
 </tr>
 <tr>
 <td>Ctrl+Z / Ctrl+Y</td>
@@ -476,6 +486,15 @@ li{margin:3px 0}
 <h2>3D og fasader</h2>
 <p>Øverst i panelet til høyre ser du bygget i 3D. Dra for å rotere, bruk hjulet for zoom og høyreklikk for å panorere. Knappene <strong>Nord, Øst, Sør, Vest</strong> viser fasadene, og <strong>K</strong> går gjennom 3D og fasadene (Shift+K motsatt vei). Du kan klikke på ting i 3D for å velge dem. Under den nederste etasjen vises en grå gulvplate som følger ytterkanten av hvert bygg (et L-hus får en L-formet plate). Er ikke veggene lukket rundt et bygg (en gapahuk), blir platen et rektangel rundt veggene. Vegger som henger i et bygg uten å lukke det, som en carport eller en levegg, får ingen plate.</p>
 <p>Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til innstillingene), de to pilene forstørrer 3D over hele planen (trykk igjen for å gjøre det mindre), og pilen mot høyre skjuler hele panelet. Valgene huskes til neste gang.</p>
+<h2>2D-tegninger (Y)</h2>
+<p>Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Trykk <strong>Y</strong> eller klikk <strong>2D</strong> øverst. Første gang lager du en tegning med <strong>Ny 2D-tegning</strong> i panelet til høyre. Lista øverst viser 2D-tegningene i stedet for etasjene, og <strong>PgUp</strong> og <strong>PgDn</strong> bytter tegning. Hver tegning husker sin egen zoom.</p>
+<ul>
+<li><strong>Velg:</strong> klikk på en strek. Er den i en gruppe, velges hele gruppen. Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Dra fra venstre for det som er helt innenfor, fra høyre for alt som berøres. <strong>Ctrl+A</strong> velger alt på lagene som vises.</li>
+<li><strong>M</strong> flytter med basispunkt, <strong>Ctrl+M</strong> kopierer, <strong>Q</strong> roterer. Skriv avstand eller vinkel og trykk Enter, som i planen.</li>
+<li><strong>G</strong> grupperer det valgte, <strong>Shift+G</strong> løser opp gruppen. <strong>Delete</strong> sletter.</li>
+<li><strong>Panelet:</strong> uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.</li>
+</ul>
+<p>Tegneverktøyene (linje, rektangel, sirkel, bue, tekst) og innlesing av gamle DXF-tegninger kommer i de neste trinnene.</p>
 <h2>Tegningsark</h2>
 <p>Klikk <strong>Tegningsark</strong> øverst, eller trykk <strong>A</strong>. Programmet lager plan, snitt A-A og fire fasader med:</p>
 <ul>
@@ -540,7 +559,7 @@ li{margin:3px 0}
 </tr>
 <tr>
 <td>A</td>
-<td>Tilbake til visningen du var i. V, G, B og R går til plan, fundament, dekker og tak.</td>
+<td>Tilbake til visningen du var i. V, G, B, R og Y går til plan, fundament, dekker, tak og 2D.</td>
 </tr>
 <tr>
 <td>Ctrl+P</td>

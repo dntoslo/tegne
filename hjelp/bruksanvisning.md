@@ -8,7 +8,7 @@ Ny i programmet? Start med [tutorialen: tegn en utebod](tutorial-utebod.md).
 
 ## Skjermbildet
 
-- **Øverst:** Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.
+- **Øverst:** Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak, 2D og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.
 - **Planen** fyller vinduet. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.
 - **Panelet til høyre** flyter over planen: 3D og fasader øverst, og under det innstillinger for verktøyet eller det du har valgt. Pilen øverst til høyre i panelet skjuler det, og knappen **Panel** henter det fram igjen.
 - **Nederst til venstre:** statuslinjen forteller hva verktøyet venter på.
@@ -31,7 +31,7 @@ Programmet husker også siste tegning i nettleseren, men bare i den nettleseren 
 
 ## Hovedvisninger
 
-Programmet har fem hovedvisninger. Du bytter med fanene øverst, eller med hurtigtastene. Hver visning har sine egne verktøy i stolpen til venstre.
+Programmet har seks hovedvisninger. Du bytter med fanene øverst, eller med hurtigtastene. Hver visning har sine egne verktøy i stolpen til venstre.
 
 | Visning | Tast | Verktøy til venstre |
 |---|---|---|
@@ -39,9 +39,10 @@ Programmet har fem hovedvisninger. Du bytter med fanene øverst, eller med hurti
 | Fundament | G | Velg eller legg til, ringmur, stripemur, såle, peler, frihånd og flytt. Resten av planen er gråtonet. |
 | Dekker | B | Velg eller legg til, bjelkelag, betong, frihånd og flytt. Dra hjørner og kanter på et valgt dekke. |
 | Tak | R | Velg, legg til, saltak, pulttak, flatt tak, stolpe og pipe, og flytt. Her velger du bare tak og piper, så du ikke treffer vegger og rom ved et uhell. |
+| 2D | Y | Velg, flytt og roter streker i egne 2D-tegninger (se 2D-tegninger under). |
 | Tegningsark | A | Velg, tekst, merknad med pil, mål, flytt, tilpass, PDF og DXF. |
 
-Visningstastene V, G, B, R og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.
+Visningstastene V, G, B, R, Y og A virker overalt, også fra tegningsarket. Trykker du A en gang til, kommer du tilbake til visningen du var i. Et planverktøy (for eksempel W) tar deg fra fundament, dekker og tak til planen. På tegningsarket gir planverktøyene bare en melding, så du ikke forlater arket ved et uhell.
 
 Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på med, og fjerner markeringen når det ikke er noe mer å avbryte.
 
@@ -69,6 +70,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | T | Mål | Klikk to punkter og så der mållinjen skal ligge. Klikk inne i en vegg, dør eller et vindu for automatisk mål. |
 | F | Zoom til alt | På tegningsarket: tilpass arket til vinduet. |
 | K | 3D og fasader | Går gjennom 3D, nord, øst, sør og vest i vinduet øverst til høyre. Shift+K går motsatt vei. |
+| Y | 2D-tegning | Egne 2D-tegninger uten kobling til etasjene. PgUp og PgDn bytter tegning (se [2D-tegninger](#2d-tegninger-y)). |
 | Ctrl+Z / Ctrl+Y | Angre / gjør om | Mens du tegner vegger, tar Ctrl+Z bort siste vegg i kjeden. Midt i en flytting, et mål eller mens du drar noe, avbryter Ctrl+Z bare det. Er endringen bare i en annen etasje enn den du ser, bytter programmet til den etasjen. Gjør om venter til du er ferdig med det du tegner. Det som ikke endret noe, blir ikke angresteg. |
 | Ctrl+A, Delete | Velg alt i visningen, slett valgte | I fundamentvisningen velges bare fundament, i dekkevisningen bare dekker, i takvisningen bare tak og piper. Bytter du visning, slippes det som ikke hører til visningen. |
 | Ctrl+S, Ctrl+Shift+S | Lagre, lagre som | |
@@ -289,6 +291,17 @@ Kledningen vises som mønster på fasadene og i fasadevisningene øverst til hø
 
 Knappene til høyre over 3D-bildet: pilen ned skjuler 3D (og gir mer plass til innstillingene), de to pilene forstørrer 3D over hele planen (trykk igjen for å gjøre det mindre), og pilen mot høyre skjuler hele panelet. Valgene huskes til neste gang.
 
+## 2D-tegninger (Y)
+
+Egne 2D-tegninger med linjer, polylinjer, sirkler, buer og tekst, uten kobling til etasjene. Trykk **Y** eller klikk **2D** øverst. Første gang lager du en tegning med **Ny 2D-tegning** i panelet til høyre. Lista øverst viser 2D-tegningene i stedet for etasjene, og **PgUp** og **PgDn** bytter tegning. Hver tegning husker sin egen zoom.
+
+- **Velg:** klikk på en strek. Er den i en gruppe, velges hele gruppen. Shift veksler, Ctrl legger til, Shift+Ctrl tar bort. Dra fra venstre for det som er helt innenfor, fra høyre for alt som berøres. **Ctrl+A** velger alt på lagene som vises.
+- **M** flytter med basispunkt, **Ctrl+M** kopierer, **Q** roterer. Skriv avstand eller vinkel og trykk Enter, som i planen.
+- **G** grupperer det valgte, **Shift+G** løser opp gruppen. **Delete** sletter.
+- **Panelet:** uten noe valgt ser du tegningene (ny, nytt navn, slett) og lagene: gjeldende lag (nye streker havner der), vis eller skjul, bredde (snitt, synlig, tynn) og strektype (hel, stiplet, strekpunkt). En valgt strek har lag, strektype, bredde og mål. Er flere valgt, kan du endre lag, strektype og bredde på alle.
+
+Tegneverktøyene (linje, rektangel, sirkel, bue, tekst) og innlesing av gamle DXF-tegninger kommer i de neste trinnene.
+
 ## Tegningsark
 
 Klikk **Tegningsark** øverst, eller trykk **A**. Programmet lager plan, snitt A-A og fire fasader med:
@@ -321,7 +334,7 @@ I panelet fyller du inn tegningshodet (tiltak, tiltakshaver, adresse, gnr/bnr, k
 | Esc, høyreklikk | Avbryt punktene du har klikket, så verktøyet, så markeringen. Er Fil- eller Snapp-menyen åpen, lukker Esc bare den. |
 | Backspace | Tar bort siste punkt du har klikket. Midt i en påtegning sletter verken Backspace eller Delete noe. I Velg sletter Delete og Backspace den valgte påtegningen. |
 | F | Tilpass arket til vinduet |
-| A | Tilbake til visningen du var i. V, G, B og R går til plan, fundament, dekker og tak. |
+| A | Tilbake til visningen du var i. V, G, B, R og Y går til plan, fundament, dekker, tak og 2D. |
 | Ctrl+P | Lag PDF |
 
 Samme verktøytast to ganger beholder verktøyet, som i planen. Er en påtegning valgt, bytter Tab retning på målet eller størrelse på teksten.

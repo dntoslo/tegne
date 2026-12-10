@@ -172,6 +172,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button data-mv="found" title="Fundament: ringmur, stripemur, såle, peler (G)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 9h16M5 9V5h12v4"/><path d="M3 9v8h4v-5h8v5h4V9" stroke-dasharray="2 1.5"/></svg><span class="lbl">Fundament</span><kbd>G</kbd></button>
     <button data-mv="slab" title="Dekker: bjelkelag og etasjeskiller (B)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 8h18M2 13h18"/><path d="M5 8v5M9 8v5M13 8v5M17 8v5"/></svg><span class="lbl">Dekker</span><kbd>B</kbd></button>
     <button data-mv="roof" title="Tak og piper (R)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 12L11 4l9 8"/><path d="M5 10v8h12v-8"/></svg><span class="lbl">Tak</span><kbd>R</kbd></button>
+    <button data-mv="d2" title="2D-tegning: egne tegninger med streker, buer og tekst, uten kobling til etasjene (Y)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 18L17 4"/><circle cx="14" cy="15" r="4"/></svg><span class="lbl">2D</span><kbd>Y</kbd></button>
     <button data-mv="sheet" id="bSheet" title="Tegningsark for byggesøknad: plan, snitt og fasader (A, og A igjen tilbake)"><svg class="ico" viewBox="0 0 22 22"><rect x="2" y="4" width="18" height="14"/><path d="M12 14h8M12 14v4M5 13V8h4v5"/></svg><span class="lbl">Tegningsark</span><kbd>A</kbd></button>
   </div>
   <div class="grp">
@@ -187,7 +188,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
   <div id="planWrap"><canvas id="plan"></canvas>
   <nav id="tools" aria-label="Verktøy">
     <div class="palT" id="palT">Plan</div>
-    <button data-t="select" data-in="plan roof" title="Velg (Mellomrom)"><svg class="ico" viewBox="0 0 22 22"><path d="M5 3l12 7-5.5 1.5L9 17z"/></svg><span class="lbl">Velg</span><kbd>Space</kbd></button>
+    <button data-t="select" data-in="plan roof d2" title="Velg (Mellomrom)"><svg class="ico" viewBox="0 0 22 22"><path d="M5 3l12 7-5.5 1.5L9 17z"/></svg><span class="lbl">Velg</span><kbd>Space</kbd></button>
     <button data-t="roof" data-in="roof" title="Tak (R)"><svg class="ico" viewBox="0 0 22 22"><path d="M2 12L11 4l9 8"/><path d="M5 10v8h12v-8"/></svg><span class="lbl">Legg til</span><kbd>R</kbd></button>
     <button class="sub" data-k="roof:gable" data-in="roof" title="Saltak"><svg class="ico" viewBox="0 0 22 22"><path d="M2 13L11 5l9 8"/></svg><span class="lbl">Saltak</span></button>
     <button class="sub" data-k="roof:shed" data-in="roof" title="Pulttak"><svg class="ico" viewBox="0 0 22 22"><path d="M2 14L20 7"/></svg><span class="lbl">Pulttak</span></button>
@@ -205,8 +206,8 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
     <button data-t="text" data-in="plan" title="Tekst og romnavn (X)"><svg class="ico" viewBox="0 0 22 22"><path d="M4 5h14M11 5v13M8 18h6"/></svg><span class="lbl">Tekst</span><kbd>X</kbd></button>
     <button data-t="dim" data-in="plan" title="Mål (T)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 6v10M19 6v10M3 11h16M5 9l-2 2 2 2M17 9l2 2-2 2"/></svg><span class="lbl">Mål</span><kbd>T</kbd></button>
     <hr data-in="plan">
-    <button data-t="move" data-in="plan roof" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
-    <button data-t="rotate" data-in="plan" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>
+    <button data-t="move" data-in="plan roof d2" title="Flytt (M)"><svg class="ico" viewBox="0 0 22 22"><path d="M11 2v18M2 11h18M11 2l-3 3M11 2l3 3M11 20l-3-3M11 20l3-3M2 11l3-3M2 11l3 3M20 11l-3-3M20 11l-3 3"/></svg><span class="lbl">Flytt</span><kbd>M</kbd></button>
+    <button data-t="rotate" data-in="plan d2" title="Roter (Q)"><svg class="ico" viewBox="0 0 22 22"><path d="M17 6a8 8 0 1 0 1.5 7"/><path d="M17 1v5h-5"/></svg><span class="lbl">Roter</span><kbd>Q</kbd></button>
     <button data-t="found" data-in="found" title="Fundament: ringmur, stripemur, såle, peler (G)"><svg class="ico" viewBox="0 0 22 22"><path d="M3 9h16M5 9V5h12v4"/><path d="M3 9v8h4v-5h8v5h4V9" stroke-dasharray="2 1.5"/></svg><span class="lbl">Velg / legg til</span><kbd>G</kbd></button>
     <button class="sub" data-k="found:ring" data-in="found" title="Ringmur"><svg class="ico" viewBox="0 0 22 22"><path d="M3 5h16v12H3z"/><path d="M6 8h10v6H6z"/></svg><span class="lbl">Ringmur</span></button>
     <button class="sub" data-k="found:stripe" data-in="found" title="Stripemur"><svg class="ico" viewBox="0 0 22 22"><path d="M3 9h16v4H3z"/></svg><span class="lbl">Stripemur</span></button>

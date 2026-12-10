@@ -2641,6 +2641,390 @@
    }
   }
  },
+ "addDrawing": {
+  "g": "2D-tegninger",
+  "d": "Ny 2D-tegning: egen tegning med streker, buer og tekst, uten kobling til etasjene. Den har laget 0 fra start.",
+  "ret": "d",
+  "a": {
+   "name": {
+    "t": "tekst",
+    "stdt": "«2D-tegning n»",
+    "d": "navnet (står på arket)"
+   },
+   "sheet": {
+    "t": "flagg",
+    "std": true,
+    "d": "med på tegningsarket"
+   }
+  }
+ },
+ "updateDrawing": {
+  "g": "2D-tegninger",
+  "d": "Endrer navn, om tegningen er med på arket, gjeldende lag (nye streker havner der) og planen som bakgrunn.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "2D-tegningen (d…)"
+   },
+   "name": {
+    "t": "tekst",
+    "d": "nytt navn"
+   },
+   "sheet": {
+    "t": "flagg",
+    "d": "med på tegningsarket"
+   },
+   "cur": {
+    "t": "tekst",
+    "d": "gjeldende lag (må finnes)"
+   },
+   "bg": {
+    "t": "tekst",
+    "eller": [
+     ""
+    ],
+    "d": "etasjen hvis plan vises grått som bakgrunn (id eller navn). '' = ingen"
+   }
+  }
+ },
+ "deleteDrawing": {
+  "g": "2D-tegninger",
+  "d": "Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "2D-tegningen"
+   }
+  }
+ },
+ "layer2d": {
+  "g": "2D-tegninger",
+  "d": "Lag i en 2D-tegning: lager laget når det ikke finnes, endrer det ellers. rename gir nytt navn, del sletter (strekene går til laget 0).",
+  "a": {
+   "dwg": {
+    "req": true,
+    "t": "id",
+    "d": "2D-tegningen"
+   },
+   "name": {
+    "req": true,
+    "t": "tekst",
+    "d": "lagnavnet"
+   },
+   "rename": {
+    "t": "tekst",
+    "d": "nytt navn"
+   },
+   "on": {
+    "t": "flagg",
+    "d": "synlig, og med på arket"
+   },
+   "w": {
+    "t": "tekst",
+    "v": [
+     "cut",
+     "vis",
+     "thin"
+    ],
+    "d": "strektykkelse: cut (tykk, 0,5 mm), vis (middels, 0,25 mm) eller thin (tynn, 0,13 mm). Nytt lag: vis"
+   },
+   "lt": {
+    "t": "tekst",
+    "v": [
+     "",
+     "dash",
+     "dashdot"
+    ],
+    "d": "strektype: '' (hel), dash (stiplet) eller dashdot (strek-prikk). Nytt lag: ''"
+   },
+   "del": {
+    "t": "flagg",
+    "d": "1: slett laget"
+   }
+  }
+ },
+ "add2d": {
+  "g": "2D-tegninger",
+  "d": "Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw) eller text (x, y, s, h, ang, al). Mål i mm i tegningen.",
+  "ret": "y",
+  "a": {
+   "dwg": {
+    "req": true,
+    "t": "id",
+    "d": "2D-tegningen"
+   },
+   "kind": {
+    "req": true,
+    "t": "tekst",
+    "v": [
+     "line",
+     "pline",
+     "circle",
+     "arc",
+     "text"
+    ],
+    "d": "line (linje), pline (polylinje), circle (sirkel), arc (bue) eller text (tekst)"
+   },
+   "ly": {
+    "t": "tekst",
+    "stdt": "gjeldende lag",
+    "d": "laget. Et lag som ikke finnes, lages"
+   },
+   "a": {
+    "t": "punkt",
+    "d": "line: start"
+   },
+   "b": {
+    "t": "punkt",
+    "d": "line: slutt"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "pline: punktene [{x, y, bu}]. bu (valgfri) = bulge til neste punkt, som i DXF: tan(buevinkel/4), positiv mot klokka"
+   },
+   "closed": {
+    "t": "flagg",
+    "std": false,
+    "d": "pline: lukket (siste punkt til det første)"
+   },
+   "x": {
+    "t": "tall",
+    "d": "circle og arc: midtpunktet. text: festepunktet (grunnlinjen)"
+   },
+   "y": {
+    "t": "tall",
+    "d": "circle og arc: midtpunktet. text: festepunktet (grunnlinjen)"
+   },
+   "r": {
+    "t": "tall",
+    "d": "circle og arc: radius i mm"
+   },
+   "ang": {
+    "t": "tall",
+    "std": 0,
+    "d": "arc: startvinkelen. text: dreiningen. Grader mot klokka fra øst"
+   },
+   "sw": {
+    "t": "tall",
+    "d": "arc: buens vinkel i grader fra ang, positiv mot klokka, negativ med klokka (0,1 til 359,9)"
+   },
+   "s": {
+    "t": "tekst",
+    "d": "text: teksten"
+   },
+   "h": {
+    "t": "tall",
+    "std": 250,
+    "d": "text: teksthøyden i mm i tegningen"
+   },
+   "al": {
+    "t": "tekst",
+    "v": [
+     "l",
+     "c",
+     "r"
+    ],
+    "std": "l",
+    "d": "text: festepunktet er venstre ende, midten eller høyre ende"
+   },
+   "lt": {
+    "t": "tekst",
+    "v": [
+     "",
+     "dash",
+     "dashdot"
+    ],
+    "stdt": "lagets",
+    "d": "strektype for denne streken. '' = lagets"
+   },
+   "w": {
+    "t": "tekst",
+    "v": [
+     "",
+     "cut",
+     "vis",
+     "thin"
+    ],
+    "stdt": "lagets",
+    "d": "strektykkelse for denne streken. '' = lagets"
+   },
+   "grp": {
+    "t": "tekst",
+    "d": "gruppen (z…) streken skal være med i"
+   }
+  }
+ },
+ "add2dMany": {
+  "g": "2D-tegninger",
+  "d": "Mange streker i én 2D-tegning i ett angresteg. Gir id-ene i samme rekkefølge. Høyst 60 000.",
+  "ret": "ider:y",
+  "a": {
+   "dwg": {
+    "req": true,
+    "t": "id",
+    "d": "2D-tegningen"
+   },
+   "els": {
+    "req": true,
+    "t": "liste",
+    "d": "strekene: [{kind, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}], som i add2d"
+   }
+  }
+ },
+ "update2d": {
+  "g": "2D-tegninger",
+  "d": "Endrer en strek. kind kan ikke endres. grp '' tar streken ut av gruppen.",
+  "a": {
+   "id": {
+    "req": true,
+    "t": "id",
+    "d": "streken (y…)"
+   },
+   "ly": {
+    "t": "tekst",
+    "d": "laget. Et lag som ikke finnes, lages",
+    "som": "add2d"
+   },
+   "a": {
+    "t": "punkt",
+    "d": "line: start",
+    "som": "add2d"
+   },
+   "b": {
+    "t": "punkt",
+    "d": "line: slutt",
+    "som": "add2d"
+   },
+   "pts": {
+    "t": "punkter",
+    "d": "pline: punktene [{x, y, bu}]. bu (valgfri) = bulge til neste punkt, som i DXF: tan(buevinkel/4), positiv mot klokka",
+    "som": "add2d"
+   },
+   "closed": {
+    "t": "flagg",
+    "d": "pline: lukket (siste punkt til det første)",
+    "som": "add2d"
+   },
+   "x": {
+    "t": "tall",
+    "d": "circle og arc: midtpunktet. text: festepunktet (grunnlinjen)",
+    "som": "add2d"
+   },
+   "y": {
+    "t": "tall",
+    "d": "circle og arc: midtpunktet. text: festepunktet (grunnlinjen)",
+    "som": "add2d"
+   },
+   "r": {
+    "t": "tall",
+    "d": "circle og arc: radius i mm",
+    "som": "add2d"
+   },
+   "ang": {
+    "t": "tall",
+    "d": "arc: startvinkelen. text: dreiningen. Grader mot klokka fra øst",
+    "som": "add2d"
+   },
+   "sw": {
+    "t": "tall",
+    "d": "arc: buens vinkel i grader fra ang, positiv mot klokka, negativ med klokka (0,1 til 359,9)",
+    "som": "add2d"
+   },
+   "s": {
+    "t": "tekst",
+    "d": "text: teksten",
+    "som": "add2d"
+   },
+   "h": {
+    "t": "tall",
+    "d": "text: teksthøyden i mm i tegningen",
+    "som": "add2d"
+   },
+   "al": {
+    "t": "tekst",
+    "v": [
+     "l",
+     "c",
+     "r"
+    ],
+    "d": "text: festepunktet er venstre ende, midten eller høyre ende",
+    "som": "add2d"
+   },
+   "lt": {
+    "t": "tekst",
+    "v": [
+     "",
+     "dash",
+     "dashdot"
+    ],
+    "d": "strektype for denne streken. '' = lagets",
+    "som": "add2d"
+   },
+   "w": {
+    "t": "tekst",
+    "v": [
+     "",
+     "cut",
+     "vis",
+     "thin"
+    ],
+    "d": "strektykkelse for denne streken. '' = lagets",
+    "som": "add2d"
+   },
+   "grp": {
+    "t": "tekst",
+    "d": "gruppen (z…) streken skal være med i",
+    "som": "add2d"
+   }
+  }
+ },
+ "copy2d": {
+  "g": "2D-tegninger",
+  "d": "Kopierer strekene dx, dy mm. Grupper i kopien får nye gruppe-id-er. Gir id-ene til kopiene i samme rekkefølge.",
+  "ret": "ider:y",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "strekene"
+   },
+   "dx": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot øst"
+   },
+   "dy": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot nord"
+   }
+  }
+ },
+ "group2d": {
+  "g": "2D-tegninger",
+  "d": "Gjør strekene til én gruppe (samme 2D-tegning, minst to). Gir gruppe-id-en.",
+  "ret": "z",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "strekene"
+   }
+  }
+ },
+ "ungroup2d": {
+  "g": "2D-tegninger",
+  "d": "Løser gruppene strekene er med i.",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "strekene (én fra hver gruppe holder)"
+   }
+  }
+ },
  "addMaterialNotes": {
   "g": "Tegningsarket",
   "d": "Merknader om kledning og tekking på fasadene. Erstatter de forrige og gir antallet.",

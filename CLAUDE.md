@@ -67,8 +67,8 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 
 ## Datamodell i korte trekk
 
-- `M` (schema `dnt-tegn/0.2`), `migrate()` oppgraderer eldre filer. Elementlistene står i `LISTS` (k → liste): `walls`, `openings`, `dims`, `roofs`, `posts`, `texts`, `rooms`, `furn`, `found`, `slabs`, `annots`, `stairs`, `slabOpenings`, `roomSplits`. I tillegg `levels`, `types` (veggtypene), `site` og `sheet` (standard i `SHEET_DEF`).
-- Id-prefikser (`uid`): vegg `v`, åpning `o`, mål `m`, tak `r`, stolpe `p`, tekst `t`, rom `q`, møbel `f`, fundament `g`, dekke `s`, påtegning `a`, trapp `e`, utsparing `u`, romskille `k`, etasje `L`.
+- `M` (schema `dnt-tegn/0.2`), `migrate()` oppgraderer eldre filer. Elementlistene står i `LISTS` (k → liste): `walls`, `openings`, `dims`, `roofs`, `posts`, `texts`, `rooms`, `furn`, `found`, `slabs`, `annots`, `stairs`, `slabOpenings`, `roomSplits`, `draw2d` (2D-strekene). I tillegg `levels`, `types` (veggtypene), `site`, `sheet` (standard i `SHEET_DEF`) og `drawings` (2D-tegningene, uten kobling til etasjene).
+- Id-prefikser (`uid`): vegg `v`, åpning `o`, mål `m`, tak `r`, stolpe `p`, tekst `t`, rom `q`, møbel `f`, fundament `g`, dekke `s`, påtegning `a`, trapp `e`, utsparing `u`, romskille `k`, etasje `L`, 2D-tegning `d`. 2D-streker har løpenummer `y<n>` og grupper `z<n>` (`M.d2seq`), ikke `uid`.
 - Etasjer: `M.levels` [{id, name, z}] nedenfra og opp, z = gulv over 1. etasjes gulv. Elementene har `lvl`, og høyder er fra etasjens gulv (`lvlZ()`). `LG()` = 1. etasje, `L0()` = den nederste. `curLvl` er bare UI-tilstand.
 - Fundament og dekker lagrer veggene de hører til (eller `paths`/`pts` på frihånd), ikke ferdig geometri. Fotavtrykk regnes ut på nytt hver gang.
 
@@ -84,6 +84,7 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 - `0296_grip.js`: grep på hjørner og kanter (`GRIP`, `editShape`).
 - `0297_roof.js`: fløyer, skjæring, valm.
 - `0298_stair.js`: trapper og utsparinger, TEK17-kontroll.
+- `0299_d2.js`: 2D-tegninger (bare funksjoner: `d2Build`, `d2Migrate`, `d2Find`). Kommandoene står i `CMD`.
 - `029_clad.js`: kledning og tekking (mønster på fasadene).
 - `02_core.js`: modell, `migrate`, `TYPES`, geometri (`wallPoly`, `tJoins`), `roofFrame`, etasjer (`setLevelZ`, `floorCtx`), `CMD`, `run`, transaksjoner, angre. `CMD_ARGS` kommer fra `src/argumenter.json` (build.py).
 - `03_plan.js`: tegning av planen, treff, markering.
@@ -126,6 +127,7 @@ Endrer du noe her, les temafilen først. Det er her nye feil oftest oppstår.
 | Visninger, vinduet, felt og fokus, hurtigtaster | `docs/arkitektur/ui-hurtigtaster.md` |
 | Kommandoer, angre, API-laget, `DNTTegn` | `docs/arkitektur/api.md` |
 | MCP-serveren, skill, innspillknappen | `docs/arkitektur/mcp.md` |
+| 2D-tegninger (egne tegninger, DXF inn som streker) | `docs/arkitektur/tegning2d.md`, `docs/plan-2d-modul.md` |
 | Argumentene til kommandoene | `src/argumenter.json` (kilden), `mcp/dnt_tegn_mcp/api.md` (laget fra den, med utdyping) |
 | Kjente feil, ønsker og begrensninger | `docs/known-bugs.md` |
 | Historikk, testrunder, MCP-versjoner | `docs/historikk.md`, `docs/arbeidsko.md` |

@@ -708,7 +708,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
  if(k==='f'){stop();sheetFit();return}
  // A går tilbake dit du var. Visningstastene V, G, B og R virker også fra arket.
  if(k==='a'){stop();setMainView(prevView||'plan');return}
- const mv={v:'plan',g:'found',b:'slab',r:'roof'}[k];if(mv){stop();setMainView(mv);return}
+ const mv={v:'plan',g:'found',b:'slab',r:'roof',y:'d2'}[k];if(mv){stop();setMainView(mv);return}
  // Tab: retning på mål, og tekststørrelse på tekst og merknad. Uten verktøy: på den valgte påtegningen.
  if(e.key==='Tab'){if($('#props').contains(document.activeElement))return;stop();const SZS=[2.5,3.5,5,7],mm=v=>String(v).replace('.',',')+' mm';
   if(ANN.mode==='dim'){ANN.dimMode=nextOf(['auto','h','v','a'],ANN.dimMode,sh);toast('Mål: '+DIM_WORDS[ANN.dimMode].toLowerCase()+' (Tab for neste)');renderProps();annPreview(null);return}
@@ -726,7 +726,7 @@ addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKe
   if(ANN.pts.length||ANN.mv){ANN.pts=[];ANN.vk=null;ANN.mv=null;overlay(null,'');paintSheets();renderProps();return}
   if(ANN.mode){annMode(null);return}
   if(SEL.length||selVk){SEL=[];selVk=null;renderProps();paintSheets()}}},true);
-function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';$('#sheetWrap').hidden=!on;if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
+function showSheets(on){if(on&&!sheetOn){prevView=mainView;lastOp=null;typed=''}sheetOn=on;const was=mainView;mainView=on?'sheet':prevView&&palHas(prevView,tool)?prevView:'plan';d2ViewSwap(was,mainView);$('#sheetWrap').hidden=!on;if(!on){ANN.mode=null;ANN.pts=[];ANN.mv=null;SEL=SEL.filter(id=>!ANN_(id))}
  // på arket kan bare påtegninger velges og slettes: det som var valgt i modellen, slippes
  else SEL=SEL.filter(id=>ANN_(id));
  if(on){if(tool!=='select')setTool('select');renderSheets()}else draw();syncPal();renderProps()}

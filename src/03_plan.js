@@ -11,6 +11,7 @@ let C={};
 function drawNow(){
  C={ink:css('--ink'),paper:css('--paper'),grid:css('--grid'),red:css('--red'),under:css('--under'),mute:css('--mute'),soft:css('--redsoft'),selw:css('--selw'),selc:css('--selc'),roof:css('--roof')};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.paper;ctx.fillRect(0,0,CW,CH);ctx.setLineDash([]);
+ if(mainView==='d2'){drawD2();return}
  drawGrid();drawUnderlay();drawGhost();drawRooms();drawFound();drawSlabs();drawStairs();drawSlabOpenings();drawFurn();drawRoomSplits();drawWalls();drawOpenings();drawPosts();drawRoofs();drawTexts();drawRoomLabels();
  for(const m of here('dims'))drawDim(m,selHas(m.id));
  // Dekkevisning: som fundamentvisningen, med bjelkene tegnet
@@ -208,7 +209,7 @@ function drawOverlays(){
  const showSnap=hover&&hover.kind&&hover.p&&(lockDir||(['wall','dim','move','rotate','post','text','found','slab','rsplit'].includes(tool)||(tool==='roof'&&TS.roof.ridge==='draw'))||(drag&&(drag.type==='end'||drag.type==='group')));
  if(showSnap){const s=toS(hover.p);ctx.strokeStyle=C.red;ctx.lineWidth=1.5;
   for(const g of[hover.guide,hover.guide2])if(g){const a=toS(g);ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1.5}
-  ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'hjorne':ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+8,s.y);ctx.lineTo(s.x,s.y+8);ctx.lineTo(s.x-8,s.y);ctx.closePath();break;
+  ctx.beginPath();switch(hover.kind){case'pkt':ctx.rect(s.x-6,s.y-6,12,12);break;case'senter':ctx.arc(s.x,s.y,6,0,7);ctx.moveTo(s.x-3,s.y);ctx.lineTo(s.x+3,s.y);ctx.moveTo(s.x,s.y-3);ctx.lineTo(s.x,s.y+3);break;case'kvadrant':case'hjorne':ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x+8,s.y);ctx.lineTo(s.x,s.y+8);ctx.lineTo(s.x-8,s.y);ctx.closePath();break;
    case'grid':ctx.arc(s.x,s.y,3,0,7);ctx.moveTo(s.x-8,s.y);ctx.lineTo(s.x+8,s.y);ctx.moveTo(s.x,s.y-8);ctx.lineTo(s.x,s.y+8);break;case'midt':ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x+7,s.y+5);ctx.lineTo(s.x-7,s.y+5);ctx.closePath();break;
    case'vegg':case'kryss':case'mone':case'skille':ctx.moveTo(s.x-6,s.y-6);ctx.lineTo(s.x+6,s.y+6);ctx.moveTo(s.x+6,s.y-6);ctx.lineTo(s.x-6,s.y+6);break;case'linje':ctx.arc(s.x,s.y,5,0,7);break;
    default:ctx.moveTo(s.x-7,s.y);ctx.lineTo(s.x+7,s.y);ctx.moveTo(s.x,s.y-7);ctx.lineTo(s.x,s.y+7)}ctx.stroke();
@@ -226,7 +227,7 @@ function hitDim(s){const pm=toM(s),tol=6/view.s;return here('dims').find(m=>{if(
  const g=angGeom(m),a=Math.atan2(pm.y-g.c.y,pm.x-g.c.x),da=((a-g.a1)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);return Math.abs(V.dist(pm,g.c)-g.r)<tol&&da<=g.sw})}
 function hitRoof(s){const pm=toM(s),tol=6/view.s;return here('roofs').find(r=>{const F=roofFrame(r),cg=roofCutOf(r);if(cg)return cg.lines.some(l=>segDist(pm,l.a,l.b).d<tol);const P=roofOutline(F);for(let i=0;i<4;i++)if(segDist(pm,P[i],P[(i+1)%4]).d<tol)return true;
  return r.kind==='gable'&&segDist(pm,P2(F,-F.g1,F.W/2),P2(F,F.L+F.g2,F.W/2)).d<tol})}
-function hitAny(s){if(mainView==='roof'){const pm=toM(s),p=hitPost(pm);if(p)return p.id;const r=hitRoof(s);if(r)return r.id;const ri=here('roofs').slice().reverse().find(r=>inRoof(pm,r));return ri?ri.id:null}
+function hitAny(s){if(mainView==='d2')return hit2d(s);if(mainView==='roof'){const pm=toM(s),p=hitPost(pm);if(p)return p.id;const r=hitRoof(s);if(r)return r.id;const ri=here('roofs').slice().reverse().find(r=>inRoof(pm,r));return ri?ri.id:null}
 // Ligger punktet innenfor taket? For en skåret fløy: der fløyen synes etter skjæringen (så klikk på hovedtaket ikke treffer fløyen under)
 function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(roofFrame(r)));return cg.faces.some(f=>inPoly(p,f.rings[0])&&!f.rings.slice(1).some(h=>inPoly(p,h)))}
  const pm=toM(s),dm=hitDim(s);if(dm)return dm.id;const o=hitOpening(pm)||hitDoorSwing(pm);if(o)return o.id;const p=hitPost(pm);if(p)return p.id;
@@ -237,7 +238,8 @@ function inRoof(p,r){const cg=roofCutOf(r);if(!cg)return inPoly(p,roofOutline(ro
  if(!w){const fo=hitFound(pm);if(fo&&(fo.kind!=='slab'||!regionAt(pm)))return fo.id}if(w)return w.w.id;const r=hitRoof(s);if(r)return r.id;const g=regionAt(pm),q=g&&here('rooms').find(x=>roomRegion(x)===g);return q?q.id:null}
 const selHas=id=>SEL.includes(id);
 function selOne(){return SEL.length===1?findEl(SEL[0]):null}
-function pruneSel(){SEL=SEL.filter(id=>findEl(id))}
+// 2D-strekene kan bare være valgt i 2D-visningen, og bare i tegningen som vises og på synlige lag. I 2D-visningen kan ikke noe annet være valgt.
+function pruneSel(){SEL=SEL.filter(id=>{const f=findEl(id);return f&&(f.k==='d2'?mainView==='d2'&&f.e.dwg===curDwg&&d2LayerOf(f.e,DWG(curDwg)).on:mainView!=='d2')})}
 function shapesOf(k,e){
  if(k==='wall')return[{pts:wallPoly(e),closed:true,area:true}];
  if(k==='open')return W(e.wall)?[{pts:openRect(e),closed:true,area:true}]:[];
@@ -259,7 +261,7 @@ function segRect(a,b,R){let t0=0,t1=1;const dx=b.x-a.x,dy=b.y-a.y;
 const inRect=(p,R)=>p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1;
 // Venstre→høyre: alt som er helt omsluttet. Høyre→venstre: alt som berøres.
 // Piper fra etasjene under som går gjennom etasjen (postsOn), er med. Bare det som kan velges i visningen (selectableIn), tas med.
-function bandSelect(R,crossing){const out=[],pIds=new Set(postsOn(curLvl).map(p=>p.id));
+function bandSelect(R,crossing){if(mainView==='d2')return band2d(R,crossing);const out=[],pIds=new Set(postsOn(curLvl).map(p=>p.id));
  for(const[k,l]of Object.entries(LISTS))for(const e of M[l]){if(k==='annot'||k==='slab'||(k==='post'?!pIds.has(e.id):!onLvl(e)))continue;if(mainView==='roof'&&k!=='roof'&&k!=='post')continue;if(mainView==='slab'&&k!=='sopen')continue;if(crossing&&k==='room')continue;const sh=shapesOf(k,e);if(!sh.length)continue;const pts=sh.flatMap(s=>s.pts);
   if(!crossing){if(pts.every(p=>inRect(p,R)))out.push(e.id);continue}
   let hit=pts.some(p=>inRect(p,R));

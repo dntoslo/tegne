@@ -4,7 +4,7 @@ Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp
 
 ## Hovedvisninger
 
-- `mainView` er plan, found, slab, roof eller sheet (i `026_snap.js`, sammen med `SNAP`). Fanene `#modes [data-mv]` øverst, verktøystolpen `#tools` til venstre i planen.
+- `mainView` er plan, found, slab, roof, d2 (2D-tegningene, se `tegning2d.md`) eller sheet (i `026_snap.js`, sammen med `SNAP`). Fanene `#modes [data-mv]` øverst, verktøystolpen `#tools` til venstre i planen.
 - Knappene har `data-in` (visningene de vises i) og enten `data-t` (verktøy), `data-k` (`verktøy:type`, f.eks. `roof:shed`), `data-free`, `data-fm` (flytt i fundament/dekke) eller `data-sa` (påtegning på arket).
 - `setTool()` utleder visningen (found, slab, roof gir sin visning, et verktøy som ikke finnes i visningen gir plan), `setMainView(v)`, `syncPal()` (kalles også fra `renderProps`). `setTool` beholder bare det som kan velges i visningen (`selectableIn`, `VIEW_KINDS`), og vindusmarkering bruker det samme.
 

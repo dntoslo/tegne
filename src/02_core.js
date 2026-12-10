@@ -46,8 +46,8 @@ const SHEET_SCALES=[20,50,100,200,500];
 const SHEET_DEF={owner:'DNT Oslo og Omegn',addr:'',gnr:'',kommune:'',drawn:'',date:'',rev:'',nr:'',format:'A3',scale:100,kote:'',pattern:'full',autoDims:1,userDims:0,cut:{dir:'across',pos:'',flip:0}};
 
 /* ================= Datamodell ================= */
-const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots',stair:'stairs',sopen:'slabOpenings',rsplit:'roomSplits'};
-const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning',stair:'trapp',sopen:'utsparing',rsplit:'romskille'};
+const LISTS={wall:'walls',open:'openings',dim:'dims',roof:'roofs',post:'posts',text:'texts',room:'rooms',furn:'furn',found:'found',slab:'slabs',annot:'annots',stair:'stairs',sopen:'slabOpenings',rsplit:'roomSplits',d2:'draw2d'};
+const KNAME={wall:'vegg',open:'åpning',dim:'mål',roof:'tak',post:'stolpe/pipe',text:'tekst',room:'rom',furn:'møbel',found:'fundament',slab:'dekke',annot:'påtegning',stair:'trapp',sopen:'utsparing',rsplit:'romskille',d2:'2D-strek'};
 function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(const l of Object.values(LISTS))m[l]=Array.isArray(m[l])?m[l]:[];
  m.types=m.types||clone(TYPES);if(!m.types.lg)m.types.lg=clone(TYPES.lg);for(const[k,ty]of Object.entries(m.types))if(!ty.clad)ty.clad=CLAD_TYPE_DEF[k]||(ty.ext?'liggende':'ingen');m.site=Object.assign({ground:-600,autoRooms:true,stairRule:'generell'},m.site||{});if(!STAIR_RULES[m.site.stairRule])m.site.stairRule='generell';
  for(const w of m.walls){w.base=+(w.base||0);w.height=+(w.height||2400)}
@@ -77,6 +77,8 @@ function migrate(m){m.schema='dnt-tegn/0.2';m.name=m.name||'Nytt prosjekt';for(c
   // eget møbel (9. desember 2026): ukjent form blir rektangel, fri form uten gyldige hjørner blir rektangel
   if(f.type==='egen'){if(!FURN_SHAPES[f.shape])f.shape='rect';if(f.shape==='poly'&&!(Array.isArray(f.loc)&&f.loc.length>=3&&f.loc.every(okPt))){f.shape='rect';delete f.loc}}
   if(f.z!=null&&!isFinite(+f.z))delete f.z}
+ // 2D-tegninger (10. desember 2026): tegningene, lagene og strekene (0299_d2.js)
+ d2Migrate(m);
  m.sheet=Object.assign(clone(SHEET_DEF),m.sheet||{});m.sheet.cut=Object.assign(clone(SHEET_DEF.cut),m.sheet.cut||{});if(!m.sheet.vp||typeof m.sheet.vp!=='object')m.sheet.vp={};
  delete m.demo;return m}
 const emptyModel=(name='Nytt prosjekt')=>migrate({name,types:clone(TYPES)});
@@ -86,7 +88,8 @@ const hist=[],fut=[],LOG=[];
 const LOADED=new WeakSet();
 const ROOM=id=>M.rooms.find(r=>r.id===id),W=id=>M.walls.find(w=>w.id===id),O=id=>M.openings.find(o=>o.id===id),DIM=id=>M.dims.find(d=>d.id===id),
  ROOF=id=>M.roofs.find(r=>r.id===id),POST=id=>M.posts.find(p=>p.id===id),TXT=id=>M.texts.find(t=>t.id===id),FU=id=>M.furn.find(f=>f.id===id),FO=id=>M.found.find(f=>f.id===id),SL=id=>M.slabs.find(s=>s.id===id),ANNOT=id=>M.annots.find(a=>a.id===id);
-function findEl(id){for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
+// (2D-strekene, id y…, slås opp i et Map, d2Find)
+function findEl(id){if(typeof id==='string'&&id[0]==='y'){const e=d2Find(id);if(e)return{k:'d2',e}}for(const[k,l]of Object.entries(LISTS)){const e=M[l].find(x=>x.id===id);if(e)return{k,e}}return null}
 const T=w=>M.types[w.type]||{t:150,c:'#cccccc',name:String(w.type),ext:false};
 const wlen=w=>V.dist(w.a,w.b),wdir=w=>V.norm(V.sub(w.b,w.a));
 
@@ -102,7 +105,8 @@ const LG=()=>{const l=M.levels.find(l=>l.z>-0.5);return(l||M.levels[M.levels.len
 const floorNo=id=>lvlIdx(id)-lvlIdx(LG())+1;
 // planen for 1. etasje heter «plan» på arket (påtegning og plassering), de andre «plan-<etasje>»
 const planKey=lv=>lv===LG()?'plan':'plan-'+lv;
-function lvlOf(e){if(!e)return L0();if(e.lvl)return e.lvl;if(e.wall)return lvlOf(W(e.wall));if(e.walls&&e.walls.length)return lvlOf(W(e.walls[0]));return L0()}
+// En 2D-strek hører ikke til noen etasje ('d2'), så den kommer aldri med i planen (onLvl, here, valg og Ctrl+A).
+function lvlOf(e){if(!e)return L0();if(e.dwg)return'd2';if(e.lvl)return e.lvl;if(e.wall)return lvlOf(W(e.wall));if(e.walls&&e.walls.length)return lvlOf(W(e.walls[0]));return L0()}
 const lvlZ=e=>LVL(typeof e==='string'?e:lvlOf(e)).z,onLvl=e=>lvlOf(e)===curLvl;
 // Stolper og piper i en etasje: sine egne, og de som går opp gjennom den (forbi 1 m over gulvet), som en pipe fra etasjen under
 const postsOn=lv=>{const z=LVL(lv).z+1000;return M.posts.filter(p=>lvlOf(p)===lv||(lvlZ(p)+(+p.z0)<z&&lvlZ(p)+(+p.z1)>z))};
@@ -224,7 +228,9 @@ function prepGroup(ids){const set=new Set(ids),walls=ids.map(W).filter(Boolean),
   if(f.k==='sopen'){if(f.e.stair&&!set.has(f.e.stair)||f.e.post&&!set.has(f.e.post))sopenDetach(f.e);
    if(!f.e.stair&&!f.e.post){if(f.e.shape==='poly')for(const q of f.e.pts||[])pts.push({o:q,p0:{x:q.x,y:q.y}});else pts.push({o:f.e,p0:{x:f.e.x,y:f.e.y},a0:f.e.ang||0,rot:true})}}
   // romskille: alle punktene (et lukket romskille har det første punktet to ganger, begge flyttes like mye)
-  if(f.k==='rsplit')for(const q of f.e.pts)pts.push({o:q,p0:{x:q.x,y:q.y}})}
+  if(f.k==='rsplit')for(const q of f.e.pts)pts.push({o:q,p0:{x:q.x,y:q.y}});
+  // 2D-strek: punktene, og bue og tekst dreies med
+  if(f.k==='d2')pts.push(...d2Pts(f.e))}
  // romskiller og rom som ikke er valgt, men ligger helt i det som flyttes eller dreies (hele huset): følger med som en helhet (groupRigid).
  // Andre ender av romskiller i vegger som endres, følger etter med splitFollow (cmdRun, endTx, under drag).
  if(walls.length)pts.push(...groupRigid(set,walls));
@@ -467,7 +473,45 @@ const CMD={
   M.annots.push(n);return n.id},
  updateAnnot({id,...u}){const n=need(ANNOT(id),'Fant ikke påtegning '+id);for(const k of['p','q','a','b'])if(u[k]){need(isPt(u[k]),`${k} må være et punkt {x, y}`);n[k]={x:r1(+u[k].x),y:r1(+u[k].y)}}
   if(u.s!=null)n.s=String(u.s);if(u.h!=null){need(+u.h>0,'Tekststørrelse må være over 0');n.h=+u.h}if(u.off!=null&&u.off!=='')n.off=numArg(u.off,'off');if(u.mode!=null){need(['a','h','v'].includes(u.mode),'Retning må være a, h eller v');n.mode=u.mode}},
- delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);L.forEach(delElement)},
+ delete({id,ids}){const L=ids!=null?ids:[id];need(Array.isArray(L)&&L.length&&L.every(x=>x!=null&&x!==''),'delete trenger id eller ids: [id, …]');for(const x of L)need(findEl(x),'Fant ikke '+x);
+  // 2D-streker slettes samlet (én gang gjennom lista, ikke én gang per strek)
+  const y=new Set(L.filter(x=>findEl(x).k==='d2'));if(y.size){M.draw2d=M.draw2d.filter(e=>!y.has(e.id));SEL=SEL.filter(x=>!y.has(x))}L.filter(x=>!y.has(x)).forEach(delElement)},
+ /* ---------- 2D-tegninger (10. desember 2026, docs/plan-2d-modul.md) ---------- */
+ addDrawing({name,sheet}){const n=String(name??'').trim()||'2D-tegning '+((M.drawings.length||0)+1);need(n.length<=80,'Navnet kan ha høyst 80 tegn');
+  const id=uid('d');M.drawings.push({id,name:n,sheet:flag(sheet,1)?1:0,layers:{'0':d2Layer()},cur:'0',bg:null});return id},
+ updateDrawing({id,name,sheet,cur,bg}){const d=need(DWG(id),'Fant ikke 2D-tegning '+id);
+  if(name!=null){const n=String(name).trim();need(n,'Navnet kan ikke være tomt');need(n.length<=80,'Navnet kan ha høyst 80 tegn');d.name=n}
+  if(sheet!=null)d.sheet=flag(sheet,0)?1:0;
+  if(cur!=null){const c=String(cur);need(d2HasLy(d,c),`Laget ${c} finnes ikke. Lag: ${valid(d.layers)}`);d.cur=c}
+  if(bg!==undefined){if(bg==null||bg===''){d.bg=null}else{d.bg={lvl:newLvl(bg)}}}},
+ deleteDrawing({id}){need(DWG(id),'Fant ikke 2D-tegning '+id);M.drawings=M.drawings.filter(d=>d.id!==id);M.draw2d=M.draw2d.filter(e=>e.dwg!==id);
+  const vk='tegning-'+id;M.annots=M.annots.filter(a=>a.view!==vk);if(M.sheet.vp)delete M.sheet.vp[vk];SEL=SEL.filter(x=>findEl(x))},
+ // lag: nytt (navnet finnes ikke), endret (on, w, lt), nytt navn (rename) eller slettet (del: strekene går til laget 0)
+ layer2d({dwg,name,rename,on,w,lt,del}){const d=need(DWG(dwg),'Fant ikke 2D-tegning '+dwg);need(name!=null&&String(name)!=='','Mangler name (lagnavnet)');const ly=d2LyName(name);
+  if(flag(del,0)){need(ly!=='0','Laget 0 kan ikke slettes');need(d2HasLy(d,ly),'Fant ikke laget '+ly);for(const e of M.draw2d)if(e.dwg===dwg&&e.ly===ly)e.ly='0';delete d.layers[ly];if(d.cur===ly)d.cur='0';return}
+  const L=d2HasLy(d,ly)?d.layers[ly]:(d.layers[ly]=d2Layer());
+  if(on!=null)L.on=flag(on,1)?1:0;
+  if(w!=null){need(D2_W().includes(w),`w må være cut, vis eller thin, fikk ${JSON.stringify(w)}`);L.w=w}
+  if(lt!=null){need(D2_LT().includes(lt),`lt må være '', dash eller dashdot, fikk ${JSON.stringify(lt)}`);L.lt=lt}
+  if(rename!=null&&String(rename)!==ly){const nn=d2LyName(rename);need(ly!=='0','Laget 0 kan ikke få nytt navn');need(!d2HasLy(d,nn),`Laget ${nn} finnes allerede`);
+   d.layers[nn]=L;delete d.layers[ly];for(const e of M.draw2d)if(e.dwg===dwg&&e.ly===ly)e.ly=nn;if(d.cur===ly)d.cur=nn}},
+ add2d({dwg,...p}){const d=need(DWG(dwg),'Fant ikke 2D-tegning '+dwg);const n=d2Build(p,null,d);n.id=d2Id();if(p.grp!=null&&p.grp!=='')n.grp=d2GrpArg(p.grp);M.draw2d.push(n);return n.id},
+ // mange streker i ett angresteg (DXF-importen bruker den også): els = [{kind, …}], gir id-ene
+ add2dMany({dwg,els}){const d=need(DWG(dwg),'Fant ikke 2D-tegning '+dwg);need(Array.isArray(els)&&els.length,'els må være en liste med streker [{kind, …}]');need(els.length<=60000,'Høyst 60 000 streker om gangen');
+  const out=els.map((p,i)=>{let n;try{n=d2Build(p||{},null,d)}catch(e){throw new Error(`els[${i}]: ${e.message}`)}if(p.grp!=null&&p.grp!=='')n.grp=d2GrpArg(p.grp);return n});
+  for(const n of out){n.id=d2Id();M.draw2d.push(n)}return out.map(n=>n.id)},
+ update2d({id,dwg,grp,...p}){const e=need(findEl(id)?.k==='d2'&&d2Find(id),'Fant ikke 2D-strek '+id);need(dwg==null||dwg===e.dwg,'En strek kan ikke flyttes til en annen tegning');
+  const t=clone(e);d2Build(p,t,DWG(e.dwg));Object.keys(e).forEach(k=>delete e[k]);Object.assign(e,t);if(grp!==undefined){if(grp==null||grp==='')delete e.grp;else e.grp=d2GrpArg(grp)}},
+ // kopier strekene dx, dy (mm). Grupper i kopien får nye gruppe-id-er. Gir id-ene til kopiene i samme rekkefølge.
+ copy2d({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'copy2d trenger ids: [id, …]');const v={x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)},gm=new Map();
+  const src=ids.map(id=>{const f=findEl(id);need(f&&f.k==='d2','Fant ikke 2D-strek '+id);return f.e});
+  return src.map(e=>{const n=clone(e);n.id=d2Id();if(e.grp){if(!gm.has(e.grp))gm.set(e.grp,d2Grp());n.grp=gm.get(e.grp)}
+   for(const q of d2Pts(n)){q.o.x=r1(q.p0.x+v.x);q.o.y=r1(q.p0.y+v.y)}M.draw2d.push(n);return n.id})},
+ // grupper: strekene får en felles gruppe (gir gruppe-id z…). ungroup2d løser gruppene strekene er i.
+ group2d({ids}){need(Array.isArray(ids)&&ids.length>=2,'En gruppe trenger minst to streker (ids: [id, …])');const E=ids.map(id=>{const f=findEl(id);need(f&&f.k==='d2','Fant ikke 2D-strek '+id);return f.e});
+  need(E.every(e=>e.dwg===E[0].dwg),'Strekene må være i samme 2D-tegning');const g=d2Grp();for(const e of E)e.grp=g;return g},
+ ungroup2d({ids}){need(Array.isArray(ids)&&ids.length,'ungroup2d trenger ids: [id, …]');const G=new Set(ids.map(id=>{const f=findEl(id);need(f&&f.k==='d2','Fant ikke 2D-strek '+id);return f.e.grp}).filter(Boolean));
+  for(const e of M.draw2d)if(G.has(e.grp))delete e.grp},
  setName({name}){need(name!=null,'Mangler name');M.name=String(name)},
  // veggtype: ny nøkkel lager en ny type (krever navn), ellers endres den som finnes. skjerm (levegg) lukker aldri bygg eller rom, ext lukker bygg.
  setType({key,name,t,c,ext,skjerm,clad,cladW}){need(typeof key==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(key),'Ugyldig nøkkel for veggtypen (bokstaver, tall, - og _)');need(!(key in Object.prototype),`Nøkkelen ${key} er reservert i JavaScript. Velg en annen, f.eks. egen1`);const nu=!hasType(key);
@@ -555,6 +599,7 @@ const CMD={
    else{need(+z>-0.5,'Etasjene fra 1. etasje og opp ligger over nullpunktet. Bruk Ny etasje under (addLevel med below:1) for en kjeller.');need(!i||+z>M.levels[i-1].z+500,'Etasjen må ligge minst 500 mm over etasjen under')}
    setLevelZ(l,+z)}},
  deleteLevel({id}){need(M.levels.length>1,'Den siste etasjen kan ikke slettes');need(M.levels.some(l=>l.id===id),'Fant ikke etasje '+id);cmdNote='';
+  for(const d of M.drawings)if(d.bg&&d.bg.lvl===id)d.bg=null;
   const i=M.levels.findIndex(l=>l.id===id),lb=M.levels[i-1],ws=M.walls.filter(w=>lvlOf(w)===id).map(w=>w.id);
   // dekker i andre etasjer som ligger på veggene som slettes, blir frihånd med samme omriss
   for(const s of M.slabs)if(lvlOf(s)!==id&&!isFree(s)&&s.walls.some(x=>ws.includes(x))){const o=slabOutline(s);if(o&&o.length>=3){s.paths=[o.map(q=>({x:r1(q.x),y:r1(q.y)}))];s.walls=[]}}
@@ -948,7 +993,7 @@ const slabHeld=(w,gone)=>M.slabs.some(x=>!gone.has(x)&&slabInner(x)&&lvlIdx(lvlO
 // (ikke når et annet dekke med kant inner som blir liggende, holder veggen oppe)
 function slabLower(s,done=new Set(),gone=new Set([s])){if(!slabInner(s))return 0;const lb=M.levels[lvlIdx(lvlOf(s))-1],t1=slabTop(s),u=t1-(+s.thick);let n=0;
  for(const w of slabEdgeWalls(s)){if(done.has(w))continue;if(Math.abs(lb.z+w.height-t1)<=1&&u-lb.z>(w.base||0)+100&&!slabHeld(w,gone)){done.add(w);w.height=r1(u-lb.z);n++}}return n}
-function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li');li.textContent=JSON.stringify({cmd,args});$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
+function logCmd(cmd,args){LOG.push({cmd,args});const li=document.createElement('li'),js=JSON.stringify({cmd,args});li.textContent=js.length>2000?js.slice(0,2000)+' …':js;$('#log').append(li);if($('#log').children.length>400)$('#log').firstChild.remove();$('#log').scrollTop=1e9}
 // cmdNote: en melding fra kommandoen, som vises når den er kjørt. lastNoop: kommandoen endret ingenting (da blir det ikke noe angresteg eller logglinje).
 // apiWarn: advarsler fra siste kommando i API-et (ukjente argumenter, vegger med klokka), med i DNTTegn.note() og DNTTegn.last()
 let cmdNote='',lastNoop=false,apiWarn=[];
@@ -994,8 +1039,8 @@ function showUndoLvl(b,what){const a=M,has=id=>a.levels.some(l=>l.id===id),c=[];
  // etasjer med ny høyde eller nytt navn (angre høyden på 2. etasje mens 2. etasje vises, blir stående der)
  for(const l of a.levels){const o=(b.levels||[]).find(x=>x.id===l.id);if(!o||o.z!==l.z||o.name!==l.name)c.push(l.id)}
  const name=id=>a.levels.find(l=>l.id===id).name;
- if(!has(curLvl)){const lv=c.find(has)||a.levels[a.levels.length-1].id;curLvl=lv;SEL=[];toast(`Viser ${name(lv)}, etasjen du sto i finnes ikke lenger`);return}
- if(typeof mainView!=='undefined'&&mainView==='found')return;
+ if(!has(curLvl)){const lv=c.find(has)||a.levels[a.levels.length-1].id;curLvl=lv;if(typeof mainView!=='undefined'&&mainView==='d2')return;SEL=[];toast(`Viser ${name(lv)}, etasjen du sto i finnes ikke lenger`);return}
+ if(typeof mainView!=='undefined'&&(mainView==='found'||mainView==='d2'))return;
  // ble noe endret i etasjen som vises, blir den stående
  if(c.includes(curLvl))return;
  const lv=c.find(has);if(!lv||lv===curLvl)return;curLvl=lv;SEL=[];toast(`Viser ${name(lv)}, der endringen ble ${what}`)}

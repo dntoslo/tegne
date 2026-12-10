@@ -628,6 +628,101 @@ Ellers som i `addAnnot`: p, q, a, b, s, h, off, mode.
 
 - `addMaterialNotes {}` → tall. Merknader om kledning og tekking på fasadene. Erstatter de forrige og gir antallet.
 
+### 2D-tegninger
+
+- `addDrawing {name, sheet}` → id `d…`. Ny 2D-tegning: egen tegning med streker, buer og tekst, uten kobling til etasjene. Den har laget 0 fra start.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| name | tekst | «2D-tegning n» | navnet (står på arket) |
+| sheet | flagg | `true` | med på tegningsarket |
+
+- `updateDrawing {`**`id`**`, name, sheet, cur, bg}` → null. Endrer navn, om tegningen er med på arket, gjeldende lag (nye streker havner der) og planen som bakgrunn.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **id** | id |  | 2D-tegningen (d…) |
+| name | tekst |  | nytt navn |
+| sheet | flagg |  | med på tegningsarket |
+| cur | tekst |  | gjeldende lag (må finnes) |
+| bg | tekst eller `''` |  | etasjen hvis plan vises grått som bakgrunn (id eller navn). '' = ingen |
+
+- `deleteDrawing {`**`id`**`}` → null. Sletter en 2D-tegning med alle strekene, påtegningen på arket og plassen på arket.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **id** | id |  | 2D-tegningen |
+
+- `layer2d {`**`dwg`**`, `**`name`**`, rename, on, w, lt, del}` → null. Lag i en 2D-tegning: lager laget når det ikke finnes, endrer det ellers. rename gir nytt navn, del sletter (strekene går til laget 0).
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **dwg** | id |  | 2D-tegningen |
+| **name** | tekst |  | lagnavnet |
+| rename | tekst |  | nytt navn |
+| on | flagg |  | synlig, og med på arket |
+| w | `cut`, `vis`, `thin` |  | strektykkelse: cut (tykk, 0,5 mm), vis (middels, 0,25 mm) eller thin (tynn, 0,13 mm). Nytt lag: vis |
+| lt | `''`, `dash`, `dashdot` |  | strektype: '' (hel), dash (stiplet) eller dashdot (strek-prikk). Nytt lag: '' |
+| del | flagg |  | 1: slett laget |
+
+- `add2d {`**`dwg`**`, `**`kind`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}` → id `y…`. Ny strek i en 2D-tegning: line (a, b), pline (pts, closed), circle (x, y, r), arc (x, y, r, ang, sw) eller text (x, y, s, h, ang, al). Mål i mm i tegningen.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **dwg** | id |  | 2D-tegningen |
+| **kind** | `line`, `pline`, `circle`, `arc`, `text` |  | line (linje), pline (polylinje), circle (sirkel), arc (bue) eller text (tekst) |
+| ly | tekst | gjeldende lag | laget. Et lag som ikke finnes, lages |
+| a | punkt |  | line: start |
+| b | punkt |  | line: slutt |
+| pts | punkter |  | pline: punktene [{x, y, bu}]. bu (valgfri) = bulge til neste punkt, som i DXF: tan(buevinkel/4), positiv mot klokka |
+| closed | flagg | `false` | pline: lukket (siste punkt til det første) |
+| x | tall |  | circle og arc: midtpunktet. text: festepunktet (grunnlinjen) |
+| y | tall |  | circle og arc: midtpunktet. text: festepunktet (grunnlinjen) |
+| r | tall |  | circle og arc: radius i mm |
+| ang | tall | `0` | arc: startvinkelen. text: dreiningen. Grader mot klokka fra øst |
+| sw | tall |  | arc: buens vinkel i grader fra ang, positiv mot klokka, negativ med klokka (0,1 til 359,9) |
+| s | tekst |  | text: teksten |
+| h | tall | `250` | text: teksthøyden i mm i tegningen |
+| al | `l`, `c`, `r` | `l` | text: festepunktet er venstre ende, midten eller høyre ende |
+| lt | `''`, `dash`, `dashdot` | lagets | strektype for denne streken. '' = lagets |
+| w | `''`, `cut`, `vis`, `thin` | lagets | strektykkelse for denne streken. '' = lagets |
+| grp | tekst |  | gruppen (z…) streken skal være med i |
+
+- `add2dMany {`**`dwg`**`, `**`els`**`}` → [id `y…`, …]. Mange streker i én 2D-tegning i ett angresteg. Gir id-ene i samme rekkefølge. Høyst 60 000.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **dwg** | id |  | 2D-tegningen |
+| **els** | liste |  | strekene: [{kind, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}], som i add2d |
+
+- `update2d {`**`id`**`, ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp}` → null. Endrer en strek. kind kan ikke endres. grp '' tar streken ut av gruppen.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **id** | id |  | streken (y…) |
+
+Ellers som i `add2d`: ly, a, b, pts, closed, x, y, r, ang, sw, s, h, al, lt, w, grp.
+
+- `copy2d {`**`ids`**`, dx, dy}` → [id `y…`, …]. Kopierer strekene dx, dy mm. Grupper i kopien får nye gruppe-id-er. Gir id-ene til kopiene i samme rekkefølge.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **ids** | ider |  | strekene |
+| dx | tall | `0` | mm mot øst |
+| dy | tall | `0` | mm mot nord |
+
+- `group2d {`**`ids`**`}` → id `z…`. Gjør strekene til én gruppe (samme 2D-tegning, minst to). Gir gruppe-id-en.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **ids** | ider |  | strekene |
+
+- `ungroup2d {`**`ids`**`}` → null. Løser gruppene strekene er med i.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **ids** | ider |  | strekene (én fra hver gruppe holder) |
+
 <!-- SLUTT: laget av tools/lag_api.py -->
 
 ## Mer om kommandoene

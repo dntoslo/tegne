@@ -41,6 +41,13 @@ Kom inn med knappen Innspill (tabellen `dnt_tegn_innspill` i Supabase). Alle er 
 - **Flyttet romtekst** står fast i forhold til midten av rommet. Endres rommet mye, kan teksten havne utenfor.
 - **Q i trappeverktøyet** dreier ikke (retningen gis med klikket).
 
+**Nye ønsker fra JLo (10. desember 2026)**
+- **Areal på rom av og på per tegning på arket:** en avkrysning «Vis areal» ved siden av «Vis mål» og «Vis romnummer og tekst», så rommene kan stå med nummer og navn uten areal. Panelet på arket står på Frys-lista, så JLo bestemmer når.
+- **Dekkende figurer og enkel skravur på arket:** firkant, sirkel og en ny friform-figur (lukket polylinje) kan være dekkende (hvit fyll som skjuler det som ligger under) eller ha enkel skravur (skrå streker), så man kan skjule eller markere det man selv mener er fornuftig. Hvit fyll må også med i DXF (i dag hoppes den over, se trappene).
+- **Svart-hvitt eller farge på plantegningene:** et valg (av/på) for om planene på arket, i PDF og i DXF tegnes i svart-hvitt eller med farger (for eksempel veggtyper, møbler og trapper i farge).
+- **Påtegningene i menyen til venstre på arket, og ingen 3D der** (JLo 10. desember 2026): på tegningsarket flyttes verktøyene for påtegning (tekst, mål, linje, firkant, sirkel og så videre) til paletten til venstre og tas helt bort fra panelet til høyre. 3D-visningen skjules mens arket vises, siden den ikke trengs der. Da kommer lista med tegningene tydeligere fram i panelet til høyre. Interaksjonen på arket er på fryselista, så dette venter til JLo prioriterer det.
+- **Angre på tvers av plan og 2D** (gjennomgang av trinn 2a, 10. desember 2026, lav): Ctrl+Z i planen kan angre en endring i en 2D-tegning uten at noe synes, og omvendt. Angre bytter ikke til 2D eller til tegningen som ble endret (etter angret sletting av en tegning vises en annen). Angre virker riktig, det er bare ikke synlig. Ønske: bytt til tegningen som ble endret, som angre bytter etasje i planen.
+
 **Større ønske**
 - **Egen 2D-modul for frihåndstegning** (10. desember): tegne fritt i 2D, hente utsnitt til tegningsarkene, og importere og eksportere CAD-filer for å jobbe videre på gamle tegninger eller tegninger fra andre. Utredet i `docs/plan-2d-modul.md`, ikke startet.
 

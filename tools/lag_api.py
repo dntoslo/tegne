@@ -104,7 +104,7 @@ def signatur(c, s):
     sig = ', '.join(deler)
     sig = f'`{c} {{{sig}}}`'.replace('``', '')
     ret = s.get('ret')
-    pil = '→ tall' if ret == 'tall' else (f'→ id `{ret}…`' if ret else '→ null')
+    pil = '→ tall' if ret == 'tall' else (f'→ [id `{ret[5:]}…`, …]' if ret and ret.startswith('ider:') else (f'→ id `{ret}…`' if ret else '→ null'))
     return f'- {sig} {pil}. {s.get("d", "")}'.rstrip()
 
 

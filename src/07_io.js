@@ -4,13 +4,15 @@ const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 let SAVED_MARK=null;const markSaved=()=>{SAVED_MARK={n:hist.length,top:hist[hist.length-1]}};
 // egne eller endrede veggtyper teller også (typene lages gjerne før veggene)
 const typesEdited=()=>JSON.stringify(M.types)!==JSON.stringify(emptyModel().types);
-const unsaved=()=>(['walls','roofs','found','slabs','posts','texts','furn','stairs','dims','annots','slabOpenings','roomSplits'].some(k=>(M[k]||[]).length)||typesEdited())&&!(SAVED_MARK&&SAVED_MARK.n===hist.length&&SAVED_MARK.top===hist[hist.length-1]);
-function changed(dragging){pruneSel();if(!hasType(TS.wall.type))TS.wall.type=WT_PREV&&WT_PREV.key===TS.wall.type&&hasType(WT_PREV.prev)?WT_PREV.prev:Object.keys(M.types).find(k=>M.types[k].ext)||Object.keys(M.types)[0];renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
- if(!r3)r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
+const unsaved=()=>(['walls','roofs','found','slabs','posts','texts','furn','stairs','dims','annots','slabOpenings','roomSplits','drawings','draw2d'].some(k=>(M[k]||[]).length)||typesEdited())&&!(SAVED_MARK&&SAVED_MARK.n===hist.length&&SAVED_MARK.top===hist[hist.length-1]);
+function changed(dragging){D2VER++;const nd=DWG(curDwg)?curDwg:M.drawings[0]?.id||null;if(nd!==curDwg){curDwg=nd;if(mainView==='d2'){SEL=[];d2ViewLoad()}}pruneSel();if(!hasType(TS.wall.type))TS.wall.type=WT_PREV&&WT_PREV.key===TS.wall.type&&hasType(WT_PREV.prev)?WT_PREV.prev:Object.keys(M.types).find(k=>M.types[k].ext)||Object.keys(M.types)[0];renderLevels();draw();if(!dragging||!$('#props').contains(document.activeElement))renderProps();
+ // 3D bygges ikke mens strekene i 2D-tegningen dras eller flyttes (de er ikke i 3D)
+ if(!r3&&!(dragging&&mainView==='d2'))r3=requestAnimationFrame(()=>{r3=0;build3D()});if(sheetOn)renderSheetsSoon();$('#fname').textContent=M.name+(fileHandle?' · '+fileHandle.name:'');
  $('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
  clearTimeout(changed.t);changed.t=setTimeout(saveDraft,400)}
 // utkastet i nettleseren. MCP-serveren lagrer det med en gang etter hver endring (DNTTegn.saveDraft), så det ikke går tapt når serveren lukkes like etter.
-function saveDraft(){clearTimeout(changed.t);try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){}}
+// Er lagringen i nettleseren full (store 2D-tegninger), sier programmet fra én gang per økt.
+function saveDraft(){clearTimeout(changed.t);try{localStorage.setItem(DRAFT_KEY,JSON.stringify(M))}catch(e){if(!saveDraft.full){saveDraft.full=1;toast('Tegningen er for stor til utkastet i nettleseren. Lagre den som fil (Ctrl+S).',8000)}}}
 
 /* ================= DXF-import (underlag) ================= */
 function parseDXF(text){const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i]),L[i+1].replace(/\s+$/,'')]);
@@ -48,7 +50,7 @@ function flatten(D,k){const layers={},texts=[],pts=[];const lay=n=>layers[n]||(l
  return{layers,texts,pts:new Float64Array(pts)}}
 function guessK(D){if(D.ins===4)return 1;if(D.ins===5)return 10;if(D.ins===6)return 1000;if(D.ins===1)return 25.4;
  const f=flatten(D,1),p=f.pts;let a=1e18,b=-1e18;for(let j=0;j<p.length;j+=2){a=Math.min(a,p[j]);b=Math.max(b,p[j])}return(b-a)<300?1000:1}
-function loadDXF(text,name){const D=parseDXF(text);const k=guessK(D);U={D,k,name,alpha:0.85,on:true,raw:text,...flatten(D,k)};renderLayers();changed();fit();
+function loadDXF(text,name){const D=parseDXF(text);const k=guessK(D);U={D,k,name,alpha:0.85,on:true,raw:text,...flatten(D,k)};renderLayers();changed();planFit();
  const n=Object.values(U.layers).reduce((s,l)=>s+l.segs.length/4,0);toast(`Underlag lastet: ${fmt(n)} linjer i ${Object.keys(U.layers).length} lag`)}
 function renderLayers(){const P=$('#layers');if(!U){P.hidden=true;return}P.hidden=false;
  P.innerHTML=`<h2>Underlag: ${esc(U.name)}</h2>
@@ -57,10 +59,12 @@ function renderLayers(){const P=$('#layers');if(!U){P.hidden=true;return}P.hidde
  <div class="lay"><input type="checkbox" id="uon"${U.on?' checked':''}> <label for="uon">Vis underlag</label></div>
  <div style="max-height:180px;overflow:auto;margin-top:6px">${Object.keys(U.layers).sort().map(n=>`<div class="lay"><input type="checkbox" data-l="${esc(n)}"${U.layers[n].on?' checked':''}> ${esc(n)} <span class="muted">${fmt(U.layers[n].segs.length/4)}</span></div>`).join('')}</div>
  <div class="btns"><button id="uDel" class="danger">Fjern underlag</button></div>`;
- $('#uk').onchange=e=>{const on={};for(const[n,l]of Object.entries(U.layers))on[n]=l.on;Object.assign(U,flatten(U.D,+e.target.value));U.k=+e.target.value;for(const n in on)if(U.layers[n])U.layers[n].on=on[n];fit()};
+ $('#uk').onchange=e=>{const on={};for(const[n,l]of Object.entries(U.layers))on[n]=l.on;Object.assign(U,flatten(U.D,+e.target.value));U.k=+e.target.value;for(const n in on)if(U.layers[n])U.layers[n].on=on[n];planFit()};
  $('#ua').oninput=e=>{U.alpha=+e.target.value;draw()};$('#uon').onchange=e=>{U.on=e.target.checked;draw()};
  P.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{U.layers[c.dataset.l].on=c.checked;draw()});$('#uDel').onclick=()=>{U=null;renderLayers();draw()}}
-function fit(){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)};
+// underlaget hører til planen: står du i 2D, zoomes planen til alt når du går tilbake til den
+function planFit(){if(mainView==='d2')delete D2VIEW._plan;else fit()}
+function fit(){if(mainView==='d2'){d2Fit();return}let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};const add=p=>{a.x=Math.min(a.x,p.x);a.y=Math.min(a.y,p.y);b.x=Math.max(b.x,p.x);b.y=Math.max(b.y,p.y)};
  M.walls.forEach(w=>{add(w.a);add(w.b)});M.roofs.forEach(r=>roofOutline(roofFrame(r)).forEach(add));M.posts.forEach(add);M.texts.forEach(add);M.dims.forEach(d=>{if(d.kind==='lin'){const g=linGeom(d);add(g.e1);add(g.e2)}});
  if(U&&U.on)for(let j=0;j<U.pts.length;j+=2)add({x:U.pts[j],y:U.pts[j+1]});
  if(a.x>b.x){a={x:-5000,y:-5000};b={x:5000,y:5000}}const w=Math.max(1000,b.x-a.x),h=Math.max(1000,b.y-a.y);
@@ -202,7 +206,7 @@ async function writeFile(name,data,mime,ext,useHandle,forcePick){
 async function save(asNew){if(await writeFile(M.name+'.dnt.json',fileData(),'application/json','.json',true,asNew)){markSaved();toast('Lagret'+(fileHandle?' til '+fileHandle.name:''));changed(false)}}
 function loadModel(d,handle){const ul=d.underlay;delete d.underlay;
  // avbryt flytting, draging og frihånd i den gamle tegningen først (cancelAct ville ellers lagt den gamle modellen tilbake etterpå)
- setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=LG();syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
+ setTool('select');if(drag){drag=null}if(txSnap)cancelTx();const s0=clone(M);LOADED.add(s0);hist.push(s0);fut.length=0;M=migrate(d);curLvl=LG();curDwg=M.drawings[0]?.id||null;D2VIEW={};syncRooms();SEL=[];fileHandle=handle||null;U=null;lastOp=null;
  if(ul&&ul.dxf){try{loadDXF(ul.dxf,ul.name);U.alpha=ul.alpha||0.85;if(ul.k&&ul.k!==U.k){Object.assign(U,flatten(U.D,ul.k));U.k=ul.k}}catch(e){}}
  renderLayers();first3=true;setTool('select');markSaved();changed();fit()}
 function openModel(text,handle){const d=JSON.parse(text);if(!d.walls||!d.types)throw new Error('Ikke en DNT Tegn-fil');loadModel(d,handle);toast('Åpnet '+M.name)}
@@ -236,9 +240,11 @@ window.DNTTegn={run:(c,a)=>{apiTouch++;if(a==null)a={};let w;
  // switched(): true når siste angre eller gjør om byttet tegning (angret eller gjorde om at en tegning ble åpnet, se LOADED)
  switched:()=>LOADED.has(M),
  // last(): meldingen fra programmet og advarslene fra API-et etter siste run eller batch, hver for seg (MCP-serveren)
- last:()=>({melding:cmdNote||null,advarsler:[...apiWarn]}),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));changed(false)},
+ last:()=>({melding:cmdNote||null,advarsler:[...apiWarn]}),model:()=>clone(M),selection:()=>[...SEL],select:ids=>{SEL=(Array.isArray(ids)?ids:[ids]).filter(id=>findEl(id));pruneSel();changed(false)},
  load:d=>{apiTouch++;return loadModel(clone(d))},roomAt:(x,y,lvl)=>{const g=regionAt({x:+x,y:+y},lvl&&M.levels.some(l=>l.id===lvl)?lvl:curLvl),q=g&&M.rooms.find(r=>roomRegion(r)===g);return q?q.id:null},toIFC:()=>toIFC(),loadDXF:(t,n='underlag.dxf')=>loadDXF(t,n),setTool,view:v=>setView(v),fit,
  mainView:v=>{if(v)setMainView(v);return mainView},snap:o=>{if(o)setSnap(o);return{...SNAP}},
+ // testkrok for 2D-visningen (trinn 2a)
+ _d2:()=>({cur:curDwg,tool,view:{...view},hud:$('#hud').textContent,copy:d2copy,lvlSel:[...$('#lvlSel').options].map(o=>o.value)}),
  _toS:p=>{const r=cv.getBoundingClientRect(),s=toS(p);return{x:s.x+r.left,y:s.y+r.top}}};
 
 /* ================= Oppstart ================= */

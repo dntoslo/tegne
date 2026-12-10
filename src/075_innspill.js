@@ -17,10 +17,12 @@ function openFeedback(){$('#fbMsg').textContent='';$('#fbSend').disabled=false;$
  const nm=localStorage.getItem('dnttegn.navn');if(nm&&!$('#fbName').value)$('#fbName').value=nm;
  $('#fbDlg').style.display='flex';setTimeout(()=>$('#fbText').focus(),0)}
 function closeFeedback(){$('#fbDlg').style.display='none';document.activeElement&&document.activeElement.blur()}
+// modellen som legges ved et innspill: uten 2D-tegningene (gamle tegninger er interne)
+function fbModelCopy(){const m=clone(M);delete m.drawings;delete m.draw2d;delete m.d2seq;return m}
 function fbPlain(row){return`${FB_KINDS[row.type]}${row.navn?' fra '+row.navn:''}\n\n${row.tekst}\n\n${JSON.stringify(row.kontekst)}`}
 async function sendFeedback(){const tekst=$('#fbText').value.trim(),navn=$('#fbName').value.trim().slice(0,100),msg=$('#fbMsg');
  if(tekst.length<3){msg.textContent='Skriv litt om hva det gjelder.';$('#fbText').focus();return}
- const row={type:$('#fbKind').value,tekst:tekst.slice(0,4000),navn:navn||null,kontekst:fbContext(),tegning:$('#fbModel').checked?clone(M):null}; // modellen uten DXF-underlaget (det kan være interne tegninger)
+ const row={type:$('#fbKind').value,tekst:tekst.slice(0,4000),navn:navn||null,kontekst:fbContext(),tegning:$('#fbModel').checked?fbModelCopy():null}; // modellen uten DXF-underlaget og 2D-tegningene (det kan være interne tegninger)
  if(row.tegning&&JSON.stringify(row.tegning).length>2e5){row.tegning=null;msg.textContent='Tegningen er for stor til å legges ved, sender uten.'}
  if(navn)localStorage.setItem('dnttegn.navn',navn);else localStorage.removeItem('dnttegn.navn');
  if(!FEEDBACK.url||!FEEDBACK.key){showText('Innspill (ikke satt opp ennå, kopier teksten og send den til JLo)',fbPlain(row));closeFeedback();return}
