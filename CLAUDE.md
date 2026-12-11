@@ -28,6 +28,7 @@ python tests/kjor.py --alle    # alle test_*.py, ca. 1 min, før commit (også t
 - Enkeltfil: `python tests/<fil>.py` (sett `CHROME=/sti/til/chrome` ved behov). Felles hjelpere i `tests/common.py`: `route(pg)` stopper alle nettforespørsler, `vent_klar(pg)` etter `goto` og `reload`, `neste_bilde(pg)` etter klikk og taster. Ingen faste pauser (`await pg.wait_for_timeout`), unntatt der programmet måler tid (dobbeltklikk 450 ms, `warm3D`), med kommentar.
 - Filene skriver til `tests/ut/` med unike navn. Filer til repoet skrives bare med `--skriv-repo` (eller `DNT_SKRIV_REPO=1`, `repo_fil`), ellers til `tests/ut/repo/`.
 - IFC kontrolleres med IfcOpenShell: `ifcopenshell.validate` skal gi 0 feil, og alle produkter skal ha geometri.
+- `tutorial_anneks.py --skriv-repo` følger `hjelp/tutorial-anneks.md` (guiden) og lager `hjelp/bilder/anneks-*.jpg`, `hjelp/anneks-tegninger.pdf` og `eksempler/Anneks.dnt.json`. Kjør `python tools/lag_hjelp.py --pdf` etterpå for `hjelp/tutorial-anneks.pdf`.
 - `tutorial_utebod.py --skriv-repo` følger `hjelp/tutorial-utebod.md` med mus og tastatur og lager skjermbildene i `hjelp/bilder/`, `hjelp/utebod-tegninger.pdf`, `eksempler/Utebod.dnt.json` og `src/066_utebod.js`. Kjør `python build.py` og `python tools/lag_hjelp.py` etterpå.
 - `lag_slettningsbu.py` og `navngi_rom_slettningsbu.py` bygger Slettningsbu via API-et. Lim `tests/ut/slettningsbu.dnt.json` inn som `const EXAMPLE=` i `src/065_example.js`.
 
@@ -42,7 +43,7 @@ python tests/kjor.py --alle    # alle test_*.py, ca. 1 min, før commit (også t
 - Snittet har ingen automatiske høydemål. Høydemål legges på manuelt med Mål på arket ved behov.
 - Argumentene til kommandoene skrives bare i `src/argumenter.json` (type, standard, gyldige verdier, beskrivelse). `python build.py` lager `CMD_ARGS` i index.html, argumentdelen av `mcp/dnt_tegn_mcp/api.md` og `mcp/dnt_tegn_mcp/args.json`, som MCP-skjemaet henter beskrivelser, gyldige verdier og standardverdier fra. `tests/test_api_dok.py` feiler når de ikke er i takt.
 - Ny kommando: metoden i `CMD` (02), en oppføring i `src/argumenter.json` (`g`, `d`, `ret`, `a`, eller `som` for en `update…`), `python build.py`. Behøver den mer forklaring, skriv den under «Mer om kommandoene» i api.md (utenfor de genererte markørene). `dnt_tegn_kjor` tar den med når MCP-serveren er bygget og installert på nytt, fordi enum-lista kommer fra `args.json` i pakken. Et typet MCP-verktøy er valgfritt, og henter da teksten med `besk`, `gyldige` og `std` i `server.py`. Øk versjonen i `server.py`, `mcp/pyproject.toml` og `tests/test_mcp.py` når `server.py` eller `args.json` endres, altså også hver gang `src/argumenter.json` endres (`uv run --with ./mcp` bygger pakken på nytt bare når versjonen er ny).
-- Endres verktøy eller hurtigtaster: oppdater `hjelp/bruksanvisning.md` (og `tutorial-utebod.md`) og kjør `python tools/lag_hjelp.py` (krever `pip install markdown`). Kjør `tutorial_utebod.py --skriv-repo` på nytt når skjermbildene blir utdaterte.
+- Endres verktøy eller hurtigtaster: oppdater `hjelp/bruksanvisning.md` (og `tutorial-anneks.md`, `tutorial-utebod.md` og stegene i `src/076_tur.js`) og kjør `python tools/lag_hjelp.py` (krever `pip install markdown`). Kjør `tutorial_utebod.py --skriv-repo` på nytt når skjermbildene blir utdaterte.
 - Endrer du et område, oppdater temafilen i `docs/arkitektur/`, ikke CLAUDE.md. Datoer og testrunder føres i `docs/historikk.md`.
 
 **Nye funksjoner (JLo)**. En ny elementtype er ferdig når den har:
@@ -94,6 +95,7 @@ Ved behov senere: typet MCP-verktøy, grep og drag med mus, 3D utover det fasade
 - `065_example.js`, `066_utebod.js`: eksemplene (genereres).
 - `06_3d.js`: 3D og fasadegeometri, `wallTop`, `layoutUI`.
 - `075_innspill.js`: innspillknappen.
+- `076_tur.js`: omvisningen «Vis meg rundt» og Hjelp-menyen.
 - `07_io.js`: `changed()`, filer, DXF-import, IFC4-eksport, `window.DNTTegn`, oppstart.
 - `08_sheet.js`: tegningsark, snitt, fasader, PDF, DXF, resten av API-et og testkrokene.
 - `09_logo.js`: logoen (genereres av `tools/lag_logo.py`).

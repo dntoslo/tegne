@@ -793,7 +793,7 @@ addEventListener('pointerup',e=>{const P_=sheetPan;sheetPan=null;
 // F tilpass, Esc/mellomrom avslutter. Tegneverktøy for modellen (vegg, dør osv.) virker bare i planen og sender deg ikke dit.
 addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKey||e.altKey||dlgOpen())return;
  // en åpen meny lukkes av Esc i den vanlige tastaturbehandlingen, uten at verktøyet bak avsluttes
- if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open))return;
+ if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open||$('#helpMenu').open))return;
  const k=e.key.toLowerCase(),stop=()=>{e.preventDefault();e.stopImmediatePropagation()},sh=e.shiftKey?-1:1;
  // Backspace tar bort siste klikkede punkt (eller basispunktet i Flytt). Midt i en påtegning sletter verken Backspace eller Delete noe,
  // og Backspace med et verktøy valgt sletter ikke (bruk Delete, eller Velg).
@@ -1025,6 +1025,8 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) omvisningen: steget som vises, elementene det peker på, og første-besøk-kortet (tving: vis det likevel)
+window.DNTTegn._tur={start:turStart,slutt:turSlutt,hilsen:o=>turHilsen(o||{}),state:()=>({i:TUR.i,n:TUR_STEG.length,tittel:TUR.i<0?null:TUR_STEG[TUR.i].t,maal:(TUR.els||[]).map(e=>e.id||e.tagName.toLowerCase()),vis:sheetOn?'sheet':mainView,tool,hilsen:!!$('#turHilsen')})};
 // (testene) elementene i en tegning på arket (visningens modellmål), etter at mål og tekst er skjult etter vp
 // (testene) punktet romteksten står på i planen (midt i rommet, eller flyttet med lab)
 window.DNTTegn._roomLabel=id=>{const r=ROOM(id),g=r&&roomRegion(r);return g?roomLabelAt(r,g):null};

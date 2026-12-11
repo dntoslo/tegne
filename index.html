@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DNT Tegn prototype</title>
+<title>DNT Tegn</title>
 <style>
 /*
 VOICE: et nøkternt arbeidsverktøy, som en arkitekts tegnebord: rolig, presist, ingen pynt.
@@ -21,7 +21,7 @@ LAYOUT: verktøylinje øverst, plan til venstre, 3D/fasader, egenskaper og komma
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:5}
+header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:7}
 .brand{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;margin-right:4px;white-space:nowrap}
 .brand i{width:14px;height:14px;background:var(--red);display:inline-block;border-radius:2px}
 #fname{color:var(--mute);font-weight:400;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -43,6 +43,23 @@ select,input{background:var(--paper);border:1px solid var(--line);border-radius:
 .menuList button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px}
 .menuList button:hover{background:var(--bg)}
 .menuList hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:100%}
+.menuList a{color:inherit;text-decoration:none;border-radius:6px;padding:5px 9px;min-height:34px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menuList a:hover{background:var(--bg)}.menuList a kbd{font:11px system-ui;opacity:.7}
+/* omvisningen (076_tur.js): laget tar musa, rammen dimmer resten, kortet står ved siden av */
+#turLag{position:fixed;inset:0;z-index:60;cursor:default}
+#turBoks{position:fixed;z-index:61;pointer-events:none;border:2px solid var(--red);border-radius:8px;box-shadow:0 0 0 200vmax #0007;transition:left .2s,top .2s,width .2s,height .2s}
+#turBoks.tom{border-width:0}
+#turKort [hidden]{display:none}
+#turKort{position:fixed;z-index:62;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0005;padding:14px 16px 12px;font-size:14px;line-height:1.45}
+#turKort h3{margin:0 0 6px;font-size:16px}
+#turKort a{color:var(--red)}
+.turBunn{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}.turBunn .sp{flex:1}
+#turTeller{color:var(--mute);font-size:12.5px}
+.turBunn a.turKnapp{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;display:inline-flex;align-items:center;box-sizing:border-box}
+.turBunn a.turKnapp:hover{border-color:var(--mute)}
+#turHilsen{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 22px #0004;padding:8px 10px 8px 14px;display:flex;gap:8px;align-items:center;font-size:14px}
+#turHilsen span{font-weight:600}
+@media(prefers-reduced-motion:reduce){#turBoks{transition:none}}
 main{flex:1;position:relative;min-height:0;--pr:0px}
 #planWrap{position:absolute;inset:0;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
 #plan{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -182,7 +199,15 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
       <div class="menuList" id="snapList" style="left:auto;right:0"></div>
     </details>
     <button id="bFeedback" title="Send forbedringsforslag, feil eller spørsmål om DNT Tegn"><svg class="ico" viewBox="0 0 22 22"><path d="M3 4h16v11H9l-4 4v-4H3z"/><path d="M7 8h8M7 11h5"/></svg><span class="lbl">Innspill</span></button>
-    <a id="bHelp" href="hjelp/" target="_blank" rel="noopener" title="Bruksanvisning og tutorial (åpnes i ny fane)" style="color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;display:inline-flex;align-items:center;gap:4px"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M11 15.5v.2"/></svg><span class="lbl">Hjelp</span></a>
+    <details class="menu" id="helpMenu"><summary id="bHelp" title="Omvisning, guide og bruksanvisning (F1 åpner bruksanvisningen)" style="font-weight:400"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M11 15.5v.2"/></svg><span class="lbl">Hjelp</span><svg class="ico" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg></summary>
+      <div class="menuList" style="left:auto;right:0;min-width:250px">
+        <button id="bTur">Vis meg rundt <span class="muted">1 minutt</span></button>
+        <a id="aGuide" href="hjelp/tutorial-anneks.html" target="_blank" rel="noopener">Guide: kom i gang (tegn et anneks)</a>
+        <a id="aGuidePdf" href="hjelp/tutorial-anneks.pdf" target="_blank" rel="noopener">Guiden som PDF</a>
+        <hr>
+        <a id="aHjelp" href="hjelp/" target="_blank" rel="noopener">Bruksanvisning <kbd>F1</kbd></a>
+      </div>
+    </details>
   </div>
 </header>
 <main>
@@ -305,7 +330,7 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
 </script>
 <script>
 {
-const CMD_ARGS={"addWall":"a!,b!,type,height,base,lvl","updateWall":"id!,type,height,base,length,a,b,clad,join","moveEndpoint":"id!,end!,to!,join","moveWall":"id!,dx,dy,join","rotateWall":"id!,angle!,pivot","moveSelection":"ids!,dx,dy","rotateSelection":"ids!,angle!,pivot!","setType":"key!,name,t,c,ext,skjerm,clad,cladW","deleteType":"key!","addOpening":"wall!,kind,offset,width,height,sill,hand,swing,win,door","updateOpening":"id!,wall,kind,offset,width,height,sill,hand,swing,win,door","addRoof":"wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends","updateRoof":"id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends","addFound":"kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","updateFound":"id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","addSlab":"kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir","updateSlab":"id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir","editShape":"id!,op!,i!,ring,to,d","addStair":"x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw","updateStair":"id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip","addSlabOpening":"shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl","updateSlabOpening":"id!,x,y,w,d,ang,pts,clear,purpose,slab,free","addLevel":"name,z,copyWalls,slab,thick,below,type","updateLevel":"id!,name,z","deleteLevel":"id!","addRoom":"x!,y!,nr,name,func,lvl","updateRoom":"id!,nr,name,func,lab","findRooms":"","addRoomSplit":"pts!,lvl","updateRoomSplit":"id!,pts","addText":"x!,y!,s,h,ang,lvl","updateText":"id!,x,y,s,h,ang","addDim":"kind!,p1!,p2!,c,mode,off,r,lvl","updateDim":"id!,off,mode,r","setDimValue":"id!,value!","addFurn":"type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl","updateFurn":"id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lab","addPost":"x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl","updatePost":"id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq","delete":"id,ids","setName":"name!","setSite":"ground,autoRooms,stairRule","setSheet":"owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,color,schedule,vp,cut","addAnnot":"view!,kind,pts,fill,edge,p,q,a,b,off,s,h,mode","updateAnnot":"id!,p,q,a,b,s,h,off,mode,pts,fill,edge","addDrawing":"name,sheet","updateDrawing":"id!,name,sheet,cur,bg","deleteDrawing":"id!","copyView2d":"view!","deleteView2d":"view!","layer2d":"dwg!,name!,rename,on,w,lt,del","add2d":"dwg!,kind!,ly,a,b,pts,closed,x,y,r,ang,sw,s,h,al,lt,w,grp,fill,fc,edge,hs","add2dMany":"dwg!,els!","update2d":"id!,ly,a,b,pts,closed,x,y,r,ang,sw,s,h,al,lt,w,grp,fill,fc,edge,hs","copy2d":"ids!,dx,dy","group2d":"ids!","ungroup2d":"ids!","addMaterialNotes":""};
+const CMD_ARGS={"addWall":"a!,b!,type,height,base,lvl","updateWall":"id!,type,height,base,length,a,b,clad,join","moveEndpoint":"id!,end!,to!,join","moveWall":"id!,dx,dy,join","rotateWall":"id!,angle!,pivot","copyElements":"ids!,dx,dy","moveSelection":"ids!,dx,dy","rotateSelection":"ids!,angle!,pivot!","setType":"key!,name,t,c,ext,skjerm,clad,cladW","deleteType":"key!","addOpening":"wall!,kind,offset,width,height,sill,hand,swing,win,door","updateOpening":"id!,wall,kind,offset,width,height,sill,hand,swing,win,door","addRoof":"wall,walls,kind,pitch,ridge,ang,over,thick,mat,eaveH,hi,lvl,w,eave,ends","updateRoof":"id!,kind,pitch,over,thick,mat,eaveH,autoH,hi,turn,ridge,w,eave,ends","addFound":"kind,wall,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","updateFound":"id!,kind,walls,pts,paths,w,depth,thick,size,round,cc,inset,top","addSlab":"kind,wall,walls,pts,paths,lvl,thick,top,edge,jh,jb,cc,floor,dir","updateSlab":"id!,kind,walls,pts,paths,thick,top,edge,jh,jb,cc,floor,dir","editShape":"id!,op!,i!,ring,to,d","addStair":"x!,y!,kind,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw","updateStair":"id!,kind,x,y,ang,lvl,to,w,n,rt,going,nose,waist,rail,rule,hole,clear,z0,z1,label,side,n1,land,gap,lw,turn,flip","addSlabOpening":"shape,x,y,w,d,ang,pts,post,clear,purpose,slab,lvl","updateSlabOpening":"id!,x,y,w,d,ang,pts,clear,purpose,slab,free","addLevel":"name,z,copyWalls,slab,thick,below,type","updateLevel":"id!,name,z","deleteLevel":"id!","addRoom":"x!,y!,nr,name,func,lvl","updateRoom":"id!,nr,name,func,lab","findRooms":"","addRoomSplit":"pts!,lvl","updateRoomSplit":"id!,pts","addText":"x!,y!,s,h,ang,lvl","updateText":"id!,x,y,s,h,ang","addDim":"kind!,p1!,p2!,c,mode,off,r,lvl","updateDim":"id!,off,mode,r","setDimValue":"id!,value!","addFurn":"type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lvl","updateFurn":"id!,type,shape,x,y,ang,w,d,h,dia,pts,z,name,label,color,wall,inntil,offset,side,lab","addPost":"x!,y!,kind,w,d,dia,z0,z1,ang,round,sq,lvl","updatePost":"id!,kind,x,y,w,d,dia,z0,z1,ang,round,sq","delete":"id,ids","setName":"name!","setSite":"ground,autoRooms,stairRule","setSheet":"owner,addr,gnr,kommune,drawn,date,rev,nr,kote,format,pattern,scale,autoDims,userDims,furnSec,color,schedule,vp,cut","addAnnot":"view!,kind,pts,fill,edge,p,q,a,b,off,s,h,mode","updateAnnot":"id!,p,q,a,b,s,h,off,mode,pts,fill,edge","addDrawing":"name,sheet","updateDrawing":"id!,name,sheet,cur,bg","deleteDrawing":"id!","copyView2d":"view!","deleteView2d":"view!","layer2d":"dwg!,name!,rename,on,w,lt,del","add2d":"dwg!,kind!,ly,a,b,pts,closed,x,y,r,ang,sw,s,h,al,lt,w,grp,fill,fc,edge,hs","add2dMany":"dwg!,els!","update2d":"id!,ly,a,b,pts,closed,x,y,r,ang,sw,s,h,al,lt,w,grp,fill,fc,edge,hs","copy2d":"ids!,dx,dy","group2d":"ids!","ungroup2d":"ids!","addMaterialNotes":""};
 /* ================= Rom: finnes automatisk som lukkede områder mellom veggene ================= */
 const ROOM_FUNCS=['','Soverom','Stue','Kjøkken','Spiserom','Bad','WC','Dusj','Gang','Vindfang','Bod','Vedbod','Proviantrom','Teknisk rom','Tørkerom','Annet'];
 let roomCache={key:'',list:[]};
@@ -2067,6 +2092,16 @@ function wingPlace(r,rd,Tf){const lv=lvlOf(r);for(const e of['a','b']){const n=T
   r.ridge[e]=w?{...q,ref:{wm:w.id}}:q}ridgeAttach(r)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
+// Kopier inventar, dører og vinduer v mm (copyElements, Ctrl+M i planen). Andre elementer gir feil, før noe endres.
+// En kopi av en dør eller et vindu settes i veggen nærmest der den havner (placeOpening, høyst 800 mm unna), og den kan ikke overlappe originalen i samme vegg.
+// check=false (Ctrl+M i planen): kopiene lages på originalene og flyttes etterpå, finishCopy kontrollerer. Gir id-ene til kopiene i samme rekkefølge.
+const canCopy=f=>!!f&&(f.k==='furn'||f.k==='open');
+function copyEls(ids,v,check=true){if(check)need(V.len(v)>=0.5,'Kopien ville havnet oppå originalen. Gi en avstand (dx, dy).');const src=ids.map(id=>{const f=findEl(id);need(f,'Fant ikke '+id);need(canCopy(f),`Bare inventar, dører og vinduer kan kopieres (${id} er ${KNAME[f.k]||f.k})`);return f});
+ return src.map(f=>{const c=clone(f.e);
+  if(f.k==='furn'){c.id=uid('f');c.x=r1(c.x+v.x);c.y=r1(c.y+v.y);M.furn.push(c);return c.id}
+  c.id=uid('o');const p=V.add(openCenter(f.e),v);M.openings.push(c);placeOpening(c,p);
+  if(check){const nm=f.e.kind==='door'?'døra':'vinduet';need(V.dist(openCenter(c),p)<=800,`Kopien av ${nm} havner ikke i en vegg. Flytt den kortere, eller nærmere en vegg.`);need(!openOverlap(c,f.e),`Kopien av ${nm} overlapper originalen i samme vegg. Flytt den lenger langs veggen, eller til en annen vegg.`)}return c.id})}
+const openOverlap=(a,b)=>a.wall===b.wall&&Math.abs(a.offset-b.offset)<(a.width+b.width)/2-0.5;
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
 function delElement(id){const f=findEl(id);if(!f)return;
  if(f.k==='wall'){wingWallGone(id);M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
@@ -2130,6 +2165,7 @@ const CMD={
  rotateWall({id,angle,pivot='a'}){const w=need(W(id),'Fant ikke vegg '+id),P=pivot==='a'?{...w.a}:pivot==='b'?{...w.b}:pivot==='mid'?V.mul(V.add(w.a,w.b),.5):pivot;
   need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');need(isPt(P),`pivot må være a, b, mid eller et punkt {x, y}, fikk ${JSON.stringify(pivot)}`);
   const tj=tJoins(w),f=rotT({x:+P.x,y:+P.y},(+angle)*D2R);w.a=rp(f(w.a));w.b=rp(f(w.b));applyT(tj);clampOpenings(w)},
+ copyElements({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');return copyEls(ids,{x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)})},
  moveSelection({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');groupMove(ids,{x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)})},
  rotateSelection({ids,angle,pivot}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');need(isPt(pivot),'Mangler dreiepunkt (pivot: {x, y})');need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');
   const P={x:+pivot.x,y:+pivot.y};applyGroup(prepGroup(ids),rotT(P,(+angle)*D2R),(+angle)*D2R)},
@@ -3325,15 +3361,30 @@ function startMove(ids,base){beginTx();const G=prepGroup(ids);act={type:'move',i
 function startMoveEnd(w,e){beginTx();const j=endsAt(w[e],w.id),tjs=tJoinsEnd([{w,e},...j]);
  act={type:'moveEnd',id:w.id,e,base:{...w[e]},p0:{...w[e]},o:{w,e,joined:j,tjs},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)]}}
 function applyMove(target){const dl=V.sub(target,act.base);act.dl=dl;if(act.copy)return;if(act.type==='moveEnd')setEnd(act.o,V.add(act.p0,dl));else applyGroup(act.G,tr(dl))}
+// Kopier i planen (Ctrl+M, eller Ctrl ved klikket på basispunktet): kopiene lages med en gang i transaksjonen og flyttes som i Flytt.
+// Bare inventar, dører og vinduer (canCopy). Esc avbryter og tar kopiene bort (cancelTx).
+function planCopyTool(){if(act)return;setTool('move');d2copy=true;syncPal();renderProps();draw()}
+function startCopy(ids,base){const src=ids.filter(id=>canCopy(findEl(id)));
+ if(!src.length){toast('Bare inventar, dører og vinduer kan kopieres. Velg et møbel, en dør eller et vindu.');return false}
+ if(src.length<ids.length)toast('Bare inventar, dører og vinduer kopieres. Det andre blir stående.');
+ beginTx();let nids;try{nids=copyEls(src,{x:0,y:0},false)}catch(e){cancelTx();toast(e.message);return false}
+ const G=prepGroup(nids);act={type:'move',ids:nids,src,base,G,ex:G.ex,skip:[],pcopy:true};SEL=nids;return true}
+function finishCopy(A){const dl=A.dl||{x:0,y:0},back=m=>{cancelTx();SEL=A.src;toast(m,5000);changed(false)};
+ if(V.len(dl)<0.5)return back('Kopieringen er avbrutt: kopien ville havnet oppå originalen. Flytt musa eller skriv en avstand.');
+ const so=A.src.filter(id=>O(id)).map(O),nm=o=>o.kind==='door'?'døra':'vinduet',co=A.ids.map(O).filter(Boolean);
+ const far=co.find((o,i)=>V.dist(openCenter(o),V.add(openCenter(so[i]),dl))>800);if(far)return back(`Kopien av ${nm(far)} havner ikke i en vegg. Kopieringen er avbrutt.`);
+ const lap=co.find((o,i)=>openOverlap(o,so[i]));if(lap)return back(`Kopien av ${nm(lap)} overlapper originalen i samme vegg. Kopieringen er avbrutt.`);
+ endTx('copyElements',{ids:A.src,dx:r1(dl.x),dy:r1(dl.y)});SEL=A.ids.filter(id=>findEl(id));changed(false)}
 function startRot(ids,pivot,ang0){beginTx();act={type:'rot',ids:[...ids],pivot,ang0,ang:0,G:prepGroup(ids)}}
 function applyRot(a){act.ang=a;applyGroup(act.G,rotT(act.pivot,a),a)}
 function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;
  if(A.type==='move'&&A.copy){d2FinishCopy(A);return}
+ if(A.type==='move'&&A.pcopy){finishCopy(A);return}
  if(A.type==='move'){const dl=A.dl||{x:0,y:0};endTx('moveSelection',{ids:A.ids,dx:r1(dl.x),dy:r1(dl.y)});if(V.len(dl)>0.5)setLastOp(opMove(A.ids,V.norm(dl)))}
  else if(A.type==='moveEnd'){const to=rp(V.add(A.p0,A.dl||{x:0,y:0}));endTx('moveEndpoint',{id:A.id,end:A.e,to});if(A.dl&&V.len(A.dl)>0.5)setLastOp(opMoveEnd(A.id,A.e,A.p0,V.norm(A.dl)))}
  else if(A.type==='rot'){endTx('rotateSelection',{ids:A.ids,angle:Math.round(A.ang/D2R*100)/100,pivot:A.pivot});setLastOp(opRot(A.ids,A.pivot))}
  changed(false)}
-function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
+function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();if(act&&act.pcopy)SEL=act.src;act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
 const SW=[['L',1],['R',1],['R',-1],['L',-1]];
 const GAP_TURN='En åpning uten dør har ingen hengsel eller slag å snu';
 function doorTurn(o,dir=1){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+dir+4)%4];return['updateOpening',{id:o.id,hand:h,swing:s}]}
@@ -3353,7 +3404,7 @@ function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id o
 /* ================= Mus ================= */
 const sp=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();const s=sp(e),pm=toM(s),mod=e.ctrlKey||e.metaKey;shift=e.shiftKey;mouseS=s;mouseM=pm;$('#fileMenu').open=false;$('#snapMenu').open=false;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();const s=sp(e),pm=toM(s),mod=e.ctrlKey||e.metaKey;shift=e.shiftKey;mouseS=s;mouseM=pm;$('#fileMenu').open=false;$('#snapMenu').open=false;$('#helpMenu').open=false;
  // høyre og midtre knapp: dra panorerer, også midt i en tegning. Høyreklikk uten å dra avslutter eller avbryter (rightClick, når knappen slippes).
  if(e.button===1||e.button===2){drag={type:'pan',last:s,s0:s,rc:e.button===2,moved:false};return}
  lastOp=null;
@@ -3473,8 +3524,9 @@ function downSelect(e,s,pm,mod){const one=selOne();
  drag={type:'band',s0:s,s1:s,mode:e.shiftKey?(mod?'sub':'toggle'):(mod?'add':'replace'),base:[...SEL],moved:false}}
 function downMove(e,s,pm){if(act){finishAct();return}
  // i takvisningen flyttes bare tak og piper, ikke vegghjørner
- const ea=mainView==='roof'?null:endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
+ const cp=mainView==='plan'&&(d2copy||e.ctrlKey||e.metaKey),ea=mainView==='roof'||cp?null:endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
  if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
+ if(cp){if(startCopy(SEL,snap(s).p))changed(true);return}
  // en fløy (mønelinje) flyttes med hele mønelinjen (prepGroup). Et vanlig tak følger veggene.
  if(SEL.every(id=>{const r=ROOF(id);return r&&!r.ridge&&(r.walls||[]).some(W)})){toast('Taket følger veggene. Flytt veggene, så følger taket med.');return}
  startMove(SEL,snap(s).p);changed(true)}
@@ -3961,7 +4013,7 @@ const dlgOpen=()=>$('#dlg').style.display==='flex'||fbOpen();
 addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.metaKey,K=e.key.toLowerCase();
  // vinduet med tekst (IFC, logg) og menyene: Esc lukker, og tastene går ikke til verktøyene bak
  if(dlgOpen()){if(e.key==='Escape'){e.preventDefault();$('#dlg').style.display='none'}return}
- if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open)){$('#fileMenu').open=false;$('#snapMenu').open=false;return}
+ if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open||$('#helpMenu').open)){$('#fileMenu').open=false;$('#snapMenu').open=false;$('#helpMenu').open=false;return}
  if(e.key==='Shift'&&!e.repeat&&!lockDir){const f=lockSrc();if(f&&f.to&&V.dist(f.from,f.to)>1){lockDir=V.norm(V.sub(f.to,f.from));lockFrom=f.from;lockBy='shift';draw()}}
  // filer: Ctrl+S lagre, Ctrl+Shift+S lagre som, Ctrl+O åpne, Ctrl+P PDF av tegningsarket, F1 hjelp
  // et felt som er under skriving, bekreftes før lagring og eksport
@@ -3981,6 +4033,10 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(dragging()&&!mod&&(e.key==='PageUp'||e.key==='PageDown'||e.key==='Tab'||e.key===' '||/^[a-zæøå]$/.test(K))){e.preventDefault();toast('Slipp musa først, eller avbryt med Esc');return}
  // 2D-tegningen har egne taster (04b_d2view.js). Det den ikke tar, går videre hit.
  if(mainView==='d2'&&!sheetOn&&d2Key(e,K,mod))return;
+ // Ctrl+M: kopier inventar, dører og vinduer i planen
+ if(mod&&!e.altKey&&!e.shiftKey&&K==='m'&&mainView==='plan'&&!sheetOn){e.preventDefault();if(dragging())return;planCopyTool();return}
+ // M i kopiering går tilbake til vanlig Flytt (som i 2D)
+ if(!mod&&!e.altKey&&K==='m'&&tool==='move'&&d2copy&&mainView==='plan'&&!sheetOn){e.preventDefault();if(act||dragging())return;setTool('move');return}
  // fundament og dekke: Enter avslutter frihånd. M flytter valgte uten å forlate visningen (frihånd fullføres først).
  if((tool==='rsplit'||furnFd())&&e.key==='Enter'&&fdraw&&!typed){e.preventDefault();finishFdraw();return}
  if(fdOn()){
@@ -4064,7 +4120,7 @@ function fdHud(nm){const n=fdraw?fdraw.pts.length:0,last=n&&fdraw.pts[n-1],L=las
 function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=lastValid()&&!act&&!drag?` · skriv et nytt tall og trykk Enter for å endre ${lastOp.what||'forrige'}`:'';let h='';
  if(mainView==='d2'&&!sheetOn){$('#hud').innerHTML=hud2d(ty,re)+(act?'':ty);return}
  switch(tool){
-  case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(drag&&drag.type==='grip'){h=gripHud(ty);break}h=gripEl()?gripHelp():ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length===1&&selOne()?.k==='rsplit'?'Romskille: dra for å flytte, M flytter med basispunkt, Q roterer. Punktene endres i panelet. Delete sletter.':SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
+  case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(drag&&drag.type==='grip'){h=gripHud(ty);break}h=gripEl()?gripHelp():ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, ${mainView==='plan'?'Ctrl+M kopierer inventar, dører og vinduer, ':''}Q roterer, Delete sletter.`:SEL.length===1&&selOne()?.k==='rsplit'?'Romskille: dra for å flytte, M flytter med basispunkt, Q roterer. Punktene endres i panelet. Delete sletter.':SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype. Egne veggtyper: «Ny veggtype …» i panelet.`;break;
   case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S eller Q ${tool==='door'?'dreier døra (hengsel og slag)':'bytter hengselside'}. Den fester seg på linje med andre dører, vinduer og hjørner.`;break}
   case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
@@ -4087,7 +4143,7 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
    'Romskille: klikk fra vegg til vegg (eller til et annet romskille) for å dele rommet uten vegg. Punktene fester seg til veggflater, hjørner og andre romskiller.';break}
   case'room':h=M.site.autoRooms!==false?'Rom lages automatisk når vegger lukker et område. Klikk i et rom for å gi det nummer og navn.':'Klikk inne i et lukket område for å lage et rom.';break;
   case'dim':h=TS.dim.kind==='lin'?`<b>${DIM_WORDS[TS.dim.mode]}</b>${TS.dim.mode==='auto'&&dimSt&&dimSt.p2?' ('+DIM_WORDS[dimModeNow(mouseM)].toLowerCase()+')':''} (Tab bytter) · `+(!dimSt?'Klikk første punkt, eller klikk inne i en vegg, dør eller et vindu for automatisk mål.':!dimSt.p2?'Klikk andre punkt. Shift eller piltast låser retningen.':'Flytt for å plassere mållinjen, klikk for å sette.'):(!dimSt?'Klikk toppunktet for vinkelen.':!dimSt.p1?'Klikk et punkt på første ben.':!dimSt.p2?'Klikk et punkt på andre ben.':'Flytt for radius, klikk for å sette.');break;
-  case'move':h=act?`Flytter <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift eller piltast låser retningen · klikk eller Enter plasserer, Esc eller høyreklikk avbryter`:(SEL.length?`Klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}.`:'Klikk på et objekt eller et vegghjørne for å ta tak i det.');break;
+  case'move':{const cp=act?act.pcopy:d2copy;h=act?`${cp?'Kopierer':'Flytter'} <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift eller piltast låser retningen · klikk eller Enter plasserer, Esc eller høyreklikk avbryter`:cp?(SEL.length?`Kopier: klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}. Bare inventar, dører og vinduer kopieres.`:'Kopier: klikk på et møbel, en dør eller et vindu, og så basispunktet. Eller velg først.'):(SEL.length?`Klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}. ${mainView==='plan'?'Ctrl+M kopierer inventar, dører og vinduer i stedet.':''}`:'Klikk på et objekt eller et vegghjørne for å ta tak i det.');break}
   case'rotate':h=act?(act.type==='rotPick'?'Klikk et referansepunkt som gir startretningen.':`Vinkel <b>${dec((act.ang||0)/D2R)}°</b> (15°-trinn, Shift gir 1°)${ty||' · skriv grader og trykk Enter'} · klikk for å plassere`):'Klikk en dør for å snu den 90°. Klikk et dreiepunkt for det som er valgt.';break}
  $('#hud').innerHTML=h+(act||chain||drag||(tool==='stair'&&stdraw)||(tool==='sopen'&&sodraw)?'':ty)+re}
 
@@ -4747,7 +4803,7 @@ function renderProps(){const P=$('#props');syncPal();if(P.contains(document.acti
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot'&&one.k!=='d2')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);
+ if(one&&one.k!=='annot'&&one.k!=='d2'){({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);P.querySelectorAll('[data-a=cp]').forEach(b=>b.onclick=planCopyTool);return}
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -4822,7 +4878,7 @@ function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=
   <div class="row"><label>Farge</label><input type="color" data-f="color" aria-label="Farge"></div>
   ${furnSVG(f.type,f.w,f.d,150,110,f)}
   ${gripPanel()}
-  <div class="btns"><button data-a="turn">Snu 180°</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
+  <div class="btns"><button data-a="turn">Snu 180°</button><button data-a="cp">Kopier (Ctrl+M)</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
   <p class="muted">Dra for å flytte, Q roterer.${furnLabelOn(f)?' Dra i navnet for å flytte bare navnet.':''} Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
  bindForm(P,{...f,name:f.name||'',label:furnLabelOn(f),z:+f.z||0,color:furnColor(f),shape:k},(path,v)=>run('updateFurn',{id:f.id,[path]:v}));bindGripDel(P);
  P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateFurn',{id:f.id,lab:''}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
@@ -4858,7 +4914,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});P.querySelector('[data-a=newslab]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};P.insertAdjacentHTML('beforeend',sopenList());bindSopenList(P);return true}}
  if(tool==='found'){const one=selOne();if(one&&one.k==='found'){panelFound(P,one.e);P.insertAdjacentHTML('beforeend',`<div class="btns"><button data-a="newfound">Nytt fundament</button></div>${freeNote(t,'et nytt fundament')}${foundList()}`);
   bindFoundList(P);P.querySelector('[data-a=newfound]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
- let h=`<h2>${TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
+ let h=`<h2>${tool==='move'&&d2copy?'Kopier':TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
  const setT=(path,v)=>{setPath(t,path,v);renderProps();draw()};
  if(tool==='wall')h+=`${rowS('Veggtype','type',typeOpts(t.type,1))}${typesTools()}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
   ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
@@ -4911,8 +4967,8 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <p>Et romskille deler et rom uten vegg, for eksempel stue, spisestue og kjøkken i ett åpent rom. Hver del blir et eget rom med nummer, navn og areal.</p>
   <p class="muted">Klikk punktene fra vegg til vegg, eller til et annet romskille. Enter, Esc, høyreklikk eller dobbeltklikk avslutter linjen, og klikk på første punkt lukker den rundt en sone. Punktene fester seg til veggflater, hjørner og andre romskiller. Shift eller en piltast låser retningen, og du kan skrive en lengde og trykke Enter. Backspace tar bort siste punkt. Linjen tegnes stiplet i planen og på arket, men ikke i 3D og fasadene.</p>${splitList()}`;
  if(tool==='move'){const ids=SEL.filter(id=>findEl(id));
-  h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">Flytt ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:'<p class="muted">Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.</p>';
-  h+='<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
+  h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">${d2copy?'Kopier':'Flytt'} ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:`<p class="muted">${d2copy?'Klikk på et møbel, en dør eller et vindu, og så basispunktet, eller velg først for å kopiere med tall.':'Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.'}</p>`;
+  h+=d2copy?'<p class="muted">Bare inventar, dører og vinduer kopieres. En kopi av en dør eller et vindu settes i veggen nærmest der den havner. Hold Shift for å låse retningen. Skriv avstand og trykk Enter.</p>':'<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
  if(tool==='rotate'){const one=selOne();
   h+=SEL.length?`${rowN('Vinkel (°)','ang',1)}${one&&one.k==='wall'?rowS('Dreiepunkt','pivot','<option value="a">Startpunkt</option><option value="mid">Midtpunkt</option><option value="b">Sluttpunkt</option>'):''}<div class="btns"><button data-a="rot">Roter ${SEL.length>1?SEL.length+' valgte':'valgt objekt'}</button></div><p class="muted">Positiv vinkel er mot klokka.${one&&one.k==='wall'?'':' Dreier rundt midten av det valgte.'}</p>`
    :'<p class="muted">Klikk en dør for å snu den 90°. Velg noe først for å rotere det, eller klikk et objekt for å velge dreiepunkt.</p>'}
@@ -4942,7 +4998,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  P.querySelectorAll('[data-room]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.room];setTool('select');changed(false)});
  P.querySelector('[data-a=add]')?.addEventListener('click',()=>{if(!chain){toast('Klikk et startpunkt i planen først');return}const r=t.ang*D2R;chainAdd(rp({x:chain.from.x+Math.cos(r)*t.len,y:chain.from.y+Math.sin(r)*t.len}));draw()});
  P.querySelector('[data-a=allroof]')?.addEventListener('click',e=>{e.currentTarget.blur();underAll()});
- P.querySelector('[data-a=mv]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='open')run('updateOpening',{id:one.e.id,offset:one.e.offset+t.dx});else run('moveSelection',{ids:[...SEL],dx:t.dx,dy:t.dy})});
+ P.querySelector('[data-a=mv]')?.addEventListener('click',()=>{if(act){toast('Fullfør det du holder på med først (klikk eller Enter), eller avbryt med Esc');return}if(d2copy){const ids=SEL.filter(id=>canCopy(findEl(id)));if(!ids.length){toast('Bare inventar, dører og vinduer kan kopieres');return}try{SEL=run('copyElements',{ids,dx:t.dx,dy:t.dy});changed(false)}catch(e){}return}const one=selOne();if(one&&one.k==='open')run('updateOpening',{id:one.e.id,offset:one.e.offset+t.dx});else run('moveSelection',{ids:[...SEL],dx:t.dx,dy:t.dy})});
  P.querySelector('[data-a=rot]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='wall')run('rotateWall',{id:one.e.id,angle:t.ang,pivot:t.pivot});else run('rotateSelection',{ids:[...SEL],angle:t.ang,pivot:selCenter(SEL)})});
  return true}
 
@@ -4965,7 +5021,7 @@ function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door',gap=isGap(o);
  P.innerHTML=`<h2>${gap?'Åpning uten dør':isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
   <div class="row"><label>Fra veggstart (mm)</label><input class="num" type="number" step="10" data-f="edge"></div>
   ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+(gap?'':'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>'):winForm(o)}
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
+  <div class="btns"><button data-a="cp">Kopier (Ctrl+M)</button><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
  bindForm(P,{...o,edge:Math.round(o.offset-o.width/2)},(path,v)=>run('updateOpening',path==='edge'?{id:o.id,offset:v+o.width/2}:{id:o.id,...argsFor(path,v)}));
  bindPreset(P,win=>run('updateOpening',{id:o.id,win}));
  P.querySelector('[data-a=hand]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,hand:o.hand==='L'?'R':'L'}));
@@ -5027,11 +5083,11 @@ function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forE
  P.innerHTML=`<h2>${els.length} objekter valgt</h2><table><tbody>${Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>
   ${walls.length?`<h3>Endre ${walls.length} vegger</h3>${rowS('Type','type','<option value="">Uendret</option>'+typeOpts(''))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}`:''}
   ${wins.length?`<h3>Endre ${wins.length} vinduer</h3><div class="row"><label>Vindustype</label><select data-a="preset"><option value="">Velg …</option>${WIN_PRESETS.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></div>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','wh')}${rowN('Brystning (mm)','sill')}`:''}
-  <div class="btns"><button data-a="mv">Flytt (M)</button><button data-a="rot">Roter (Q)</button><button class="danger" data-a="del">Slett alle</button></div>`;
+  <div class="btns"><button data-a="mv">Flytt (M)</button>${els.some(canCopy)?'<button data-a="cp">Kopier (Ctrl+M)</button>':''}<button data-a="rot">Roter (Q)</button><button class="danger" data-a="del">Slett alle</button></div>`;
  bindForm(P,{},(path,v)=>{if(path==='type'&&!v)return;if(['type','height','base'].includes(path)&&walls.length)return runBatch(walls.map(w=>['updateWall',{id:w.id,[path]:v}]));
   const k=path==='wh'?'height':path;runBatch(wins.map(o=>['updateOpening',{id:o.id,[k]:v}]))});
  bindPreset(P,win=>runBatch(wins.map(o=>['updateOpening',{id:o.id,win}])));
- P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
+ P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelectorAll('[data-a=cp]').forEach(b=>b.onclick=planCopyTool);P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
 function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
  const ng=M.openings.filter(isGap).length,nd=M.openings.filter(o=>o.kind==='door').length-ng,nw=M.openings.length-nd-ng;
@@ -5068,7 +5124,7 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
 function newLevel(below){const id=run('addLevel',below?{below:1}:{});const nt=cmdNote;setLevel(id);toast(below?nt:'Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(nt?' '+nt:''),5000)}
 // Bytt etasje som vises og tegnes i. Fundamentet hører til 1. etasje, så fra fundamentvisningen går du til planen.
 // et nytt tall etter bytte av etasje skal ikke endre noe i etasjen man kom fra
-function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
+function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select'){const cp=d2copy;setTool(tool);if(cp&&tool==='move'&&mainView==='plan')d2copy=true}changed(false);if(typeof fit==='function')draw()}
 function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=LG();
  // i 2D-visningen viser lista 2D-tegningene
  if(mainView==='d2'){s.title='2D-tegningen du ser og tegner i (PgUp/PgDn bytter)';s.setAttribute('aria-label','2D-tegning');s.innerHTML=(M.drawings.length?'':'<option value="" selected disabled>Ingen 2D-tegning</option>')+M.drawings.map(d=>`<option value="${esc(d.id)}"${d.id===curDwg?' selected':''}>${esc(d.name)}</option>`).join('')+'<option value="__d2ny">+ Ny 2D-tegning</option>';s.hidden=false;return}
@@ -5500,6 +5556,113 @@ ${MCP_CMD}
 
 Mer informasjon: https://github.com/dntoslo/tegne/tree/main/mcp`,MCP_CMD)};
 
+/* ================= Omvisning: «Vis meg rundt» (Hjelp-menyen) =================
+   Peker på delene av vinduet og sier hva de heter (JLo 11. desember 2026, unntak fra fryslisten).
+   Kjører ingen kommandoer og endrer ikke modellen. Bare visningen byttes til Tak i ett steg, og settes tilbake etterpå.
+   Mens omvisningen er åpen, tar den tastene (Enter og pil høyre neste, pil venstre tilbake, Esc avslutter) og musa utenfor kortet.
+   Første besøk: et lite kort nederst tilbyr omvisningen én gang (localStorage dnttegn.tur), ikke under testene (navigator.webdriver). */
+const TUR_KEY='dnttegn.tur',TUR_GUIDE='hjelp/tutorial-anneks.html',TUR_PDF='hjelp/tutorial-anneks.pdf';
+// m: elementet som vises (velger eller liste, rammen går rundt alle), alt: reserve når m ikke synes (xAlt er teksten da),
+// vis: modulen som vises i steget. Steg uten m står midt i vinduet.
+const TUR_STEG=[
+ {t:'Vis meg rundt',x:'Her ser du hvor ting er i DNT Tegn og hva de heter. Gå videre med <b>Enter</b> eller pil høyre, tilbake med pil venstre. <b>Esc</b> avslutter. Omvisningen endrer ikke tegningen din.'},
+ {m:'#modes',t:'Modulene',x:'Programmet er delt i moduler: <b>Plan</b> (V), <b>Fundament</b> (G), <b>Dekker</b> (B), <b>Tak</b> (R), <b>2D</b> (Y) og <b>Tegningsark</b> (A). Klikk på en fane eller trykk bokstaven for å bytte.'},
+ {m:'#tools',t:'Verktøyene',x:'Verktøyene står i stripa til venstre. Bokstaven på knappen er hurtigtasten. I Plan er det for eksempel <b>W</b> vegg, <b>D</b> dør, <b>N</b> vindu, <b>O</b> rom, <b>E</b> trapp og <b>T</b> mål. Mellomrom går tilbake til Velg.'},
+ {m:'#tools',vis:'roof',t:'Verktøyene skifter med modulen',xOpptatt:'Hver modul har sine egne verktøy i stripa. I <b>Tak</b> er det for eksempel saltak, pulttak, flatt tak og mønelinje. Du er midt i noe nå, så omvisningen bytter ikke modul for å vise det.',x:'Nå vises modulen <b>Tak</b>, og stripa har fått takverktøyene: saltak, pulttak, flatt tak og mønelinje. Hver modul har sine egne verktøy. Når du går videre, kommer du tilbake dit du var.'},
+ {m:'#hud',t:'Statuslinja',x:'Nederst står det hva verktøyet venter på, og tallene du skriver. Du kan skrive mål mens du tegner, for eksempel 4000 og Enter for en vegg på 4 meter.'},
+ {m:'aside',alt:'#bPanelShow',t:'Panelet',x:'<b>Panelet</b> er feltet til høyre. Øverst ser du bygget i 3D og fasadene, under står innstillingene for det du holder på med.',xAlt:'<b>Panelet</b> er skjult nå. Knappen <b>Panel</b> henter det fram igjen. Der ser du bygget i 3D, fasadene og innstillingene.'},
+ {m:'#v3',alt:'aside',t:'3D og fasader',x:'Øverst i panelet vises bygget i 3D. Dra for å rotere og bruk hjulet for å zoome. Nord, Øst, Sør og Vest viser fasadene, og <b>K</b> bytter mellom dem.'},
+ {m:'#props',alt:'aside',t:'Innstillinger og egenskaper',x:'Her står innstillingene for verktøyet du har valgt, for eksempel veggtype og høyde. Har du merket noe, står egenskapene til det her, og du endrer dem ved å skrive nye tall. Mål er i millimeter.'},
+ {m:'#bPanelHide',alt:'#bPanelShow',t:'Skjul og vis panelet',xIngen:'På en smal skjerm ligger panelet under tegningen. Rull ned for å komme til det.',x:'Pila skjuler panelet når du vil ha mer plass til tegningen. Knappen <b>Panel</b> øverst til høyre henter det tilbake.'},
+ {m:'#fileMenu',t:'Fil',x:'Under <b>Fil</b> lager du nytt prosjekt, åpner (Ctrl+O) og lagrer (Ctrl+S), åpner eksemplene og eksporterer PDF, DXF og IFC. Tegningen lagres som utkast i nettleseren mens du jobber, men lagre den som fil for å ta vare på den.'},
+ {m:['#lvlSel','#bUndo','#bRedo'],t:'Etasje og angre',x:'Her velger du etasjen du tegner i, eller du blar med PgUp og PgDn. Pilene angrer (<b>Ctrl+Z</b>) og gjør om (<b>Ctrl+Y</b>).'},
+ {m:['#snapMenu','#bFeedback'],t:'Snapp og Innspill',x:'<b>Snapp</b> bestemmer hva punktene fester seg til, som hjørner, midtpunkt, vegger og rutenett. Med <b>Innspill</b> sender du forslag, feil eller spørsmål om programmet.'},
+ {m:'#helpMenu',t:'Hjelp',x:'Under <b>Hjelp</b> finner du denne omvisningen, guiden og bruksanvisningen. <b>F1</b> åpner bruksanvisningen.'},
+ {t:'Alt har hurtigtaster',x:`Alle moduler og verktøy har en hurtigtast. Den står på knappen, og den vises når du holder musa over. Med én hånd på tastaturet og én på musa går det fort.<br><br>Vil du prøve? Guiden <b>Kom i gang</b> forklarer programmet og tar deg steg for steg gjennom et lite anneks med rom, hems og trapp. Den finnes også <a href="${TUR_PDF}" target="_blank" rel="noopener" id="turPdf">som PDF</a>.`}];
+// i: steget som vises (-1 = lukket), fra: visningen da omvisningen startet, byttet: visningen før et steg byttet modul
+const TUR={i:-1,fra:null,byttet:null};
+// er noe under arbeid (veggkjede, frihånd, flytt, 2D-strek, påtegning, utsnitt)? Da byttes ikke modul, for setTool ville fullført eller forkastet det.
+const turOpptatt=()=>!!(chain||fdraw||rdraw||stdraw||sodraw||foundMovePick||act||drag||dimSt||D2D||ANN.mode||CROP);
+const turSynlig=el=>{if(!el||el.closest('[hidden]'))return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'};
+// elementene steget peker på (tom liste: midt i vinduet), og om reserven ble brukt
+function turMaal(st){for(const[m,alt]of[[st.m,false],[st.alt,true]]){if(!m)continue;const els=[].concat(m).map(s=>document.querySelector(s)).filter(turSynlig);if(els.length)return{els,alt}}return{els:[],alt:!!st.m}}
+function turLag(){if($('#turLag'))return;
+ const lag=document.createElement('div');lag.id='turLag';
+ // musa utenfor kortet når ikke tegningen
+ for(const ev of['pointerdown','pointerup','click','dblclick','contextmenu','wheel'])lag.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation()},{passive:false});
+ const boks=document.createElement('div');boks.id='turBoks';
+ const k=document.createElement('div');k.id='turKort';k.setAttribute('role','dialog');k.setAttribute('aria-modal','true');k.setAttribute('aria-labelledby','turTittel');
+ k.innerHTML=`<h3 id="turTittel"></h3><div id="turTekst"></div><div class="turBunn"><span id="turTeller"></span><span class="sp"></span>
+<button id="turAvslutt" title="Avslutt omvisningen (Esc)">Avslutt</button><button id="turTilbake" title="Forrige (pil venstre)">Tilbake</button>
+<button id="turNeste" class="on" title="Neste (Enter eller pil høyre)">Neste</button><a id="turGuide" class="turKnapp" href="${TUR_GUIDE}" target="_blank" rel="noopener">Åpne guiden</a>
+<button id="turFerdig" class="on" title="Avslutt omvisningen (Enter)">Ferdig</button></div>`;
+ document.body.append(lag,boks,k);
+ $('#turAvslutt').onclick=()=>turSlutt();$('#turTilbake').onclick=()=>turVis(TUR.i-1);$('#turNeste').onclick=()=>turVis(TUR.i+1);
+ $('#turFerdig').onclick=()=>turSlutt();$('#turGuide').addEventListener('click',()=>setTimeout(turSlutt,0))}
+// bytter modul for et steg, og tilbake (visning, verktøy, valgt, etasje og forrige visning er bare UI-tilstand)
+function turBytt(v){if(!TUR.byttet&&turOpptatt())return false;if(!TUR.byttet)TUR.byttet={v:sheetOn?'sheet':mainView,tool,sel:[...SEL],lvl:curLvl,prev:prevView};if(mainView!==v||sheetOn)setMainView(v);return true}
+function turTilbake(){const b=TUR.byttet;if(!b)return;TUR.byttet=null;
+ if((sheetOn?'sheet':mainView)!==b.v)setMainView(b.v);if(b.v!=='sheet'&&tool!==b.tool)setTool(b.tool);
+ if(curLvl!==b.lvl&&M.levels.some(l=>l.id===b.lvl))curLvl=b.lvl;prevView=b.prev;SEL=b.sel.filter(id=>findEl(id));changed(false)}
+function turVis(i){if(i<0||i>=TUR_STEG.length)return;TUR.i=i;const st=TUR_STEG[i],siste=i===TUR_STEG.length-1;
+ const byttet=st.vis?turBytt(st.vis):(turTilbake(),true);
+ const{els,alt}=turMaal(st);TUR.els=els;
+ $('#turTittel').textContent=st.t;$('#turTekst').innerHTML=!byttet&&st.xOpptatt?st.xOpptatt:!els.length&&st.xIngen?st.xIngen:alt&&st.xAlt?st.xAlt:st.x;$('#turTeller').textContent=`${i+1} av ${TUR_STEG.length}`;
+ $('#turTilbake').disabled=i===0;$('#turNeste').hidden=siste;$('#turAvslutt').hidden=siste;$('#turGuide').hidden=!siste;$('#turFerdig').hidden=!siste;
+ // på smal skjerm ruller hele siden (panelet ligger under planen): rull målet inn, både ned og opp igjen
+ if(els[0]){const b=els[0].getBoundingClientRect();if(b.top<0||b.top>innerHeight*0.8)els[0].scrollIntoView({block:'nearest'})}
+ turPlasser();requestAnimationFrame(turPlasser)}
+// rammen rundt målet og kortet ved siden av, innenfor vinduet. Uten mål står kortet midt i vinduet (rammen er da et punkt midt i).
+function turPlasser(){if(TUR.i<0)return;const boks=$('#turBoks'),k=$('#turKort'),W=innerWidth,H=innerHeight,m=8,pad=5;
+ let r=null;for(const el of TUR.els||[]){const b=el.getBoundingClientRect();r=r?{l:Math.min(r.l,b.left),t:Math.min(r.t,b.top),r:Math.max(r.r,b.right),b:Math.max(r.b,b.bottom)}:{l:b.left,t:b.top,r:b.right,b:b.bottom}}
+ if(r){r={l:Math.max(2,r.l-pad),t:Math.max(2,r.t-pad),r:Math.min(W-2,r.r+pad),b:Math.min(H-2,r.b+pad)};boks.classList.remove('tom')}
+ else{r={l:W/2,t:H/2,r:W/2,b:H/2};boks.classList.add('tom')}
+ Object.assign(boks.style,{left:r.l+'px',top:r.t+'px',width:(r.r-r.l)+'px',height:(r.b-r.t)+'px'});
+ const cw=k.offsetWidth,ch=k.offsetHeight,g=14,cl=(v,a,b)=>Math.max(a,Math.min(b,v));let x,y;
+ if(boks.classList.contains('tom')){x=(W-cw)/2;y=(H-ch)/2}
+ else{const lav=r.b-r.t<H/3,fri={under:H-r.b-g-m>=ch,over:r.t-g-m>=ch,hoyre:W-r.r-g-m>=cw,venstre:r.l-g-m>=cw};
+  const rek=lav?['under','over','hoyre','venstre']:['hoyre','venstre','under','over'],s=rek.find(s=>fri[s])||'midt';
+  if(s==='under'||s==='over'){x=r.l;y=s==='under'?r.b+g:r.t-g-ch}else if(s==='hoyre'||s==='venstre'){x=s==='hoyre'?r.r+g:r.l-g-cw;y=r.t}else{x=(W-cw)/2;y=(H-ch)/2}}
+ k.style.left=cl(x,m,W-cw-m)+'px';k.style.top=cl(y,m,H-ch-m)+'px'}
+// tastene går til omvisningen og ikke til verktøyene (fanges før programmets egne lyttere)
+// Tastene til nettleseren slipper gjennom: F-tastene (F1 åpner bruksanvisningen, F5 laster på nytt) og Ctrl med R, F, L, T, W, +, - og 0.
+const turSlipp=e=>/^F\d+$/.test(e.key)||((e.ctrlKey||e.metaKey)&&/^[rflwtRFLWT+\-=0]$/.test(e.key));
+function turTast(e){if(TUR.i<0||turSlipp(e))return;e.stopImmediatePropagation();if(e.type!=='keydown'){if(e.key===' '||e.key==='Enter')e.preventDefault();return}
+ const k=e.key,i=TUR.i,a=document.activeElement,iKort=a&&a!==document.body&&$('#turKort').contains(a);
+ if(k==='Tab'){if(!iKort){e.preventDefault();(TUR.i===TUR_STEG.length-1?$('#turFerdig'):$('#turNeste')).focus()}return}
+ e.preventDefault();
+ if(k==='Escape')turSlutt();
+ else if((k===' '||k==='Enter')&&iKort&&a.id!=='turNeste'&&a.id!=='turFerdig')a.click();
+ else if(k===' '&&iKort){if(i===TUR_STEG.length-1)turSlutt();else turVis(i+1)}
+ else if(k==='Enter'||k==='ArrowRight'){if(i===TUR_STEG.length-1)turSlutt();else turVis(i+1)}
+ else if(k==='ArrowLeft')turVis(i-1)}
+addEventListener('keydown',turTast,true);addEventListener('keyup',turTast,true);
+addEventListener('resize',()=>turPlasser());addEventListener('scroll',()=>turPlasser(),true);
+function turStart(){turHilsenBort();if(TUR.i>=0)return;
+ for(const d of document.querySelectorAll('details.menu[open]'))d.open=false;
+ if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+ turLag();TUR.fra={v:sheetOn?'sheet':mainView,tool};TUR.byttet=null;document.body.classList.add('tur');
+ try{localStorage.setItem(TUR_KEY,'1')}catch(e){}
+ turVis(0)}
+function turSlutt(){if(TUR.i<0)return;turTilbake();TUR.i=-1;TUR.els=[];document.body.classList.remove('tur');
+ for(const id of['#turLag','#turBoks','#turKort'])$(id)?.remove();
+ // tilbake til visningen omvisningen startet fra (turTilbake har gjort det, dette er for sikkerhets skyld)
+ const f=TUR.fra;TUR.fra=null;if(f&&(sheetOn?'sheet':mainView)!==f.v)setMainView(f.v)}
+// Første besøk: et lite kort som ikke stenger for noe. Vises én gang, ikke under testene, i en ramme eller når adressen har noe med seg.
+function turHilsen(o={}){if(TUR.i>=0||$('#turHilsen'))return false;
+ if(!o.tving){try{if(localStorage.getItem(TUR_KEY))return false}catch(e){return false}
+  if(navigator.webdriver||framed||location.search||location.hash||dlgOpen())return false}
+ try{localStorage.setItem(TUR_KEY,'1')}catch(e){}
+ const d=document.createElement('div');d.id='turHilsen';d.setAttribute('role','status');
+ d.innerHTML='<span>Ny i DNT Tegn?</span><button id="turHilsenJa" class="on">Vis meg rundt (1 minutt)</button><button id="turHilsenNei" title="Omvisningen ligger under Hjelp">Nei takk</button>';
+ document.body.append(d);$('#turHilsenJa').onclick=turStart;$('#turHilsenNei').onclick=turHilsenBort;return true}
+function turHilsenBort(){$('#turHilsen')?.remove()}
+$('#bTur').onclick=()=>{$('#helpMenu').open=false;turStart()};
+for(const a of document.querySelectorAll('#helpMenu a'))a.addEventListener('click',()=>{$('#helpMenu').open=false});
+document.addEventListener('pointerdown',e=>{if(!$('#helpMenu').contains(e.target))$('#helpMenu').open=false});
+// etter oppstarten (07_io.js), når planen er tegnet
+setTimeout(()=>turHilsen(),1500);
+
 /* ================= Endringer og autolagring ================= */
 const DRAFT_KEY='dnttegn.v2.utkast';let r3=0;
 // lagret tilstand: angresteget da tegningen sist ble åpnet eller lagret til fil. unsaved() er true når tegningen har innhold og er endret siden (MCP: ulagret i summary, varsel i dnt_tegn_apne)
@@ -5691,7 +5854,7 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  for(const[k,els]of Object.entries(byType))E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${els.join(',')}),${E(`IFCMATERIAL(${ifcStr(M.types[k].name)},$,$)`)})`);
  for(const S of Object.values(STO))if(S.c.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${S.c.join(',')}),${S.st})`);
  const now=new Date().toISOString().slice(0,19);
- return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
+ return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
 
 /* ================= Filer: lagres lokalt på PC-en ================= */
 // lange meldinger står lenger
@@ -6554,7 +6717,7 @@ addEventListener('pointerup',e=>{const P_=sheetPan;sheetPan=null;
 // F tilpass, Esc/mellomrom avslutter. Tegneverktøy for modellen (vegg, dør osv.) virker bare i planen og sender deg ikke dit.
 addEventListener('keydown',e=>{if(!sheetOn||typingInField()||e.ctrlKey||e.metaKey||e.altKey||dlgOpen())return;
  // en åpen meny lukkes av Esc i den vanlige tastaturbehandlingen, uten at verktøyet bak avsluttes
- if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open))return;
+ if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open||$('#helpMenu').open))return;
  const k=e.key.toLowerCase(),stop=()=>{e.preventDefault();e.stopImmediatePropagation()},sh=e.shiftKey?-1:1;
  // Backspace tar bort siste klikkede punkt (eller basispunktet i Flytt). Midt i en påtegning sletter verken Backspace eller Delete noe,
  // og Backspace med et verktøy valgt sletter ikke (bruk Delete, eller Velg).
@@ -6786,6 +6949,8 @@ function roofInfo(id){const r=ROOF(id);if(!r)return null;const F=roofFrame(r),g=
 // Testkrok: overkanten av en vegg (høyeste punkt i profilen) og høyden på oversiden ved s mm fra a, fra gulvet i 1. etasje
 // (testene) omrisset og hullene i veggens profil, s langs veggen og z over gulvet i 1. etasje
 window.DNTTegn._hist=()=>hist.length;
+// (testene) omvisningen: steget som vises, elementene det peker på, og første-besøk-kortet (tving: vis det likevel)
+window.DNTTegn._tur={start:turStart,slutt:turSlutt,hilsen:o=>turHilsen(o||{}),state:()=>({i:TUR.i,n:TUR_STEG.length,tittel:TUR.i<0?null:TUR_STEG[TUR.i].t,maal:(TUR.els||[]).map(e=>e.id||e.tagName.toLowerCase()),vis:sheetOn?'sheet':mainView,tool,hilsen:!!$('#turHilsen')})};
 // (testene) elementene i en tegning på arket (visningens modellmål), etter at mål og tekst er skjult etter vp
 // (testene) punktet romteksten står på i planen (midt i rommet, eller flyttet med lab)
 window.DNTTegn._roomLabel=id=>{const r=ROOM(id),g=r&&roomRegion(r);return g?roomLabelAt(r,g):null};

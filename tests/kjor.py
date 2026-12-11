@@ -2,7 +2,7 @@
 
   python tests/kjor.py            alle tests/test_*.py (samme som --alle)
   python tests/kjor.py --rask     den raske kjernen (lista RASK under)
-  python tests/kjor.py --sjelden  visuell_*.py og tutorial_utebod.py (skjermbilder, skriver til tests/ut/repo/)
+  python tests/kjor.py --sjelden  visuell_*.py, tutorial_utebod.py og tutorial_anneks.py (skjermbilder, skriver til tests/ut/repo/)
   python tests/kjor.py test_valm.py test_kjeller   enkeltfiler (med eller uten .py og tests/), ikke sammen med --rask, --alle eller --sjelden
   -j N    antall filer samtidig (standard 4)
   --tid S tidsgrense per fil i sekunder (standard 300)
@@ -21,7 +21,7 @@ RASK = ['test_api_kommandoer', 'test_api_dok', 'test_mcp', 'test_romskille', 'te
         'test_tak_regresjon', 'test_tak_vinkel', 'test_valm', 'test_etasjer', 'test_kjeller', 'test_dekke_innenfor',
         'test_trapp_typer', 'test_utsparing', 'test_tegningsark', 'test_apning_uten_dor', 'test_fotavtrykk_ref', 'test_uten_nett']
 ALLE = 'test_*.py'
-SJELDEN = ['visuell_*.py', 'tutorial_utebod.py']
+SJELDEN = ['visuell_*.py', 'tutorial_utebod.py', 'tutorial_anneks.py']
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TESTS)
@@ -91,7 +91,7 @@ def main():
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--rask', action='store_true', help='den raske kjernen')
     g.add_argument('--alle', action='store_true', help='alle tests/test_*.py (standard)')
-    g.add_argument('--sjelden', action='store_true', help='visuell_*.py og tutorial_utebod.py')
+    g.add_argument('--sjelden', action='store_true', help='visuell_*.py, tutorial_utebod.py og tutorial_anneks.py')
     ap.add_argument('filer', nargs='*', help='enkeltfiler')
     ap.add_argument('-j', type=int, default=4, help='antall filer samtidig (standard 4)')
     ap.add_argument('--tid', type=float, default=300, help='tidsgrense per fil i sekunder (standard 300)')

@@ -120,7 +120,7 @@ function renderProps(){const P=$('#props');syncPal();if(P.contains(document.acti
  if(tool!=='select'&&renderTool(P))return;
  const one=selOne();
  if(SEL.length>1)return panelMulti(P);
- if(one&&one.k!=='annot'&&one.k!=='d2')return({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);
+ if(one&&one.k!=='annot'&&one.k!=='d2'){({room:panelRoom,wall:panelWall,open:panelOpen,dim:panelDim,roof:panelRoof,post:panelPost,text:panelText,furn:panelFurn,found:panelFound,slab:panelSlab,stair:panelStair,sopen:panelSopen,rsplit:panelRSplit})[one.k](P,one.e);P.querySelectorAll('[data-a=cp]').forEach(b=>b.onclick=planCopyTool);return}
  panelModel(P)}
 
 /* ---------- Vindu: oppsett av fag, sprosser og åpningssymbol (x mot høyre sett utenfra, y opp) ---------- */
@@ -195,7 +195,7 @@ function panelFurn(P,f){const egen=f.type==='egen',k=furnShapeOf(f);P.innerHTML=
   <div class="row"><label>Farge</label><input type="color" data-f="color" aria-label="Farge"></div>
   ${furnSVG(f.type,f.w,f.d,150,110,f)}
   ${gripPanel()}
-  <div class="btns"><button data-a="turn">Snu 180°</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
+  <div class="btns"><button data-a="turn">Snu 180°</button><button data-a="cp">Kopier (Ctrl+M)</button>${f.lab?'<button data-a="labreset">Navnet til midten</button>':''}<button class="danger" data-a="del">Slett</button></div>
   <p class="muted">Dra for å flytte, Q roterer.${furnLabelOn(f)?' Dra i navnet for å flytte bare navnet.':''} Baksiden er øverst i symbolet over. Dobbeltklikk på møbelet for navn og mål. ${egen?'Tab bytter form.':'Tab bytter møbel.'}${k==='oval'?' Lik bredde og dybde gir et rundt møbel.':''}</p>`;
  bindForm(P,{...f,name:f.name||'',label:furnLabelOn(f),z:+f.z||0,color:furnColor(f),shape:k},(path,v)=>run('updateFurn',{id:f.id,[path]:v}));bindGripDel(P);
  P.querySelector('[data-a=turn]').onclick=()=>run('updateFurn',{id:f.id,ang:((f.ang+180)%360)});P.querySelector('[data-a=labreset]')?.addEventListener('click',()=>run('updateFurn',{id:f.id,lab:''}));P.querySelector('[data-a=del]').onclick=()=>run('delete',{id:f.id})}
@@ -231,7 +231,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   P.querySelectorAll('[data-sl]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.sl];changed(false)});P.querySelector('[data-a=newslab]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};P.insertAdjacentHTML('beforeend',sopenList());bindSopenList(P);return true}}
  if(tool==='found'){const one=selOne();if(one&&one.k==='found'){panelFound(P,one.e);P.insertAdjacentHTML('beforeend',`<div class="btns"><button data-a="newfound">Nytt fundament</button></div>${freeNote(t,'et nytt fundament')}${foundList()}`);
   bindFoundList(P);P.querySelector('[data-a=newfound]').onclick=e=>{e.currentTarget.blur();SEL=[];changed(false)};return true}}
- let h=`<h2>${TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
+ let h=`<h2>${tool==='move'&&d2copy?'Kopier':TNAME[tool]}: ${tool==='found'?'nytt fundament':'innstillinger'}</h2>`;
  const setT=(path,v)=>{setPath(t,path,v);renderProps();draw()};
  if(tool==='wall')h+=`${rowS('Veggtype','type',typeOpts(t.type,1))}${typesTools()}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}
   ${rowS('Klikklinje','just','<option value="C">Senterlinje</option><option value="L">Venstre flate</option><option value="R">Høyre flate</option>')}
@@ -284,8 +284,8 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
   <p>Et romskille deler et rom uten vegg, for eksempel stue, spisestue og kjøkken i ett åpent rom. Hver del blir et eget rom med nummer, navn og areal.</p>
   <p class="muted">Klikk punktene fra vegg til vegg, eller til et annet romskille. Enter, Esc, høyreklikk eller dobbeltklikk avslutter linjen, og klikk på første punkt lukker den rundt en sone. Punktene fester seg til veggflater, hjørner og andre romskiller. Shift eller en piltast låser retningen, og du kan skrive en lengde og trykke Enter. Backspace tar bort siste punkt. Linjen tegnes stiplet i planen og på arket, men ikke i 3D og fasadene.</p>${splitList()}`;
  if(tool==='move'){const ids=SEL.filter(id=>findEl(id));
-  h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">Flytt ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:'<p class="muted">Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.</p>';
-  h+='<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
+  h+=ids.length?`${rowN('Δx (mm)','dx')}${rowN('Δy (mm)','dy')}<div class="btns"><button data-a="mv">${d2copy?'Kopier':'Flytt'} ${ids.length>1?ids.length+' valgte':'valgt objekt'}</button></div>`:`<p class="muted">${d2copy?'Klikk på et møbel, en dør eller et vindu, og så basispunktet, eller velg først for å kopiere med tall.':'Klikk på et objekt eller et vegghjørne for å ta tak i det, eller velg noe først for å flytte med tall.'}</p>`;
+  h+=d2copy?'<p class="muted">Bare inventar, dører og vinduer kopieres. En kopi av en dør eller et vindu settes i veggen nærmest der den havner. Hold Shift for å låse retningen. Skriv avstand og trykk Enter.</p>':'<p class="muted">Hold Shift for å låse retningen og fange punkter langt unna. Skriv avstand og trykk Enter. Et nytt tall etterpå endrer flyttingen.</p>'}
  if(tool==='rotate'){const one=selOne();
   h+=SEL.length?`${rowN('Vinkel (°)','ang',1)}${one&&one.k==='wall'?rowS('Dreiepunkt','pivot','<option value="a">Startpunkt</option><option value="mid">Midtpunkt</option><option value="b">Sluttpunkt</option>'):''}<div class="btns"><button data-a="rot">Roter ${SEL.length>1?SEL.length+' valgte':'valgt objekt'}</button></div><p class="muted">Positiv vinkel er mot klokka.${one&&one.k==='wall'?'':' Dreier rundt midten av det valgte.'}</p>`
    :'<p class="muted">Klikk en dør for å snu den 90°. Velg noe først for å rotere det, eller klikk et objekt for å velge dreiepunkt.</p>'}
@@ -315,7 +315,7 @@ function renderTool(P){const t=TS[tool];if(!t)return false;
  P.querySelectorAll('[data-room]').forEach(tr=>tr.onclick=()=>{SEL=[tr.dataset.room];setTool('select');changed(false)});
  P.querySelector('[data-a=add]')?.addEventListener('click',()=>{if(!chain){toast('Klikk et startpunkt i planen først');return}const r=t.ang*D2R;chainAdd(rp({x:chain.from.x+Math.cos(r)*t.len,y:chain.from.y+Math.sin(r)*t.len}));draw()});
  P.querySelector('[data-a=allroof]')?.addEventListener('click',e=>{e.currentTarget.blur();underAll()});
- P.querySelector('[data-a=mv]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='open')run('updateOpening',{id:one.e.id,offset:one.e.offset+t.dx});else run('moveSelection',{ids:[...SEL],dx:t.dx,dy:t.dy})});
+ P.querySelector('[data-a=mv]')?.addEventListener('click',()=>{if(act){toast('Fullfør det du holder på med først (klikk eller Enter), eller avbryt med Esc');return}if(d2copy){const ids=SEL.filter(id=>canCopy(findEl(id)));if(!ids.length){toast('Bare inventar, dører og vinduer kan kopieres');return}try{SEL=run('copyElements',{ids,dx:t.dx,dy:t.dy});changed(false)}catch(e){}return}const one=selOne();if(one&&one.k==='open')run('updateOpening',{id:one.e.id,offset:one.e.offset+t.dx});else run('moveSelection',{ids:[...SEL],dx:t.dx,dy:t.dy})});
  P.querySelector('[data-a=rot]')?.addEventListener('click',()=>{const one=selOne();if(one&&one.k==='wall')run('rotateWall',{id:one.e.id,angle:t.ang,pivot:t.pivot});else run('rotateSelection',{ids:[...SEL],angle:t.ang,pivot:selCenter(SEL)})});
  return true}
 
@@ -338,7 +338,7 @@ function panelOpen(P,o){const w=W(o.wall),isD=o.kind==='door',gap=isGap(o);
  P.innerHTML=`<h2>${gap?'Åpning uten dør':isD?'Dør':'Vindu'} i ${esc(T(w).name.toLowerCase())}</h2>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','height')}${rowN(isD?'Terskel (mm)':'Brystning (mm)','sill')}
   <div class="row"><label>Fra veggstart (mm)</label><input class="num" type="number" step="10" data-f="edge"></div>
   ${isD?rowS('Dørtype','door.style',opts(DOOR_STYLES,o.door?.style))+(gap?'':'<div class="btns"><button data-a="hand">Bytt hengselside</button><button data-a="swing">Bytt slagretning</button></div>'):winForm(o)}
-  <div class="btns"><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
+  <div class="btns"><button data-a="cp">Kopier (Ctrl+M)</button><button class="danger" data-a="del">Slett</button></div><p class="muted">${gap?'Hull i veggen uten karm og dørblad. Rommene på hver side er fortsatt egne rom. «Fra veggstart» er målt til nærmeste side av åpningen. Dra åpningen for å flytte den, også til en annen vegg.':`«Fra veggstart» er målt til nærmeste karmside. Dra ${isD?'døren':'vinduet'} for å flytte det, også til en annen vegg.`}</p>`;
  bindForm(P,{...o,edge:Math.round(o.offset-o.width/2)},(path,v)=>run('updateOpening',path==='edge'?{id:o.id,offset:v+o.width/2}:{id:o.id,...argsFor(path,v)}));
  bindPreset(P,win=>run('updateOpening',{id:o.id,win}));
  P.querySelector('[data-a=hand]')?.addEventListener('click',()=>run('updateOpening',{id:o.id,hand:o.hand==='L'?'R':'L'}));
@@ -400,11 +400,11 @@ function panelMulti(P){const els=SEL.map(findEl).filter(Boolean),cnt={};els.forE
  P.innerHTML=`<h2>${els.length} objekter valgt</h2><table><tbody>${Object.entries(cnt).map(([k,n])=>`<tr><td>${esc(k[0].toUpperCase()+k.slice(1))}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>
   ${walls.length?`<h3>Endre ${walls.length} vegger</h3>${rowS('Type','type','<option value="">Uendret</option>'+typeOpts(''))}${rowN('Høyde (mm)','height')}${rowN('Underkant (mm)','base')}`:''}
   ${wins.length?`<h3>Endre ${wins.length} vinduer</h3><div class="row"><label>Vindustype</label><select data-a="preset"><option value="">Velg …</option>${WIN_PRESETS.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></div>${rowN('Bredde (mm)','width')}${rowN('Høyde (mm)','wh')}${rowN('Brystning (mm)','sill')}`:''}
-  <div class="btns"><button data-a="mv">Flytt (M)</button><button data-a="rot">Roter (Q)</button><button class="danger" data-a="del">Slett alle</button></div>`;
+  <div class="btns"><button data-a="mv">Flytt (M)</button>${els.some(canCopy)?'<button data-a="cp">Kopier (Ctrl+M)</button>':''}<button data-a="rot">Roter (Q)</button><button class="danger" data-a="del">Slett alle</button></div>`;
  bindForm(P,{},(path,v)=>{if(path==='type'&&!v)return;if(['type','height','base'].includes(path)&&walls.length)return runBatch(walls.map(w=>['updateWall',{id:w.id,[path]:v}]));
   const k=path==='wh'?'height':path;runBatch(wins.map(o=>['updateOpening',{id:o.id,[k]:v}]))});
  bindPreset(P,win=>runBatch(wins.map(o=>['updateOpening',{id:o.id,win}])));
- P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
+ P.querySelector('[data-a=mv]').onclick=()=>setTool('move');P.querySelectorAll('[data-a=cp]').forEach(b=>b.onclick=planCopyTool);P.querySelector('[data-a=rot]').onclick=()=>setTool('rotate');
  P.querySelector('[data-a=del]').onclick=()=>run('delete',{ids:[...SEL]})}
 function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.type]||0)+wlen(w)});
  const ng=M.openings.filter(isGap).length,nd=M.openings.filter(o=>o.kind==='door').length-ng,nw=M.openings.length-nd-ng;
@@ -441,7 +441,7 @@ function panelModel(P){const sums={};M.walls.forEach(w=>{sums[w.type]=(sums[w.ty
 function newLevel(below){const id=run('addLevel',below?{below:1}:{});const nt=cmdNote;setLevel(id);toast(below?nt:'Ny etasje med etasjeskiller og ytterveggene fra etasjen under.'+(nt?' '+nt:''),5000)}
 // Bytt etasje som vises og tegnes i. Fundamentet hører til 1. etasje, så fra fundamentvisningen går du til planen.
 // et nytt tall etter bytte av etasje skal ikke endre noe i etasjen man kom fra
-function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select')setTool(tool);changed(false);if(typeof fit==='function')draw()}
+function setLevel(id){if(!M.levels.some(l=>l.id===id))return;if(fdraw)finishFdraw(true);lastOp=null;typed='';if(mainView==='found'&&id!==L0())setMainView('plan');curLvl=id;SEL=SEL.filter(x=>{const f=findEl(x);return f&&(f.k==='annot'||onLvl(f.e))});if(tool!=='select'){const cp=d2copy;setTool(tool);if(cp&&tool==='move'&&mainView==='plan')d2copy=true}changed(false);if(typeof fit==='function')draw()}
 function renderLevels(){const s=$('#lvlSel');if(!s)return;if(!M.levels.some(l=>l.id===curLvl))curLvl=LG();
  // i 2D-visningen viser lista 2D-tegningene
  if(mainView==='d2'){s.title='2D-tegningen du ser og tegner i (PgUp/PgDn bytter)';s.setAttribute('aria-label','2D-tegning');s.innerHTML=(M.drawings.length?'':'<option value="" selected disabled>Ingen 2D-tegning</option>')+M.drawings.map(d=>`<option value="${esc(d.id)}"${d.id===curDwg?' selected':''}>${esc(d.name)}</option>`).join('')+'<option value="__d2ny">+ Ny 2D-tegning</option>';s.hidden=false;return}

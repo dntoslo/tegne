@@ -178,6 +178,28 @@
    }
   }
  },
+ "copyElements": {
+  "g": "Vegger",
+  "d": "Kopierer inventar, dører og vinduer dx, dy mm. En kopi av en dør eller et vindu settes i veggen nærmest der den havner (høyst 800 mm unna). Andre elementer gir feil. Gir id-ene til kopiene i samme rekkefølge.",
+  "ret": "ider:f/o",
+  "a": {
+   "ids": {
+    "req": true,
+    "t": "ider",
+    "d": "møbler, dører og vinduer"
+   },
+   "dx": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot øst"
+   },
+   "dy": {
+    "t": "tall",
+    "std": 0,
+    "d": "mm mot nord"
+   }
+  }
+ },
  "moveSelection": {
   "g": "Vegger",
   "d": "Flytter flere elementer samlet (vegger, åpninger, tak, fløyer, møbler, tekst …).",

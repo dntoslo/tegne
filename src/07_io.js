@@ -189,7 +189,7 @@ function toIFC(){const L=[];let id=0;const E=s=>{L.push(`#${++id}=${s};`);return
  for(const[k,els]of Object.entries(byType))E(`IFCRELASSOCIATESMATERIAL(${G()},$,$,$,(${els.join(',')}),${E(`IFCMATERIAL(${ifcStr(M.types[k].name)},$,$)`)})`);
  for(const S of Object.values(STO))if(S.c.length)E(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G()},$,$,$,(${S.c.join(',')}),${S.st})`);
  const now=new Date().toISOString().slice(0,19);
- return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn prototype','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
+ return`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');\nFILE_NAME(${ifcStr(M.name+'.ifc')},'${now}',(''),('DNT Oslo og Omegn'),'DNT Tegn 0.2','DNT Tegn','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`}
 
 /* ================= Filer: lagres lokalt på PC-en ================= */
 // lange meldinger står lenger

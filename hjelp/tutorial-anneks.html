@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kom i gang med DNT Tegn · DNT Tegn</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16181a);--ink:light-dark(#1d1f22,#e7e5e1);--mute:light-dark(#6b6e73,#9a9da2);--line:light-dark(#d9d6d0,#3a3d41);--soft:light-dark(#f4f2ee,#202326);--red:#d82d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+header b{display:flex;gap:8px;align-items:center}header b i{width:14px;height:14px;background:var(--red);border-radius:2px;display:inline-block}
+header a{color:var(--ink);text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}header a.on{border-color:var(--red)}
+header a.app{margin-left:auto;background:var(--red);color:#fff;border-radius:6px;padding:5px 12px}
+main{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;line-height:1.25;margin:18px 0 10px}h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+a{color:var(--red)}img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block;margin:10px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0;display:block;overflow-x:auto}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+th{font-weight:650}code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em}
+li{margin:3px 0}
+@media print{:root{color-scheme:light}header{display:none}body{font-size:11pt;line-height:1.5}main{max-width:none;padding:0}
+h1{margin-top:0}.sideskift{break-before:page}h2,h3{break-after:avoid}h2{margin-top:22px}img{break-inside:avoid;max-height:12.5cm;width:auto;margin:8px auto 4px}tr,li{break-inside:avoid}a{color:inherit}}
+</style></head><body>
+<header><b><i></i>DNT Tegn</b><a href="index.html">Bruksanvisning</a><a href="tutorial-anneks.html" class=on>Kom i gang</a><a href="tutorial-utebod.html">Tutorial: utebod</a><a class="app" href="../">Åpne programmet</a></header>
+<main>
+<h1>Kom i gang med DNT Tegn</h1>
+<p>Denne guiden har to deler. Del 1 forklarer kort hva DNT Tegn er, hva skjermbildet består av og hvordan du jobber med tastaturet. Del 2 er et eksempel du følger steg for steg: du tegner et lite anneks med hems og trapp, fra blankt ark til ferdige tegningsark.</p>
+<h2>Del 1: Om programmet</h2>
+<h3>Hva er DNT Tegn?</h3>
+<p>DNT Tegn er et tegneprogram for bygninger, laget for DNT Oslo og Omegn. Det kjører i nettleseren (Edge eller Chrome) på <a href="https://dntoslo.github.io/tegne/">https://dntoslo.github.io/tegne/</a>, uten installasjon og uten innlogging. Tegningen lagres som en fil på din maskin eller i OneDrive og SharePoint, og sendes ingen steder med mindre du selv legger den ved et innspill (knappen <strong>Innspill</strong>).</p>
+<p>Du tegner bygget i plan, og programmet bygger resten selv:</p>
+<ul>
+<li><strong>Vegger, dører og vinduer</strong> med veggtyper, dørtyper, vindustyper og sprosser.</li>
+<li><strong>Rom</strong> med nummer og areal, som regnes ut på nytt når du flytter en vegg.</li>
+<li><strong>Etasjer, hems, dekker og trapper.</strong> Trappen regner ut trinnene og lager hullet i dekket.</li>
+<li><strong>Tak</strong> (saltak, pulttak, flatt tak, valm og tak i vinkel), <strong>fundament</strong> (ringmur, stripemur, såle, peler) og <strong>inventar</strong> (køyer, senger, bord, ovner, sanitær).</li>
+<li><strong>3D og fasader</strong>, som oppdateres mens du tegner.</li>
+<li><strong>Tegningsark</strong> med plan, snitt og fasader, mål, koter og tegningshode, som PDF og DXF. Hver tegning kan ha sin egen målestokk og sitt eget ark.</li>
+<li><strong>2D-tegninger</strong> for detaljer og skisser, og innlesing av DXF.</li>
+<li><strong>IFC</strong> til rådgivere og FDV.</li>
+<li><strong>Claude</strong> kan tegne i programmet for deg (<strong>Fil → Koble Claude til DNT Tegn</strong>).</li>
+</ul>
+<h3>Slik jobber du: alt har en hurtigtast</h3>
+<p>Hvert verktøy har en bokstav, og den står ved knappen i verktøystolpen. Du kommer langt med én hånd på tastaturet og én på musa (alle tastene står til slutt i guiden):</p>
+<ul>
+<li><strong>Trykk bokstaven</strong> for verktøyet (W vegg, D dør, N vindu …), <strong>klikk</strong> i tegningen, <strong>skriv målet</strong> og trykk <strong>Enter</strong>. Du trenger ikke å klikke i et felt først. Alle mål er i millimeter.</li>
+<li><strong>Mellomrom</strong> går ut av verktøyet du står i og tilbake til <strong>Velg</strong>. Med Velg klikker du på det du vil endre, og panelet viser det.</li>
+<li><strong>Esc</strong> avbryter det du holder på med, for eksempel en veggkjede. Neste Esc går til Velg, og én til fjerner markeringen.</li>
+<li><strong>Tab</strong> bytter type (veggtype, dørtype, taktype, trappetype), <strong>S</strong> bytter side, og <strong>Q</strong> snur og dreier.</li>
+<li><strong>M</strong> flytter det du har valgt, og <strong>Ctrl+M</strong> kopierer møbler, dører og vinduer: klikk et basispunkt, pek og skriv avstanden.</li>
+<li><strong>Ctrl+Z</strong> angrer alt, også en ny etasje. <strong>Ctrl+Y</strong> gjør om.</li>
+</ul>
+<div class="sideskift"></div>
+
+<h3>Skjermbildet</h3>
+<p>I programmet viser <strong>Hjelp → Vis meg rundt</strong> hvor alt er.</p>
+<p><img alt="Skjermbildet med navn på delene" src="bilder/anneks-00-oversikt.jpg" /></p>
+<ol>
+<li><strong>Fil:</strong> nytt prosjekt, åpne, lagre, eksempler, import og eksport.</li>
+<li><strong>Etasje:</strong> etasjen du ser og tegner i. Her lager du også nye etasjer.</li>
+<li><strong>Visningene:</strong> Plan, Fundament, Dekker, Tak, 2D og Tegningsark. Klikk for å bytte, eller bruk tastene V, G, B, R, Y og A. Hver visning har sine egne verktøy.</li>
+<li><strong>Snapp:</strong> hva musa fester seg til (hjørner, midtpunkter, vegger, rutenett).</li>
+<li><strong>Hjelp:</strong> omvisning i programmet, denne guiden og bruksanvisningen.</li>
+<li><strong>Verktøyene:</strong> stolpen til venstre. Den viser verktøyene i visningen du står i. Bokstaven ved hvert verktøy er hurtigtasten.</li>
+<li><strong>3D og fasader:</strong> bygget i 3D, eller fasaden mot nord, øst, sør eller vest.</li>
+<li><strong>Panelet:</strong> innstillingene for det du holder på med. Har du valgt et verktøy, viser panelet hva det tegner (for eksempel veggtype og høyde). Har du klikket på noe i tegningen, viser panelet målene og egenskapene til det, og du kan endre dem der. Er ingenting valgt, viser det prosjektet og etasjene.</li>
+<li><strong>Statuslinjen:</strong> forteller hva verktøyet venter på, og hvilke taster som virker akkurat nå. Se hit når du er usikker.</li>
+</ol>
+<p>Panelet kan skjules med pilen øverst til høyre i det, og hentes fram igjen med knappen <strong>Panel</strong>.</p>
+<div class="sideskift"></div>
+
+<h2>Del 2: Eksempel, tegn et anneks med hems og trapp</h2>
+<p>Du tegner et anneks på 7,2 × 4,8 m utvendig, med stue og to soverom, en hems over soverommene og en bratt trapp fra stua opp til hemsen. Taket er saltak på 27°. Det tar 20 til 30 minutter. Hvert steg slutter med tastene du brukte.</p>
+<p>Det ferdige annekset kan lastes ned som fil: <a href="../eksempler/Anneks.dnt.json">Anneks.dnt.json</a> (åpne den med <strong>Fil → Åpne</strong>). Tegningsarkene finnes som <a href="anneks-tegninger.pdf">PDF</a>.</p>
+<h3>1. Start et nytt prosjekt</h3>
+<p>Klikk <strong>Fil → Nytt blankt prosjekt</strong>. Skriv <strong>Anneks</strong> i feltet <strong>Navn</strong> i panelet og trykk Enter.</p>
+<p>Enter lagrer feltet og slipper det, så hurtigtastene virker igjen med en gang.</p>
+<h3>2. Tegn ytterveggene</h3>
+<p>Trykk <strong>W</strong> (Vegg). Panelet viser innstillingene for veggen du skal tegne. Sett dem slik:</p>
+<ul>
+<li><strong>Veggtype:</strong> Yttervegg 198 bindingsverk</li>
+<li><strong>Høyde:</strong> 2100</li>
+<li><strong>Klikklinje:</strong> Høyre flate</li>
+</ul>
+<p>Når du tegner rundt bygget mot klokka (østover, nordover, vestover, sørover), er høyre flate utsiden. Da blir målene du skriver, utvendige mål.</p>
+<ol>
+<li>Klikk et startpunkt i planen.</li>
+<li>Pek mot høyre (øst), skriv <strong>7200</strong> og trykk Enter.</li>
+<li>Pek opp (nord), skriv <strong>4800</strong> og trykk Enter.</li>
+<li>Pek mot venstre (vest), skriv <strong>7200</strong> og trykk Enter.</li>
+<li>Klikk på startpunktet for å lukke ringen.</li>
+</ol>
+<p><img alt="Vegger under tegning" src="bilder/anneks-02-vegger-under-tegning.jpg" /></p>
+<p>Lengden vises ved musa mens du tegner. Skriver du feil tall, skriver du et nytt og trykker Enter uten å flytte musa: da endres den forrige veggen. <strong>Backspace</strong> tar bort siste vegg i kjeden.</p>
+<p>Trykk <strong>mellomrom</strong> for å gå ut av veggverktøyet og <strong>F</strong> for å zoome til hele tegningen. Programmet fant rommet innenfor veggene selv og regnet ut arealet.</p>
+<p><img alt="Ferdige yttervegger" src="bilder/anneks-03-yttervegger.jpg" /></p>
+<p><strong>Taster:</strong> W vegg, Enter bruker tallet, Backspace angrer siste vegg, mellomrom går ut av verktøyet, F zoomer til alt.</p>
+<h3>3. Tegn innerveggene</h3>
+<p>Trykk <strong>W</strong> igjen, og trykk <strong>Tab</strong> til veggtypen er <strong>Innervegg 98</strong>. Tab blar gjennom veggtypene, så du slipper å bruke lista. Sett <strong>Klikklinje</strong> til <strong>Senterlinje</strong>.</p>
+<ol>
+<li>Klikk på innsiden av sørveggen omtrent 4,5 m fra vestveggen, pek rett opp og klikk på innsiden av nordveggen. Trykk <strong>Esc</strong>.</li>
+<li>Klikk på den nye innerveggen midt på, pek østover og klikk på innsiden av østveggen. Trykk <strong>mellomrom</strong> for å gå ut av verktøyet.</li>
+</ol>
+<p><img alt="Innervegg under tegning" src="bilder/anneks-04-innervegg.jpg" /></p>
+<p>Musa fester seg til veggflater, hjørner og midtpunkter, og et lite merke viser hva den har festet seg til. Hold <strong>Shift</strong> eller trykk en <strong>piltast</strong> for å låse retningen. Nå er det tre rom.</p>
+<p><strong>Taster:</strong> Tab bytter type, Esc avslutter veggkjeden, Shift eller piltast låser retningen.</p>
+<h3>4. Gi rommene navn</h3>
+<p>Trykk <strong>O</strong> (Rom) og klikk i det store rommet. Skriv <strong>Stue</strong> og trykk Enter. Gjør det samme for <strong>Soverom 1</strong> (nordøst) og <strong>Soverom 2</strong> (sørøst). Rommene får nummer (101, 102, 103) og areal automatisk, og arealet følger med når du flytter en vegg.</p>
+<p><img alt="Rommene" src="bilder/anneks-05-rom.jpg" /></p>
+<p><strong>Taster:</strong> O rom.</p>
+<h3>5. Dører og vinduer</h3>
+<p>Trykk <strong>D</strong> (Dør). Sett <strong>Bredde</strong> til 900 i panelet og klikk på sørveggen i stua. Du ser døra med hengsel og slag under musa før du klikker.</p>
+<p><img alt="Dørverktøyet" src="bilder/anneks-06-dor.jpg" /></p>
+<p>Sett <strong>Bredde</strong> til 800 og klikk på innerveggen ut mot Soverom 1. Døra skal slå ut i stua. Mens du setter inn en dør, bytter <strong>S</strong> og <strong>Q</strong> hengsel og slagretning, og <strong>Tab</strong> bytter dørtype. Slår en dør feil vei etterpå, trykker du <strong>mellomrom</strong> (Velg) og så <strong>Q</strong> (Roter), og klikker på døra: hvert klikk snur hengsel og slag en kvart runde.</p>
+<p>Døra til Soverom 2 er lik, så du kan kopiere den. Trykk <strong>mellomrom</strong> og klikk på døra du nettopp satte inn. Trykk <strong>Ctrl+M</strong> (Kopier), klikk midt på døra som basispunkt, pek sørover, skriv <strong>2500</strong> og trykk Enter. Kopien får samme bredde, hengsel og slagretning. Kopier virker for inventar, dører og vinduer, og en kopi av en dør eller et vindu legger seg i veggen nærmest der du slipper den.</p>
+<p>Trykk <strong>N</strong> (Vindu). Velg <strong>Ferdig type: Sidehengslet, 2 fag med sprosse (4 ruter)</strong>, sett <strong>Bredde</strong> 1200 og <strong>Høyde</strong> 1100, og klikk på veggene i stua mot sør, vest og nord. Velg så <strong>Sidehengslet, 1 fag med sprosser (6 ruter)</strong>, sett <strong>Bredde</strong> 700 og <strong>Høyde</strong> 1000, og klikk på nordveggen i Soverom 1 og østveggen i Soverom 2, et stykke fra innerveggen. Antall fag og sprosser kan også stilles hver for seg i panelet.</p>
+<p>Trykk <strong>mellomrom</strong> for å gå ut av vindusverktøyet. Klikk på en dør eller et vindu: panelet viser målene, og du kan endre dem der eller dra åpningen langs veggen.</p>
+<p><img alt="Dører og vinduer" src="bilder/anneks-07-dorer-og-vinduer.jpg" /></p>
+<p><strong>Taster:</strong> D dør, N vindu, S og Q snur, Tab bytter type, Ctrl+M kopierer, mellomrom går ut av verktøyet.</p>
+<h3>6. Lag hemsetasjen</h3>
+<p>Hemsen er en egen etasje over soverommene. Åpne lista <strong>Etasje</strong> øverst og velg <strong>+ Ny etasje over</strong>. Programmet lager <strong>2. etasje</strong> på 2350 mm (vegghøyden pluss 250 mm etasjeskiller), med et dekke over hele bygget og en kopi av ytterveggene. Ytterveggene i 1. etasje går nå opp til gulvet i 2. etasje. 1. etasje vises grått og stiplet under, så du ser hvor du er.</p>
+<p>Ytterveggene i 2. etasje skal bare være en lav kant som taket hviler på. Trykk <strong>Ctrl+A</strong> for å velge alt i etasjen. Panelet viser <strong>Endre 4 vegger</strong>. Skriv <strong>150</strong> i <strong>Høyde</strong> og trykk Enter. Trykk <strong>Esc</strong> for å fjerne markeringen.</p>
+<p><img alt="Kneveggene valgt" src="bilder/anneks-08-knevegger.jpg" /></p>
+<p><strong>Taster:</strong> Ctrl+A velger alt i visningen, PgUp og PgDn bytter etasje.</p>
+<h3>7. Gjør dekket om til en hems</h3>
+<p>Trykk <strong>B</strong> (Dekke). Dekkevisningen viser dekkene med bjelkene, og resten er grått. Klikk inne i dekket for å velge det. Det får en firkant i hvert hjørne og et punkt midt på hver kant.</p>
+<p><img alt="Dekket valgt" src="bilder/anneks-09-dekke-valgt.jpg" /></p>
+<p>Hold <strong>Ctrl</strong> og dra punktet midt på vestkanten innover mot øst. Hele kanten flytter seg. Skriv <strong>4285</strong> og trykk Enter. Nå ligger hemsen bare over soverommene, fra innerveggen mot stua til østveggen, og bjelkene er lagt på nytt.</p>
+<p>En hems trenger ikke et tykt etasjeskille. Skriv <strong>150</strong> i <strong>Tykkelse</strong> i panelet og trykk Enter. Undersiden av hemsen kommer da på 2200, og innerveggene under følger med opp, så dørene på 2100 får plass under.</p>
+<p><img alt="Hemsen" src="bilder/anneks-10-hems.jpg" /></p>
+<p>Du kan også dra et hjørne, eller dra et kantpunkt uten Ctrl for å lage et nytt hjørne. <strong>V</strong> tar deg tilbake til planen.</p>
+<p><strong>Taster:</strong> B dekker, Ctrl og dra flytter en kant, Enter bruker tallet, V plan.</p>
+<h3>8. Trappen opp til hemsen</h3>
+<p>Trykk <strong>PgDn</strong> for å gå ned til 1. etasje. Trykk <strong>E</strong> (Trapp), og trykk <strong>Tab</strong> til typen er <strong>Bratt trapp til hems</strong>.</p>
+<p>Klikk foten av trappen midt i stua, omtrent 1,3 m vest for innerveggen. Pek mot øst, mot hemsen. Statuslinjen viser antall trinn og lengden på trappen mens du peker. Klikk for å sette den, og trykk <strong>mellomrom</strong> for å gå ut av trappeverktøyet.</p>
+<p><img alt="Trappen" src="bilder/anneks-11-trapp.jpg" /></p>
+<p>Trappen regner ut trinnene fra høyden opp til hemsen, og den lager selv hullet i dekket over hvis den går inn under hemsen. Her ender den ved kanten av hemsen, så det trengs ikke noe hull. I planen står OPP i 1. etasje og NED på hemsen.</p>
+<p><strong>Taster:</strong> E trapp, Tab bytter trappetype, PgUp og PgDn bytter etasje.</p>
+<h3>9. Taket</h3>
+<p>Trykk <strong>PgUp</strong> for å gå til 2. etasje, og trykk <strong>R</strong> (Tak). Takvisningen åpnes med takverktøyene i stolpen. Velg <strong>Saltak</strong>, sett <strong>Takvinkel</strong> til 27, og klikk på en av ytterveggene. Taket legges over hele bygget, med mønet langs den lange siden.</p>
+<p>Se på 3D øverst i panelet. Dra for å rotere, rull for å zoome. Trykk <strong>K</strong> for å bla gjennom 3D og fasadene mot nord, øst, sør og vest.</p>
+<p><img alt="Taket i 3D" src="bilder/anneks-12-tak-3d.jpg" /></p>
+<p><strong>Taster:</strong> R tak, K 3D og fasader.</p>
+<h3>10. Fundament</h3>
+<p>Trykk <strong>G</strong> (Fundament). Velg <strong>Type: Peler</strong> i panelet, og trykk <strong>U</strong> for å legge fundament under det største bygget. Fundamentet hører alltid til den nederste etasjen, så programmet viser 1. etasje.</p>
+<p><img alt="Fundamentet" src="bilder/anneks-13-fundament.jpg" /></p>
+<p>U virker likt i dekker og tak: dekke eller tak over det største bygget med ett tastetrykk.</p>
+<p><strong>Taster:</strong> G fundament, U under det største bygget.</p>
+<h3>11. Inventar</h3>
+<p>Du står i 1. etasje etter fundamentet. Først pipa: trykk <strong>P</strong> (Stolpe og pipe) og <strong>Tab</strong> til <strong>Pipe</strong>. Trykk <strong>S</strong> for firkantet pipe, sett <strong>Side</strong> til 500 i panelet, og klikk i det nordvestre hjørnet av stua. Pipa får selv høyde nok til å gå over taket.</p>
+<p>Trykk <strong>I</strong> (Inventar). Galleriet i panelet har hytteinventar og sanitær. Klikk <strong>Vedovn Jøtul F 602</strong> og sett den inntil vestveggen like sør for pipa, og <strong>Spisebord, 4 personer</strong> foran vinduet i vestveggen. Sett <strong>Familiekøye</strong> i Soverom 1. Nær en vegg legger møbelet seg med baksiden mot veggen.</p>
+<p><strong>Køye, 2 høyder</strong> skal ligge på langs inntil innerveggen i Soverom 2. Klikk den i galleriet, trykk <strong>S</strong> (så den ikke settes med enden mot veggen) og <strong>Q</strong> (dreier den 90°), og klikk inntil innerveggen.</p>
+<p><img alt="Inventar" src="bilder/anneks-14-inventar.jpg" /></p>
+<p>Trykk <strong>PgUp</strong> og sett en <strong>Enkeltseng</strong> på hemsen, med hodeenden mot østveggen. Den andre senga er en kopi: trykk <strong>mellomrom</strong>, klikk på senga, trykk <strong>Ctrl+M</strong>, klikk et basispunkt på senga, pek sørover, skriv <strong>1850</strong> og trykk Enter.</p>
+<p><img alt="Den andre senga kopieres med Ctrl+M" src="bilder/anneks-15-hems-inventar.jpg" /></p>
+<p>Velg et møbel og trykk <strong>Q</strong> for å dreie det 90°. <strong>M</strong> (Flytt) flytter alt du har valgt: klikk et basispunkt, pek og skriv avstanden. <strong>Ctrl+M</strong> gjør det samme, men lager en kopi.</p>
+<p><strong>Taster:</strong> P stolpe og pipe, I inventar, S inntil vegg av og på, Q dreier, M flytter, Ctrl+M kopierer, Delete sletter.</p>
+<h3>12. Tegningsarkene</h3>
+<p>Trykk <strong>A</strong> (Tegningsark). Programmet setter opp plan for hver etasje, snitt og fasader i 1:100 med mål, koter og tegningshode. Tegningene følger modellen, så alt du endrer i planen, er med på arket med en gang. Fyll inn tegningshodet i panelet.</p>
+<p>Hver tegning kan ha sin egen målestokk og sitt eget ark. Gjør slik i panelet:</p>
+<ol>
+<li>Sett <strong>Arkformat</strong> til <strong>A2 liggende</strong>, så det blir plass til større planer.</li>
+<li>Sett <strong>Snitt A-A, Retning</strong> til <strong>Langs mønet</strong>, så snittet viser hemsen og trappen.</li>
+<li>Under <strong>Tegninger på arket</strong> velger du <strong>1:50</strong> for Plan 1. etasje, Plan 2. etasje og Snitt A-A.</li>
+<li>Klikk på Plan 1. etasje i lista og velg <strong>Ark: Ark 1</strong>. Gjør det samme for Plan 2. etasje og Snitt A-A.</li>
+<li>Klikk på hver av fasadene og velg <strong>Ark: Ark 2</strong>, så fasadene får sitt eget ark. Velg <strong>1:50</strong> for fasadene også.</li>
+<li>Fasadene legges tett øverst til venstre på ark 2. Dra dem utover arket, to og to i hver rad, så de fyller arket og står klar av tegningshodet. En tegning du har dratt, blir stående der du slapp den.</li>
+</ol>
+<p><img alt="Planene og snittet i 1:50 på ark 1" src="bilder/anneks-16-tegningsark.jpg" /></p>
+<p><img alt="Fasadene i 1:50 fordelt på ark 2" src="bilder/anneks-17-fasader.jpg" /></p>
+<p>Dra en tegning for å flytte den på arket. Stolpen til venstre har verktøy for tekst, merknad med pil og mål på arket, og eksport til PDF og DXF. <strong>Ctrl+P</strong> lager PDF av alle arkene. Trykk <strong>A</strong> igjen for å komme tilbake dit du var.</p>
+<p><strong>Taster:</strong> A tegningsark (og tilbake), Ctrl+P PDF.</p>
+<h3>13. Lagre</h3>
+<p>Trykk <strong>Ctrl+S</strong> og lagre som <code>Anneks.dnt.json</code>, gjerne i en OneDrive- eller SharePoint-mappe. Programmet husker siste tegning i nettleseren, men bare i den nettleseren på den maskinen.</p>
+<p>Gjorde du noe feil underveis? <strong>Ctrl+Z</strong> angrer, og <strong>Ctrl+Y</strong> gjør om. Alt kan angres, også en ny etasje.</p>
+<h3>Prøv selv</h3>
+<ul>
+<li>Klikk på en vegg og endre <strong>Høyde</strong> i panelet, eller dra et vindu langs veggen. 3D, snittet og fasadene følger med.</li>
+<li>Trykk <strong>Y</strong> for 2D: egne tegninger med streker, buer og tekst, for eksempel en detalj. Du kan også lese inn en DXF der.</li>
+<li>Klikk på taket i takvisningen og prøv <strong>Pulttak</strong>, eller endre utstikkene.</li>
+<li>Legg et mål på arket med <strong>T</strong>: klikk to punkter og så der mållinjen skal ligge.</li>
+<li><strong>Fil → Koble Claude til DNT Tegn</strong> viser hvordan Claude kan tegne i programmet for deg.</li>
+</ul>
+<h2>Alle tastene</h2>
+<table>
+<thead>
+<tr>
+<th>Tast</th>
+<th>Hva den gjør</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V, G, B, R, Y, A</td>
+<td>Plan, Fundament, Dekker, Tak, 2D, Tegningsark</td>
+</tr>
+<tr>
+<td>Mellomrom</td>
+<td>Går ut av verktøyet, til Velg</td>
+</tr>
+<tr>
+<td>W, D, N</td>
+<td>Vegg, dør, vindu</td>
+</tr>
+<tr>
+<td>O, J</td>
+<td>Rom, romskille</td>
+</tr>
+<tr>
+<td>E, H</td>
+<td>Trapp, utsparing i dekket</td>
+</tr>
+<tr>
+<td>P, I, X, T</td>
+<td>Stolpe og pipe, inventar, tekst, mål</td>
+</tr>
+<tr>
+<td>M, Q</td>
+<td>Flytt, roter (snur dører og dreier møbler 90°)</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>Bytter type: veggtype, dørtype, vindustype, taktype, trappetype</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Bytter side: klikklinje, hengsel, frihånd</td>
+</tr>
+<tr>
+<td>U</td>
+<td>Under det største bygget: fundament, dekke, tak</td>
+</tr>
+<tr>
+<td>Enter, Esc</td>
+<td>Bruk tallet eller avslutt, avbryt</td>
+</tr>
+<tr>
+<td>Backspace</td>
+<td>Tar bort siste punkt eller siste vegg</td>
+</tr>
+<tr>
+<td>Shift, piltastene</td>
+<td>Låser retningen</td>
+</tr>
+<tr>
+<td>PgUp, PgDn</td>
+<td>Etasjen over, etasjen under</td>
+</tr>
+<tr>
+<td>F, K</td>
+<td>Zoom til alt, 3D og fasader</td>
+</tr>
+<tr>
+<td>Ctrl+Z, Ctrl+Y</td>
+<td>Angre, gjør om</td>
+</tr>
+<tr>
+<td>Ctrl+A, Delete</td>
+<td>Velg alt, slett</td>
+</tr>
+<tr>
+<td>Ctrl+S, Ctrl+O, Ctrl+P</td>
+<td>Lagre, åpne, PDF</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>Hjelp</td>
+</tr>
+</tbody>
+</table>
+<p>Se <a href="index.html">bruksanvisningen</a> for alle verktøy og detaljer.</p>
+</main></body></html>

@@ -1,0 +1,671 @@
+{
+ "name": "Anneks",
+ "types": {
+  "yv": {
+   "name": "Yttervegg 198 bindingsverk",
+   "t": 250,
+   "c": "#cdb894",
+   "ext": true,
+   "clad": "liggende"
+  },
+  "lv": {
+   "name": "Laftevegg 6\"",
+   "t": 150,
+   "c": "#b88a57",
+   "ext": true,
+   "clad": "laft"
+  },
+  "iv": {
+   "name": "Innervegg 98",
+   "t": 120,
+   "c": "#e2d8c8",
+   "ext": false,
+   "clad": "ingen"
+  },
+  "gm": {
+   "name": "Grunnmur betong 200",
+   "t": 200,
+   "c": "#b4b4b4",
+   "ext": true,
+   "clad": "puss"
+  },
+  "lg": {
+   "name": "Levegg, gjerde, halvvegg",
+   "t": 100,
+   "c": "#c9b48a",
+   "ext": false,
+   "skjerm": true,
+   "clad": "staaende"
+  }
+ },
+ "schema": "dnt-tegn/0.2",
+ "walls": [
+  {
+   "id": "vza1qd2",
+   "a": {
+    "x": 125,
+    "y": 125
+   },
+   "b": {
+    "x": 7075,
+    "y": 125
+   },
+   "type": "yv",
+   "height": 2350,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "v7tne9l",
+   "a": {
+    "x": 7075,
+    "y": 125
+   },
+   "b": {
+    "x": 7075,
+    "y": 4675
+   },
+   "type": "yv",
+   "height": 2350,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "vy6a102",
+   "a": {
+    "x": 7075,
+    "y": 4675
+   },
+   "b": {
+    "x": 125,
+    "y": 4675
+   },
+   "type": "yv",
+   "height": 2350,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "vz7j8wo",
+   "a": {
+    "x": 125,
+    "y": 4675
+   },
+   "b": {
+    "x": 125,
+    "y": 125
+   },
+   "type": "yv",
+   "height": 2350,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "vjrusj5",
+   "a": {
+    "x": 4595,
+    "y": 250
+   },
+   "b": {
+    "x": 4595,
+    "y": 4550
+   },
+   "type": "iv",
+   "height": 2200,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "vls15y6",
+   "a": {
+    "x": 4595,
+    "y": 2400
+   },
+   "b": {
+    "x": 6950,
+    "y": 2400
+   },
+   "type": "iv",
+   "height": 2200,
+   "base": 0,
+   "lvl": "L1"
+  },
+  {
+   "id": "v2532cm",
+   "a": {
+    "x": 125,
+    "y": 125
+   },
+   "b": {
+    "x": 7075,
+    "y": 125
+   },
+   "type": "yv",
+   "height": 150,
+   "base": 0,
+   "lvl": "Luxwybh"
+  },
+  {
+   "id": "vtodk1d",
+   "a": {
+    "x": 7075,
+    "y": 125
+   },
+   "b": {
+    "x": 7075,
+    "y": 4675
+   },
+   "type": "yv",
+   "height": 150,
+   "base": 0,
+   "lvl": "Luxwybh"
+  },
+  {
+   "id": "v04yln0",
+   "a": {
+    "x": 7075,
+    "y": 4675
+   },
+   "b": {
+    "x": 125,
+    "y": 4675
+   },
+   "type": "yv",
+   "height": 150,
+   "base": 0,
+   "lvl": "Luxwybh"
+  },
+  {
+   "id": "vdnj580",
+   "a": {
+    "x": 125,
+    "y": 4675
+   },
+   "b": {
+    "x": 125,
+    "y": 125
+   },
+   "type": "yv",
+   "height": 150,
+   "base": 0,
+   "lvl": "Luxwybh"
+  }
+ ],
+ "openings": [
+  {
+   "id": "o930a2v",
+   "wall": "vza1qd2",
+   "kind": "door",
+   "offset": 1880,
+   "width": 900,
+   "height": 2100,
+   "sill": 0,
+   "hand": "L",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "otgqpqf",
+   "wall": "vjrusj5",
+   "kind": "door",
+   "offset": 3250,
+   "width": 800,
+   "height": 2100,
+   "sill": 0,
+   "hand": "L",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "oq41q6p",
+   "wall": "vjrusj5",
+   "kind": "door",
+   "offset": 750,
+   "width": 800,
+   "height": 2100,
+   "sill": 0,
+   "hand": "L",
+   "swing": 1,
+   "door": {
+    "style": "tett"
+   }
+  },
+  {
+   "id": "o53fyad",
+   "wall": "vza1qd2",
+   "kind": "window",
+   "offset": 3380,
+   "width": 1200,
+   "height": 1100,
+   "sill": 900,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "oe537vx",
+   "wall": "vz7j8wo",
+   "kind": "window",
+   "offset": 2280,
+   "width": 1200,
+   "height": 1100,
+   "sill": 900,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "o1x7dz6",
+   "wall": "vy6a102",
+   "kind": "window",
+   "offset": 5970,
+   "width": 1200,
+   "height": 1100,
+   "sill": 900,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 2,
+    "mx": 0,
+    "my": 1,
+    "frame": 60
+   }
+  },
+  {
+   "id": "oylbxqe",
+   "wall": "vy6a102",
+   "kind": "window",
+   "offset": 1970,
+   "width": 700,
+   "height": 1000,
+   "sill": 900,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 1,
+    "mx": 1,
+    "my": 2,
+    "frame": 60
+   }
+  },
+  {
+   "id": "oizwm4c",
+   "wall": "v7tne9l",
+   "kind": "window",
+   "offset": 825,
+   "width": 700,
+   "height": 1000,
+   "sill": 900,
+   "hand": "L",
+   "swing": 1,
+   "win": {
+    "op": "side",
+    "sashes": 1,
+    "mx": 1,
+    "my": 2,
+    "frame": 60
+   }
+  }
+ ],
+ "dims": [],
+ "roofs": [
+  {
+   "id": "r5ead59",
+   "kind": "gable",
+   "walls": [
+    "v2532cm",
+    "vtodk1d",
+    "v04yln0",
+    "vdnj580"
+   ],
+   "lvl": "Luxwybh",
+   "ang": 0,
+   "pitch": 27,
+   "over": {
+    "eave": 500,
+    "g1": 400,
+    "g2": 400
+   },
+   "thick": 250,
+   "mat": "papp",
+   "hi": 1,
+   "autoH": true,
+   "rect": {
+    "o": {
+     "x": 0,
+     "y": 0
+    },
+    "L": 7200,
+    "W": 4800
+   },
+   "eaveH": 150
+  }
+ ],
+ "posts": [
+  {
+   "id": "prp4v8d",
+   "kind": "pipe",
+   "x": 505,
+   "y": 4300,
+   "w": 98,
+   "d": 98,
+   "dia": 500,
+   "z0": 0,
+   "z1": 4603.44263819522,
+   "ang": 0,
+   "round": 0,
+   "sq": 1,
+   "lvl": "L1"
+  }
+ ],
+ "texts": [],
+ "rooms": [
+  {
+   "id": "q9lr7pm",
+   "x": 2392.5,
+   "y": 2400,
+   "nr": "101",
+   "name": "Stue",
+   "func": "",
+   "lvl": "L1"
+  },
+  {
+   "id": "qsw1hu6",
+   "x": 5802.5,
+   "y": 3505,
+   "nr": "102",
+   "name": "Soverom 1",
+   "func": "",
+   "lvl": "L1"
+  },
+  {
+   "id": "qo6gltu",
+   "x": 5802.5,
+   "y": 1295,
+   "nr": "103",
+   "name": "Soverom 2",
+   "func": "",
+   "lvl": "L1"
+  },
+  {
+   "id": "qfq8ica",
+   "x": 3600,
+   "y": 2400,
+   "nr": "201",
+   "name": "",
+   "func": "",
+   "lvl": "Luxwybh"
+  }
+ ],
+ "furn": [
+  {
+   "id": "ffy1trh",
+   "type": "jotul602",
+   "x": 520,
+   "y": 3840,
+   "ang": 90,
+   "w": 320,
+   "d": 540,
+   "h": 637,
+   "lvl": "L1"
+  },
+  {
+   "id": "f1sb1tp",
+   "type": "bord4",
+   "x": 950,
+   "y": 2400,
+   "ang": 0,
+   "w": 1200,
+   "d": 800,
+   "h": 720,
+   "lvl": "L1"
+  },
+  {
+   "id": "fksecno",
+   "type": "familiekoye",
+   "x": 6150,
+   "y": 3500,
+   "ang": 0,
+   "w": 1400,
+   "d": 2000,
+   "h": 1700,
+   "lvl": "L1"
+  },
+  {
+   "id": "f73finu",
+   "type": "koye2",
+   "x": 5950,
+   "y": 1940,
+   "ang": 90,
+   "w": 800,
+   "d": 2000,
+   "h": 1700,
+   "lvl": "L1"
+  },
+  {
+   "id": "fmhs9e0",
+   "type": "seng1",
+   "x": 5950,
+   "y": 3220,
+   "ang": 90,
+   "w": 900,
+   "d": 2000,
+   "h": 450,
+   "lvl": "Luxwybh"
+  },
+  {
+   "id": "fozbuqr",
+   "type": "seng1",
+   "x": 5950,
+   "y": 1370,
+   "ang": 90,
+   "w": 900,
+   "d": 2000,
+   "h": 450,
+   "lvl": "Luxwybh"
+  }
+ ],
+ "found": [
+  {
+   "id": "g7rkkux",
+   "kind": "piles",
+   "walls": [
+    "vza1qd2",
+    "v7tne9l",
+    "vy6a102",
+    "vz7j8wo"
+   ],
+   "w": 200,
+   "depth": 400,
+   "thick": 250,
+   "size": 200,
+   "round": 0,
+   "cc": 1800,
+   "inset": 300,
+   "top": ""
+  }
+ ],
+ "slabs": [
+  {
+   "id": "s1yy0zh",
+   "kind": "bjelkelag",
+   "lvl": "Luxwybh",
+   "thick": 150,
+   "top": 0,
+   "edge": "inner",
+   "jh": 198,
+   "jb": 48,
+   "cc": 600,
+   "dir": "auto",
+   "floor": 22,
+   "walls": [],
+   "paths": [
+    [
+     {
+      "x": 4535,
+      "y": 250
+     },
+     {
+      "x": 6950,
+      "y": 250
+     },
+     {
+      "x": 6950,
+      "y": 4550
+     },
+     {
+      "x": 4535,
+      "y": 4550
+     }
+    ]
+   ],
+   "under": 1
+  }
+ ],
+ "annots": [],
+ "stairs": [
+  {
+   "id": "epalrb0",
+   "kind": "bratt",
+   "w": 700,
+   "n": "auto",
+   "rt": 200,
+   "going": "auto",
+   "nose": 0,
+   "waist": 200,
+   "rail": "both",
+   "rule": "",
+   "hole": 1,
+   "clear": 20,
+   "z0": 0,
+   "z1": 0,
+   "label": "",
+   "side": "L",
+   "n1": "auto",
+   "land": "auto",
+   "gap": 100,
+   "lw": "auto",
+   "x": 3250,
+   "y": 2400,
+   "ang": 0,
+   "lvl": "L1",
+   "to": "Luxwybh"
+  }
+ ],
+ "slabOpenings": [
+  {
+   "id": "ui1vi3x",
+   "shape": "rect",
+   "w": 600,
+   "d": 600,
+   "ang": 0,
+   "clear": 50,
+   "purpose": "trapp",
+   "slab": "",
+   "stair": "epalrb0",
+   "lvl": "Luxwybh"
+  }
+ ],
+ "roomSplits": [],
+ "draw2d": [],
+ "site": {
+  "ground": -600,
+  "autoRooms": true,
+  "stairRule": "generell"
+ },
+ "levels": [
+  {
+   "id": "L1",
+   "name": "1. etasje",
+   "z": 0
+  },
+  {
+   "id": "Luxwybh",
+   "name": "2. etasje",
+   "z": 2350
+  }
+ ],
+ "drawings": [],
+ "d2seq": 1,
+ "sheet": {
+  "owner": "DNT Oslo og Omegn",
+  "addr": "",
+  "gnr": "",
+  "kommune": "",
+  "drawn": "",
+  "date": "",
+  "rev": "",
+  "nr": "",
+  "format": "A2",
+  "scale": 100,
+  "kote": "",
+  "pattern": "full",
+  "autoDims": 1,
+  "userDims": 0,
+  "cut": {
+   "dir": "along",
+   "pos": "",
+   "flip": 0
+  },
+  "vp": {
+   "plan": {
+    "scale": 50,
+    "ark": 1
+   },
+   "plan-Luxwybh": {
+    "scale": 50,
+    "ark": 1
+   },
+   "snitt": {
+    "scale": 50,
+    "ark": 1
+   },
+   "fasade-sør": {
+    "ark": 2,
+    "scale": 50,
+    "x": 85,
+    "y": 50,
+    "s": 1
+   },
+   "fasade-øst": {
+    "ark": 2,
+    "scale": 50,
+    "x": 353,
+    "y": 50,
+    "s": 1
+   },
+   "fasade-nord": {
+    "ark": 2,
+    "scale": 50,
+    "x": 85,
+    "y": 215,
+    "s": 1
+   },
+   "fasade-vest": {
+    "ark": 2,
+    "scale": 50,
+    "x": 353,
+    "y": 215,
+    "s": 1
+   }
+  }
+ }
+}

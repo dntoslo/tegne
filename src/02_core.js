@@ -275,6 +275,16 @@ function wingPlace(r,rd,Tf){const lv=lvlOf(r);for(const e of['a','b']){const n=T
   r.ridge[e]=w?{...q,ref:{wm:w.id}}:q}ridgeAttach(r)}
 const tr=v=>p=>({x:p.x+v.x,y:p.y+v.y});
 const rotT=(P,a)=>{const c=Math.cos(a),s=Math.sin(a);return p=>{const v=V.sub(p,P);return{x:P.x+v.x*c-v.y*s,y:P.y+v.x*s+v.y*c}}};
+// Kopier inventar, dører og vinduer v mm (copyElements, Ctrl+M i planen). Andre elementer gir feil, før noe endres.
+// En kopi av en dør eller et vindu settes i veggen nærmest der den havner (placeOpening, høyst 800 mm unna), og den kan ikke overlappe originalen i samme vegg.
+// check=false (Ctrl+M i planen): kopiene lages på originalene og flyttes etterpå, finishCopy kontrollerer. Gir id-ene til kopiene i samme rekkefølge.
+const canCopy=f=>!!f&&(f.k==='furn'||f.k==='open');
+function copyEls(ids,v,check=true){if(check)need(V.len(v)>=0.5,'Kopien ville havnet oppå originalen. Gi en avstand (dx, dy).');const src=ids.map(id=>{const f=findEl(id);need(f,'Fant ikke '+id);need(canCopy(f),`Bare inventar, dører og vinduer kan kopieres (${id} er ${KNAME[f.k]||f.k})`);return f});
+ return src.map(f=>{const c=clone(f.e);
+  if(f.k==='furn'){c.id=uid('f');c.x=r1(c.x+v.x);c.y=r1(c.y+v.y);M.furn.push(c);return c.id}
+  c.id=uid('o');const p=V.add(openCenter(f.e),v);M.openings.push(c);placeOpening(c,p);
+  if(check){const nm=f.e.kind==='door'?'døra':'vinduet';need(V.dist(openCenter(c),p)<=800,`Kopien av ${nm} havner ikke i en vegg. Flytt den kortere, eller nærmere en vegg.`);need(!openOverlap(c,f.e),`Kopien av ${nm} overlapper originalen i samme vegg. Flytt den lenger langs veggen, eller til en annen vegg.`)}return c.id})}
+const openOverlap=(a,b)=>a.wall===b.wall&&Math.abs(a.offset-b.offset)<(a.width+b.width)/2-0.5;
 function groupMove(ids,v){applyGroup(prepGroup(ids),tr(v))}
 function delElement(id){const f=findEl(id);if(!f)return;
  if(f.k==='wall'){wingWallGone(id);M.walls=M.walls.filter(w=>w.id!==id);M.openings=M.openings.filter(o=>o.wall!==id);for(const r of M.roofs){if(r.walls.includes(id)){roofFrame(r);r.walls=r.walls.filter(x=>x!==id)}}
@@ -338,6 +348,7 @@ const CMD={
  rotateWall({id,angle,pivot='a'}){const w=need(W(id),'Fant ikke vegg '+id),P=pivot==='a'?{...w.a}:pivot==='b'?{...w.b}:pivot==='mid'?V.mul(V.add(w.a,w.b),.5):pivot;
   need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');need(isPt(P),`pivot må være a, b, mid eller et punkt {x, y}, fikk ${JSON.stringify(pivot)}`);
   const tj=tJoins(w),f=rotT({x:+P.x,y:+P.y},(+angle)*D2R);w.a=rp(f(w.a));w.b=rp(f(w.b));applyT(tj);clampOpenings(w)},
+ copyElements({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');return copyEls(ids,{x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)})},
  moveSelection({ids,dx=0,dy=0}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');groupMove(ids,{x:numArg(dx,'dx',0),y:numArg(dy,'dy',0)})},
  rotateSelection({ids,angle,pivot}){need(Array.isArray(ids)&&ids.length,'Ingen objekter valgt (ids: [id, …])');need(isPt(pivot),'Mangler dreiepunkt (pivot: {x, y})');need(angle!=null&&angle!==''&&isFinite(+angle),'angle må være grader (positiv mot klokka)');
   const P={x:+pivot.x,y:+pivot.y};applyGroup(prepGroup(ids),rotT(P,(+angle)*D2R),(+angle)*D2R)},

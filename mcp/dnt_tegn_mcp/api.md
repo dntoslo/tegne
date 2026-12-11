@@ -135,6 +135,14 @@ Ellers som i `addWall`: type, height, base, a, b.
 | **angle** | tall |  | grader, positiv mot klokka |
 | pivot | punkt eller `a`, `b`, `mid` | `a` | punktet det dreies om: a, b, mid eller {x, y} |
 
+- `copyElements {`**`ids`**`, dx, dy}` → [id `f/o…`, …]. Kopierer inventar, dører og vinduer dx, dy mm. En kopi av en dør eller et vindu settes i veggen nærmest der den havner (høyst 800 mm unna). Andre elementer gir feil. Gir id-ene til kopiene i samme rekkefølge.
+
+| argument | type | standard | beskrivelse |
+|---|---|---|---|
+| **ids** | ider |  | møbler, dører og vinduer |
+| dx | tall | `0` | mm mot øst |
+| dy | tall | `0` | mm mot nord |
+
 - `moveSelection {`**`ids`**`, dx, dy}` → null. Flytter flere elementer samlet (vegger, åpninger, tak, fløyer, møbler, tekst …).
 
 | argument | type | standard | beskrivelse |

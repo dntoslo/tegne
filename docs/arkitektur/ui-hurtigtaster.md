@@ -49,3 +49,19 @@ Hvordan grensesnittet er laget. Brukerens liste over hurtigtaster står i `hjelp
 - Ctrl+A velger alt i visningen (`selectAllInView`). Ctrl+S, Ctrl+Shift+S, Ctrl+O, Ctrl+P (PDF), F1 (hjelp).
 - Tastene på arket står i `ark.md`, grep i `dekker-grep.md`, mønelinjen i `tak.md`, trapp og utsparing i `trapper.md`.
 - Q (10. desember 2026): i dør- og vindusverktøyet `qPlace` (døra: neste hengsel og slag i `SW`, vinduet: bytter hand). Med valg der alt er `qTurnable` (møbler, trapper, dører uten åpning uten dør) `turnEls` (dører via `doorTurn`). I inventarverktøyet dreier `qPlace` `TS.furn.ang` 90°. I trappeverktøyet bare en melding. Ellers Roter.
+
+## Kopier i planen (Ctrl+M)
+
+- Bare inventar, dører og vinduer (`canCopy`, `copyEls` i `02_core.js`, kommandoen `copyElements`). Vegger, tak og fundament kopieres ikke (JLo 11. des 2026).
+- `planCopyTool` setter Flytt med `d2copy` (samme flagg som Ctrl+M i 2D, nullstilles i `setTool`). Ctrl ved klikket på basispunktet i Flytt gjør det samme for ett klikk.
+- `startCopy` lager kopiene med en gang inne i en transaksjon og flytter dem som i Flytt (`act.pcopy`, `prepGroup` på kopiene, så dører og vinduer settes i nærmeste vegg underveis). `finishCopy` gir `endTx('copyElements',{ids: originalene, dx, dy})`. Null avstand, eller en dør eller et vindu som havner mer enn 800 mm fra en vegg, avbryter med `cancelTx`. Esc (`cancelAct`) tar bort kopiene og velger originalene igjen.
+- Knappen «Kopier (Ctrl+M)» står i panelet for møbler, åpninger og flere valgte (når noe av det kan kopieres). Testen er `tests/test_kopier.py`.
+
+## Omvisning og Hjelp-menyen (`076_tur.js`)
+
+- **Hjelp** (`#helpMenu`, summary `#bHelp`) er en meny som Fil og Snapp: Vis meg rundt (`#bTur`), Guide: kom i gang (`hjelp/tutorial-anneks.html`), Guiden som PDF (`hjelp/tutorial-anneks.pdf`) og Bruksanvisning (`hjelp/`). Lenkene åpnes i ny fane. F1 åpner fortsatt `hjelp/`. Esc og klikk utenfor lukker menyen. Headeren har z-index 7, over panelet (6), så menyene til høyre ikke havner bak panelet.
+- **Omvisningen** (`turStart`, `turSlutt`, stegene i `TUR_STEG`): et lag over hele vinduet (`#turLag`) tar musa, en ramme (`#turBoks`) går rundt elementet steget peker på og dimmer resten med `box-shadow`, og kortet (`#turKort`) står ved siden av, innenfor vinduet (regnes på nytt ved `resize`). Steg uten mål står midt i vinduet. Et steg kan ha en reserve (`alt`, `xAlt`) når målet ikke synes, for eksempel knappen Panel når panelet er skjult.
+- Tastene fanges i capture-fasen på `window` (`keydown` og `keyup`) og når ikke programmet: Enter og pil høyre neste, pil venstre tilbake, Esc avslutter, mellomrom trykker knappen i kortet som har fokus.
+- Omvisningen kjører ingen kommandoer. Steget med `vis:'roof'` bytter til Tak for å vise at verktøyene skifter med modulen. Visning, verktøy, valgte, etasje og `prevView` lagres før byttet og settes tilbake når du går til et annet steg eller avslutter (`turBytt`, `turTilbake`).
+- **Første besøk**: `turHilsen` viser et lite kort nederst (Ny i DNT Tegn? Vis meg rundt) 1,5 s etter oppstart, én gang (`localStorage` `dnttegn.tur`, settes også når omvisningen startes). Ikke når `navigator.webdriver` er satt (testene), i en ramme, med noe i adressen (`?eksempel`, `#…`) eller med et vindu åpent. `turHilsen({tving:true})` viser det likevel.
+- Testkrok: `DNTTegn._tur` (`start`, `slutt`, `hilsen`, `state`). Test: `tests/test_omvisning.py`.

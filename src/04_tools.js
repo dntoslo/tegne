@@ -186,15 +186,30 @@ function startMove(ids,base){beginTx();const G=prepGroup(ids);act={type:'move',i
 function startMoveEnd(w,e){beginTx();const j=endsAt(w[e],w.id),tjs=tJoinsEnd([{w,e},...j]);
  act={type:'moveEnd',id:w.id,e,base:{...w[e]},p0:{...w[e]},o:{w,e,joined:j,tjs},ex:[w.id+'a',w.id+'b',...j.map(q=>q.w.id+q.e),...tjEx(tjs)],skip:[w.id,...j.map(q=>q.w.id)]}}
 function applyMove(target){const dl=V.sub(target,act.base);act.dl=dl;if(act.copy)return;if(act.type==='moveEnd')setEnd(act.o,V.add(act.p0,dl));else applyGroup(act.G,tr(dl))}
+// Kopier i planen (Ctrl+M, eller Ctrl ved klikket på basispunktet): kopiene lages med en gang i transaksjonen og flyttes som i Flytt.
+// Bare inventar, dører og vinduer (canCopy). Esc avbryter og tar kopiene bort (cancelTx).
+function planCopyTool(){if(act)return;setTool('move');d2copy=true;syncPal();renderProps();draw()}
+function startCopy(ids,base){const src=ids.filter(id=>canCopy(findEl(id)));
+ if(!src.length){toast('Bare inventar, dører og vinduer kan kopieres. Velg et møbel, en dør eller et vindu.');return false}
+ if(src.length<ids.length)toast('Bare inventar, dører og vinduer kopieres. Det andre blir stående.');
+ beginTx();let nids;try{nids=copyEls(src,{x:0,y:0},false)}catch(e){cancelTx();toast(e.message);return false}
+ const G=prepGroup(nids);act={type:'move',ids:nids,src,base,G,ex:G.ex,skip:[],pcopy:true};SEL=nids;return true}
+function finishCopy(A){const dl=A.dl||{x:0,y:0},back=m=>{cancelTx();SEL=A.src;toast(m,5000);changed(false)};
+ if(V.len(dl)<0.5)return back('Kopieringen er avbrutt: kopien ville havnet oppå originalen. Flytt musa eller skriv en avstand.');
+ const so=A.src.filter(id=>O(id)).map(O),nm=o=>o.kind==='door'?'døra':'vinduet',co=A.ids.map(O).filter(Boolean);
+ const far=co.find((o,i)=>V.dist(openCenter(o),V.add(openCenter(so[i]),dl))>800);if(far)return back(`Kopien av ${nm(far)} havner ikke i en vegg. Kopieringen er avbrutt.`);
+ const lap=co.find((o,i)=>openOverlap(o,so[i]));if(lap)return back(`Kopien av ${nm(lap)} overlapper originalen i samme vegg. Kopieringen er avbrutt.`);
+ endTx('copyElements',{ids:A.src,dx:r1(dl.x),dy:r1(dl.y)});SEL=A.ids.filter(id=>findEl(id));changed(false)}
 function startRot(ids,pivot,ang0){beginTx();act={type:'rot',ids:[...ids],pivot,ang0,ang:0,G:prepGroup(ids)}}
 function applyRot(a){act.ang=a;applyGroup(act.G,rotT(act.pivot,a),a)}
 function finishAct(){if(!act)return;const A=act;act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;
  if(A.type==='move'&&A.copy){d2FinishCopy(A);return}
+ if(A.type==='move'&&A.pcopy){finishCopy(A);return}
  if(A.type==='move'){const dl=A.dl||{x:0,y:0};endTx('moveSelection',{ids:A.ids,dx:r1(dl.x),dy:r1(dl.y)});if(V.len(dl)>0.5)setLastOp(opMove(A.ids,V.norm(dl)))}
  else if(A.type==='moveEnd'){const to=rp(V.add(A.p0,A.dl||{x:0,y:0}));endTx('moveEndpoint',{id:A.id,end:A.e,to});if(A.dl&&V.len(A.dl)>0.5)setLastOp(opMoveEnd(A.id,A.e,A.p0,V.norm(A.dl)))}
  else if(A.type==='rot'){endTx('rotateSelection',{ids:A.ids,angle:Math.round(A.ang/D2R*100)/100,pivot:A.pivot});setLastOp(opRot(A.ids,A.pivot))}
  changed(false)}
-function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
+function cancelAct(){if(act&&act.type!=='rotPick')cancelTx();if(act&&act.pcopy)SEL=act.src;act=null;typed='';hover=null;lockDir=null;lockFrom=null;lockBy=null;changed(false)}
 const SW=[['L',1],['R',1],['R',-1],['L',-1]];
 const GAP_TURN='En åpning uten dør har ingen hengsel eller slag å snu';
 function doorTurn(o,dir=1){const i=SW.findIndex(([h,s])=>h===o.hand&&s===(o.swing>=0?1:-1)),[h,s]=SW[(i+dir+4)%4];return['updateOpening',{id:o.id,hand:h,swing:s}]}
@@ -214,7 +229,7 @@ function selCenter(ids){let a={x:1e18,y:1e18},b={x:-1e18,y:-1e18};for(const id o
 /* ================= Mus ================= */
 const sp=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();const s=sp(e),pm=toM(s),mod=e.ctrlKey||e.metaKey;shift=e.shiftKey;mouseS=s;mouseM=pm;$('#fileMenu').open=false;$('#snapMenu').open=false;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))document.activeElement.blur();const s=sp(e),pm=toM(s),mod=e.ctrlKey||e.metaKey;shift=e.shiftKey;mouseS=s;mouseM=pm;$('#fileMenu').open=false;$('#snapMenu').open=false;$('#helpMenu').open=false;
  // høyre og midtre knapp: dra panorerer, også midt i en tegning. Høyreklikk uten å dra avslutter eller avbryter (rightClick, når knappen slippes).
  if(e.button===1||e.button===2){drag={type:'pan',last:s,s0:s,rc:e.button===2,moved:false};return}
  lastOp=null;
@@ -334,8 +349,9 @@ function downSelect(e,s,pm,mod){const one=selOne();
  drag={type:'band',s0:s,s1:s,mode:e.shiftKey?(mod?'sub':'toggle'):(mod?'add':'replace'),base:[...SEL],moved:false}}
 function downMove(e,s,pm){if(act){finishAct();return}
  // i takvisningen flyttes bare tak og piper, ikke vegghjørner
- const ea=mainView==='roof'?null:endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
+ const cp=mainView==='plan'&&(d2copy||e.ctrlKey||e.metaKey),ea=mainView==='roof'||cp?null:endAt(s);if(ea&&(!SEL.length||(SEL.length===1&&SEL[0]===ea.w.id))){SEL=[ea.w.id];startMoveEnd(ea.w,ea.e);changed(true);return}
  if(!SEL.length){const id=hitAny(s);if(!id){drag={type:'pan',last:s};return}SEL=[id]}
+ if(cp){if(startCopy(SEL,snap(s).p))changed(true);return}
  // en fløy (mønelinje) flyttes med hele mønelinjen (prepGroup). Et vanlig tak følger veggene.
  if(SEL.every(id=>{const r=ROOF(id);return r&&!r.ridge&&(r.walls||[]).some(W)})){toast('Taket følger veggene. Flytt veggene, så følger taket med.');return}
  startMove(SEL,snap(s).p);changed(true)}
@@ -822,7 +838,7 @@ const dlgOpen=()=>$('#dlg').style.display==='flex'||fbOpen();
 addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.metaKey,K=e.key.toLowerCase();
  // vinduet med tekst (IFC, logg) og menyene: Esc lukker, og tastene går ikke til verktøyene bak
  if(dlgOpen()){if(e.key==='Escape'){e.preventDefault();$('#dlg').style.display='none'}return}
- if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open)){$('#fileMenu').open=false;$('#snapMenu').open=false;return}
+ if(e.key==='Escape'&&($('#fileMenu').open||$('#snapMenu').open||$('#helpMenu').open)){$('#fileMenu').open=false;$('#snapMenu').open=false;$('#helpMenu').open=false;return}
  if(e.key==='Shift'&&!e.repeat&&!lockDir){const f=lockSrc();if(f&&f.to&&V.dist(f.from,f.to)>1){lockDir=V.norm(V.sub(f.to,f.from));lockFrom=f.from;lockBy='shift';draw()}}
  // filer: Ctrl+S lagre, Ctrl+Shift+S lagre som, Ctrl+O åpne, Ctrl+P PDF av tegningsarket, F1 hjelp
  // et felt som er under skriving, bekreftes før lagring og eksport
@@ -842,6 +858,10 @@ addEventListener('keydown',e=>{const inField=typingInField(),mod=e.ctrlKey||e.me
  if(dragging()&&!mod&&(e.key==='PageUp'||e.key==='PageDown'||e.key==='Tab'||e.key===' '||/^[a-zæøå]$/.test(K))){e.preventDefault();toast('Slipp musa først, eller avbryt med Esc');return}
  // 2D-tegningen har egne taster (04b_d2view.js). Det den ikke tar, går videre hit.
  if(mainView==='d2'&&!sheetOn&&d2Key(e,K,mod))return;
+ // Ctrl+M: kopier inventar, dører og vinduer i planen
+ if(mod&&!e.altKey&&!e.shiftKey&&K==='m'&&mainView==='plan'&&!sheetOn){e.preventDefault();if(dragging())return;planCopyTool();return}
+ // M i kopiering går tilbake til vanlig Flytt (som i 2D)
+ if(!mod&&!e.altKey&&K==='m'&&tool==='move'&&d2copy&&mainView==='plan'&&!sheetOn){e.preventDefault();if(act||dragging())return;setTool('move');return}
  // fundament og dekke: Enter avslutter frihånd. M flytter valgte uten å forlate visningen (frihånd fullføres først).
  if((tool==='rsplit'||furnFd())&&e.key==='Enter'&&fdraw&&!typed){e.preventDefault();finishFdraw();return}
  if(fdOn()){
@@ -925,7 +945,7 @@ function fdHud(nm){const n=fdraw?fdraw.pts.length:0,last=n&&fdraw.pts[n-1],L=las
 function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=lastValid()&&!act&&!drag?` · skriv et nytt tall og trykk Enter for å endre ${lastOp.what||'forrige'}`:'';let h='';
  if(mainView==='d2'&&!sheetOn){$('#hud').innerHTML=hud2d(ty,re)+(act?'':ty);return}
  switch(tool){
-  case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(drag&&drag.type==='grip'){h=gripHud(ty);break}h=gripEl()?gripHelp():ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, Q roterer, Delete sletter.`:SEL.length===1&&selOne()?.k==='rsplit'?'Romskille: dra for å flytte, M flytter med basispunkt, Q roterer. Punktene endres i panelet. Delete sletter.':SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
+  case'select':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(drag&&drag.type==='grip'){h=gripHud(ty);break}h=gripEl()?gripHelp():ridgeGripEl()?ridgeHelp+' Delete sletter.':SEL.length>1?`<b>${SEL.length}</b> objekter valgt. Dra for å flytte, M flytter med basispunkt, ${mainView==='plan'?'Ctrl+M kopierer inventar, dører og vinduer, ':''}Q roterer, Delete sletter.`:SEL.length===1&&selOne()?.k==='rsplit'?'Romskille: dra for å flytte, M flytter med basispunkt, Q roterer. Punktene endres i panelet. Delete sletter.':SEL.length?'Dra for å flytte. Tab bytter type, S snur. Dobbeltklikk på tekst og mål for å endre. Delete sletter.':'Klikk for å velge. Dra mot høyre: alt som er helt innenfor. Dra mot venstre: alt som berøres. Høyreklikk og dra for å panorere. Dobbeltklikk på tekst og mål for å endre.';break;
   case'wall':h=chain?`Lengde <b>${hover?.p?fmt(V.dist(chain.from,hover.p)):'–'}</b> mm${ty||' · skriv lengde og trykk Enter'} · Shift eller piltast låser retningen · Backspace fjerner siste vegg · Enter, Esc eller høyreklikk avslutter`:`Klikk startpunkt. Klikklinje: ${JUST_NAMES[TS.wall.just]} (S bytter). Tab bytter veggtype. Egne veggtyper: «Ny veggtype …» i panelet.`;break;
   case'door':case'window':{const gap=tool==='door'&&TS.door.door.style==='aapning';h=gap?'Klikk på en vegg for å sette inn en åpning uten dør. Tab bytter dørtype.':`Klikk på en vegg for å sette inn ${tool==='door'?'dør ('+doorPos(TS.door.hand,TS.door.swing)+')':'vindu'}. Tab bytter type, S eller Q ${tool==='door'?'dreier døra (hengsel og slag)':'bytter hengselside'}. Den fester seg på linje med andre dører, vinduer og hjørner.`;break}
   case'roof':if(drag&&drag.type==='ridge'){h=ridgeHud(ty);break}if(ridgeGripEl()){h=ridgeHelp+' Klikk på en yttervegg for nytt tak.';break}if(TS.roof.ridge==='draw'){const L=rdraw&&!rdraw.b&&hover&&hover.p?`Lengde <b>${fmt(V.dist(rdraw.a,hover.p))}</b> mm · `:'',Wd=hover&&hover.roof?` (bredde <b>${fmt(roofFrame(hover.roof).W)}</b> mm)`:'';
@@ -948,6 +968,6 @@ function hud(){const ty=typed?` · skrevet: <b>${esc(typed)}</b> (Enter)`:'',re=
    'Romskille: klikk fra vegg til vegg (eller til et annet romskille) for å dele rommet uten vegg. Punktene fester seg til veggflater, hjørner og andre romskiller.';break}
   case'room':h=M.site.autoRooms!==false?'Rom lages automatisk når vegger lukker et område. Klikk i et rom for å gi det nummer og navn.':'Klikk inne i et lukket område for å lage et rom.';break;
   case'dim':h=TS.dim.kind==='lin'?`<b>${DIM_WORDS[TS.dim.mode]}</b>${TS.dim.mode==='auto'&&dimSt&&dimSt.p2?' ('+DIM_WORDS[dimModeNow(mouseM)].toLowerCase()+')':''} (Tab bytter) · `+(!dimSt?'Klikk første punkt, eller klikk inne i en vegg, dør eller et vindu for automatisk mål.':!dimSt.p2?'Klikk andre punkt. Shift eller piltast låser retningen.':'Flytt for å plassere mållinjen, klikk for å sette.'):(!dimSt?'Klikk toppunktet for vinkelen.':!dimSt.p1?'Klikk et punkt på første ben.':!dimSt.p2?'Klikk et punkt på andre ben.':'Flytt for radius, klikk for å sette.');break;
-  case'move':h=act?`Flytter <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift eller piltast låser retningen · klikk eller Enter plasserer, Esc eller høyreklikk avbryter`:(SEL.length?`Klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}.`:'Klikk på et objekt eller et vegghjørne for å ta tak i det.');break;
+  case'move':{const cp=act?act.pcopy:d2copy;h=act?`${cp?'Kopierer':'Flytter'} <b>${fmt(act.dl?V.len(act.dl):0)}</b> mm${ty||' · skriv avstand og trykk Enter'} · Shift eller piltast låser retningen · klikk eller Enter plasserer, Esc eller høyreklikk avbryter`:cp?(SEL.length?`Kopier: klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}. Bare inventar, dører og vinduer kopieres.`:'Kopier: klikk på et møbel, en dør eller et vindu, og så basispunktet. Eller velg først.'):(SEL.length?`Klikk et basispunkt for ${SEL.length>1?SEL.length+' valgte objekter':'det valgte objektet'}. ${mainView==='plan'?'Ctrl+M kopierer inventar, dører og vinduer i stedet.':''}`:'Klikk på et objekt eller et vegghjørne for å ta tak i det.');break}
   case'rotate':h=act?(act.type==='rotPick'?'Klikk et referansepunkt som gir startretningen.':`Vinkel <b>${dec((act.ang||0)/D2R)}°</b> (15°-trinn, Shift gir 1°)${ty||' · skriv grader og trykk Enter'} · klikk for å plassere`):'Klikk en dør for å snu den 90°. Klikk et dreiepunkt for det som er valgt.';break}
  $('#hud').innerHTML=h+(act||chain||drag||(tool==='stair'&&stdraw)||(tool==='sopen'&&sodraw)?'':ty)+re}

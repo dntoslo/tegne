@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DNT Tegn prototype</title>
+<title>DNT Tegn</title>
 <style>
 /*
 VOICE: et nøkternt arbeidsverktøy, som en arkitekts tegnebord: rolig, presist, ingen pynt.
@@ -21,7 +21,7 @@ LAYOUT: verktøylinje øverst, plan til venstre, 3D/fasader, egenskaper og komma
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:5}
+header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:7}
 .brand{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;margin-right:4px;white-space:nowrap}
 .brand i{width:14px;height:14px;background:var(--red);display:inline-block;border-radius:2px}
 #fname{color:var(--mute);font-weight:400;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -43,6 +43,23 @@ select,input{background:var(--paper);border:1px solid var(--line);border-radius:
 .menuList button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px}
 .menuList button:hover{background:var(--bg)}
 .menuList hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:100%}
+.menuList a{color:inherit;text-decoration:none;border-radius:6px;padding:5px 9px;min-height:34px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menuList a:hover{background:var(--bg)}.menuList a kbd{font:11px system-ui;opacity:.7}
+/* omvisningen (076_tur.js): laget tar musa, rammen dimmer resten, kortet står ved siden av */
+#turLag{position:fixed;inset:0;z-index:60;cursor:default}
+#turBoks{position:fixed;z-index:61;pointer-events:none;border:2px solid var(--red);border-radius:8px;box-shadow:0 0 0 200vmax #0007;transition:left .2s,top .2s,width .2s,height .2s}
+#turBoks.tom{border-width:0}
+#turKort [hidden]{display:none}
+#turKort{position:fixed;z-index:62;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0005;padding:14px 16px 12px;font-size:14px;line-height:1.45}
+#turKort h3{margin:0 0 6px;font-size:16px}
+#turKort a{color:var(--red)}
+.turBunn{display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap}.turBunn .sp{flex:1}
+#turTeller{color:var(--mute);font-size:12.5px}
+.turBunn a.turKnapp{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;display:inline-flex;align-items:center;box-sizing:border-box}
+.turBunn a.turKnapp:hover{border-color:var(--mute)}
+#turHilsen{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 22px #0004;padding:8px 10px 8px 14px;display:flex;gap:8px;align-items:center;font-size:14px}
+#turHilsen span{font-weight:600}
+@media(prefers-reduced-motion:reduce){#turBoks{transition:none}}
 main{flex:1;position:relative;min-height:0;--pr:0px}
 #planWrap{position:absolute;inset:0;background:var(--paper);min-height:0;overflow:hidden;touch-action:none}
 #plan{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -182,7 +199,15 @@ details#cmdBox summary{cursor:pointer;font-weight:650;font-size:13px}
       <div class="menuList" id="snapList" style="left:auto;right:0"></div>
     </details>
     <button id="bFeedback" title="Send forbedringsforslag, feil eller spørsmål om DNT Tegn"><svg class="ico" viewBox="0 0 22 22"><path d="M3 4h16v11H9l-4 4v-4H3z"/><path d="M7 8h8M7 11h5"/></svg><span class="lbl">Innspill</span></button>
-    <a id="bHelp" href="hjelp/" target="_blank" rel="noopener" title="Bruksanvisning og tutorial (åpnes i ny fane)" style="color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-height:34px;display:inline-flex;align-items:center;gap:4px"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M11 15.5v.2"/></svg><span class="lbl">Hjelp</span></a>
+    <details class="menu" id="helpMenu"><summary id="bHelp" title="Omvisning, guide og bruksanvisning (F1 åpner bruksanvisningen)" style="font-weight:400"><svg class="ico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/><path d="M8.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M11 15.5v.2"/></svg><span class="lbl">Hjelp</span><svg class="ico" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg></summary>
+      <div class="menuList" style="left:auto;right:0;min-width:250px">
+        <button id="bTur">Vis meg rundt <span class="muted">1 minutt</span></button>
+        <a id="aGuide" href="hjelp/tutorial-anneks.html" target="_blank" rel="noopener">Guide: kom i gang (tegn et anneks)</a>
+        <a id="aGuidePdf" href="hjelp/tutorial-anneks.pdf" target="_blank" rel="noopener">Guiden som PDF</a>
+        <hr>
+        <a id="aHjelp" href="hjelp/" target="_blank" rel="noopener">Bruksanvisning <kbd>F1</kbd></a>
+      </div>
+    </details>
   </div>
 </header>
 <main>

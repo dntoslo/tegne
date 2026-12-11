@@ -4,11 +4,12 @@ DNT Tegn er et enkelt tegneprogram for bygningselementer, laget for DNT Oslo og 
 
 Programmet kjører i nettleseren (Edge eller Chrome) på <https://dntoslo.github.io/tegne/>. Ingenting sendes til en server. Tegningene lagres som filer på din maskin.
 
-Ny i programmet? Start med [tutorialen: tegn en utebod](tutorial-utebod.md).
+Ny i programmet? Velg **Hjelp → Vis meg rundt** i programmet for en kort omvisning, og følg guiden [Kom i gang med DNT Tegn](tutorial-anneks.md), der du tegner et anneks med hems og trapp (også [som PDF](tutorial-anneks.pdf)). En kortere øvelse er [tutorialen: tegn en utebod](tutorial-utebod.md).
 
 ## Skjermbildet
 
 - **Øverst:** Fil-menyen, etasje, angre og gjør om, hovedvisningene (Plan, Fundament, Dekker, Tak, 2D og Tegningsark), Zoom til alt, Snapp-menyen og Hjelp.
+- **Hjelp-menyen:** **Vis meg rundt** er en kort omvisning som peker på delene av vinduet og sier hva de heter (Enter går videre, Esc avslutter, tegningen endres ikke). Menyen lenker også til guiden «Kom i gang» (nettside og PDF) og til denne bruksanvisningen. Første gang programmet åpnes, tilbys omvisningen i et lite kort nederst.
 - **Planen** fyller vinduet. Det er her du tegner. Verktøyene for hovedvisningen du er i, ligger i en stolpe langs venstre kant.
 - **Panelet til høyre** flyter over planen: 3D og fasader øverst, og under det innstillinger for verktøyet eller det du har valgt. Pilen øverst til høyre i panelet skjuler det, og knappen **Panel** henter det fram igjen.
 - **Nederst til venstre:** statuslinjen forteller hva verktøyet venter på.
@@ -66,6 +67,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | I | Inventar | Møbler og sanitær fra galleriet. |
 | X | Tekst | Klikk der teksten skal stå. |
 | M | Flytt | Klikk et basispunkt og så der det skal. Skriv avstand og trykk Enter. Klikk på et vegghjørne for å flytte bare hjørnet. |
+| Ctrl+M | Kopier | Kopierer inventar, dører og vinduer: klikk et basispunkt og så der kopien skal, eller skriv avstanden. Ctrl ved klikket på basispunktet i Flytt gjør det samme. En kopi av en dør eller et vindu settes i veggen nærmest der den havner. |
 | Q | Roter | Velg noe, klikk dreiepunkt, retning og vinkel. Klikk på en dør for å snu den. Med møbler, trapper eller dører valgt dreier Q dem 90° (en dør får neste hengsel og slag). Mens du setter inn en dør, et vindu eller et møbel, dreier Q det du setter inn. |
 | T | Mål | Klikk to punkter og så der mållinjen skal ligge. Klikk inne i en vegg, dør eller et vindu for automatisk mål. |
 | F | Zoom til alt | På tegningsarket: tilpass arket til vinduet. |
@@ -76,7 +78,7 @@ Mellomrom går til Velg i visningen du står i. Esc avbryter det du holder på m
 | Ctrl+S, Ctrl+Shift+S | Lagre, lagre som | |
 | Ctrl+O | Åpne fil | |
 | Ctrl+P | PDF av tegningsarket | |
-| F1 | Hjelp | |
+| F1 | Bruksanvisningen | Hjelp-menyen øverst har også omvisningen og guiden. |
 
 **Samme taster i alle verktøy.** Disse tastene gjør det samme i alle verktøy der det gir mening:
 
@@ -379,7 +381,7 @@ Klikk i en tom del av en tegning for å velge og flytte tegningen. Du ser påteg
 
 ## Om programmet
 
-- Programmet er en prototype. Kjente begrensninger: ingen svingt trapp og ikke rekkverk, terreng bare som bakkelinje, og tak legges i én etasje om gangen.
+- Kjente begrensninger: ingen svingt trapp og ikke rekkverk, terreng bare som bakkelinje, og tak legges i én etasje om gangen.
 - Kildekoden ligger på <https://github.com/dntoslo/tegne>.
 - Alt du gjør med musa, finnes også som kommandoer (se **Kommandoer** nederst i panelet til høyre). Claude bruker de samme kommandoene.
 - **Innspill:** Knappen Innspill øverst til høyre sender et forbedringsforslag, en feil eller et spørsmål rett til oss. Navn er valgfritt. Det som sendes med automatisk (visning, verktøy, nettleser, siste feilmeldinger), ser du i skjemaet før du sender. Tegningen sendes bare med hvis du krysser av for det. Ctrl+Enter sender, Esc lukker.

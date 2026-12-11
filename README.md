@@ -1,6 +1,6 @@
 # DNT Tegn
 
-Lisensfritt tegneprogram for bygningselementer i DNT Oslo og Omegn, laget for å kunne styres både med mus og av Claude (via et kommando-API, senere en MCP-server). Prototype.
+Lisensfritt tegneprogram for bygningselementer i DNT Oslo og Omegn, laget for å kunne styres både med mus og av Claude (via et kommando-API og en MCP-server).
 
 ## Kom i gang
 
